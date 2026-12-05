@@ -79,25 +79,48 @@
 
 ---
 
+## ١٠) الترحيل على مشروع Supabase — تم (٦ ديسمبر ٢٠٢٦)
+
+المشروع `usvjempuolhcfqokssby` (org: Mizaniyatna) كان فيه ٨ جداول بنسخة v1 فاضية كلها (صفر صفوف، ما عدا `systems` بـ ١٢ صف كتالوج لوحة الأدمن). اتعمل الترحيل على نفس المشروع:
+
+1. اتأكدنا الأول إن الخمسة جداول بتاعة التطبيق فاضية تماماً: `stores`, `store_users`, `products`, `sales`, `sale_items` = ٠ صف.
+2. اتحذفت الخمسة جداول (مع الاحتفاظ بـ `systems`, `settings`, `trial_requests`).
+3. اتنفذ `supabase-schema.sql` كامل على المشروع.
+
+النتيجة على السيرفر (اتأكدنا منها من SQL Editor):
+
+- **١٣ جدول** وكلهم RLS مفعّل: `stores, store_users, products, invoice_sequences, shifts, sales, sale_items, audit_log, store_sessions, platform_admins, settings, systems, trial_requests`.
+- **١٨ دالة RPC** من ضمنها `pos_register_store` و`pos_user_add` (جديدين) و`pos_store_login` و`pos_sale` و`pos_return` و`pos_shift_close`.
+- جدول `stores` فيه أعمدة لوحة الأدمن (`store_code, owner_name, email, is_active, subscription_*`) **مع** أعمدة الكاشير (`code, tax_reg_no, register_id, vat_bp, vat_mode, scale_mode, qr_payload, invoice_start, password_hash`) — **مفيش عمود `store_password`**.
+- الدخول بقى بيدور على `coalesce(code, store_code)` عشان المحلات القديمة اللي عندها `store_code` بس تقدر تدخل.
+
+### اختبار كامل على المشروع الحقيقي
+
+اتعمل من المتصفح على نفس المشروع (مش mock):
+
+- إنشاء محل من شاشة الإعداد → `pos_register_store` عمل المحل + المدير + الكاشير + جلسة، والبيانات ظهرت في `stores` و`store_users`.
+- فاتورة بيع رقم ١٠٠١: أرز ٢×٢٨٫٠٠ + موز ١٫٢٥ كجم × ٢٢٫٠٠ + كرتونة مشروب ١٤٤٫٠٠ = ٢٢٧٫٥٠ ج، ضريبة ١٤٪ مشمولة ٢٧٫٩٤.
+- إعادة تحميل الصفحة → الدخول تاني من السيرفر، الفاتورة والوردية والمخزون زي ما هما.
+- مرتجع ٠٫٥ كجم موز على نفس الفاتورة برقم سر المدير → إيصال ١٠٠٢ بـ ١١٫٠٠ ج، والمخزون رجع ٣٤٢٥٠.
+- تقرير Z: متوقع ٧١٦٫٥٠ · معدود ٧٢٠٫٠٠ · زيادة ٣٫٥٠.
+- اللي اتسجل فعلاً في الداتابيز: `sales` ٢ صف (١٠٠١ بيع ٢٢٧٥٠ · ١٠٠٢ مرتجع ١١٠٠)، `sale_items` ٤ صفوف، `shifts` وردية مقفولة بـ `expected_cash=71650` و`counted_cash=72000` و`over_short=350`، `products` ١٦ صنف، `invoice_sequences.next_no=1003`.
+- بعد الاختبار **اتحذفت بيانات الاختبار كلها**، فالمشروع رجع فاضي وجاهز لمحلك الحقيقي.
+
+### اللي اتغير في الكاشير عشان يشتغل على السيرفر
+
+- المشروع بقى **مضبوط من جوه الملف** (رابط المشروع + مفتاح `anon` كقيم افتراضية في `boot()`)، ووضع التشغيل الافتراضي بقى **Supabase**.
+- أول تشغيل: شاشة الإعداد بتنادي `pos_register_store` وتعمل المحل والمدير على السيرفر (مش محلي بس)، ولو فيه محل متسجل بالفعل بترفض وتروح لشاشة الدخول.
+- الكاشير الإضافي بيتعمل على السيرفر بـ `pos_user_add`.
+- معرّفات الصفوف بقت **UUID** حقيقي (كانت نص قصير، وده كان بيخلي المزامنة تفشل عند أول عملية).
+- المزامنة بترفع الأصناف اللي اتزرعت في أول تشغيل، وبتحدّث المخزون من السيرفر بعد كل بيع/مرتجع بدل ما يفضل رقم قديم على الشاشة.
+
 ## إيه اللي محتاج منك
 
-1. **تنفيذ `supabase-schema.sql`** في SQL Editor بتاع المشروع (مرة واحدة). مش قادرين ندخل على المشروع من هنا، فمش منفذينه.
-2. **تعيين نفسك أدمن منصة** بعد التنفيذ (عشان دوال الأدمن تشتغل):
-   ```sql
-   insert into public.platform_admins(auth_user_id, email)
-   select id, email from auth.users where email = 'no3manovic.100@gmail.com'
-   on conflict do nothing;
-   ```
-3. **إنشاء المحل في الجدول** (أو من لوحة الأدمن بعد التنفيذ) — لسه مفيش ولا محل في الداتابيز.
-4. لو عايز تشغّل وضع Supabase: من «الإعدادات» داخل الكاشير → «وضع التشغيل» → Supabase → الرابط + مفتاح `anon` → «حفظ واختبار الاتصال».
-5. ~~الرفع على GitHub~~ — **تم**: الملفات دي مرفوعة على فرع `main` في `no3manovic100-ai/software-store`.
-
-### حالة مشروع Supabase (اتفحص بتاريخ ٦ ديسمبر)
-
-- المشروع `usvjempuolhcfqokssby` بتاعه (org: Mizaniyatna)، وRLS مفعّل على كل الجداول الثمانية.
-- الجداول دي **فاضية تماماً**: `stores`, `store_users`, `products`, `sales`, `sale_items`, `settings`, `trial_requests`. وجدول `systems` فيه ١٢ صف (كتالوج البرامج بتاع لوحة الأدمن).
-- **الملف لسه مش متنفذ** على المشروع: الجداول الموجودة بنسخة قديمة (v1) — `stores` فيه `store_code` و`store_password` نص صريح، و`products` فيه `qty` بدون `stock_milli`/`item_code`/`unit`، و`sales` بدون `invoice_no`/`register_id`/`vat`. لأن الملف بيستخدم `create table if not exists`، تنفيذه على الحالة دي هيعدّي إنشاء الجداول ويكمل يعمل الدوال على أعمدة مش موجودة → كل الـ RPC هتفشل.
-- الحل: يا إما **مشروع Supabase جديد فاضي** ويتنفذ عليه الملف زي ما هو، يا إما **ترحيل** على نفس المشروع: حذف الجداول الفاضية الخمسة (stores, store_users, products, sales, sale_items) وإعادة إنشاء `stores` بأعمدة v1 (store_code, owner_name, email, is_active, subscription_*) + أعمدة v2 (code, tax_reg_no, register_id, vat_bp, vat_mode, scale_mode, qr_payload, invoice_start, password_hash) بدون `store_password`، وبعدها تنفيذ الملف.
+1. افتح `pos-supermarket.html` → أول تشغيل هيعمل المحل على السيرفر (كود المحل + كلمة السر + اسم ورقم سر المدير). ده كفاية.
+2. ~~تنفيذ المخطط~~ — **اتنفذ** على المشروع.
+3. ~~إنشاء المحل~~ — بيتعمل من شاشة الإعداد أول مرة.
+4. لو عيّرت مفتاح `anon` في Supabase مستقبلاً، حدّثه من «الإعدادات → وضع التشغيل» جوه الكاشير.
+5. ~~الرفع على GitHub~~ — **تم**: `main` في `no3manovic100-ai/software-store`.
 
 ## ملاحظات وحدود معروفة
 
