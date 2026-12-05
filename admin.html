@@ -340,6 +340,13 @@
       .auth-err{color:var(--danger);font-size:.88rem;font-weight:700;min-height:1.4em;margin-top:10px}
       .auth-link{background:none;border:0;color:var(--brand-strong);font-weight:700;padding:6px 0;text-decoration:underline}
       .auth-note{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.83rem;color:var(--ink-2);margin-top:14px}
+      .pw-wrap{position:relative}
+      .pw-wrap input{padding-left:42px}
+      .pw-toggle{position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink-3);padding:6px;border-radius:8px;display:grid;place-items:center;min-height:2rem}
+      .pw-toggle:hover{background:var(--surface-2);color:var(--ink)}
+      .pw-toggle svg{width:20px;height:20px}
+      .remember-row{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:.9rem;font-weight:600;color:var(--ink-2);cursor:pointer}
+      .remember-row input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; scroll-behavior: auto !important; }
       }
@@ -355,7 +362,14 @@
           <input class="field-input" id="authEmail" type="email" required dir="ltr" style="text-align:end;" />
           <div style="height:10px"></div>
           <label class="f-label" for="authPassword">كلمة السر</label>
-          <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:end;" />
+          <div class="pw-wrap">
+            <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:end;" autocomplete="current-password" />
+            <button class="pw-toggle" id="togglePassword" type="button" aria-label="إظهار كلمة السر" aria-pressed="false" title="إظهار كلمة السر">
+              <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>
+            </button>
+          </div>
+          <label class="remember-row"><input type="checkbox" id="authRemember" checked /> تذكرني على هذا الجهاز</label>
           <div class="auth-err" id="authError"></div>
           <button class="btn btn-primary" type="submit" style="width:100%;">دخول لوحة التحكم</button>
         </form>
@@ -772,8 +786,23 @@ create policy "auth manage settings" on settings for all to authenticated using 
       /* ===== Supabase (connected) + Auth gate ===== */
       var SB_URL = "https://usvjempuolhcfqokssby.supabase.co";
       var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ";
-      var sb = null;
-      try { sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_ANON_KEY) : null; } catch (e) { sb = null; }
+      /* "تذكرني": متعلمة = الجلسة تتحفظ في localStorage وتبقى بعد قفل المتصفح.
+         مش متعلمة = الجلسة في sessionStorage بس وتنتهي بقفل التبويب/المتصفح. */
+      function getRememberPref(){ try { return localStorage.getItem("admin_remember_me") !== "0"; } catch (e) { return true; } }
+      function setRememberPref(v){ try { localStorage.setItem("admin_remember_me", v ? "1" : "0"); } catch (e) {} }
+      function clearStaleSbToken(remember){
+        var store = remember ? window.sessionStorage : window.localStorage;
+        try { for (var i = store.length - 1; i >= 0; i--){ var k = store.key(i); if (k && k.indexOf("sb-") === 0) store.removeItem(k); } } catch (e) {}
+      }
+      function createSbClient(remember){
+        if (!window.supabase || !window.supabase.createClient) return null;
+        try {
+          return window.supabase.createClient(SB_URL, SB_ANON_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: remember ? window.localStorage : window.sessionStorage }
+          });
+        } catch (e) { return null; }
+      }
+      var sb = createSbClient(getRememberPref());
       function setSbStatus(txt, ok){ var el = document.getElementById("sbStatus"); if (!el) return; el.textContent = txt; el.className = "badge " + (ok ? "badge-on" : "badge-off"); }
       function sbToastErr(){ toast("تعذّر الحفظ في Supabase — نفّذ SQL الصلاحيات من قسم النسخ والتصدير"); setSbStatus("خطأ حفظ — راجع الصلاحيات", false); }
       var ADMIN_ID_FOR_SLUG = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobile:"mobiles", gym:"gym", beauty:"salon", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", library:"bookstore" };
@@ -822,6 +851,25 @@ create policy "auth manage settings" on settings for all to authenticated using 
         } catch (err) { console.warn("Supabase load failed", err); setSbStatus("تعذّر الاتصال — بيانات محلية", false); }
         refresh();
       }
+      /* ---------- زر العين + تذكرني ---------- */
+      (function initAuthControls(){
+        var rememberBox = document.getElementById("authRemember");
+        if (rememberBox) rememberBox.checked = getRememberPref();
+        var toggleBtn = document.getElementById("togglePassword");
+        var pwInput = document.getElementById("authPassword");
+        var eyeOpen = document.getElementById("eyeOpen");
+        var eyeClosed = document.getElementById("eyeClosed");
+        if (toggleBtn && pwInput) toggleBtn.addEventListener("click", function(){
+          var show = pwInput.type === "password";
+          pwInput.type = show ? "text" : "password";
+          toggleBtn.setAttribute("aria-pressed", show ? "true" : "false");
+          toggleBtn.setAttribute("aria-label", show ? "إخفاء كلمة السر" : "إظهار كلمة السر");
+          toggleBtn.title = show ? "إخفاء كلمة السر" : "إظهار كلمة السر";
+          if (eyeOpen) eyeOpen.style.display = show ? "none" : "";
+          if (eyeClosed) eyeClosed.style.display = show ? "" : "none";
+          pwInput.focus();
+        });
+      })();
       async function checkAuth(){
         if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "تعذّر تحميل مكتبة Supabase — تحقق من الاتصال بالإنترنت."; return; }
         var sess = await sb.auth.getSession();
@@ -830,6 +878,12 @@ create policy "auth manage settings" on settings for all to authenticated using 
       }
       document.getElementById("authForm").addEventListener("submit", async function(e){
         e.preventDefault();
+        var rememberBox = document.getElementById("authRemember");
+        var remember = rememberBox ? rememberBox.checked : true;
+        setRememberPref(remember);
+        /* التخزين بيتحدد عند إنشاء العميل، فبنعيد إنشاءه حسب اختيار "تذكرني" قبل الدخول */
+        var fresh = createSbClient(remember);
+        if (fresh){ sb = fresh; clearStaleSbToken(remember); }
         if (!sb) return;
         var email = document.getElementById("authEmail").value.trim();
         var pass = document.getElementById("authPassword").value;
