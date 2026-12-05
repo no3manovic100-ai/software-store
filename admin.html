@@ -620,7 +620,7 @@
               <p>سجّل أول عميل من النموذج فوق، وهيظهر هنا مع حالة اشتراكه والأيام المتبقية.</p>
             </div>
           </div>
-          <p class="hint" style="margin-top:12px">ملحوظة: جدول <span dir="ltr">stores</span> في Supabase لسه من غير سياسات RLS (ظاهر «UNRESTRICTED») — نفّذ سياسات العزل على <span dir="ltr">stores</span> و<span dir="ltr">store_users</span> قبل التشغيل الحقيقي. وبيانات الكود والباسورد والتواصل محفوظة محلياً في اللوحة، لأن جدول <span dir="ltr">stores</span> مفيهوش أعمدة لها.</p>
+          <p class="hint" style="margin-top:12px">بيانات دخول كل عميل (الكود والباسورد) وبيانات التواصل وحالة الإيقاف محفوظة في جدول <span dir="ltr">stores</span> نفسه في Supabase، وبتظهر هنا من قاعدة البيانات.</p>
         </section>
 
         <!-- ============ SETTINGS ============ -->
@@ -896,12 +896,9 @@ create policy "auth manage settings" on settings for all to authenticated using 
       async function sbDeleteRequest(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").delete().eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
       async function sbSaveSettings(){ if (!sb) return; try { var rows = Object.keys(state.settings).map(function(k){ return { key: k, value: String(state.settings[k]) }; }); var res = await sb.from("settings").upsert(rows); if (res.error) throw res.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
       /* ---------- System clients (stores) ---------- */
-      /* جدول stores في Supabase فيه: id, name, subscription_type, trial_started_at, subscription_ends_at, created_at.
-         الكود والباسورد وبيانات التواصل وحالة الإيقاف مفيش لها أعمدة في الجدول، فبتتحفظ محلياً في اللوحة
-         بنفس نمط reqExtras، مربوطة برقم العميل في قاعدة البيانات. */
-      function storeExtras(){ try { return JSON.parse(localStorage.getItem("sb_store_extras") || "{}"); } catch (e) { return {}; } }
-      function saveStoreExtras(m){ try { localStorage.setItem("sb_store_extras", JSON.stringify(m)); } catch (e) {} }
-      function saveStoreExtraFor(c){ var m = storeExtras(); m[c.id] = { owner: c.owner, phone: c.phone, email: c.email, code: c.code, password: c.password, active: !!c.active }; saveStoreExtras(m); }
+      /* جدول stores في Supabase فيه أعمدة مخصصة لبيانات العميل: store_code, store_password,
+         owner_name, phone, email, is_active — فالكود والباسورد وبيانات التواصل وحالة الإيقاف
+         بتتحفظ في قاعدة البيانات نفسها، مش في localStorage. */
       function loadLocalClients(){ try { var arr = JSON.parse(localStorage.getItem("sb_store_local") || "[]"); return Array.isArray(arr) ? arr : []; } catch (e) { return []; } }
       function saveLocalClients(){ try { localStorage.setItem("sb_store_local", JSON.stringify(state.clients.filter(function (c) { return !c._db; }))); } catch (e) {} }
       function endsForPlan(type, from){ var d = new Date(from.getTime()); if (type === "monthly") d.setDate(d.getDate() + 30); else if (type === "yearly") d.setDate(d.getDate() + 365); else d.setDate(d.getDate() + 14); return d; }
@@ -918,17 +915,21 @@ create policy "auth manage settings" on settings for all to authenticated using 
       async function sbInsertClient(c){
         if (!sb) { saveLocalClients(); return; }
         try {
-          var row = { name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at };
+          var row = { name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, store_password: c.password, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active };
           var res = await sb.from("stores").insert(row).select().single();
           if (res.error) throw res.error;
           if (res.data){
-            var oldId = c.id;
-            var m = storeExtras(); if (m[oldId]) { delete m[oldId]; saveStoreExtras(m); }
             c.id = res.data.id; c._db = true;
-            saveStoreExtraFor(c); saveLocalClients();
             setSbStatus("متصل بـ Supabase ✓", true);
           }
         } catch (err) { saveLocalClients(); toast("تعذّر حفظ العميل في Supabase — محفوظ محلياً بس"); }
+      }
+      async function sbUpdateClient(c){
+        if (!sb || !c._db) return;
+        try {
+          var res = await sb.from("stores").update({ name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, store_password: c.password, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active }).eq("id", c.id);
+          if (res.error) throw res.error;
+        } catch (err) { sbToastErr(); }
       }
       function fmtDbDate(iso){ if (!iso) return ""; try { return new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
       async function loadFromSupabase(){
@@ -959,11 +960,9 @@ create policy "auth manage settings" on settings for all to authenticated using 
           }
           var stRes = await sb.from("stores").select("*").order("created_at", { ascending: false });
           if (!stRes.error && stRes.data){
-            var sx = storeExtras();
             var localOnly = state.clients.filter(function (c) { return !c._db; });
             state.clients = stRes.data.map(function (row){
-              var ex = sx[row.id] || {};
-              return { id: row.id, name: row.name, owner: ex.owner || "", phone: ex.phone || "", email: ex.email || "", type: row.subscription_type || "trial", trial_started_at: row.trial_started_at, subscription_ends_at: row.subscription_ends_at, active: ex.active !== false, code: ex.code || "", password: ex.password || "", _db: true };
+              return { id: row.id, name: row.name, owner: row.owner_name || "", phone: row.phone || "", email: row.email || "", type: row.subscription_type || "trial", trial_started_at: row.trial_started_at, subscription_ends_at: row.subscription_ends_at, active: row.is_active !== false, code: row.store_code || "", password: row.store_password || "", _db: true };
             }).concat(localOnly);
           }
           setSbStatus("متصل بـ Supabase ✓", true);
@@ -1523,7 +1522,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var now = new Date();
         var c = { id: "local-" + Date.now(), name: name, owner: $("clOwner").value.trim(), phone: $("clPhone").value.trim(), email: $("clEmail").value.trim(), type: type, trial_started_at: now.toISOString(), subscription_ends_at: endsForPlan(type, now).toISOString(), active: true, code: genStoreCode(), password: genStorePass(), _db: false };
         state.clients.unshift(c);
-        saveStoreExtraFor(c); saveLocalClients();
+        if (!sb) saveLocalClients();
         refresh();
         showClientCreds(c);
         addLog("تمت إضافة عميل «" + name + "» (" + c.code + ")");
@@ -1548,7 +1547,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           var c3 = clientById(togBtn.getAttribute("data-toggle-client"));
           if (!c3) return;
           c3.active = !c3.active;
-          saveStoreExtraFor(c3); saveLocalClients();
+          if (c3._db) sbUpdateClient(c3); else saveLocalClients();
           addLog((c3.active ? "تم تفعيل عميل «" : "تم إيقاف عميل «") + c3.name + "»");
           toast(c3.active ? "تم تفعيل «" + c3.name + "»" : "تم إيقاف «" + c3.name + "»");
           refresh();
