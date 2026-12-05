@@ -330,12 +330,39 @@
         .form-grid { grid-template-columns: 1fr; }
         .bar-row { grid-template-columns: 118px 1fr 74px; font-size: .82rem; }
       }
+      /* ---------- Auth gate ---------- */
+      #authGate{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+      body.locked #authGate{display:flex}
+      body.locked header.topbar, body.locked .layout, body.locked footer{display:none}
+      .auth-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:28px;width:100%;max-width:420px}
+      .auth-card h2{font-size:1.3rem;margin-bottom:4px}
+      .auth-card p{color:var(--ink-2);font-size:.9rem;margin:0 0 16px}
+      .auth-err{color:var(--danger);font-size:.88rem;font-weight:700;min-height:1.4em;margin-top:10px}
+      .auth-link{background:none;border:0;color:var(--brand-strong);font-weight:700;padding:6px 0;text-decoration:underline}
+      .auth-note{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.83rem;color:var(--ink-2);margin-top:14px}
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; scroll-behavior: auto !important; }
       }
     </style>
   </head>
-  <body>
+  <body class="locked">
+    <div id="authGate">
+      <div class="auth-card">
+        <h2>تسجيل دخول الأدمن</h2>
+        <p>اللوحة دي للمدراء بس — سجّل دخولك بإيميل وباسورد حساب الأدمن في Supabase.</p>
+        <form id="authForm">
+          <label class="f-label" for="authEmail">الإيميل</label>
+          <input class="field-input" id="authEmail" type="email" required dir="ltr" style="text-align:end;" />
+          <div style="height:10px"></div>
+          <label class="f-label" for="authPassword">كلمة السر</label>
+          <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:end;" />
+          <div class="auth-err" id="authError"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;">دخول لوحة التحكم</button>
+        </form>
+        <button class="auth-link" id="authForgot" type="button">نسيت كلمة السر؟</button>
+        <div class="auth-note">أول حساب أدمن: من Supabase Dashboard ← Authentication ← Users ← Add user، أنشئ مستخدم بالإيميل والباسورد، وبعدها ادخل بيه هنا. «نسيت كلمة السر» بيبعت إيميل إعادة تعيين من Supabase على الإيميل المكتوب فوق. (ما اتعملش أي حساب حقيقي من الكود — لازم يتعمل من الداشبورد.)</div>
+      </div>
+    </div>
 
     <header class="topbar">
       <div class="topbar-in">
@@ -349,6 +376,8 @@
           </div>
         </div>
         <div class="top-actions">
+          <span id="sbStatus" class="badge badge-off" style="align-self:center">جارٍ الاتصال…</span>
+          <button class="btn" id="logoutBtn" type="button">تسجيل الخروج</button>
           <button class="btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
             الوضع الليلي
@@ -568,6 +597,16 @@
             <h2>النسخ والتصدير</h2>
             <p>خد نسخة كاملة من بيانات المتجر (الأنظمة والطلبات والإعدادات) في ملف واحد، أو استرجع نسخة سابقة.</p>
           </div>
+          <div class="card" style="border-color:var(--accent);margin-bottom:20px;">
+            <h3>صلاحيات Supabase (خطوة واحدة)</h3>
+            <p class="hint">عشان تعديلات الأدمن تتحفظ في Supabase فعلاً، نفّذ الكود ده مرة واحدة في Supabase ← SQL Editor ← New query. من غيره القراءة شغالة، لكن التعديل/الإضافة/الحذف وتغيير حالة الطلبات هيفضلوا محليين بس، واللوحة هتنبهك.</p>
+            <pre dir="ltr" style="text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:.78rem;">alter table systems enable row level security;
+alter table trial_requests enable row level security;
+alter table settings enable row level security;
+create policy "auth manage systems" on systems for all to authenticated using (true) with check (true);
+create policy "auth manage requests" on trial_requests for all to authenticated using (true) with check (true);
+create policy "auth manage settings" on settings for all to authenticated using (true) with check (true);</pre>
+          </div>
           <div class="two-col">
             <div class="card">
               <h3>تصدير البيانات</h3>
@@ -726,8 +765,97 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script>
       "use strict";
+
+      /* ===== Supabase (connected) + Auth gate ===== */
+      var SB_URL = "https://usvjempuolhcfqokssby.supabase.co";
+      var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ";
+      var sb = null;
+      try { sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_ANON_KEY) : null; } catch (e) { sb = null; }
+      function setSbStatus(txt, ok){ var el = document.getElementById("sbStatus"); if (!el) return; el.textContent = txt; el.className = "badge " + (ok ? "badge-on" : "badge-off"); }
+      function sbToastErr(){ toast("تعذّر الحفظ في Supabase — نفّذ SQL الصلاحيات من قسم النسخ والتصدير"); setSbStatus("خطأ حفظ — راجع الصلاحيات", false); }
+      var ADMIN_ID_FOR_SLUG = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobile:"mobiles", gym:"gym", beauty:"salon", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", library:"bookstore" };
+      var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
+      function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
+      function slugForAdminId(id){ if (!id) return null; if (SLUG_FOR_ADMIN_ID[id]) return SLUG_FOR_ADMIN_ID[id]; var s = sysById(id); return s ? (s.slug || null) : null; }
+      function sbRowFromSys(s){ return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, one_time_price: Number(s.once) || 0, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible }; }
+      function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
+      async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").update(sbRowFromSys(s)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
+      async function sbInsertSystem(s){ if (!sb) return; try { var r = await sb.from("systems").insert(sbRowFromSys(s)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("متصل بـ Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
+      async function sbDeleteSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").delete().eq("id", s.id); if (r.error) throw r.error; } catch (err) { sbToastErr(); } }
+      function reqExtras(){ try { return JSON.parse(localStorage.getItem("sb_req_extras") || "{}"); } catch (e) { return {}; } }
+      function saveReqExtras(m){ try { localStorage.setItem("sb_req_extras", JSON.stringify(m)); } catch (e) {} }
+      async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new" }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("تعذّر حفظ الطلب في Supabase — محفوظ محلياً بس"); } }
+      async function sbUpdateRequestStatus(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").update({ status: r.status }).eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
+      async function sbDeleteRequest(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").delete().eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
+      async function sbSaveSettings(){ if (!sb) return; try { var rows = Object.keys(state.settings).map(function(k){ return { key: k, value: String(state.settings[k]) }; }); var res = await sb.from("settings").upsert(rows); if (res.error) throw res.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
+      function fmtDbDate(iso){ if (!iso) return ""; try { return new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
+      async function loadFromSupabase(){
+        if (!sb){ setSbStatus("أوفلاين — بيانات محلية", false); return; }
+        try {
+          var sysRes = await sb.from("systems").select("*").order("created_at", { ascending: true });
+          if (sysRes.error) throw sysRes.error;
+          if (sysRes.data && sysRes.data.length){
+            state.systems = sysRes.data.map(function(row){
+              var fb = fallbackForSlug(row.slug) || {};
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, once: Number(row.one_time_price) || 0, desc: fb.desc || ("نظام جاهز لـ " + row.name), features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
+            });
+          }
+          var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
+          if (!reqRes.error && reqRes.data){
+            var ex = reqExtras();
+            state.requests = reqRes.data.map(function(row){
+              var extra = ex[row.id] || {};
+              return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "الموقع", plan: extra.plan || "لسه بيقرر", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
+            });
+          }
+          var setRes = await sb.from("settings").select("*");
+          if (!setRes.error && setRes.data && setRes.data.length){
+            var s = Object.assign({}, defaultSettings());
+            setRes.data.forEach(function(r){ if (r.key === "trialDays") s.trialDays = Number(r.value) || 14; else if (r.key in s) s[r.key] = r.value; });
+            state.settings = s;
+            fillSettings();
+          }
+          setSbStatus("متصل بـ Supabase ✓", true);
+        } catch (err) { console.warn("Supabase load failed", err); setSbStatus("تعذّر الاتصال — بيانات محلية", false); }
+        refresh();
+      }
+      async function checkAuth(){
+        if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "تعذّر تحميل مكتبة Supabase — تحقق من الاتصال بالإنترنت."; return; }
+        var sess = await sb.auth.getSession();
+        if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); }
+        else { document.body.classList.add("locked"); }
+      }
+      document.getElementById("authForm").addEventListener("submit", async function(e){
+        e.preventDefault();
+        if (!sb) return;
+        var email = document.getElementById("authEmail").value.trim();
+        var pass = document.getElementById("authPassword").value;
+        var errEl = document.getElementById("authError");
+        errEl.style.color = "";
+        errEl.textContent = "";
+        var res = await sb.auth.signInWithPassword({ email: email, password: pass });
+        if (res.error){ errEl.textContent = "تعذّر الدخول: " + (res.error.message || "بيانات غير صحيحة"); return; }
+        document.body.classList.remove("locked");
+        await loadFromSupabase();
+      });
+      document.getElementById("authForgot").addEventListener("click", async function(e){
+        e.preventDefault();
+        var errEl = document.getElementById("authError");
+        if (!sb){ errEl.textContent = "تعذّر تحميل مكتبة Supabase — تحقق من الاتصال بالإنترنت."; return; }
+        var email = document.getElementById("authEmail").value.trim();
+        if (!email){ errEl.textContent = "اكتب الإيميل فوق الأول، وبعدين اضغط «نسيت كلمة السر»."; return; }
+        var res = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+        if (res.error){ errEl.textContent = "تعذّر إرسال إيميل إعادة التعيين: " + res.error.message; return; }
+        errEl.style.color = "var(--brand-strong)";
+        errEl.textContent = "اتبعَت رسالة إعادة تعيين كلمة السر على " + email + " — افتحها واضغط رابط إعادة التعيين.";
+      });
+      document.getElementById("logoutBtn").addEventListener("click", async function(){
+        if (sb) await sb.auth.signOut();
+        document.body.classList.add("locked");
+      });
 
       var TILE_COLORS = ["#0d7a5c", "#2563eb", "#b45309", "#be4bdb", "#0e7490", "#c03434", "#5b5bd6", "#7c6a00", "#0f766e", "#9333ea", "#b91c1c", "#4d7c0f"];
       var STATUSES = {
@@ -985,12 +1113,13 @@
         if (!data.name) return;
         if (id) {
           var s = sysById(id);
-          if (s) { for (var k in data) s[k] = data[k]; }
+          if (s) { for (var k in data) s[k] = data[k]; sbUpsertSystem(s); }
           addLog("تم تعديل سيستم «" + data.name + "»");
           toast("تم حفظ تعديلات «" + data.name + "»");
         } else {
           data.id = "sys-" + Date.now();
           state.systems.push(data);
+          sbInsertSystem(data);
           addLog("تمت إضافة سيستم جديد «" + data.name + "»");
           toast("تمت إضافة «" + data.name + "» للمتجر");
         }
@@ -1011,6 +1140,7 @@
           if (!s) return;
           askConfirm("حذف «" + s.name + "»", "هيتم حذف السيستم نهائيًا من المتجر. الطلبات المسجلة عليه هتفضل موجودة لكن من غير سعر مرتبط بها.", function () {
             state.systems = state.systems.filter(function (x) { return x.id !== s.id; });
+            sbDeleteSystem(s);
             addLog("تم حذف سيستم «" + s.name + "»");
             toast("تم حذف «" + s.name + "»");
             refresh();
@@ -1023,6 +1153,7 @@
         var s = sysById(t.getAttribute("data-toggle-sys"));
         if (!s) return;
         s.visible = t.checked;
+        sbUpsertSystem(s);
         addLog((s.visible ? "تم إظهار" : "تم إخفاء") + " سيستم «" + s.name + "»");
         toast(s.visible ? "«" + s.name + "» ظاهر دلوقتي في المتجر" : "«" + s.name + "» بقى مخفي من المتجر");
         refresh();
@@ -1120,6 +1251,7 @@
           date: todayStr()
         });
         addLog("تم تسجيل طلب تجربة من " + name + (sys ? " لسيستم «" + sys.name + "»" : ""));
+        sbInsertRequest(state.requests[0]);
         toast("تم تسجيل طلب " + name);
         $("reqForm").reset();
         closeReqModal();
@@ -1137,6 +1269,7 @@
         for (var i = 0; i < state.requests.length; i++) {
           if (state.requests[i].id === sel.getAttribute("data-status-req")) {
             state.requests[i].status = sel.value;
+            sbUpdateRequestStatus(state.requests[i]);
             addLog("طلب " + state.requests[i].name + " بقى بحالة «" + STATUSES[sel.value].label + "»");
             toast("تم تحديث حالة طلب " + state.requests[i].name);
           }
@@ -1151,6 +1284,7 @@
         if (!target) return;
         askConfirm("حذف طلب " + target.name, "هيتم حذف الطلب نهائيًا من قائمة المتابعة.", function () {
           state.requests = state.requests.filter(function (r) { return r.id !== target.id; });
+          sbDeleteRequest(target);
           addLog("تم حذف طلب " + target.name);
           toast("تم حذف الطلب");
           refresh();
@@ -1187,6 +1321,7 @@
           supportHours: $("setSupportHours").value.trim(),
           payments: $("setPayments").value
         };
+        sbSaveSettings();
         addLog("تم حفظ إعدادات المتجر");
         toast("تم حفظ الإعدادات");
         refresh();
@@ -1318,6 +1453,7 @@
       fillSettings();
       renderLog();
       refresh();
+      checkAuth();
     </script>
   </body>
 </html>

@@ -758,6 +758,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
         <input id="fPhone" type="tel" required placeholder="01xxxxxxxxx" autocomplete="tel" inputmode="tel">
       </div>
       <div class="field">
+        <label for="fEmail">الإيميل (اختياري)</label>
+        <input id="fEmail" type="email" placeholder="name@email.com" autocomplete="email" dir="ltr" style="text-align:left">
+      </div>
+      <div class="field">
         <label for="fBiz">اسم النشاط التجاري ومدينته</label>
         <input id="fBiz" type="text" placeholder="مثال: ماركت النور — المنيا">
       </div>
@@ -779,12 +783,14 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
         <a class="btn btn-ghost btn-sm" id="mailBtn" href="#">إرسال بالإيميل</a>
       </div>
       <p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)">ابعت الطلب المنسوخ على واتساب أو الإيميل، وهنرد عليك برابط التجربة وبيانات الدخول.</p>
+      <p id="trialSaveNote" style="margin:8px 0 0;font-size:13.5px;font-weight:700"></p>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast">اتنسخ الطلب بنجاح</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 var DETAILS = {
   supermarket:{badge:"محلات وبيع · الأكثر طلباً",title:"سوبر ماركت وميني ماركت",desc:"نظام كاشير ومخزون متكامل للماركت والبقالة، مصمم للسرعة وقت الزحمة وللدقة في الجرد والأرباح.",monthly:"499 ج.م / شهرياً",once:"4,990 ج.م مرة واحدة",for:"سوبر ماركت، ميني ماركت، بقالة، محلات الجملة والتجزئة الغذائية.",feats:["نقطة بيع سريعة بالباركود والبحث بالاسم","دعم الميزان الإلكتروني وأصناف بالوزن","تنبيهات انتهاء الصلاحية قبلها بمدة تختارها","تنبيهات نواقص وحد إعادة طلب لكل صنف","مشتريات وموردين وحسابات آجلة","جرد مخزون بالباركود وتسوية فروقات","عروض وخصومات (قطعة + قطعة، نسبة، مبلغ)","ورديات كاشير وتقارير بيع وأرباح يومية","طباعة ملصقات باركود وأسعار على الرف","عملاء آجل ومتابعة مديونيات"]},
@@ -844,22 +850,130 @@ document.querySelectorAll('[data-trial]').forEach(function(btn){
 });
 
 var lastRequest = '';
-document.getElementById('trialForm').addEventListener('submit', function(e){
+document.getElementById('trialForm').addEventListener('submit', async function(e){
   e.preventDefault();
   var sys = document.getElementById('fSystem').value;
   var name = document.getElementById('fName').value.trim();
   var phone = document.getElementById('fPhone').value.trim();
+  var emailEl = document.getElementById('fEmail');
+  var email = emailEl ? String(emailEl.value || '').trim() : '';
   var biz = document.getElementById('fBiz').value.trim();
   var plan = document.getElementById('fPlan').value;
-  lastRequest = 'طلب تجربة مجانية — متجر البرامج\nالنظام: ' + sys + '\nالاسم: ' + name + '\nالموبايل: ' + phone + (biz ? '\nالنشاط: ' + biz : '') + '\nطريقة الدفع المفضلة: ' + plan;
+  lastRequest = 'طلب تجربة مجانية — متجر البرامج\nالنظام: ' + sys + '\nالاسم: ' + name + '\nالموبايل: ' + phone + (email ? '\nالإيميل: ' + email : '') + (biz ? '\nالنشاط: ' + biz : '') + '\nطريقة الدفع المفضلة: ' + plan;
   document.getElementById('requestText').textContent = lastRequest;
   document.getElementById('mailBtn').href = 'mailto:?subject=' + encodeURIComponent('طلب تجربة مجانية: ' + sys) + '&body=' + encodeURIComponent(lastRequest);
+  var saved = false;
+  if (sb) {
+    try {
+      var slug = slugForSystemName(sys);
+      var ins = await sb.from('trial_requests').insert({ name: name, phone: phone, email: email || null, system_slug: slug, status: 'new' });
+      if (ins.error) throw ins.error;
+      saved = true;
+    } catch (err) { console.warn('trial_requests insert failed', err); }
+  }
+  var note = document.getElementById('trialSaveNote');
+  if (note) note.textContent = saved ? '✓ تم تسجيل طلبك، وهنرد عليك برابط التجربة وبيانات الدخول.' : 'تعذّر الحفظ أونلاين حالياً — انسخ الطلب وابعتُه واتساب أو إيميل، وهنرد عليك برابط التجربة.';
   document.getElementById('trialSuccess').classList.add('show');
   document.getElementById('trialSuccess').scrollIntoView({behavior:'smooth', block:'nearest'});
 });
 document.getElementById('copyBtn').addEventListener('click', function(){
   function done(){ var t=document.getElementById('toast'); t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 2200); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(lastRequest).then(done).catch(done); } else { done(); }
+});
+
+
+/* ===== Supabase (connected) ===== */
+var SB_URL = "https://usvjempuolhcfqokssby.supabase.co";
+var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ";
+var sb = null;
+try { sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_ANON_KEY) : null; } catch (e) { sb = null; }
+var SB_SYSTEMS = [];
+var STORE_SLUG_MAP = { clothes: "clothing", library: "bookstore" };
+function storeKeyForSlug(slug){ return STORE_SLUG_MAP[slug] || slug; }
+function slugForSystemName(name){
+  for (var i = 0; i < SB_SYSTEMS.length; i++){ if (SB_SYSTEMS[i].name === name) return SB_SYSTEMS[i].slug; }
+  var map = {"سوبر ماركت وميني ماركت":"supermarket","كافيه ومطعم":"cafe","صيدلية":"pharmacy","محل ملابس":"clothes","محل موبايلات وإكسسوارات":"mobile","جيم ونادي رياضي":"gym","كوافير وبيوتي سنتر":"beauty","مغسلة ملابس":"laundry","عيادة ومركز طبي":"clinic","سنتر دروس تعليمي":"center","ورشة ومركز صيانة سيارات":"workshop","مكتبة وأدوات مدرسية":"library"};
+  return map[name] || null;
+}
+function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
+function sbCardHtml(row){
+  var key = storeKeyForSlug(row.slug);
+  var det = DETAILS[key] || {};
+  var feats = (Array.isArray(row.features) && row.features.length) ? row.features : (det.feats || []).slice(0, 4);
+  var catFilter = ({"محلات وبيع":"retail","أكل وشرب":"food","خدمات":"services"})[row.category || ""] || "services";
+  var desc = det.desc || ("نظام جاهز لـ " + row.name + " — بالعربي وبيشتغل من غير نت.");
+  var badge = det.badge || (row.category || "نظام جاهز");
+  return '<article class="card" data-id="' + row.slug + '" data-cat="' + catFilter + '" data-name="' + row.name + '" data-dynamic="1">'
+    + '<div class="card-top"><span class="icon-box">◈</span><span class="badge">' + badge + '</span></div>'
+    + '<h3>' + row.name + '</h3><p class="desc">' + desc + '</p>'
+    + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + f + '</span></li>'; }).join('') + '</ul>'
+    + '<div class="card-foot"><div class="price-row"><span class="price-num" data-monthly="' + row.monthly_price + '" data-once="' + fmtNum(row.one_time_price) + '">' + fmtNum(row.monthly_price) + '</span><span class="price-unit">ج.م / شهرياً</span></div>'
+    + '<p class="price-alt">أو <b>' + fmtNum(row.one_time_price) + ' ج.م مرة واحدة</b> — ترخيص دائم</p>'
+    + '<div class="card-actions"><button class="btn btn-ghost btn-sm" data-details="' + key + '">كل المميزات</button>'
+    + '<button class="btn btn-primary btn-sm" data-trial="' + row.name + '">جرّب مجاناً</button></div></div></article>';
+}
+async function loadSystemsFromSupabase(){
+  if (!sb) return;
+  try {
+    var res = await sb.from("systems").select("*").order("created_at", { ascending: true });
+    if (res.error) throw res.error;
+    var rows = res.data || [];
+    if (!rows.length) return;
+    SB_SYSTEMS = rows;
+    rows.forEach(function(row){
+      var key = storeKeyForSlug(row.slug);
+      var card = document.querySelector('.card[data-id="' + key + '"]') || document.querySelector('.card[data-id="' + row.slug + '"]');
+      if (!card) return;
+      if (row.visible === false) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      var num = card.querySelector(".price-num");
+      if (num){ num.setAttribute("data-monthly", row.monthly_price); num.setAttribute("data-once", fmtNum(row.one_time_price)); num.textContent = fmtNum(row.monthly_price); }
+      var alt = card.querySelector(".price-alt");
+      if (alt){ alt.innerHTML = 'أو <b>' + fmtNum(row.one_time_price) + ' ج.م مرة واحدة</b> — ترخيص دائم'; }
+      var h3 = card.querySelector("h3");
+      if (h3 && row.name) h3.textContent = row.name;
+      var det = DETAILS[key];
+      if (det){ det.monthly = fmtNum(row.monthly_price) + " ج.م / شهرياً"; det.once = fmtNum(row.one_time_price) + " ج.م مرة واحدة"; if (Array.isArray(row.features) && row.features.length) det.feats = row.features; }
+    });
+    var grid = document.getElementById("grid");
+    rows.forEach(function(row){
+      if (row.visible === false) return;
+      var key = storeKeyForSlug(row.slug);
+      if (document.querySelector('.card[data-id="' + key + '"]') || document.querySelector('.card[data-id="' + row.slug + '"]')) return;
+      grid.insertAdjacentHTML("beforeend", sbCardHtml(row));
+    });
+    cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+    var allBtn = document.querySelector('.fbtn[data-filter="all"]');
+    if (allBtn) allBtn.textContent = "الكل (" + cards.length + ")";
+    var sel = document.getElementById("fSystem");
+    if (sel){
+      var cur = sel.value;
+      sel.innerHTML = '<option value="">— اختار النظام —</option>' + rows.filter(function(r){ return r.visible !== false; }).map(function(r){ return '<option>' + r.name + '</option>'; }).join('') + '<option>نظام مخصص لنشاط تاني</option>';
+      sel.value = cur;
+    }
+    applyFilter(); setMode(mode);
+  } catch (err) { console.warn("Supabase load failed, using static data", err); }
+}
+document.getElementById("grid").addEventListener("click", function(e){
+  var card = e.target.closest ? e.target.closest('.card[data-dynamic="1"]') : null;
+  if (!card) return;
+  var dBtn = e.target.closest('[data-details]');
+  var tBtn = e.target.closest('[data-trial]');
+  if (dBtn){
+    var d = DETAILS[dBtn.getAttribute("data-details")];
+    if (!d) return;
+    currentSystemName = d.title;
+    document.getElementById("dBadge").textContent = d.badge;
+    document.getElementById("dTitle").textContent = d.title;
+    document.getElementById("dDesc").textContent = d.desc;
+    document.getElementById("dFor").textContent = d.for;
+    document.getElementById("dMonthly").textContent = d.monthly;
+    document.getElementById("dOnce").textContent = d.once;
+    document.getElementById("dFeats").innerHTML = d.feats.map(function(f){ return '<li>' + checkSvg + '<span>' + f + '</span></li>'; }).join('');
+    openModal('detailsModal');
+  } else if (tBtn){
+    openTrial(tBtn.getAttribute("data-trial"));
+  }
 });
 
 /* Filter + search */
@@ -907,6 +1021,7 @@ function setMode(m){
 }
 document.getElementById('btnMonthly').addEventListener('click', function(){ setMode('monthly'); });
 document.getElementById('btnOnce').addEventListener('click', function(){ setMode('once'); });
+loadSystemsFromSupabase();
 </script>
 </body>
 </html>
