@@ -90,7 +90,14 @@
    ```
 3. **إنشاء المحل في الجدول** (أو من لوحة الأدمن بعد التنفيذ) — لسه مفيش ولا محل في الداتابيز.
 4. لو عايز تشغّل وضع Supabase: من «الإعدادات» داخل الكاشير → «وضع التشغيل» → Supabase → الرابط + مفتاح `anon` → «حفظ واختبار الاتصال».
-5. **الرفع على GitHub** لسه محتاج يتعمل من حساب `no3manovic100-ai` (مش اترفع في الجولة دي).
+5. ~~الرفع على GitHub~~ — **تم**: الملفات دي مرفوعة على فرع `main` في `no3manovic100-ai/software-store`.
+
+### حالة مشروع Supabase (اتفحص بتاريخ ٦ ديسمبر)
+
+- المشروع `usvjempuolhcfqokssby` بتاعه (org: Mizaniyatna)، وRLS مفعّل على كل الجداول الثمانية.
+- الجداول دي **فاضية تماماً**: `stores`, `store_users`, `products`, `sales`, `sale_items`, `settings`, `trial_requests`. وجدول `systems` فيه ١٢ صف (كتالوج البرامج بتاع لوحة الأدمن).
+- **الملف لسه مش متنفذ** على المشروع: الجداول الموجودة بنسخة قديمة (v1) — `stores` فيه `store_code` و`store_password` نص صريح، و`products` فيه `qty` بدون `stock_milli`/`item_code`/`unit`، و`sales` بدون `invoice_no`/`register_id`/`vat`. لأن الملف بيستخدم `create table if not exists`، تنفيذه على الحالة دي هيعدّي إنشاء الجداول ويكمل يعمل الدوال على أعمدة مش موجودة → كل الـ RPC هتفشل.
+- الحل: يا إما **مشروع Supabase جديد فاضي** ويتنفذ عليه الملف زي ما هو، يا إما **ترحيل** على نفس المشروع: حذف الجداول الفاضية الخمسة (stores, store_users, products, sales, sale_items) وإعادة إنشاء `stores` بأعمدة v1 (store_code, owner_name, email, is_active, subscription_*) + أعمدة v2 (code, tax_reg_no, register_id, vat_bp, vat_mode, scale_mode, qr_payload, invoice_start, password_hash) بدون `store_password`، وبعدها تنفيذ الملف.
 
 ## ملاحظات وحدود معروفة
 
