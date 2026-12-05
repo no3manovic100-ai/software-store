@@ -915,11 +915,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
       async function sbInsertClient(c){
         if (!sb) { saveLocalClients(); return; }
         try {
-          var row = { name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, store_password: c.password, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active };
+          var row = { name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active };
           var res = await sb.from("stores").insert(row).select().single();
           if (res.error) throw res.error;
           if (res.data){
             c.id = res.data.id; c._db = true;
+            // كلمة السر بتتحول لهاش على السيرفر — مفيش نص صريح في قاعدة البيانات
+            var hp = await sb.rpc("admin_set_store_password", { p_store: c.id, p_password: c._newPass });
+            if (hp.error) throw hp.error;
             setSbStatus("متصل بـ Supabase ✓", true);
           }
         } catch (err) { saveLocalClients(); toast("تعذّر حفظ العميل في Supabase — محفوظ محلياً بس"); }
@@ -927,7 +930,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       async function sbUpdateClient(c){
         if (!sb || !c._db) return;
         try {
-          var res = await sb.from("stores").update({ name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, store_password: c.password, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active }).eq("id", c.id);
+          var res = await sb.from("stores").update({ name: c.name, subscription_type: c.type, trial_started_at: c.trial_started_at, subscription_ends_at: c.subscription_ends_at, store_code: c.code, owner_name: c.owner || null, phone: c.phone || null, email: c.email || null, is_active: !!c.active }).eq("id", c.id);
           if (res.error) throw res.error;
         } catch (err) { sbToastErr(); }
       }
@@ -962,7 +965,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (!stRes.error && stRes.data){
             var localOnly = state.clients.filter(function (c) { return !c._db; });
             state.clients = stRes.data.map(function (row){
-              return { id: row.id, name: row.name, owner: row.owner_name || "", phone: row.phone || "", email: row.email || "", type: row.subscription_type || "trial", trial_started_at: row.trial_started_at, subscription_ends_at: row.subscription_ends_at, active: row.is_active !== false, code: row.store_code || "", password: row.store_password || "", _db: true };
+              return { id: row.id, name: row.name, owner: row.owner_name || "", phone: row.phone || "", email: row.email || "", type: row.subscription_type || "trial", trial_started_at: row.trial_started_at, subscription_ends_at: row.subscription_ends_at, active: row.is_active !== false, code: row.store_code || "", password: "", _db: true };
             }).concat(localOnly);
           }
           setSbStatus("متصل بـ Supabase ✓", true);
@@ -1487,8 +1490,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
           return '<article class="card client-card">' +
             '<div class="meta"><h3>' + esc(c.name) + '</h3>' +
             '<div class="sub2">' + esc(contact || "—") + '</div>' +
-            '<div class="sub2">كود المحل: <b dir="ltr">' + esc(c.code || "—") + '</b> · الباسورد: <b dir="ltr" data-pass-for="' + esc(c.id) + '">••••</b> ' +
-            '<button class="btn btn-sm" type="button" data-show-pass="' + esc(c.id) + '">إظهار</button></div>' +
+            '<div class="sub2">كود المحل: <b dir="ltr">' + esc(c.code || "—") + '</b> · الباسورد: <b dir="ltr">••••</b> ' +
+            '<button class="btn btn-sm" type="button" data-reset-pass="' + esc(c.id) + '">إعادة تعيين كلمة السر</button></div>' +
             '<div class="sub2">ينتهي: ' + esc(fmtDbDate(c.subscription_ends_at)) + '</div></div>' +
             '<div style="display:grid;gap:6px;justify-items:end">' +
             '<span class="badge ' + st.cls + '">' + st.label + '</span>' +
@@ -1505,13 +1508,13 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast(msg); }, function(){ toast("النسخ مش متاح في المتصفح ده"); });
         else toast("النسخ مش متاح في المتصفح ده");
       }
-      function clientCredsText(c){ return "نظام كاشير السوبر ماركت\nرابط النظام: pos-supermarket.html\nكود المحل: " + c.code + "\nكلمة السر: " + c.password; }
+      function clientCredsText(c){ return "نظام كاشير السوبر ماركت\nرابط النظام: pos-supermarket.html\nكود المحل: " + c.code + (c._newPass ? ("\nكلمة السر: " + c._newPass) : "\nكلمة السر: (اتعيّنت — اطلب من الأدمن إعادة تعيين لو مش معاك)"); }
       function showClientCreds(c){
         $("credCode").textContent = c.code;
-        $("credPass").textContent = c.password;
+        $("credPass").textContent = c._newPass || "•••• (مش مخزّنة نص — تظهر مرة واحدة وقت الإنشاء أو إعادة التعيين)";
         $("clientCreds").hidden = false;
         $("copyCodeBtn").onclick = function(){ copyText(c.code, "تم نسخ كود المحل"); };
-        $("copyPassBtn").onclick = function(){ copyText(c.password, "تم نسخ كلمة السر"); };
+        $("copyPassBtn").onclick = function(){ if (c._newPass) copyText(c._newPass, "تم نسخ كلمة السر"); else toast("كلمة السر مش متاحة — اعمل إعادة تعيين"); };
         $("copyAllBtn").onclick = function(){ copyText(clientCredsText(c), "تم نسخ بيانات الدخول كاملة"); };
       }
       $("clientForm").addEventListener("submit", async function (e){
@@ -1520,7 +1523,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (!name) return;
         var type = $("clPlan").value;
         var now = new Date();
-        var c = { id: "local-" + Date.now(), name: name, owner: $("clOwner").value.trim(), phone: $("clPhone").value.trim(), email: $("clEmail").value.trim(), type: type, trial_started_at: now.toISOString(), subscription_ends_at: endsForPlan(type, now).toISOString(), active: true, code: genStoreCode(), password: genStorePass(), _db: false };
+        var c = { id: "local-" + Date.now(), name: name, owner: $("clOwner").value.trim(), phone: $("clPhone").value.trim(), email: $("clEmail").value.trim(), type: type, trial_started_at: now.toISOString(), subscription_ends_at: endsForPlan(type, now).toISOString(), active: true, code: genStoreCode(), _newPass: genStorePass(), password: "", _db: false };
         state.clients.unshift(c);
         if (!sb) saveLocalClients();
         refresh();
@@ -1533,11 +1536,22 @@ create policy "auth manage settings" on settings for all to authenticated using 
       });
       $("clientSearch").addEventListener("input", renderClients);
       $("clientList").addEventListener("click", function (e){
-        var showBtn = e.target.closest("[data-show-pass]");
-        if (showBtn){
-          var c1 = clientById(showBtn.getAttribute("data-show-pass"));
-          var span = document.querySelector('[data-pass-for="' + CSS.escape(String(c1.id)) + '"]');
-          if (c1 && span){ var shown = span.textContent !== "••••"; span.textContent = shown ? "••••" : c1.password; showBtn.textContent = shown ? "إظهار" : "إخفاء"; }
+        var resetBtn = e.target.closest("[data-reset-pass]");
+        if (resetBtn){
+          var c1 = clientById(resetBtn.getAttribute("data-reset-pass"));
+          if (!c1) return;
+          if (!c1._db){ c1._newPass = genStorePass(); showClientCreds(c1); toast("كلمة سر جديدة (محلي) — انسخها وابعتها للعميل"); return; }
+          if (!sb){ toast("محتاج اتصال Supabase لإعادة تعيين كلمة السر"); return; }
+          (async function(){
+            try {
+              var rp = await sb.rpc("admin_reset_store_password", { p_store: c1.id });
+              if (rp.error) throw rp.error;
+              c1._newPass = rp.data;
+              showClientCreds(c1);
+              addLog("إعادة تعيين كلمة سر العميل «" + c1.name + "»");
+              toast("كلمة سر جديدة ظهرت مرة واحدة — انسخها وابعتها للعميل");
+            } catch (err) { toast("تعذّرت إعادة التعيين: نفّذ supabase-schema.sql الأول (دالة admin_reset_store_password)"); }
+          })();
           return;
         }
         var copyBtn = e.target.closest("[data-copy-client]");
