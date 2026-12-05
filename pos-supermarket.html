@@ -770,7 +770,15 @@ function dateStr(d){ return new Date(d).toLocaleDateString("ar-EG",{year:"numeri
 function dateTimeStr(d){ return dateStr(d)+" — "+timeStr(d); }
 function isoDay(d){ var x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function uid(){
+  // لازم UUID حقيقي: معرّفات الصفوف بتتبعت للسيرفر وأعمدة id نوعها uuid
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var b = new Uint8Array(16);
+  (window.crypto||{}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function(_,i){ b[i]=Math.floor(Math.random()*256); });
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return ("0"+x.toString(16)).slice(-2); }).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
 var toastTimer=null;
 function toast(msg){
   var t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
@@ -854,6 +862,10 @@ async function metaGet(k, def){ var r = await dbGet("meta", k); return r && r.va
 async function metaSet(k, v){ return dbPut("meta", {key:k, value:v}); }
 
 /* ------------------------- الحالة ------------------------- */
+var DEFAULT_CFG = {
+  sb_url: "https://usvjempuolhcfqokssby.supabase.co",
+  sb_key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ"
+};
 var S = {
   mode:"local",
   store:null,
@@ -951,6 +963,7 @@ async function flushOutbox(silent){
   syncing = true;
   try {
     var rows = (await dbAll("outbox")).sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
+    var touchedStock = false;
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
       try {
@@ -966,6 +979,7 @@ async function flushOutbox(silent){
         if(row.kind==="sale" || row.kind==="return"){
           var s = await dbGet("sales", row.ref_id);
           if(s){ s.synced = true; await dbPut("sales", s); }
+          touchedStock = true;
         }
         S.online = true;
       } catch(err){
@@ -978,6 +992,10 @@ async function flushOutbox(silent){
     }
   } finally {
     syncing = false;
+    if(touchedStock){
+      // المخزون الحقيقي بقى على السيرفر — نحدّث الكاش المحلي فوراً
+      try { await loadProducts(); if(typeof renderAll==="function") renderAll(); } catch(e){}
+    }
     await refreshPending();
     if(!silent && S.pending===0) toast("تمت مزامنة كل العمليات مع Supabase.");
   }
@@ -1028,6 +1046,54 @@ $("setupForm").addEventListener("submit", async function(e){
   if(existing.some(function(s){ return s.code===code; })) return fail("كود المحل ده مستخدم بالفعل على الجهاز.");
   var cashName = $("suCashName").value.trim(), cashPin = $("suCashPin").value.trim();
   if(cashName && cashPin.length<4) return fail("رقم سر الكاشير لازم ٤ أرقام أو أكتر.");
+
+  if(isCloud()){
+    try {
+      var reg = await sbRpc("pos_register_store", {
+        p_code: code, p_password: pass, p_name: name, p_manager_name: mgrName, p_pin: mgrPin,
+        p_phone: $("suPhone").value.trim() || null, p_address: $("suAddress").value.trim() || null,
+        p_tax: $("suTax").value.trim() || null, p_register_id: $("suRegister").value.trim() || "1",
+        p_vat_bp: Math.round((parseFloat($("suVat").value)||0)*100), p_vat_mode: $("suVatMode").value
+      });
+      if(!reg || !reg.token) throw new Error("السيرفر رجّع رد غير متوقع.");
+      S.cfg.sb_token = reg.token;
+      await metaSet("cfg", S.cfg);
+      S.sbToken = reg.token;
+      var srvStore = Object.assign({}, reg.store, { pass: await makeHash(pass), cached_at:new Date().toISOString() });
+      var mgr = { id: reg.user.id, store_id: reg.store.id, name: reg.user.name, role:"manager", active:true,
+                  pin: await makeHash(mgrPin), created_at:new Date().toISOString() };
+      var users = [mgr];
+      if(cashName){
+        var cu = await sbRpc("pos_user_add", { p_token: reg.token, p_name: cashName, p_role:"cashier", p_pin: cashPin });
+        users.push({ id: cu.id, store_id: reg.store.id, name: cu.name, role:"cashier", active:true,
+                     pin: await makeHash(cashPin), created_at:new Date().toISOString() });
+      }
+      await idbTx(["stores","users","products"], "readwrite", function(t){
+        t.objectStore("stores").put(srvStore);
+        users.forEach(function(u){ t.objectStore("users").put(u); });
+        if($("suDemo").checked){ demoProducts().forEach(function(p){ p.store_id = reg.store.id; t.objectStore("products").put(p); }); }
+      });
+      await metaSet("mode", "supabase");
+      S.store = srvStore;
+      // الأصناف اللي اتزرعت محلياً لازم تتبعت للسيرفر قبل أي بيع
+      var seeded = await dbAll("products");
+      if(seeded.length){
+        await idbTx(["outbox"], "readwrite", function(t){
+          seeded.forEach(function(p){ if(p.store_id === reg.store.id) outboxPut(t, "product", p, p.id); });
+        });
+        await refreshPending(); flushOutbox(true);
+      }
+      toast("اتعمل المحل على Supabase ✓ — ادخل بالكود والرقم السري");
+      $("storeCode").value = code; $("storePass").value = "";
+      showStoreLogin(); $("storePass").focus();
+      return;
+    } catch(ex) {
+      var m = String(ex.message || ex);
+      fail("مقدرناش نعمل المحل على السيرفر: " + m);
+      if(/متسجل بالفعل|already/i.test(m)){ $("storeCode").value = code; showStoreLogin(); $("storePass").focus(); }
+      return;
+    }
+  }
 
   var storeId = uid();
   var store = {
@@ -2257,8 +2323,8 @@ function genModal(title, bodyHTML, buttons){
 async function boot(){
   try {
     await openDB();
-    S.mode = await metaGet("mode","local");
-    S.cfg = await metaGet("cfg",{}) || {};
+    S.mode = await metaGet("mode", (DEFAULT_CFG.sb_url && DEFAULT_CFG.sb_key) ? "supabase" : "local");
+    S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
     var stores = await dbAll("stores");
     if(!stores.length){ showSetup(); return; }
     showStoreLogin();
