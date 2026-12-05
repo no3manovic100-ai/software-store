@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>لوحة تحكم متجر البرامج</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --surface-2: #eef2f0;
+        --ink: #14201b;
+        --ink-2: #43554d;
+        --ink-3: #71837a;
+        --line: #dce4e0;
+        --brand: #0d7a5c;
+        --brand-strong: #095c45;
+        --brand-soft: #e2f2ec;
+        --accent: #d97706;
+        --accent-soft: #fdf0dc;
+        --danger: #c03434;
+        --danger-soft: #fbe7e7;
+        --blue: #2563eb;
+        --blue-soft: #e3ecfd;
+        --shadow: 0 1px 2px rgba(16, 32, 26, .06), 0 8px 24px rgba(16, 32, 26, .06);
+        --radius: 14px;
+      }
+      html[data-theme="dark"] {
+        --bg: #0e1512;
+        --surface: #16211c;
+        --surface-2: #1d2a24;
+        --ink: #eef4f1;
+        --ink-2: #b9c8c1;
+        --ink-3: #84978d;
+        --line: #2a3a33;
+        --brand: #2fbd92;
+        --brand-strong: #4fd3ab;
+        --brand-soft: #123528;
+        --accent: #f0a63c;
+        --accent-soft: #3a2a10;
+        --danger: #f08a8a;
+        --danger-soft: #3d1d1d;
+        --blue: #7aa5f8;
+        --blue-soft: #1d2c4d;
+        --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.3);
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme="light"]) {
+          --bg: #0e1512; --surface: #16211c; --surface-2: #1d2a24;
+          --ink: #eef4f1; --ink-2: #b9c8c1; --ink-3: #84978d; --line: #2a3a33;
+          --brand: #2fbd92; --brand-strong: #4fd3ab; --brand-soft: #123528;
+          --accent: #f0a63c; --accent-soft: #3a2a10;
+          --danger: #f08a8a; --danger-soft: #3d1d1d;
+          --blue: #7aa5f8; --blue-soft: #1d2c4d;
+          --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.3);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.65;
+        font-size: 16px;
+      }
+      h1, h2, h3 { font-family: "Cairo", "IBM Plex Sans Arabic", sans-serif; line-height: 1.35; margin: 0; }
+      button { font: inherit; cursor: pointer; }
+      input, select, textarea { font: inherit; color: var(--ink); }
+      a { color: var(--brand-strong); }
+
+      /* ---------- Top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 40;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      }
+      .brandmark { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .brand-tile {
+        width: 44px; height: 44px; flex: none; border-radius: 12px;
+        background: var(--brand); color: #fff;
+        display: grid; place-items: center;
+      }
+      .brand-tile svg { width: 24px; height: 24px; }
+      .brandmark h1 { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+      .brandmark p { margin: 0; font-size: .8rem; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .top-actions { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 10px; padding: 6px 14px; font-weight: 600; font-size: .92rem;
+        min-height: 2.5rem; text-decoration: none; transition: background .15s, border-color .15s;
+      }
+      .btn:hover { background: var(--surface-2); }
+      .btn svg { width: 17px; height: 17px; flex: none; }
+      .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .btn-primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
+      html[data-theme="dark"] .btn-primary { color: #08130e; }
+      .btn-danger { color: var(--danger); border-color: var(--line); }
+      .btn-danger:hover { background: var(--danger-soft); }
+      .btn-sm { min-height: 2.25rem; padding: 4px 11px; font-size: .85rem; border-radius: 8px; }
+      .btn-icon { padding: 6px 9px; }
+
+      /* ---------- Layout ---------- */
+      .layout {
+        max-width: 1280px; margin: 0 auto; padding: 20px;
+        display: grid; grid-template-columns: 218px 1fr; gap: 22px; align-items: start;
+      }
+      .sidenav {
+        position: sticky; top: 84px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow);
+        display: flex; flex-direction: column; gap: 4px;
+      }
+      .nav-btn {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        background: none; border: 0; border-radius: 10px; padding: 9px 12px;
+        color: var(--ink-2); font-weight: 600; font-size: .95rem; text-align: start;
+        min-height: 2.75rem;
+      }
+      .nav-btn svg { width: 19px; height: 19px; flex: none; }
+      .nav-btn:hover { background: var(--surface-2); color: var(--ink); }
+      .nav-btn[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-strong); }
+      .nav-count {
+        margin-inline-start: auto; background: var(--surface-2); color: var(--ink-2);
+        border-radius: 999px; font-size: .75rem; font-weight: 700; padding: 1px 9px;
+      }
+      .nav-btn[aria-pressed="true"] .nav-count { background: var(--surface); }
+      .nav-count.alert { background: var(--accent-soft); color: var(--accent); }
+
+      main { min-width: 0; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      .panel-head { margin-bottom: 16px; }
+      .panel-head h2 { font-size: 1.45rem; font-weight: 800; }
+      .panel-head p { margin: 4px 0 0; color: var(--ink-2); font-size: .95rem; }
+
+      /* ---------- Stat cards ---------- */
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 16px 18px; box-shadow: var(--shadow);
+      }
+      .stat .label { color: var(--ink-3); font-size: .85rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+      .stat .label svg { width: 16px; height: 16px; }
+      .stat .value { font-family: "Cairo", sans-serif; font-size: 1.9rem; font-weight: 800; margin-top: 4px; line-height: 1.2; }
+      .stat .sub { color: var(--ink-2); font-size: .82rem; margin-top: 2px; }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px;
+      }
+      .card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 4px; }
+      .card .hint { color: var(--ink-2); font-size: .88rem; margin: 0 0 14px; }
+      .two-col { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
+      .two-col .card { margin-bottom: 0; }
+      .stack { display: grid; gap: 20px; }
+
+      /* price bars */
+      .bar-row { display: grid; grid-template-columns: 128px 1fr 92px; gap: 10px; align-items: center; padding: 5px 0; font-size: .88rem; }
+      .bar-row .name { color: var(--ink-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bar-track { background: var(--surface-2); border-radius: 999px; height: 10px; overflow: hidden; }
+      .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+      .bar-row .amount { font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
+
+      /* activity log */
+      .log-list { list-style: none; margin: 0; padding: 0; }
+      .log-list li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
+      .log-list li:last-child { border-bottom: 0; }
+      .log-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; margin-top: 8px; }
+      .log-list time { color: var(--ink-3); font-size: .78rem; margin-inline-start: auto; white-space: nowrap; }
+      .empty-note { color: var(--ink-3); font-size: .9rem; padding: 10px 0; }
+
+      /* ---------- Toolbar ---------- */
+      .toolbar {
+        display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
+      }
+      .toolbar .grow { flex: 1 1 200px; }
+      .field-input, select.field-input, textarea.field-input {
+        width: 100%; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 10px; padding: 8px 12px; min-height: 2.6rem;
+      }
+      textarea.field-input { min-height: 5.5rem; resize: vertical; }
+      .field-input:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+      select.field-input { width: auto; }
+      .search-wrap { position: relative; }
+      .search-wrap svg { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--ink-3); pointer-events: none; }
+      .search-wrap input { padding-inline-start: 36px; }
+
+      /* ---------- System cards ---------- */
+      .sys-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+      .sys-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 10px;
+      }
+      .sys-card.hidden-sys { opacity: .62; }
+      .sys-top { display: flex; align-items: flex-start; gap: 12px; }
+      .sys-tile {
+        width: 48px; height: 48px; flex: none; border-radius: 12px;
+        display: grid; place-items: center; font-family: "Cairo", sans-serif;
+        font-weight: 900; font-size: 1.25rem; color: #fff;
+      }
+      .sys-top h3 { font-size: 1.05rem; font-weight: 800; }
+      .sys-cat { color: var(--ink-3); font-size: .8rem; font-weight: 600; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+        font-size: .75rem; font-weight: 700; padding: 2px 10px; white-space: nowrap;
+      }
+      .badge-on { background: var(--brand-soft); color: var(--brand-strong); }
+      .badge-off { background: var(--surface-2); color: var(--ink-3); }
+      .sys-desc { color: var(--ink-2); font-size: .88rem; margin: 0; }
+      .sys-prices { display: flex; gap: 8px; }
+      .price-box { flex: 1; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+      .price-box .p-label { font-size: .72rem; color: var(--ink-3); font-weight: 700; }
+      .price-box .p-value { font-family: "Cairo", sans-serif; font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+      .sys-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; color: var(--ink-2); }
+      .sys-features li { display: flex; gap: 7px; align-items: baseline; }
+      .sys-features li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: none; transform: translateY(-2px); }
+      .sys-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+      /* toggle switch */
+      .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--ink-2); padding: 6px 2px; min-height: 2.25rem; }
+      .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .switch .track { width: 40px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; flex: none; }
+      .switch .track::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+      .switch input:checked + .track { background: var(--brand); }
+      .switch input:checked + .track::after { transform: translateX(-18px); }
+      .switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+      /* ---------- Requests ---------- */
+      .req-list { display: grid; gap: 12px; }
+      .req-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 16px 18px;
+        display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center;
+      }
+      .req-main h3 { font-size: 1rem; font-weight: 800; display: inline; }
+      .req-meta { color: var(--ink-2); font-size: .86rem; margin-top: 2px; }
+      .req-meta a { font-weight: 700; text-decoration: none; font-variant-numeric: tabular-nums; }
+      .req-notes { color: var(--ink-3); font-size: .84rem; }
+      .req-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .status-select { border-radius: 999px; font-weight: 700; font-size: .83rem; padding: 4px 10px; border: 1px solid var(--line); min-height: 2.25rem; }
+      .st-new { background: var(--blue-soft); color: var(--blue); }
+      .st-contacted { background: var(--accent-soft); color: var(--accent); }
+      .st-trial { background: var(--brand-soft); color: var(--brand-strong); }
+      .st-subscribed { background: var(--brand); color: #fff; border-color: var(--brand); }
+      .st-cancelled { background: var(--danger-soft); color: var(--danger); }
+      .wa-btn { background: #1faa55; border-color: #1faa55; color: #fff; }
+      .wa-btn:hover { background: #178a45; border-color: #178a45; }
+      .empty-state {
+        border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 34px 20px;
+        text-align: center; color: var(--ink-2); background: var(--surface);
+      }
+      .empty-state h3 { font-size: 1.05rem; margin-bottom: 6px; color: var(--ink); }
+      .empty-state p { margin: 0 auto 14px; max-width: 46ch; font-size: .92rem; }
+
+      .status-summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .chip {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+        padding: 6px 14px; font-weight: 700; font-size: .85rem; color: var(--ink-2); min-height: 2.5rem;
+      }
+      .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .chip b { font-variant-numeric: tabular-nums; }
+
+      /* ---------- Forms / settings ---------- */
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      label.f-label { display: block; font-weight: 700; font-size: .88rem; margin-bottom: 6px; }
+      .f-help { color: var(--ink-3); font-size: .8rem; margin-top: 4px; }
+
+      /* ---------- Modal ---------- */
+      .modal-backdrop {
+        position: fixed; inset: 0; background: rgba(8, 14, 11, .55); z-index: 60;
+        display: none; align-items: flex-end; justify-content: center; padding: 0;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--surface); color: var(--ink); width: 100%; max-width: 560px; max-height: 92vh;
+        overflow-y: auto; border-radius: 18px 18px 0 0; padding: 22px;
+      }
+      .modal h3 { font-size: 1.2rem; font-weight: 800; margin-bottom: 14px; }
+      .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+      .modal-actions .btn { flex: 1; }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: fixed; bottom: 22px; inset-inline-start: 50%; transform: translateX(50%) translateY(20px);
+        background: var(--ink); color: var(--bg); border-radius: 12px; padding: 11px 20px;
+        font-weight: 700; font-size: .92rem; z-index: 80; opacity: 0; pointer-events: none;
+        transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translateX(50%) translateY(0); }
+
+      footer { max-width: 1280px; margin: 0 auto; padding: 6px 20px 34px; color: var(--ink-3); font-size: .82rem; display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+
+      @media (min-width: 720px) {
+        .modal-backdrop { align-items: center; padding: 20px; }
+        .modal { border-radius: 18px; }
+      }
+      @media (max-width: 900px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .two-col { grid-template-columns: 1fr; }
+        .two-col .card { margin-bottom: 0; }
+        .stack { gap: 20px; }
+      }
+      @media (max-width: 760px) {
+        .layout { grid-template-columns: 1fr; padding: 14px; gap: 14px; }
+        .sidenav { position: static; flex-direction: row; flex-wrap: wrap; padding: 8px; }
+        .nav-btn { width: auto; flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 8px 11px; }
+        .nav-count { margin-inline-start: 2px; }
+        .brandmark p { display: none; }
+        .topbar-in { padding: 10px 14px; }
+        .req-card { grid-template-columns: 1fr; }
+        .req-side { justify-content: flex-start; }
+        .form-grid { grid-template-columns: 1fr; }
+        .bar-row { grid-template-columns: 118px 1fr 74px; font-size: .82rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; scroll-behavior: auto !important; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <header class="topbar">
+      <div class="topbar-in">
+        <div class="brandmark">
+          <span class="brand-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M7 21h10"/></svg>
+          </span>
+          <div>
+            <h1>لوحة تحكم متجر البرامج</h1>
+            <p id="storeTagline">أنظمة جاهزة لإدارة نشاطك التجاري</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+            الوضع الليلي
+          </button>
+          <button class="btn" id="exportBtnTop" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            تصدير البيانات
+          </button>
+          <button class="btn btn-primary" id="addSystemBtnTop" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            إضافة سيستم
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="sidenav" aria-label="أقسام لوحة التحكم">
+        <button class="nav-btn" type="button" data-nav="overview" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          نظرة عامة
+        </button>
+        <button class="nav-btn" type="button" data-nav="systems" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+          الأنظمة
+          <span class="nav-count" id="navSysCount">12</span>
+        </button>
+        <button class="nav-btn" type="button" data-nav="requests" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg>
+          طلبات التجربة
+          <span class="nav-count" id="navReqCount">0</span>
+        </button>
+        <button class="nav-btn" type="button" data-nav="settings" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          إعدادات المتجر
+        </button>
+        <button class="nav-btn" type="button" data-nav="backup" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          النسخ والتصدير
+        </button>
+      </nav>
+
+      <main>
+        <!-- ============ OVERVIEW ============ -->
+        <section class="panel active" id="panel-overview">
+          <div class="panel-head">
+            <h2>نظرة عامة</h2>
+            <p>ملخص المتجر: الأنظمة المعروضة، طلبات التجربة، والاشتراكات المؤكدة.</p>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>إجمالي الأنظمة</span>
+              <div class="value" id="statSystems">0</div>
+              <div class="sub" id="statSystemsSub"></div>
+            </div>
+            <div class="stat">
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>ظاهرة في المتجر</span>
+              <div class="value" id="statVisible">0</div>
+              <div class="sub" id="statVisibleSub"></div>
+            </div>
+            <div class="stat">
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg>طلبات التجربة</span>
+              <div class="value" id="statRequests">0</div>
+              <div class="sub" id="statRequestsSub"></div>
+            </div>
+            <div class="stat">
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.6"/></svg>قيمة الاشتراكات الشهرية</span>
+              <div class="value" id="statRevenue">0</div>
+              <div class="sub">من الطلبات بحالة «اشترك»</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <h3>الأسعار الشهرية للأنظمة</h3>
+              <p class="hint">مقارنة سريعة بين أسعار الاشتراك الشهري لكل سيستم ظاهر في المتجر.</p>
+              <div id="priceChart"></div>
+            </div>
+            <div class="stack">
+              <div class="card">
+                <h3>إجراءات سريعة</h3>
+                <p class="hint">أكتر الحاجات اللي هتحتاجها كل يوم.</p>
+                <div style="display:grid; gap:8px;">
+                  <button class="btn" type="button" data-quick="add-system">إضافة سيستم جديد</button>
+                  <button class="btn" type="button" data-quick="add-request">تسجيل طلب تجربة</button>
+                  <button class="btn" type="button" data-quick="goto-requests">متابعة الطلبات الجديدة</button>
+                  <button class="btn" type="button" data-quick="export">تصدير نسخة من البيانات</button>
+                </div>
+              </div>
+              <div class="card">
+                <h3>آخر النشاط</h3>
+                <p class="hint">التعديلات اللي عملتها في الجلسة دي.</p>
+                <ul class="log-list" id="activityLog"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SYSTEMS ============ -->
+        <section class="panel" id="panel-systems">
+          <div class="panel-head">
+            <h2>الأنظمة</h2>
+            <p>عدّل الأسعار والمميزات، أضف سيستم جديد، أو اخفِ أي سيستم من المتجر أو احذفه.</p>
+          </div>
+          <div class="toolbar">
+            <div class="grow search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="field-input" id="sysSearch" type="search" placeholder="ابحث باسم السيستم أو ميزة…" aria-label="بحث في الأنظمة" />
+            </div>
+            <select class="field-input" id="sysCategory" aria-label="تصنيف الأنظمة">
+              <option value="">كل التصنيفات</option>
+            </select>
+            <select class="field-input" id="sysSort" aria-label="ترتيب الأنظمة">
+              <option value="default">الترتيب الافتراضي</option>
+              <option value="price-asc">السعر الشهري: الأقل أولاً</option>
+              <option value="price-desc">السعر الشهري: الأعلى أولاً</option>
+              <option value="name">الاسم أبجديًا</option>
+            </select>
+            <button class="btn btn-primary" type="button" id="addSystemBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              إضافة سيستم
+            </button>
+          </div>
+          <div class="sys-grid" id="sysGrid"></div>
+          <div class="empty-state" id="sysEmpty" hidden>
+            <h3>لا توجد أنظمة مطابقة</h3>
+            <p>جرّب كلمة بحث مختلفة أو غيّر التصنيف.</p>
+          </div>
+        </section>
+
+        <!-- ============ REQUESTS ============ -->
+        <section class="panel" id="panel-requests">
+          <div class="panel-head">
+            <h2>طلبات التجربة</h2>
+            <p>سجّل طلبات العملاء وتابع كل طلب من «جديد» لحد «اشترك»، وتواصل مع العميل بضغطة واحدة.</p>
+          </div>
+          <div class="status-summary" id="statusChips" role="group" aria-label="تصفية الطلبات حسب الحالة"></div>
+          <div class="toolbar">
+            <div class="grow search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input class="field-input" id="reqSearch" type="search" placeholder="ابحث باسم العميل أو رقم الموبايل…" aria-label="بحث في الطلبات" />
+            </div>
+            <button class="btn btn-primary" type="button" id="addRequestBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              تسجيل طلب جديد
+            </button>
+          </div>
+          <div class="req-list" id="reqList"></div>
+          <div class="empty-state" id="reqEmpty">
+            <h3>لا توجد طلبات تجربة بعد</h3>
+            <p>لما عميل يطلب تجربة من المتجر أو يكلّمك واتساب، سجّل طلبه هنا عشان تتابعه لحد الاشتراك.</p>
+            <button class="btn btn-primary" type="button" id="addRequestBtn2">تسجيل أول طلب</button>
+          </div>
+        </section>
+
+        <!-- ============ SETTINGS ============ -->
+        <section class="panel" id="panel-settings">
+          <div class="panel-head">
+            <h2>إعدادات المتجر</h2>
+            <p>بيانات المتجر الأساسية اللي بتظهر للعملاء وبتتستخدم في التواصل والدفع.</p>
+          </div>
+          <form id="settingsForm">
+            <div class="card">
+              <h3>بيانات المتجر</h3>
+              <p class="hint">اسم المتجر والوصف ورقم التواصل الرسمي.</p>
+              <div class="form-grid">
+                <div>
+                  <label class="f-label" for="setStoreName">اسم المتجر</label>
+                  <input class="field-input" id="setStoreName" type="text" />
+                </div>
+                <div>
+                  <label class="f-label" for="setCurrency">العملة</label>
+                  <input class="field-input" id="setCurrency" type="text" />
+                </div>
+                <div class="full">
+                  <label class="f-label" for="setTagline">وصف قصير تحت اسم المتجر</label>
+                  <input class="field-input" id="setTagline" type="text" />
+                </div>
+                <div>
+                  <label class="f-label" for="setWhatsapp">رقم واتساب المبيعات</label>
+                  <input class="field-input" id="setWhatsapp" type="tel" dir="ltr" style="text-align:end;" />
+                  <p class="f-help">بالصيغة الدولية من غير +، مثال: 2010xxxxxxxx</p>
+                </div>
+                <div>
+                  <label class="f-label" for="setEmail">البريد الإلكتروني</label>
+                  <input class="field-input" id="setEmail" type="email" dir="ltr" style="text-align:end;" />
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>التجربة والدفع</h3>
+              <p class="hint">مدة التجربة المجانية وطرق الدفع المتاحة للعملاء.</p>
+              <div class="form-grid">
+                <div>
+                  <label class="f-label" for="setTrialDays">مدة التجربة المجانية (يوم)</label>
+                  <input class="field-input" id="setTrialDays" type="number" min="0" max="90" />
+                </div>
+                <div>
+                  <label class="f-label" for="setSupportHours">مواعيد الدعم</label>
+                  <input class="field-input" id="setSupportHours" type="text" />
+                </div>
+                <div class="full">
+                  <label class="f-label" for="setPayments">طرق الدفع المتاحة</label>
+                  <textarea class="field-input" id="setPayments"></textarea>
+                  <p class="f-help">اكتب كل طريقة دفع في سطر لوحدها.</p>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit" style="min-width:180px;">حفظ الإعدادات</button>
+          </form>
+        </section>
+
+        <!-- ============ BACKUP ============ -->
+        <section class="panel" id="panel-backup">
+          <div class="panel-head">
+            <h2>النسخ والتصدير</h2>
+            <p>خد نسخة كاملة من بيانات المتجر (الأنظمة والطلبات والإعدادات) في ملف واحد، أو استرجع نسخة سابقة.</p>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <h3>تصدير البيانات</h3>
+              <p class="hint">ملف JSON فيه كل الأنظمة بأسعارها ومميزاتها، وطلبات التجربة، وإعدادات المتجر. ارفع الملف ده مع ملفات الموقع عشان البيانات تنتقل مع أي نسخة.</p>
+              <div style="display:grid; gap:8px;">
+                <button class="btn btn-primary" type="button" id="exportBtn">تنزيل ملف البيانات (JSON)</button>
+                <button class="btn" type="button" id="printBtn">طباعة تقرير الأنظمة والأسعار</button>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card">
+                <h3>استيراد البيانات</h3>
+                <p class="hint">اختر ملف JSON تم تصديره من هنا قبل كده، وهيتم استبدال البيانات الحالية بمحتواه.</p>
+                <label class="btn" for="importFile" style="width:100%;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  اختيار ملف للاستيراد
+                </label>
+                <input id="importFile" type="file" accept="application/json,.json" hidden />
+              </div>
+              <div class="card">
+                <h3>استعادة الافتراضي</h3>
+                <p class="hint">رجوع لقائمة الأنظمة الـ 12 الأصلية بأسعارها الافتتاحية، وحذف كل الطلبات المسجلة.</p>
+                <button class="btn btn-danger" type="button" id="resetBtn">استعادة البيانات الافتراضية</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <span id="footerStore">متجر البرامج — لوحة تحكم المدير</span>
+      <span>التعديلات سارية فورًا داخل اللوحة، وتصدير البيانات يحفظها في ملف تقدر ترفعه مع الموقع.</span>
+    </footer>
+
+    <!-- ============ SYSTEM MODAL ============ -->
+    <div class="modal-backdrop" id="sysModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sysModalTitle">
+        <h3 id="sysModalTitle">تعديل سيستم</h3>
+        <form id="sysForm">
+          <input type="hidden" id="sysId" />
+          <div class="form-grid">
+            <div>
+              <label class="f-label" for="sysName">اسم السيستم</label>
+              <input class="field-input" id="sysName" type="text" required />
+            </div>
+            <div>
+              <label class="f-label" for="sysCatInput">التصنيف</label>
+              <input class="field-input" id="sysCatInput" type="text" list="catList" required />
+              <datalist id="catList"></datalist>
+            </div>
+            <div>
+              <label class="f-label" for="sysMonthly">السعر الشهري (<span class="curLabel">ج.م</span>)</label>
+              <input class="field-input" id="sysMonthly" type="number" min="0" step="1" required />
+            </div>
+            <div>
+              <label class="f-label" for="sysOnce">سعر الشراء مرة واحدة (<span class="curLabel">ج.م</span>)</label>
+              <input class="field-input" id="sysOnce" type="number" min="0" step="1" required />
+            </div>
+            <div class="full">
+              <label class="f-label" for="sysDesc">وصف قصير</label>
+              <input class="field-input" id="sysDesc" type="text" />
+            </div>
+            <div class="full">
+              <label class="f-label" for="sysFeatures">المميزات</label>
+              <textarea class="field-input" id="sysFeatures"></textarea>
+              <p class="f-help">اكتب كل ميزة في سطر لوحدها.</p>
+            </div>
+            <div class="full">
+              <label class="switch">
+                <input type="checkbox" id="sysVisible" />
+                <span class="track"></span>
+                ظاهر في المتجر
+              </label>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" type="button" id="sysCancel">إلغاء</button>
+            <button class="btn btn-primary" type="submit">حفظ السيستم</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ REQUEST MODAL ============ -->
+    <div class="modal-backdrop" id="reqModalBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
+        <h3 id="reqModalTitle">تسجيل طلب تجربة</h3>
+        <form id="reqForm">
+          <div class="form-grid">
+            <div>
+              <label class="f-label" for="reqName">اسم العميل</label>
+              <input class="field-input" id="reqName" type="text" required />
+            </div>
+            <div>
+              <label class="f-label" for="reqPhone">رقم الموبايل / واتساب</label>
+              <input class="field-input" id="reqPhone" type="tel" dir="ltr" style="text-align:end;" required />
+            </div>
+            <div>
+              <label class="f-label" for="reqSystem">السيستم المطلوب</label>
+              <select class="field-input" id="reqSystem" style="width:100%;" required></select>
+            </div>
+            <div>
+              <label class="f-label" for="reqSource">مصدر الطلب</label>
+              <select class="field-input" id="reqSource" style="width:100%;">
+                <option>الموقع</option>
+                <option>واتساب</option>
+                <option>مكالمة</option>
+                <option>فيسبوك</option>
+                <option>إحالة من عميل</option>
+                <option>أخرى</option>
+              </select>
+            </div>
+            <div>
+              <label class="f-label" for="reqPlan">خطة الاشتراك المهتم بها</label>
+              <select class="field-input" id="reqPlan" style="width:100%;">
+                <option>شهري</option>
+                <option>شراء مرة واحدة</option>
+                <option>لسه بيقرر</option>
+              </select>
+            </div>
+            <div>
+              <label class="f-label" for="reqStatusInput">الحالة</label>
+              <select class="field-input" id="reqStatusInput" style="width:100%;">
+                <option value="new">جديد</option>
+                <option value="contacted">تم التواصل</option>
+                <option value="trial">تجربة مفعّلة</option>
+                <option value="subscribed">اشترك</option>
+                <option value="cancelled">ملغي</option>
+              </select>
+            </div>
+            <div class="full">
+              <label class="f-label" for="reqNotes">ملاحظات</label>
+              <textarea class="field-input" id="reqNotes" style="min-height:4rem;"></textarea>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" type="button" id="reqCancel">إلغاء</button>
+            <button class="btn btn-primary" type="submit">حفظ الطلب</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ CONFIRM MODAL ============ -->
+    <div class="modal-backdrop" id="confirmBackdrop">
+      <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" style="max-width:420px;">
+        <h3 id="confirmTitle">تأكيد</h3>
+        <p id="confirmText" style="color:var(--ink-2); margin:0;"></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" id="confirmNo">إلغاء</button>
+          <button class="btn btn-danger" type="button" id="confirmYes" style="background:var(--danger); color:#fff; border-color:var(--danger);">تأكيد</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+
+      var TILE_COLORS = ["#0d7a5c", "#2563eb", "#b45309", "#be4bdb", "#0e7490", "#c03434", "#5b5bd6", "#7c6a00", "#0f766e", "#9333ea", "#b91c1c", "#4d7c0f"];
+      var STATUSES = {
+        new:        { label: "جديد",         cls: "st-new" },
+        contacted:  { label: "تم التواصل",   cls: "st-contacted" },
+        trial:      { label: "تجربة مفعّلة", cls: "st-trial" },
+        subscribed: { label: "اشترك",        cls: "st-subscribed" },
+        cancelled:  { label: "ملغي",         cls: "st-cancelled" }
+      };
+
+      function defaultSystems() {
+        return [
+          { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 299, once: 4500, visible: true,
+            desc: "نقطة بيع سريعة وإدارة مخزون وفواتير لمحلات السوبر ماركت والبقالة.",
+            features: ["نقطة بيع بالباركود", "إدارة مخزون وتنبيهات النواقص", "حسابات موردين وآجل", "تقارير مبيعات وأرباح يومية", "دعم أكثر من فرع ومخزن"] },
+          { id: "cafe", name: "كاشير كافيه ومطعم", cat: "أغذية ومشروبات", monthly: 349, once: 5200, visible: true,
+            desc: "إدارة طاولات وطلبات ومطبخ، من استلام الأوردر لحد قفل الشيفت.",
+            features: ["إدارة طاولات وطلبات صالة وتيك أواي", "شاشة مطبخ وطباعة طلبات التحضير", "منيو بأصناف وإضافات وأحجام", "حساب شيفتات الكاشير", "تقارير الأصناف الأكثر مبيعًا"] },
+          { id: "pharmacy", name: "إدارة صيدلية", cat: "صحة", monthly: 399, once: 6000, visible: true,
+            desc: "مخزون أدوية بتواريخ صلاحية وبدائل، وبيع سريع وآمن للصيدليات.",
+            features: ["تنبيهات انتهاء الصلاحية", "البحث بالاسم التجاري والعلمي والبدائل", "إدارة شركات التأمين والروشتات", "جرد سريع بالباركود", "تقارير حركة الأصناف والشراء"] },
+          { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 279, once: 4200, visible: true,
+            desc: "مقاسات وألوان وموديلات، وبيع ومرتجعات من غير لخبطة في المخزون.",
+            features: ["أصناف بمقاسات وألوان", "طباعة باركود وملصقات أسعار", "مرتجعات واستبدالات", "خصومات ومواسم وعروض", "تقارير مبيعات كل فرع"] },
+          { id: "mobiles", name: "محلات موبايلات", cat: "تجزئة", monthly: 329, once: 4900, visible: true,
+            desc: "بيع أجهزة بالسيريال، وإكسسوارات، وصيانة وأقساط في سيستم واحد.",
+            features: ["بيع بالرقم التسلسلي والسيريال", "إدارة صيانة واستلام أجهزة", "أقساط ومتابعة تحصيل", "كروت شحن وخطوط", "كشف حساب عميل كامل"] },
+          { id: "gym", name: "إدارة جيم", cat: "رياضة وخدمات", monthly: 299, once: 4500, visible: true,
+            desc: "اشتراكات وحضور الأعضاء وتجديدات، مع متابعة المدربين والحصص.",
+            features: ["اشتراكات وباقات وتجميد", "تسجيل حضور بالكارت أو البصمة", "تنبيهات قرب انتهاء الاشتراك", "حصص ومدربون وجداول", "تقارير إيرادات واشتراكات جديدة"] },
+          { id: "salon", name: "كوافير وصالون", cat: "رياضة وخدمات", monthly: 249, once: 3800, visible: true,
+            desc: "حجوزات ومواعيد وخدمات، وحساب عمولات فريق العمل بسهولة.",
+            features: ["حجوزات ومواعيد يومية", "خدمات وباقات عروض", "عمولات ونسب فريق العمل", "سجل زيارات وملاحظات كل عميلة", "تقارير دخل اليوم والشهر"] },
+          { id: "laundry", name: "مغسلة ملابس", cat: "رياضة وخدمات", monthly: 229, once: 3500, visible: true,
+            desc: "استلام وتسليم طلبات الغسيل والكي، ومتابعة حالة كل طلب.",
+            features: ["إيصالات استلام برقم الطلب", "متابعة حالة الطلب خطوة بخطوة", "أسعار حسب نوع القطعة والخدمة", "تنبيهات الطلبات الجاهزة للتسليم", "حسابات عملاء الآجل"] },
+          { id: "clinic", name: "إدارة عيادة", cat: "صحة", monthly: 449, once: 6800, visible: true,
+            desc: "حجوزات مرضى وملفات طبية وكشوفات، وتنظيم مواعيد العيادة.",
+            features: ["حجوزات وقائمة انتظار", "ملف طبي وزيارات كل مريض", "روشتات جاهزة للطباعة", "متابعة كشوفات وإعادة", "تقارير إيرادات العيادة"] },
+          { id: "center", name: "سنتر دروس", cat: "تعليم", monthly: 279, once: 4200, visible: true,
+            desc: "مجموعات وطلاب وحضور واشتراكات شهرية لمراكز الدروس والكورسات.",
+            features: ["مجموعات ومواد ومدرسون", "حضور وغياب بالباركود", "اشتراكات شهرية ومتأخرات", "رسائل تذكير لأولياء الأمور", "تقارير دخل كل مجموعة"] },
+          { id: "workshop", name: "ورشة سيارات", cat: "رياضة وخدمات", monthly: 329, once: 4900, visible: true,
+            desc: "أوامر شغل وصيانة وقطع غيار، وكشف حساب لكل عربية وعميل.",
+            features: ["أوامر شغل ومتابعة الصيانة", "قطع غيار ومخزون الورشة", "سجل صيانة كل سيارة", "فواتير أجور وقطع", "حسابات عملاء وفنيين"] },
+          { id: "bookstore", name: "مكتبة وأدوات مكتبية", cat: "تجزئة", monthly: 199, once: 3000, visible: true,
+            desc: "بيع كتب وأدوات وتصوير وطباعة، ومخزون بسيط وسريع للمكتبات.",
+            features: ["نقطة بيع سريعة", "خدمات تصوير وطباعة بأسعارها", "مخزون كتب وأدوات", "طلبات المدارس والحجز", "تقارير مبيعات يومية"] }
+        ];
+      }
+
+      function defaultSettings() {
+        return {
+          storeName: "متجر البرامج",
+          tagline: "أنظمة جاهزة لإدارة نشاطك التجاري",
+          currency: "ج.م",
+          whatsapp: "",
+          email: "",
+          trialDays: 14,
+          supportHours: "يوميًا من 10 صباحًا لـ 10 مساءً",
+          payments: "فودافون كاش\nتحويل بنكي\nالدفع عند الاستلام"
+        };
+      }
+
+      var state = {
+        systems: defaultSystems(),
+        requests: [],
+        settings: defaultSettings(),
+        log: []
+      };
+
+      var reqFilter = "";
+      var confirmAction = null;
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
+      function cur() { return state.settings.currency || "ج.م"; }
+      function nowTime() {
+        try { return new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
+        catch (e) { return ""; }
+      }
+      function todayStr() {
+        try { return new Date().toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); }
+        catch (e) { return ""; }
+      }
+      function sysById(id) {
+        for (var i = 0; i < state.systems.length; i++) if (state.systems[i].id === id) return state.systems[i];
+        return null;
+      }
+      function addLog(text) {
+        state.log.unshift({ text: text, time: nowTime() });
+        if (state.log.length > 12) state.log.length = 12;
+        renderLog();
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      }
+
+      /* ---------- Navigation ---------- */
+      function showPanel(name) {
+        var btns = document.querySelectorAll("[data-nav]");
+        for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-nav") === name ? "true" : "false");
+        var panels = document.querySelectorAll(".panel");
+        for (var j = 0; j < panels.length; j++) panels[j].classList.toggle("active", panels[j].id === "panel-" + name);
+        window.scrollTo({ top: 0 });
+      }
+      document.querySelectorAll("[data-nav]").forEach(function (b) {
+        b.addEventListener("click", function () { showPanel(b.getAttribute("data-nav")); });
+      });
+
+      /* ---------- Overview ---------- */
+      function renderStats() {
+        var total = state.systems.length;
+        var visible = state.systems.filter(function (s) { return s.visible; }).length;
+        var newReq = state.requests.filter(function (r) { return r.status === "new"; }).length;
+        var subs = state.requests.filter(function (r) { return r.status === "subscribed"; });
+        var revenue = subs.reduce(function (sum, r) {
+          var s = sysById(r.systemId);
+          return sum + (s ? Number(s.monthly || 0) : 0);
+        }, 0);
+        $("statSystems").textContent = fmt(total);
+        $("statSystemsSub").textContent = "في " + fmt(new Set(state.systems.map(function (s) { return s.cat; })).size) + " تصنيفات";
+        $("statVisible").textContent = fmt(visible);
+        $("statVisibleSub").textContent = total - visible > 0 ? fmt(total - visible) + " مخفي مؤقتًا" : "كل الأنظمة ظاهرة";
+        $("statRequests").textContent = fmt(state.requests.length);
+        $("statRequestsSub").textContent = newReq > 0 ? fmt(newReq) + " طلب جديد محتاج متابعة" : "لا توجد طلبات جديدة";
+        $("statRevenue").textContent = fmt(revenue) + " " + cur();
+        $("navSysCount").textContent = fmt(total);
+        var rc = $("navReqCount");
+        rc.textContent = fmt(state.requests.length);
+        rc.classList.toggle("alert", newReq > 0);
+      }
+
+      function renderChart() {
+        var visible = state.systems.filter(function (s) { return s.visible; });
+        var max = 0;
+        visible.forEach(function (s) { if (s.monthly > max) max = s.monthly; });
+        if (!visible.length) { $("priceChart").innerHTML = '<p class="empty-note">لا توجد أنظمة ظاهرة حاليًا.</p>'; return; }
+        $("priceChart").innerHTML = visible.map(function (s) {
+          var pct = max > 0 ? Math.max(4, Math.round(s.monthly / max * 100)) : 0;
+          return '<div class="bar-row"><span class="name">' + esc(s.name) + '</span>' +
+            '<span class="bar-track"><span class="bar-fill" style="display:block;width:' + pct + '%"></span></span>' +
+            '<span class="amount">' + fmt(s.monthly) + " " + esc(cur()) + "</span></div>";
+        }).join("");
+      }
+
+      function renderLog() {
+        var el = $("activityLog");
+        if (!state.log.length) {
+          el.innerHTML = '<li><span class="log-dot"></span><span>لسه مفيش تعديلات في الجلسة دي — أي تغيير هتعمله هيظهر هنا.</span></li>';
+          return;
+        }
+        el.innerHTML = state.log.map(function (item) {
+          return '<li><span class="log-dot"></span><span>' + esc(item.text) + "</span><time>" + esc(item.time) + "</time></li>";
+        }).join("");
+      }
+
+      /* ---------- Systems ---------- */
+      function categories() {
+        var seen = [], out = [];
+        state.systems.forEach(function (s) { if (seen.indexOf(s.cat) === -1) { seen.push(s.cat); out.push(s.cat); } });
+        return out;
+      }
+      function renderCategoryOptions() {
+        var sel = $("sysCategory");
+        var current = sel.value;
+        sel.innerHTML = '<option value="">كل التصنيفات</option>' + categories().map(function (c) {
+          return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+        }).join("");
+        sel.value = current;
+        $("catList").innerHTML = categories().map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
+      }
+
+      function renderSystems() {
+        var q = $("sysSearch").value.trim();
+        var cat = $("sysCategory").value;
+        var sort = $("sysSort").value;
+        var list = state.systems.filter(function (s) {
+          if (cat && s.cat !== cat) return false;
+          if (q) {
+            var hay = s.name + " " + s.cat + " " + s.desc + " " + s.features.join(" ");
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+        if (sort === "price-asc") list = list.slice().sort(function (a, b) { return a.monthly - b.monthly; });
+        if (sort === "price-desc") list = list.slice().sort(function (a, b) { return b.monthly - a.monthly; });
+        if (sort === "name") list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ar"); });
+
+        $("sysEmpty").hidden = list.length > 0;
+        $("sysGrid").innerHTML = list.map(function (s) {
+          var idx = state.systems.indexOf(s);
+          var color = TILE_COLORS[idx % TILE_COLORS.length];
+          var feats = s.features.slice(0, 5).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("");
+          var more = s.features.length > 5 ? '<li style="color:var(--ink-3)">+ ' + fmt(s.features.length - 5) + " مميزات إضافية</li>" : "";
+          var tileLetter = s.name.indexOf("مكتبة") === 0 ? "م" : (s.name.replace(/^.*? /, "").charAt(0) || s.name.charAt(0));
+          return '<article class="sys-card' + (s.visible ? "" : " hidden-sys") + '">' +
+            '<div class="sys-top">' +
+              '<span class="sys-tile" style="background:' + color + '">' + esc(tileLetter) + "</span>" +
+              "<div style=\"flex:1;min-width:0;\"><h3>" + esc(s.name) + '</h3><span class="sys-cat">' + esc(s.cat) + "</span></div>" +
+              '<span class="badge ' + (s.visible ? "badge-on" : "badge-off") + '">' + (s.visible ? "ظاهر" : "مخفي") + "</span>" +
+            "</div>" +
+            '<p class="sys-desc">' + esc(s.desc) + "</p>" +
+            '<div class="sys-prices">' +
+              '<div class="price-box"><div class="p-label">شهري</div><div class="p-value">' + fmt(s.monthly) + " " + esc(cur()) + "</div></div>" +
+              '<div class="price-box"><div class="p-label">مرة واحدة</div><div class="p-value">' + fmt(s.once) + " " + esc(cur()) + "</div></div>" +
+            "</div>" +
+            '<ul class="sys-features">' + feats + more + "</ul>" +
+            '<div class="sys-actions">' +
+              '<button class="btn btn-sm" type="button" data-edit-sys="' + esc(s.id) + '">تعديل</button>' +
+              '<label class="switch"><input type="checkbox" data-toggle-sys="' + esc(s.id) + '"' + (s.visible ? " checked" : "") + '><span class="track"></span>ظاهر</label>' +
+              '<button class="btn btn-sm btn-danger" type="button" data-del-sys="' + esc(s.id) + '" style="margin-inline-start:auto;">حذف</button>' +
+            "</div></article>";
+        }).join("");
+      }
+
+      function openSysModal(sys) {
+        $("sysModalTitle").textContent = sys ? "تعديل: " + sys.name : "إضافة سيستم جديد";
+        $("sysId").value = sys ? sys.id : "";
+        $("sysName").value = sys ? sys.name : "";
+        $("sysCatInput").value = sys ? sys.cat : "";
+        $("sysMonthly").value = sys ? sys.monthly : "";
+        $("sysOnce").value = sys ? sys.once : "";
+        $("sysDesc").value = sys ? sys.desc : "";
+        $("sysFeatures").value = sys ? sys.features.join("\n") : "";
+        $("sysVisible").checked = sys ? !!sys.visible : true;
+        document.querySelectorAll(".curLabel").forEach(function (el) { el.textContent = cur(); });
+        $("sysModalBackdrop").classList.add("open");
+        setTimeout(function () { $("sysName").focus(); }, 50);
+      }
+      function closeSysModal() { $("sysModalBackdrop").classList.remove("open"); }
+
+      $("sysForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var id = $("sysId").value;
+        var data = {
+          name: $("sysName").value.trim(),
+          cat: $("sysCatInput").value.trim() || "عام",
+          monthly: Math.max(0, Number($("sysMonthly").value) || 0),
+          once: Math.max(0, Number($("sysOnce").value) || 0),
+          desc: $("sysDesc").value.trim(),
+          features: $("sysFeatures").value.split("\n").map(function (f) { return f.trim(); }).filter(Boolean),
+          visible: $("sysVisible").checked
+        };
+        if (!data.name) return;
+        if (id) {
+          var s = sysById(id);
+          if (s) { for (var k in data) s[k] = data[k]; }
+          addLog("تم تعديل سيستم «" + data.name + "»");
+          toast("تم حفظ تعديلات «" + data.name + "»");
+        } else {
+          data.id = "sys-" + Date.now();
+          state.systems.push(data);
+          addLog("تمت إضافة سيستم جديد «" + data.name + "»");
+          toast("تمت إضافة «" + data.name + "» للمتجر");
+        }
+        closeSysModal();
+        refresh();
+      });
+      $("sysCancel").addEventListener("click", closeSysModal);
+      $("sysModalBackdrop").addEventListener("click", function (e) { if (e.target === this) closeSysModal(); });
+      $("addSystemBtn").addEventListener("click", function () { openSysModal(null); });
+      $("addSystemBtnTop").addEventListener("click", function () { openSysModal(null); });
+
+      $("sysGrid").addEventListener("click", function (e) {
+        var editBtn = e.target.closest("[data-edit-sys]");
+        var delBtn = e.target.closest("[data-del-sys]");
+        if (editBtn) openSysModal(sysById(editBtn.getAttribute("data-edit-sys")));
+        if (delBtn) {
+          var s = sysById(delBtn.getAttribute("data-del-sys"));
+          if (!s) return;
+          askConfirm("حذف «" + s.name + "»", "هيتم حذف السيستم نهائيًا من المتجر. الطلبات المسجلة عليه هتفضل موجودة لكن من غير سعر مرتبط بها.", function () {
+            state.systems = state.systems.filter(function (x) { return x.id !== s.id; });
+            addLog("تم حذف سيستم «" + s.name + "»");
+            toast("تم حذف «" + s.name + "»");
+            refresh();
+          });
+        }
+      });
+      $("sysGrid").addEventListener("change", function (e) {
+        var t = e.target.closest("[data-toggle-sys]");
+        if (!t) return;
+        var s = sysById(t.getAttribute("data-toggle-sys"));
+        if (!s) return;
+        s.visible = t.checked;
+        addLog((s.visible ? "تم إظهار" : "تم إخفاء") + " سيستم «" + s.name + "»");
+        toast(s.visible ? "«" + s.name + "» ظاهر دلوقتي في المتجر" : "«" + s.name + "» بقى مخفي من المتجر");
+        refresh();
+      });
+      ["sysSearch", "sysCategory", "sysSort"].forEach(function (id) {
+        $(id).addEventListener("input", renderSystems);
+        $(id).addEventListener("change", renderSystems);
+      });
+
+      /* ---------- Requests ---------- */
+      function renderStatusChips() {
+        var counts = { "": state.requests.length };
+        Object.keys(STATUSES).forEach(function (k) {
+          counts[k] = state.requests.filter(function (r) { return r.status === k; }).length;
+        });
+        var html = '<button class="chip" type="button" data-filter="" aria-pressed="' + (reqFilter === "" ? "true" : "false") + '">الكل <b>' + fmt(counts[""]) + "</b></button>";
+        Object.keys(STATUSES).forEach(function (k) {
+          html += '<button class="chip" type="button" data-filter="' + k + '" aria-pressed="' + (reqFilter === k ? "true" : "false") + '">' + STATUSES[k].label + " <b>" + fmt(counts[k]) + "</b></button>";
+        });
+        $("statusChips").innerHTML = html;
+      }
+      $("statusChips").addEventListener("click", function (e) {
+        var chip = e.target.closest("[data-filter]");
+        if (!chip) return;
+        reqFilter = chip.getAttribute("data-filter");
+        renderRequests();
+      });
+
+      function waNumber(phone) {
+        var d = String(phone || "").replace(/\D/g, "");
+        if (d.charAt(0) === "0") d = "2" + d;
+        if (d.length === 10 && d.charAt(0) === "1") d = "20" + d;
+        return d;
+      }
+
+      function renderRequests() {
+        renderStatusChips();
+        var q = $("reqSearch").value.trim();
+        var list = state.requests.filter(function (r) {
+          if (reqFilter && r.status !== reqFilter) return false;
+          if (q && (r.name + " " + r.phone).indexOf(q) === -1) return false;
+          return true;
+        });
+        $("reqEmpty").hidden = state.requests.length > 0;
+        if (state.requests.length > 0 && list.length === 0) {
+          $("reqList").innerHTML = '<div class="empty-state"><h3>لا توجد طلبات مطابقة</h3><p>جرّب كلمة بحث أو حالة مختلفة.</p></div>';
+          return;
+        }
+        $("reqList").innerHTML = list.map(function (r) {
+          var s = sysById(r.systemId);
+          var st = STATUSES[r.status] || STATUSES.new;
+          var wa = waNumber(r.phone);
+          var waText = encodeURIComponent("أهلاً " + r.name + "، معاك فريق " + state.settings.storeName + " بخصوص طلبك تجربة سيستم " + (s ? s.name : "") + ".");
+          var opts = Object.keys(STATUSES).map(function (k) {
+            return '<option value="' + k + '"' + (r.status === k ? " selected" : "") + ">" + STATUSES[k].label + "</option>";
+          }).join("");
+          return '<article class="req-card">' +
+            '<div class="req-main"><h3>' + esc(r.name) + '</h3> <span class="badge ' + st.cls + '">' + st.label + "</span>" +
+              '<div class="req-meta">السيستم: <b>' + esc(s ? s.name : "غير محدد") + "</b> · الخطة: " + esc(r.plan || "شهري") + " · المصدر: " + esc(r.source || "الموقع") + " · " + esc(r.date || "") + "</div>" +
+              '<div class="req-meta">الموبايل: <a href="tel:+' + esc(wa) + '" dir="ltr">+' + esc(wa) + "</a></div>" +
+              (r.notes ? '<div class="req-notes">' + esc(r.notes) + "</div>" : "") +
+            "</div>" +
+            '<div class="req-side">' +
+              '<select class="status-select ' + st.cls + '" data-status-req="' + esc(r.id) + '" aria-label="حالة الطلب">' + opts + "</select>" +
+              '<a class="btn btn-sm wa-btn" href="https://wa.me/' + esc(wa) + "?text=" + waText + '" target="_blank" rel="noopener">واتساب</a>' +
+              '<a class="btn btn-sm" href="tel:+' + esc(wa) + '">اتصال</a>' +
+              '<button class="btn btn-sm btn-danger" type="button" data-del-req="' + esc(r.id) + '">حذف</button>' +
+            "</div></article>";
+        }).join("");
+      }
+
+      function openReqModal() {
+        var sel = $("reqSystem");
+        sel.innerHTML = state.systems.map(function (s) {
+          return '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>";
+        }).join("");
+        $("reqModalBackdrop").classList.add("open");
+        setTimeout(function () { $("reqName").focus(); }, 50);
+      }
+      function closeReqModal() { $("reqModalBackdrop").classList.remove("open"); }
+      $("reqForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var name = $("reqName").value.trim();
+        var phone = $("reqPhone").value.trim();
+        if (!name || !phone) return;
+        var sys = sysById($("reqSystem").value);
+        state.requests.unshift({
+          id: "req-" + Date.now(),
+          name: name, phone: phone,
+          systemId: $("reqSystem").value,
+          source: $("reqSource").value,
+          plan: $("reqPlan").value,
+          status: $("reqStatusInput").value,
+          notes: $("reqNotes").value.trim(),
+          date: todayStr()
+        });
+        addLog("تم تسجيل طلب تجربة من " + name + (sys ? " لسيستم «" + sys.name + "»" : ""));
+        toast("تم تسجيل طلب " + name);
+        $("reqForm").reset();
+        closeReqModal();
+        refresh();
+      });
+      $("reqCancel").addEventListener("click", closeReqModal);
+      $("reqModalBackdrop").addEventListener("click", function (e) { if (e.target === this) closeReqModal(); });
+      $("addRequestBtn").addEventListener("click", openReqModal);
+      $("addRequestBtn2").addEventListener("click", openReqModal);
+      $("reqSearch").addEventListener("input", renderRequests);
+
+      $("reqList").addEventListener("change", function (e) {
+        var sel = e.target.closest("[data-status-req]");
+        if (!sel) return;
+        for (var i = 0; i < state.requests.length; i++) {
+          if (state.requests[i].id === sel.getAttribute("data-status-req")) {
+            state.requests[i].status = sel.value;
+            addLog("طلب " + state.requests[i].name + " بقى بحالة «" + STATUSES[sel.value].label + "»");
+            toast("تم تحديث حالة طلب " + state.requests[i].name);
+          }
+        }
+        refresh();
+      });
+      $("reqList").addEventListener("click", function (e) {
+        var del = e.target.closest("[data-del-req]");
+        if (!del) return;
+        var target = null;
+        state.requests.forEach(function (r) { if (r.id === del.getAttribute("data-del-req")) target = r; });
+        if (!target) return;
+        askConfirm("حذف طلب " + target.name, "هيتم حذف الطلب نهائيًا من قائمة المتابعة.", function () {
+          state.requests = state.requests.filter(function (r) { return r.id !== target.id; });
+          addLog("تم حذف طلب " + target.name);
+          toast("تم حذف الطلب");
+          refresh();
+        });
+      });
+
+      /* ---------- Settings ---------- */
+      function fillSettings() {
+        var s = state.settings;
+        $("setStoreName").value = s.storeName;
+        $("setTagline").value = s.tagline;
+        $("setCurrency").value = s.currency;
+        $("setWhatsapp").value = s.whatsapp;
+        $("setEmail").value = s.email;
+        $("setTrialDays").value = s.trialDays;
+        $("setSupportHours").value = s.supportHours;
+        $("setPayments").value = s.payments;
+        applySettingsToChrome();
+      }
+      function applySettingsToChrome() {
+        $("storeTagline").textContent = state.settings.tagline;
+        $("footerStore").textContent = state.settings.storeName + " — لوحة تحكم المدير";
+        document.title = "لوحة تحكم " + state.settings.storeName;
+      }
+      $("settingsForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        state.settings = {
+          storeName: $("setStoreName").value.trim() || "متجر البرامج",
+          tagline: $("setTagline").value.trim(),
+          currency: $("setCurrency").value.trim() || "ج.م",
+          whatsapp: $("setWhatsapp").value.trim(),
+          email: $("setEmail").value.trim(),
+          trialDays: Math.max(0, Number($("setTrialDays").value) || 0),
+          supportHours: $("setSupportHours").value.trim(),
+          payments: $("setPayments").value
+        };
+        addLog("تم حفظ إعدادات المتجر");
+        toast("تم حفظ الإعدادات");
+        refresh();
+      });
+
+      /* ---------- Confirm modal ---------- */
+      function askConfirm(title, text, action) {
+        $("confirmTitle").textContent = title;
+        $("confirmText").textContent = text;
+        confirmAction = action;
+        $("confirmBackdrop").classList.add("open");
+      }
+      $("confirmNo").addEventListener("click", function () { $("confirmBackdrop").classList.remove("open"); confirmAction = null; });
+      $("confirmYes").addEventListener("click", function () {
+        $("confirmBackdrop").classList.remove("open");
+        if (confirmAction) { var a = confirmAction; confirmAction = null; a(); }
+      });
+      $("confirmBackdrop").addEventListener("click", function (e) { if (e.target === this) { this.classList.remove("open"); confirmAction = null; } });
+
+      /* ---------- Export / Import / Reset / Print ---------- */
+      function exportData() {
+        var payload = {
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          systems: state.systems,
+          requests: state.requests
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "software-store-data.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        addLog("تم تصدير نسخة من بيانات المتجر");
+        toast("تم تنزيل ملف البيانات");
+      }
+      $("exportBtn").addEventListener("click", exportData);
+      $("exportBtnTop").addEventListener("click", exportData);
+
+      $("importFile").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.systems)) throw new Error("bad");
+            state.systems = data.systems;
+            state.requests = Array.isArray(data.requests) ? data.requests : [];
+            if (data.settings) state.settings = Object.assign(defaultSettings(), data.settings);
+            reqFilter = "";
+            fillSettings();
+            addLog("تم استيراد بيانات من ملف");
+            toast("تم استيراد البيانات بنجاح");
+            refresh();
+          } catch (err) {
+            toast("الملف غير صالح — اختر ملف بيانات تم تصديره من هنا");
+          }
+        };
+        reader.readAsText(file);
+        this.value = "";
+      });
+
+      $("resetBtn").addEventListener("click", function () {
+        askConfirm("استعادة البيانات الافتراضية", "هترجع الأنظمة الـ 12 الأصلية بأسعارها الافتتاحية، وكل الطلبات والتعديلات الحالية هتتمسح.", function () {
+          state.systems = defaultSystems();
+          state.requests = [];
+          state.settings = defaultSettings();
+          reqFilter = "";
+          fillSettings();
+          addLog("تمت استعادة البيانات الافتراضية");
+          toast("تمت استعادة البيانات الافتراضية");
+          refresh();
+        });
+      });
+
+      $("printBtn").addEventListener("click", function () {
+        var rows = state.systems.map(function (s, i) {
+          return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.cat) + "</td><td>" + fmt(s.monthly) + " " + esc(cur()) + "</td><td>" + fmt(s.once) + " " + esc(cur()) + "</td><td>" + (s.visible ? "ظاهر" : "مخفي") + "</td></tr>";
+        }).join("");
+        var w = window.open("", "_blank");
+        if (!w) { toast("المتصفح منع فتح نافذة الطباعة"); return; }
+        w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الأنظمة والأسعار</title>' +
+          "<style>body{font-family:sans-serif;padding:24px;color:#14201b}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:8px 10px;text-align:start;font-size:14px}th{background:#eef2f0}p{color:#555;font-size:13px}</style></head><body>" +
+          "<h1>" + esc(state.settings.storeName) + " — الأنظمة والأسعار</h1><p>" + esc(todayStr()) + " · مدة التجربة المجانية: " + fmt(state.settings.trialDays) + " يوم</p>" +
+          "<table><thead><tr><th>#</th><th>السيستم</th><th>التصنيف</th><th>شهري</th><th>مرة واحدة</th><th>الحالة</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>");
+        w.document.close();
+        w.focus();
+        setTimeout(function () { w.print(); }, 300);
+      });
+
+      /* ---------- Quick actions & theme ---------- */
+      document.querySelectorAll("[data-quick]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var q = b.getAttribute("data-quick");
+          if (q === "add-system") openSysModal(null);
+          if (q === "add-request") openReqModal();
+          if (q === "goto-requests") { reqFilter = "new"; showPanel("requests"); renderRequests(); }
+          if (q === "export") exportData();
+        });
+      });
+
+      $("themeBtn").addEventListener("click", function () {
+        var html = document.documentElement;
+        var isDark = html.getAttribute("data-theme") === "dark" ||
+          (!html.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        html.setAttribute("data-theme", isDark ? "light" : "dark");
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeSysModal(); closeReqModal();
+          $("confirmBackdrop").classList.remove("open");
+        }
+      });
+
+      /* ---------- Init ---------- */
+      function refresh() {
+        renderStats();
+        renderChart();
+        renderCategoryOptions();
+        renderSystems();
+        renderRequests();
+        applySettingsToChrome();
+      }
+      fillSettings();
+      renderLog();
+      refresh();
+    </script>
+  </body>
+</html>
