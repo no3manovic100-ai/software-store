@@ -11,8 +11,12 @@
 --  * كل الكتابة بتتم من خلال دوال RPC (security definer) بترجع تتحقق من
 --    التوكن والصلاحيات — الواجهة بتستخدم مفتاح anon بس.
 --  * RLS مفعّل على كل الجداول، وكل سياسة فيها using و with check.
+--  * جدول stores فيه أعمدة لوحة الأدمن (store_code, owner_name, email, is_active,
+--    subscription_*) مع أعمدة الكاشير (code, vat_bp, invoice_start, password_hash…)
+--    عشان اللوحة والكاشير يشتغلوا على نفس الجدول. مفيش عمود store_password نص صريح.
 -- =====================================================================
 
+create extension if not exists pgcrypto with schema extensions;
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
@@ -21,23 +25,30 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.stores (
   id uuid primary key default gen_random_uuid(),
-  code text not null unique,
+  -- أعمدة لوحة الأدمن (v1) — لازم تفضل موجودة عشان admin.html يشتغل
+  store_code text,
+  owner_name text,
+  email text,
+  is_active boolean not null default true,
+  subscription_type text check (subscription_type in ('trial','monthly','yearly')),
+  trial_started_at timestamptz default now(),
+  subscription_ends_at timestamptz,
+  -- أعمدة الكاشير (v2)
+  code text unique,
   name text not null,
   address text,
   phone text,
   tax_reg_no text,
   register_id text not null default '1',
-  vat_bp int not null default 1400 check (vat_bp between 0 and 10000),   -- 1400 = 14.00%
+  vat_bp int not null default 1400 check (vat_bp between 0 and 10000),
   vat_mode text not null default 'included' check (vat_mode in ('included','added')),
   scale_mode text not null default 'weight' check (scale_mode in ('weight','value')),
   qr_payload text,
   invoice_start int not null default 1001,
-  password_hash text not null,                    -- bcrypt: crypt(pass, gen_salt('bf'))
-  subscription_type text check (subscription_type in ('trial','monthly','yearly')),
-  subscription_ends_at timestamptz,
-  is_active boolean not null default true,
+  password_hash text,
   created_at timestamptz not null default now()
 );
+create unique index if not exists stores_store_code_key on public.stores(store_code) where store_code is not null;
 comment on column public.stores.password_hash is 'bcrypt hash only — never store the plaintext store password';
 
 create table if not exists public.store_users (
@@ -186,7 +197,7 @@ create table if not exists public.platform_admins (
 -- رقم المحل الحالي: من إعداد الجلسة (الدوال بتضبطه) أو من ربط المستخدم بـ auth
 create or replace function public.current_store_id()
 returns uuid
-language sql stable security definer set search_path = public
+language sql stable security definer set search_path = public, extensions
 as $$
   -- security definer مقصود: الدالة بتقرأ store_users، ولو نفذت بصلاحيات المستخدم
   -- هيحصل تكرار لا نهائي في سياسات RLS (policy → function → policy).
@@ -198,7 +209,7 @@ $$;
 
 create or replace function public.is_platform_admin()
 returns boolean
-language sql stable security definer set search_path = public
+language sql stable security definer set search_path = public, extensions
 as $$
   select exists (select 1 from public.platform_admins where auth_user_id = auth.uid());
 $$;
@@ -206,7 +217,7 @@ $$;
 -- يتحقق من التوكن ويرجع المحل والمستخدم والصلاحية، أو يرفع استثناء
 create or replace function public.require_session(p_token uuid)
 returns table(store_id uuid, user_id uuid, role text)
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 begin
   return query
@@ -224,7 +235,7 @@ $$;
 
 create or replace function public.assert_manager_approval(p_store uuid, p_approval uuid)
 returns void
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 begin
   if p_approval is null or not exists (
@@ -241,19 +252,95 @@ $$;
 -- ---------------------------------------------------------------------
 
 create or replace function public.pos_ping()
-returns jsonb language sql security definer set search_path = public
+returns jsonb language sql security definer set search_path = public, extensions
 as $$ select jsonb_build_object('ok', true, 'version', 'v2'); $$;
+
+-- إضافة مستخدم (كاشير/مدير) من جوه الكاشير وهو داخل بجلسة سارية.
+create or replace function public.pos_user_add(p_token uuid, p_name text, p_role text, p_pin text)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare v_s uuid; v_u uuid;
+begin
+  select store_id into v_s from public.store_sessions
+   where token = p_token and expires_at > now() and kind = 'session';
+  if v_s is null then
+    raise exception 'الجلسة انتهت — اعمل دخول تاني' using errcode = '28000';
+  end if;
+  if coalesce(trim(p_name),'') = '' or length(coalesce(p_pin,'')) < 4 then
+    raise exception 'اسم المستخدم والرقم السري مطلوبين (٤ أرقام على الأقل)' using errcode = '22023';
+  end if;
+  if p_role not in ('manager','cashier') then
+    raise exception 'الدور لازم يكون manager أو cashier' using errcode = '22023';
+  end if;
+  insert into public.store_users (store_id, name, role, pin_hash)
+  values (v_s, p_name, p_role, crypt(p_pin, gen_salt('bf')))
+  returning id into v_u;
+  return jsonb_build_object('id', v_u, 'name', p_name, 'role', p_role, 'store_id', v_s);
+end;
+$$;
+
+-- التهيئة الأولى من شاشة الإعداد في الكاشير: بيعمل المحل + المدير في خطوة واحدة.
+-- بيرفض لو فيه محل موجود بالفعل (ساعتها لازم الدخول العادي).
+create or replace function public.pos_register_store(
+  p_code text, p_password text, p_name text, p_manager_name text, p_pin text,
+  p_phone text default null, p_address text default null, p_tax text default null,
+  p_register_id text default '1', p_vat_bp int default 1400, p_vat_mode text default 'included')
+returns jsonb
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_id uuid;
+  v_user uuid;
+  v_token uuid;
+begin
+  if exists (select 1 from public.stores) then
+    raise exception 'المحل متسجل بالفعل على السيرفر — اعمل دخول بكود المحل وكلمة السر' using errcode = 'P0001';
+  end if;
+  if coalesce(trim(p_code),'') = '' or coalesce(trim(p_name),'') = '' then
+    raise exception 'كود المحل واسم المحل مطلوبين' using errcode = '22023';
+  end if;
+  if length(coalesce(p_password,'')) < 4 or length(coalesce(p_pin,'')) < 4 then
+    raise exception 'كلمة السر ورقم المدير لازم ٤ خانات أو أكتر' using errcode = '22023';
+  end if;
+
+  insert into public.stores (code, store_code, name, address, phone, tax_reg_no, register_id,
+                             vat_bp, vat_mode, password_hash, subscription_type, subscription_ends_at)
+  values (p_code, p_code, p_name, p_address, p_phone, p_tax, coalesce(p_register_id,'1'),
+          coalesce(p_vat_bp,1400), coalesce(p_vat_mode,'included'),
+          crypt(p_password, gen_salt('bf')), 'trial', now() + interval '14 days')
+  returning id into v_id;
+
+  insert into public.store_users (store_id, name, role, pin_hash)
+  values (v_id, p_manager_name, 'manager', crypt(p_pin, gen_salt('bf')))
+  returning id into v_user;
+
+  insert into public.store_sessions(store_id, user_id, kind, expires_at)
+  values (v_id, v_user, 'session', now() + interval '12 hours')
+  returning token into v_token;
+
+  return jsonb_build_object(
+    'token', v_token,
+    'store', jsonb_build_object(
+      'id', v_id, 'code', p_code, 'name', p_name, 'address', p_address, 'phone', p_phone,
+      'tax_reg_no', p_tax, 'register_id', coalesce(p_register_id,'1'),
+      'vat_bp', coalesce(p_vat_bp,1400), 'vat_mode', coalesce(p_vat_mode,'included'),
+      'scale_mode', 'weight', 'qr_payload', null, 'invoice_start', 1001,
+      'subscription_type', 'trial', 'subscription_ends_at', now() + interval '14 days'),
+    'user', jsonb_build_object('id', v_user, 'name', p_manager_name, 'role', 'manager'));
+end;
+$$;
 
 create or replace function public.pos_store_login(p_code text, p_password text)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   s public.stores;
   v_token uuid;
   v_users jsonb;
 begin
-  select * into s from public.stores where code = p_code and is_active limit 1;
+  select * into s from public.stores where coalesce(code, store_code) = p_code and is_active limit 1;
   if not found then
     raise exception 'كود المحل أو كلمة السر غلط' using errcode = '28000';
   end if;
@@ -287,7 +374,7 @@ $$;
 
 create or replace function public.pos_user_login(p_token uuid, p_user_id uuid, p_pin text)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid;
@@ -319,7 +406,7 @@ $$;
 -- موافقة مدير مؤقتة (10 دقايق) — بترجع توكن بيتحط في عمليات المرتجع والإلغاء
 create or replace function public.pos_verify_manager(p_token uuid, p_pin text)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid;
@@ -354,7 +441,7 @@ $$;
 
 create or replace function public.pos_products(p_token uuid)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid;
@@ -369,7 +456,7 @@ $$;
 
 create or replace function public.pos_product_upsert(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -409,7 +496,7 @@ $$;
 
 create or replace function public.pos_store_update(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -442,7 +529,7 @@ $$;
 
 create or replace function public.pos_sale(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -542,7 +629,7 @@ $$;
 
 create or replace function public.pos_return(p_token uuid, p_payload jsonb, p_approval uuid)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -660,7 +747,7 @@ $$;
 
 create or replace function public.pos_void(p_token uuid, p_payload jsonb, p_approval uuid)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -699,7 +786,7 @@ $$;
 
 create or replace function public.pos_shift_open(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -726,7 +813,7 @@ $$;
 
 create or replace function public.pos_shift_close(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -771,7 +858,7 @@ $$;
 
 create or replace function public.pos_audit(p_token uuid, p_payload jsonb)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_store uuid; v_user uuid; v_role text;
@@ -792,7 +879,7 @@ $$;
 
 create or replace function public.admin_set_store_password(p_store uuid, p_password text)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 begin
   if not public.is_platform_admin() then
@@ -814,15 +901,15 @@ create or replace function public.admin_create_store(
   p_owner text default null, p_phone text default null, p_email text default null,
   p_ends_at timestamptz default null)
 returns jsonb
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare v_id uuid;
 begin
   if not public.is_platform_admin() then
     raise exception 'غير مصرح — لازم تكون أدمن منصة' using errcode = '42501';
   end if;
-  insert into public.stores (name, code, password_hash, subscription_type, subscription_ends_at, phone)
-  values (p_name, p_code, crypt(p_password, gen_salt('bf')), coalesce(p_type,'trial'),
+  insert into public.stores (name, code, store_code, password_hash, subscription_type, subscription_ends_at, phone)
+  values (p_name, p_code, p_code, crypt(p_password, gen_salt('bf')), coalesce(p_type,'trial'),
           coalesce(p_ends_at, now() + interval '14 days'), p_phone)
   returning id into v_id;
   return jsonb_build_object('ok', true, 'id', v_id);
@@ -831,7 +918,7 @@ $$;
 
 create or replace function public.admin_reset_store_password(p_store uuid)
 returns text
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare v_pass text;
 begin
@@ -894,6 +981,8 @@ create policy platform_admins_no_anon on public.platform_admins for all to anon 
 revoke all on all tables in schema public from anon;
 grant execute on function public.pos_ping() to anon;
 grant execute on function public.pos_store_login(text, text) to anon;
+grant execute on function public.pos_register_store(text, text, text, text, text, text, text, text, text, int, text) to anon;
+grant execute on function public.pos_user_add(uuid, text, text, text) to anon;
 grant execute on function public.pos_user_login(uuid, uuid, text) to anon;
 grant execute on function public.pos_verify_manager(uuid, text) to anon;
 grant execute on function public.pos_products(uuid) to anon;
