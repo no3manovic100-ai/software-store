@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>نظام سوبر ماركت وميني ماركت — متجر البرامج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F7F5;
+  --bg2:#EEF2EF;
+  --surface:#FFFFFF;
+  --surface2:#F0F4F1;
+  --ink:#15211B;
+  --ink2:#2A3A32;
+  --muted:#5E7066;
+  --line:#DFE7E1;
+  --brand:#0B6B4F;
+  --brand-dark:#073F2E;
+  --brand-soft:#E6F3ED;
+  --accent:#D97706;
+  --accent-soft:#FEF3C7;
+  --accent-ink:#92400E;
+  --danger:#B42318;
+  --shadow:0 10px 30px rgba(11,60,44,.08);
+  --shadow-lg:0 24px 50px rgba(7,40,28,.16);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1511;
+    --bg2:#121C16;
+    --surface:#16211B;
+    --surface2:#1B2A22;
+    --ink:#EDF4EF;
+    --ink2:#D6E4DA;
+    --muted:#9DB2A6;
+    --line:#26382E;
+    --brand:#2FBF8F;
+    --brand-dark:#0B6B4F;
+    --brand-soft:#17382B;
+    --accent:#F2B544;
+    --accent-soft:#33270F;
+    --accent-ink:#FCD34D;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --shadow-lg:0 24px 50px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Tajawal",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:"Cairo",sans-serif;line-height:1.3;margin:0;color:var(--ink)}
+a{color:inherit}
+button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:44px}
+img,svg{display:block}
+.wrap{width:min(1180px,100% - 32px);margin-inline:auto}
+@media(max-width:560px){.wrap{width:calc(100% - 24px)}}
+
+/* Header */
+.header{position:sticky;top:0;z-index:40;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.header-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Cairo";font-weight:900;font-size:20px}
+.logo-mark{width:42px;height:42px;border-radius:12px;background:var(--brand-dark);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.logo small{display:block;font-family:"Tajawal";font-weight:500;font-size:12px;color:var(--muted);line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;text-decoration:none;font-family:"Cairo";font-weight:800;border-radius:999px;padding:11px 20px;font-size:15px;transition:.18s;min-height:44px}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-accent{background:var(--accent);color:#fff}
+@media(prefers-color-scheme:dark){.btn-accent{color:#1A1405}}
+.btn-accent:hover{filter:brightness(1.07)}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn-sm{padding:9px 16px;font-size:14px;min-height:42px}
+.btn-block{width:100%}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.back-btn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 16px;font-family:"Cairo";font-weight:800;font-size:14px;cursor:pointer;min-height:42px;text-decoration:none}
+.back-btn:hover{border-color:var(--brand);color:var(--brand)}
+@media(max-width:560px){
+  .logo{font-size:17px;flex-shrink:0}
+  .logo small{display:none}
+  .logo-mark{width:36px;height:36px;border-radius:10px}
+  .header-in{gap:8px}
+}
+
+/* Hero */
+.hero{background:var(--brand-dark);color:#fff;border-radius:0 0 28px 28px;overflow:hidden;position:relative}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px);background-size:22px 22px;opacity:.5;pointer-events:none}
+.hero-in{position:relative;padding:48px 0 42px;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+@media(max-width:880px){.hero-in{grid-template-columns:1fr;padding:34px 0 30px}}
+.badge{display:inline-flex;font-size:12.5px;font-weight:800;background:var(--accent);color:#fff;padding:5px 12px;border-radius:999px}
+@media(prefers-color-scheme:dark){.badge{color:#1A1405}}
+.hero h1{color:#fff;font-size:clamp(28px,4.6vw,44px);font-weight:900;margin-top:14px}
+.hero h1 em{font-style:normal;color:#FBBF24}
+.hero .lead{color:#D9EDE3;font-size:clamp(16px,2vw,18.5px);margin:14px 0 0;max-width:580px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.hero .btn-ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+.hero .btn-ghost:hover{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+.hero-note{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#EAF6EF;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700}
+.hero-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:22px}
+.hero-card h2{color:#fff;font-size:17px;margin-bottom:12px}
+.hero-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.hero-card li{display:flex;gap:9px;align-items:flex-start;color:#EAF6EF;font-size:15px}
+.hero-card li svg{flex-shrink:0;margin-top:5px;color:#FBBF24}
+.hero-price{display:flex;align-items:baseline;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
+.hero-price b{font-family:"Cairo";font-size:34px;line-height:1;color:#fff}
+.hero-price span{color:#CDE8D9;font-size:14px;font-weight:700}
+
+/* Sections */
+.section{padding:50px 0}
+.section-head{margin-bottom:22px}
+.section-head h2{font-size:clamp(23px,3.2vw,32px);font-weight:900}
+.section-head p{color:var(--muted);margin:8px 0 0;max-width:640px;font-size:16.5px}
+
+/* Video placeholder */
+.video-box{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px}
+.video-frame{position:relative;border-radius:16px;background:var(--brand-dark);aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden}
+.video-frame::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 1px, transparent 1px);background-size:22px 22px;opacity:.5}
+.video-inner{position:relative;text-align:center;padding:20px}
+.play-btn{width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;margin:0 auto 16px;min-height:76px}
+.play-btn[disabled]{opacity:.55;cursor:not-allowed}
+.video-inner p{color:#fff;font-family:"Cairo";font-weight:800;font-size:clamp(17px,2.4vw,21px);margin:0}
+.video-inner span{display:block;color:#CDE8D9;font-size:14px;margin-top:6px;font-family:"Tajawal";font-weight:500}
+
+/* Features */
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:820px){.feat-grid{grid-template-columns:1fr}}
+.feat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.feat-card.extra{background:var(--surface2)}
+.feat-card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.icon-box{width:52px;height:52px;border-radius:14px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex-shrink:0}
+.feat-card-head h3{font-size:19px;font-weight:800}
+.feat-card-head p{color:var(--muted);font-size:13.5px;margin:2px 0 0}
+.feats{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:11px}
+.feats li{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;color:var(--ink2)}
+.feats li svg{flex-shrink:0;margin-top:5px;color:var(--brand)}
+.common-strip{margin-top:18px;background:var(--brand-soft);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.common-strip b{font-family:"Cairo";font-size:15px}
+.common-strip span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+
+/* Pricing */
+.pricing-head{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.toggle-wrap{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;box-shadow:var(--shadow)}
+.toggle-wrap button{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-family:"Cairo";font-weight:800;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:42px}
+.toggle-wrap button.active{background:var(--brand);color:#fff}
+.price-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.price-cards{grid-template-columns:1fr}}
+.price-card{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:border-color .18s, box-shadow .18s}
+.price-card.highlight{border-color:var(--brand);box-shadow:var(--shadow-lg)}
+.price-card .plan-name{font-family:"Cairo";font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.plan-tag{font-size:12px;font-weight:800;background:var(--accent-soft);color:var(--accent-ink);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.price-big{display:flex;align-items:baseline;gap:7px;margin-top:14px}
+.price-big b{font-family:"Cairo";font-size:44px;font-weight:900;line-height:1;color:var(--ink)}
+.price-big span{color:var(--muted);font-weight:700;font-size:15px}
+.price-card ul{list-style:none;padding:0;margin:16px 0 20px;display:flex;flex-direction:column;gap:9px}
+.price-card ul li{display:flex;gap:9px;align-items:flex-start;font-size:15px;color:var(--ink2)}
+.price-card ul li svg{flex-shrink:0;margin-top:5px;color:var(--brand)}
+.price-card .btn{margin-top:auto}
+.price-note{color:var(--muted);font-size:14px;margin-top:16px}
+
+/* Payment */
+.pay-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.pay-grid{grid-template-columns:1fr}}
+.pay-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.pay-card .icon-box{width:48px;height:48px;border-radius:12px}
+.pay-card h3{font-size:17px;margin-top:12px}
+.pay-card p{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+.pay-note{margin-top:16px;background:var(--accent-soft);color:var(--accent-ink);border-radius:14px;padding:14px 18px;font-size:14.5px;font-weight:700}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:980px){.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.steps{grid-template-columns:1fr}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.step-num{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;font-family:"Cairo";font-weight:900;display:grid;place-items:center;font-size:17px}
+.step h3{margin-top:12px;font-size:16.5px}
+.step p{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+
+/* Trial form */
+.trial-wrap{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px;display:grid;grid-template-columns:.9fr 1.1fr;gap:28px}
+@media(max-width:820px){.trial-wrap{grid-template-columns:1fr;padding:22px}}
+.trial-side h2{font-size:clamp(22px,3vw,28px);font-weight:900}
+.trial-side p{color:var(--muted);margin:10px 0 0;font-size:15.5px}
+.trial-points{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-direction:column;gap:10px}
+.trial-points li{display:flex;gap:9px;align-items:flex-start;font-size:15px;color:var(--ink2)}
+.trial-points li svg{flex-shrink:0;margin-top:5px;color:var(--brand)}
+.field{margin-top:14px}
+.field:first-child{margin-top:0}
+.field label{display:block;font-weight:800;font-family:"Cairo";font-size:14px;margin-bottom:6px}
+.field input,.field select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;min-height:48px}
+.field input:focus,.field select:focus{outline:2px solid var(--brand);border-color:transparent}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.success{display:none;background:var(--brand-soft);border:1px solid var(--brand);color:var(--ink);border-radius:14px;padding:16px;margin-top:16px}
+.success.show{display:block}
+.toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%) translateY(80px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:800;font-family:"Cairo";font-size:14px;z-index:100;transition:.3s;opacity:0;pointer-events:none}
+.toast.show{transform:translateX(50%) translateY(0);opacity:1}
+
+/* FAQ */
+.faq-list{display:flex;flex-direction:column;gap:10px;max-width:820px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+summary{cursor:pointer;font-family:"Cairo";font-weight:800;font-size:16px;padding:12px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;color:var(--brand);flex-shrink:0}
+details[open ] summary::after{content:"−"}
+details p{color:var(--muted);margin:0 0 16px;font-size:15px}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);font-size:14px}
+.footer-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="wrap header-in">
+    <a class="logo" href="#top">
+      <span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <span>متجر البرامج<small>أنظمة جاهزة لأي نشاط تجاري</small></span>
+    </a>
+    <button class="back-btn" id="backBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      رجوع للمتجر
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <span class="badge">محلات وبيع · الأكثر طلباً</span>
+        <h1>نظام <em>سوبر ماركت وميني ماركت</em></h1>
+        <p class="lead">نظام كاشير ومخزون متكامل للماركت والبقالة، مصمم للسرعة وقت الزحمة وللدقة في الجرد والأرباح: بيع بالباركود والميزان، وتنبيهات صلاحية ونواقص قبل ما تحصل.</p>
+        <div class="hero-cta">
+          <a class="btn btn-accent" href="#trial">جرّب مجاناً 14 يوم</a>
+          <a class="btn btn-ghost" href="#pricing">شوف الأسعار</a>
+        </div>
+        <div class="hero-note">
+          <span class="chip">✓ تجربة مجانية 14 يوم</span>
+          <span class="chip">✓ من غير بطاقة ائتمان</span>
+          <span class="chip">✓ تثبيت وتدريب عند الشراء</span>
+        </div>
+      </div>
+      <div class="hero-card">
+        <h2>مناسب لمين؟</h2>
+        <ul>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>سوبر ماركت وميني ماركت</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>بقالة ومحلات تجزئة غذائية</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>محلات الجملة والتجزئة الغذائية</li>
+        </ul>
+        <div class="hero-price">
+          <b>499 ج.م</b>
+          <span>/ شهرياً — أو 4,990 ج.م مرة واحدة (ترخيص دائم)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section class="section" id="video" style="padding-bottom:0">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>شوف النظام وهو شغال</h2>
+        <p>جولة سريعة جوه الكاشير والمخزون والتقارير، من أول مسح باركود لحد تقرير أرباح آخر اليوم.</p>
+      </div>
+      <div class="video-box">
+        <div class="video-frame" role="img" aria-label="مكان مخصص لفيديو شرح نظام السوبر ماركت — الفيديو لسه ما اترفعش">
+          <div class="video-inner">
+            <button class="play-btn" type="button" disabled aria-disabled="true" aria-label="تشغيل فيديو الشرح (غير متاح حالياً)">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            </button>
+            <p>فيديو الشرح هيتحط هنا</p>
+            <span>لسه بنجهز الفيديو — أول ما يبقى جاهز هيظهر مكانه هنا على طول.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>المميزات الكاملة</h2>
+        <p>كل اللي محتاجه الماركت في شغله اليومي: بيع سريع، مخزون مظبوط، وحسابات عملاء وموردين من غير دفاتر.</p>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-card-head">
+            <span class="icon-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
+            <div>
+              <h3>المميزات الأساسية</h3>
+              <p>قلب النظام — شغل الكاشير والمخزون اليومي</p>
+            </div>
+          </div>
+          <ul class="feats">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>كاشير سريع — نقطة بيع بالباركود والبحث بالاسم</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>باركود للعلبة والكرتونة، ودعم الميزان الإلكتروني وأصناف بالوزن</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>إدارة مخزون، وجرد بالباركود وتسوية فروقات الجرد</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>تنبيهات انتهاء الصلاحية قبلها بمدة تختارها</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>تنبيهات نواقص وحد إعادة طلب لكل صنف</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>فواتير بيع ومرتجع</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>حسابات عملاء آجل ومتابعة مديونيات</span></li>
+          </ul>
+        </div>
+        <div class="feat-card extra">
+          <div class="feat-card-head">
+            <span class="icon-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span>
+            <div>
+              <h3>المميزات الإضافية</h3>
+              <p>أدوات بتكبر مع شغلك وتريحك في الإدارة</p>
+            </div>
+          </div>
+          <ul class="feats">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>موردين وطلبيات شراء ومشتريات وحسابات آجلة</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>عروض وخصومات (قطعة + قطعة، نسبة، مبلغ)</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>تقارير مبيعات يومية، وورديات كاشير وتقارير أرباح</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>طباعة حرارية للفواتير، وملصقات باركود وأسعار على الرف</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg><span>يعمل بدون نت، وبيزامن البيانات تلقائياً أول ما النت يرجع</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="common-strip">
+        <b>ومشترك مع كل أنظمتنا:</b>
+        <span>عربي بالكامل</span>
+        <span>طباعة حرارية وباركود</span>
+        <span>تقارير يومية</span>
+        <span>مستخدمون وصلاحيات لكل موظف</span>
+        <span>نسخ احتياطي تلقائي</span>
+        <span>دعم فني وتدريب بالعربي</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section" id="pricing" style="padding-top:0">
+    <div class="wrap">
+      <div class="pricing-head">
+        <div class="section-head" style="margin-bottom:0">
+          <h2>الأسعار</h2>
+          <p>بدّل بين الاشتراك الشهري والدفع مرة واحدة وقارن — نفس النظام بنفس المميزات في الحالتين.</p>
+        </div>
+        <div class="toggle-wrap" role="group" aria-label="طريقة الدفع">
+          <button id="btnMonthly" class="active" type="button">شهري</button>
+          <button id="btnOnce" type="button">مرة واحدة</button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px 24px;margin-bottom:18px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+        <span style="color:var(--muted);font-weight:700">سعر نظام السوبر ماركت:</span>
+        <b id="mainPrice" style="font-family:Cairo;font-size:38px;font-weight:900;line-height:1">499 ج.م</b>
+        <span id="mainPriceUnit" style="color:var(--muted);font-weight:700">/ شهرياً</span>
+      </div>
+
+      <div class="price-cards">
+        <article class="price-card highlight" id="cardMonthly">
+          <div class="plan-name">اشتراك شهري <span class="plan-tag">المعروض دلوقتي</span></div>
+          <div class="price-big"><b>499</b><span>ج.م / شهرياً</span></div>
+          <ul>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>كل المميزات الأساسية والإضافية</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>التحديثات والدعم شاملين طول ما الاشتراك شغال</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>من غير التزام طويل — تقدر توقف في أي وقت</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>يشمل التثبيت والتدريب الأساسي</li>
+          </ul>
+          <button class="btn btn-primary btn-block" type="button" data-plan-pick="اشتراك شهري">ابدأ بالشهري — جرّب 14 يوم الأول</button>
+        </article>
+
+        <article class="price-card" id="cardOnce">
+          <div class="plan-name">دفع مرة واحدة <span class="plan-tag" id="onceTag" style="display:none">المعروض دلوقتي</span></div>
+          <div class="price-big"><b>4,990</b><span>ج.م / مرة واحدة</span></div>
+          <ul>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>ترخيص دائم على جهازك من غير اشتراكات شهرية</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>كل المميزات الأساسية والإضافية</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>يشمل تحديثات السنة الأولى، وتجديد التحديثات بعدها اختياري</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>يشمل التثبيت والتدريب الأساسي</li>
+          </ul>
+          <button class="btn btn-ghost btn-block" type="button" data-plan-pick="دفع مرة واحدة (ترخيص دائم)">اشتري مرة واحدة — جرّب 14 يوم الأول</button>
+        </article>
+      </div>
+      <p class="price-note">كل الأسعار بالجنيه المصري وشاملة التثبيت والتدريب الأساسي. التجربة المجانية 14 يوم كاملة المميزات ومن غير أي بيانات دفع، وبيانات التجربة بتكمل معاك لو اشتركت.</p>
+      <p class="price-note">إضافات اختيارية: فرع إضافي +250 ج.م شهرياً، وجهاز كاشير إضافي +150 ج.م شهرياً، والتركيب والتدريب أول مرة مجاناً.</p>
+    </div>
+  </section>
+
+  <!-- PAYMENT + STEPS -->
+  <section class="section" id="payment" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>طرق الدفع</h2>
+        <p>ادفع بالطريقة اللي تناسبك في مصر — بعد تأكيد طلبك هنبعتلك بيانات الدفع الخاصة بالطريقة اللي اخترتها.</p>
+      </div>
+      <div class="pay-grid">
+        <div class="pay-card">
+          <span class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg></span>
+          <h3>InstaPay — إنستاباي</h3>
+          <p>تحويل فوري من تطبيق البنك أو محفظة إنستاباي، وبيوصل في ثواني في أي وقت.</p>
+        </div>
+        <div class="pay-card">
+          <span class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
+          <h3>Vodafone Cash — فودافون كاش</h3>
+          <p>ادفع من محفظة فودافون كاش على موبايلك مباشرة، من غير ما تحتاج حساب بنكي.</p>
+        </div>
+        <div class="pay-card">
+          <span class="icon-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 18h16M6 18v-7M10 18v-7M14 18v-7M18 18v-7M2 11l10-6 10 6z"/></svg></span>
+          <h3>تحويل بنكي</h3>
+          <p>تحويل عادي على الحساب البنكي من أي بنك أو من تطبيق البنك على الموبايل.</p>
+        </div>
+      </div>
+      <p class="pay-note">التجربة المجانية مش محتاجة أي دفع — الدفع بيبدأ بس لما تقرر تكمل بعد الـ 14 يوم.</p>
+    </div>
+  </section>
+
+  <section class="section" id="steps" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>خطوات الاشتراك والتفعيل</h2>
+        <p>من طلب التجربة لحد ما الكاشير يشتغل في محلك، في 4 خطوات واضحة.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><h3>اطلب التجربة المجانية</h3><p>املأ النموذج تحت باسمك ورقم موبايلك، وهنجهزلك حساب التجربة.</p></div>
+        <div class="step"><span class="step-num">2</span><h3>جرّب 14 يوم على شغلك</h3><p>هيوصلك رابط التجربة وبيانات الدخول. دخّل أصنافك وجرّب البيع والمخزون فعلياً — النسخة كاملة المميزات.</p></div>
+        <div class="step"><span class="step-num">3</span><h3>اختار خطتك وادفع</h3><p>شهري 499 ج.م أو مرة واحدة 4,990 ج.م، وادفع بـ InstaPay أو Vodafone Cash أو تحويل بنكي.</p></div>
+        <div class="step"><span class="step-num">4</span><h3>التفعيل والتثبيت والتدريب</h3><p>بنفعّل اشتراكك، ونثبّت النظام على جهازك، وبنساعدك تنقل أصنافك وعملاءك وندربك على الشغل اليومي — وبيانات التجربة بتكمل معاك.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRIAL FORM -->
+  <section class="section" id="trial" style="padding-top:0">
+    <div class="wrap">
+      <div class="trial-wrap">
+        <div class="trial-side">
+          <h2>اطلب تجربة نظام السوبر ماركت مجاناً</h2>
+          <p>سيب بياناتك وهنرد عليك برابط التجربة وبيانات الدخول.</p>
+          <ul class="trial-points">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>14 يوم كاملة المميزات الأساسية والإضافية</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>من غير كارت بنكي ومن غير أي التزام</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>لو ما كملتش، الحساب بيقف لوحده ومفيش أي خصم</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>بيانات التجربة بتكمل معاك لو اشتركت</li>
+          </ul>
+        </div>
+        <div>
+          <form id="trialForm" novalidate>
+            <div class="field">
+              <label>النظام</label>
+              <input type="text" value="سوبر ماركت وميني ماركت" readonly aria-readonly="true">
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="fName">اسمك</label>
+                <input id="fName" type="text" required placeholder="مثال: أحمد محمد" autocomplete="name">
+              </div>
+              <div class="field">
+                <label for="fPhone">رقم الموبايل (واتساب)</label>
+                <input id="fPhone" type="tel" required placeholder="01xxxxxxxxx" autocomplete="tel" inputmode="tel">
+              </div>
+            </div>
+            <div class="field">
+              <label for="fEmail">الإيميل (اختياري)</label>
+              <input id="fEmail" type="email" placeholder="name@email.com" autocomplete="email" dir="ltr" style="text-align:left">
+            </div>
+            <div class="field">
+              <label for="fBiz">اسم النشاط التجاري ومدينته</label>
+              <input id="fBiz" type="text" placeholder="مثال: ماركت النور — المنيا">
+            </div>
+            <div class="field">
+              <label for="fPlan">طريقة الدفع اللي بتفكر فيها</label>
+              <select id="fPlan">
+                <option>لسه هقرر بعد التجربة</option>
+                <option>اشتراك شهري</option>
+                <option>دفع مرة واحدة (ترخيص دائم)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" id="submitBtn" style="margin-top:18px">اطلب التجربة المجانية 14 يوم</button>
+          </form>
+          <div class="success" id="trialSuccess" role="status">
+            <strong style="font-family:Cairo">طلبك جاهز ✓</strong>
+            <p id="requestText" style="margin:8px 0;white-space:pre-line;font-size:14.5px"></p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" id="copyBtn" type="button">انسخ الطلب</button>
+              <a class="btn btn-ghost btn-sm" id="mailBtn" href="#">إرسال بالإيميل</a>
+            </div>
+            <p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)">ابعت الطلب المنسوخ على واتساب أو الإيميل، وهنرد عليك برابط التجربة وبيانات الدخول.</p>
+            <p id="trialSaveNote" style="margin:8px 0 0;font-size:13.5px;font-weight:700"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>أسئلة بتتكرر عن النظام ده</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>الفرق بين الاشتراك الشهري والدفع مرة واحدة؟</summary>
+          <p>الشهري: بتدفع 499 ج.م كل شهر ويشمل التحديثات والدعم طول ما الاشتراك شغال، وتقدر توقف في أي وقت. مرة واحدة: بتدفع 4,990 ج.م مرة واحدة بس والترخيص دائم على جهازك، ويشمل تحديثات السنة الأولى، وبعدها تجديد التحديثات اختياري.</p>
+        </details>
+        <details>
+          <summary>التجربة المجانية محتاجة كارت بنكي؟</summary>
+          <p>لأ. التجربة 14 يوم كاملة المميزات من غير أي بيانات دفع. لو ما كملتش، الحساب بيقف لوحده ومفيش أي خصم.</p>
+        </details>
+        <details>
+          <summary>لو النت قطع، الكاشير هيقف؟</summary>
+          <p>لأ. النظام بيشتغل أوفلاين بالكامل في البيع، وبيعمل مزامنة للبيانات تلقائياً أول ما النت يرجع.</p>
+        </details>
+        <details>
+          <summary>النظام بيدعم أجهزتي الحالية؟</summary>
+          <p>أيوه، النظام خفيف وبيشتغل على أجهزة ويندوز العادية الموجودة في المحلات، وبيدعم قارئ الباركود والميزان الإلكتروني وطابعات الفواتير الحرارية ودرج الكاشير.</p>
+        </details>
+        <details>
+          <summary>بياناتي من البرنامج القديم تتنقل؟</summary>
+          <p>أيوه، بنساعدك تنقل الأصناف والعملاء من ملفات إكسل أو من برنامجك الحالي أثناء فترة التثبيت والتدريب.</p>
+        </details>
+      </div>
+      <div style="margin-top:26px">
+        <button class="back-btn" id="backBtn2" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          رجوع للمتجر وتصفّح باقي الأنظمة
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span><strong style="color:var(--ink)">متجر البرامج</strong> — أنظمة جاهزة ومتخصصة للمحلات والأنشطة الخدمية في مصر.</span>
+    <span>كل الأسعار بالجنيه المصري · تجربة مجانية 14 يوم لكل الأنظمة</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast">اتنسخ الطلب بنجاح</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+/* Back to store */
+function goBack(){
+  window.location.href = 'index.html';
+}
+document.getElementById('backBtn').addEventListener('click', goBack);
+document.getElementById('backBtn2').addEventListener('click', goBack);
+
+/* Price toggle */
+var mode = 'monthly';
+function setMode(m){
+  mode = m;
+  document.getElementById('btnMonthly').classList.toggle('active', m === 'monthly');
+  document.getElementById('btnOnce').classList.toggle('active', m === 'once');
+  var mainPrice = document.getElementById('mainPrice');
+  var mainUnit = document.getElementById('mainPriceUnit');
+  var cardM = document.getElementById('cardMonthly');
+  var cardO = document.getElementById('cardOnce');
+  if (m === 'monthly') {
+    mainPrice.textContent = '499 ج.م';
+    mainUnit.textContent = '/ شهرياً';
+    cardM.classList.add('highlight'); cardO.classList.remove('highlight');
+    cardM.querySelector('.plan-tag').style.display = '';
+    document.getElementById('onceTag').style.display = 'none';
+  } else {
+    mainPrice.textContent = '4,990 ج.م';
+    mainUnit.textContent = '/ مرة واحدة — ترخيص دائم';
+    cardO.classList.add('highlight'); cardM.classList.remove('highlight');
+    cardM.querySelector('.plan-tag').style.display = 'none';
+    document.getElementById('onceTag').style.display = '';
+  }
+}
+document.getElementById('btnMonthly').addEventListener('click', function(){ setMode('monthly'); });
+document.getElementById('btnOnce').addEventListener('click', function(){ setMode('once'); });
+
+/* Plan pick -> scroll to form + preselect */
+document.querySelectorAll('[data-plan-pick]').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var sel = document.getElementById('fPlan');
+    var wanted = btn.getAttribute('data-plan-pick');
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].text === wanted) { sel.selectedIndex = i; break; }
+    }
+    document.getElementById('trial').scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+/* ===== Supabase (same software-store project & pattern as the store page) ===== */
+var SB_URL = "https://usvjempuolhcfqokssby.supabase.co";
+var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ";
+var sb = null;
+try { sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_ANON_KEY) : null; } catch (e) { sb = null; }
+
+var lastRequest = '';
+document.getElementById('trialForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var nameEl = document.getElementById('fName');
+  var phoneEl = document.getElementById('fPhone');
+  var name = nameEl.value.trim();
+  var phone = phoneEl.value.trim();
+  if (!name) { nameEl.focus(); nameEl.reportValidity && nameEl.reportValidity(); return; }
+  if (!phone) { phoneEl.focus(); phoneEl.reportValidity && phoneEl.reportValidity(); return; }
+  var email = String(document.getElementById('fEmail').value || '').trim();
+  var biz = document.getElementById('fBiz').value.trim();
+  var plan = document.getElementById('fPlan').value;
+  var sys = 'سوبر ماركت وميني ماركت';
+  lastRequest = 'طلب تجربة مجانية — متجر البرامج\nالنظام: ' + sys + '\nالاسم: ' + name + '\nالموبايل: ' + phone + (email ? '\nالإيميل: ' + email : '') + (biz ? '\nالنشاط: ' + biz : '') + '\nطريقة الدفع المفضلة: ' + plan;
+  document.getElementById('requestText').textContent = lastRequest;
+  document.getElementById('mailBtn').href = 'mailto:?subject=' + encodeURIComponent('طلب تجربة مجانية: ' + sys) + '&body=' + encodeURIComponent(lastRequest);
+  var submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'بيتسجل الطلب…';
+  var saved = false;
+  if (sb) {
+    try {
+      var ins = await sb.from('trial_requests').insert({ name: name, phone: phone, email: email || null, system_slug: 'supermarket', status: 'new' });
+      if (ins.error) throw ins.error;
+      saved = true;
+    } catch (err) { console.warn('trial_requests insert failed', err); }
+  }
+  submitBtn.disabled = false;
+  submitBtn.textContent = 'اطلب التجربة المجانية 14 يوم';
+  var note = document.getElementById('trialSaveNote');
+  if (note) note.textContent = saved ? '✓ تم تسجيل طلبك، وهنرد عليك برابط التجربة وبيانات الدخول.' : 'تعذّر الحفظ أونلاين حالياً — انسخ الطلب وابعتُه واتساب أو إيميل، وهنرد عليك برابط التجربة.';
+  var box = document.getElementById('trialSuccess');
+  box.classList.add('show');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+document.getElementById('copyBtn').addEventListener('click', function(){
+  function done(){ var t = document.getElementById('toast'); t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 2200); }
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(lastRequest).then(done).catch(done); } else { done(); }
+});
+</script>
+</body>
+</html>
