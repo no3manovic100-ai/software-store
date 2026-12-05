@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>نظام كاشير سوبر ماركت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --green:#0B6B4F; --green-dark:#084c38; --green-soft:#e3f2ec;
+  --orange:#D97706; --orange-soft:#fdf0dd;
+  --bg:#f4f6f5; --surface:#ffffff; --surface2:#eef2f0;
+  --ink:#14201b; --ink2:#4c5d56; --line:#d8e0dc;
+  --red:#b3261e; --red-soft:#fbe9e7;
+  --shadow:0 10px 30px rgba(11,60,45,.10);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1210; --surface:#141d19; --surface2:#1b2621;
+    --ink:#e8f0ec; --ink2:#a7bab1; --line:#2a3a33;
+    --green-soft:#123528; --orange-soft:#3a2a10; --red-soft:#3a1a17;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Tajawal',system-ui,sans-serif; background:var(--bg); color:var(--ink);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.head-font{font-family:'Cairo','Tajawal',sans-serif}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-weight:700;font-size:15px;padding:10px 18px;transition:filter .15s, transform .05s}
+button:active{transform:scale(.98)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{filter:brightness(1.1)}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{filter:brightness(1.08)}
+.btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.btn-red{background:var(--red);color:#fff}
+.btn-sm{min-height:38px;padding:6px 12px;font-size:13.5px}
+input,select,textarea{
+  font-family:inherit;font-size:15px;color:var(--ink);background:var(--surface);
+  border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;
+}
+input:focus,select:focus{outline:2px solid var(--green);outline-offset:0;border-color:var(--green)}
+label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px;color:var(--ink2)}
+.hidden{display:none!important}
+
+/* ---------- شاشات الدخول ---------- */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 14px;
+  background:radial-gradient(900px 500px at 85% -10%, rgba(11,107,79,.20), transparent 60%),radial-gradient(700px 420px at 5% 110%, rgba(217,119,6,.16), transparent 60%),var(--bg)}
+.auth-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+  width:100%;max-width:460px;padding:30px 26px}
+.auth-card.wide{max-width:560px}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.auth-logo .mark{width:52px;height:52px;border-radius:14px;background:var(--green);display:flex;align-items:center;justify-content:center;flex:none}
+.auth-logo .mark svg{width:30px;height:30px}
+.auth-logo h1{font-size:23px;margin:0;line-height:1.25}
+.auth-sub{color:var(--ink2);font-size:14.5px;margin:4px 0 20px;line-height:1.7}
+.demo-note{background:var(--orange-soft);border:1.5px dashed var(--orange);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.8;margin-bottom:18px}
+.demo-note b{color:var(--orange)}
+.cred-box{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:2;margin-top:14px}
+.cred-box code{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-family:inherit;font-weight:800;color:var(--green);direction:ltr;display:inline-block}
+.field{margin-bottom:14px}
+.err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;margin-bottom:14px}
+.step-tag{display:inline-block;background:var(--green-soft);color:var(--green);font-weight:800;font-size:12.5px;border-radius:999px;padding:4px 12px;margin-bottom:12px}
+.user-pick{display:grid;gap:10px;margin-bottom:16px}
+.user-btn{display:flex;align-items:center;gap:12px;text-align:right;background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);padding:12px 14px;border-radius:12px;width:100%}
+.user-btn.sel{border-color:var(--green);background:var(--green-soft)}
+.user-btn .avatar{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cairo';font-weight:800;font-size:18px;flex:none}
+.user-btn.cashier .avatar{background:var(--orange)}
+.user-btn .role{font-size:12.5px;color:var(--ink2);font-weight:500}
+.back-link{background:none;color:var(--green);padding:8px 4px;min-height:40px;font-size:14px}
+
+/* ---------- هيكل التطبيق ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{width:228px;flex:none;background:var(--green-dark);color:#eaf5f0;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh}
+.sidebar .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:14px}
+.sidebar .brand .mark{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.sidebar .brand .mark svg{width:24px;height:24px}
+.sidebar .brand b{font-family:'Cairo';font-size:16.5px;line-height:1.3;display:block}
+.sidebar .brand span{font-size:12px;opacity:.75}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;background:transparent;color:#dcefe6;text-align:right;padding:11px 12px;border-radius:10px;font-size:15px;margin-bottom:4px;min-height:48px}
+.nav-btn svg{width:20px;height:20px;flex:none;opacity:.9}
+.nav-btn:hover{background:rgba(255,255,255,.10)}
+.nav-btn.active{background:var(--orange);color:#fff}
+.sidebar .foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;font-size:12.5px;line-height:1.9;opacity:.95}
+.main{flex:1;min-width:0;padding:18px 20px 40px}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.topbar h2{font-size:22px;margin:0}
+.topbar .spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;min-height:36px}
+.chip.sub-ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.chip.sub-warn{background:var(--orange-soft);color:var(--orange);border-color:var(--orange)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi .num{font-family:'Cairo';font-size:27px;font-weight:900;color:var(--green)}
+.kpi .lbl{color:var(--ink2);font-size:13.5px;font-weight:700}
+.kpi.orange .num{color:var(--orange)}
+
+/* ---------- الكاشير ---------- */
+.pos-layout{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+.search-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.search-row .grow{flex:1;min-width:200px}
+.cat-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cat-chip{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 16px;min-height:40px;font-size:14px}
+.cat-chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.prod{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:right;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:118px;height:auto}
+.prod:hover{border-color:var(--green)}
+.prod .pname{font-weight:800;font-size:14.5px;line-height:1.45}
+.prod .pprice{font-family:'Cairo';font-weight:900;color:var(--green);font-size:17px;margin-top:auto}
+.prod .pstock{font-size:12px;color:var(--ink2)}
+.prod .pstock.low{color:var(--red);font-weight:800}
+.prod.out{opacity:.45}
+.cart-card{position:sticky;top:14px}
+.cart-lines{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin-bottom:12px}
+.cart-line{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:10px;padding:8px 10px}
+.cart-line .nm{flex:1;font-weight:700;font-size:13.5px;line-height:1.4}
+.cart-line .nm small{display:block;color:var(--ink2);font-weight:500}
+.qty-ctrl{display:flex;align-items:center;gap:4px}
+.qty-ctrl button{width:34px;height:34px;min-height:34px;padding:0;border-radius:8px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-size:17px}
+.qty-ctrl b{min-width:24px;text-align:center}
+.line-total{font-weight:800;font-size:13.5px;min-width:58px;text-align:left}
+.del-line{background:none;color:var(--red);padding:4px;min-height:34px;width:34px;font-size:16px}
+.totals{border-top:1.5px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:7px;font-size:14.5px}
+.totals .row{display:flex;justify-content:space-between}
+.totals .grand{font-family:'Cairo';font-size:21px;font-weight:900;color:var(--green);border-top:1.5px solid var(--line);padding-top:9px;margin-top:4px}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pay-btn{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:11px;font-size:15px}
+.pay-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.mode-toggle{display:flex;gap:8px;margin-bottom:12px}
+.mode-toggle button{flex:1}
+.mode-toggle .on-sale{background:var(--green);color:#fff}
+.mode-toggle .on-return{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+body.returning .mode-toggle .on-sale{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+body.returning .mode-toggle .on-return{background:var(--red);color:#fff}
+.empty-note{color:var(--ink2);text-align:center;padding:22px 8px;font-size:14px;line-height:1.8}
+
+/* ---------- الجداول ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{background:var(--surface2);text-align:right;padding:10px 12px;font-family:'Cairo';font-size:13px;color:var(--ink2);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.badge.low{background:var(--red-soft);color:var(--red)}
+.badge.warn{background:var(--orange-soft);color:var(--orange)}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.alert-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--red-soft);margin-bottom:8px;font-size:14px;line-height:1.7}
+.alert-item.warn{background:var(--orange-soft)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+
+/* ---------- النوافذ ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(5,15,11,.62);display:flex;align-items:center;justify-content:center;padding:14px;z-index:60;overflow:auto}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:520px;padding:22px;max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 14px;font-size:19px}
+.modal .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.modal .actions button{flex:1}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+
+/* معاينة الطباعة */
+.preview-doc{background:#fff;color:#111;border:1px solid #ccc;margin:0 auto;padding:14px;font-size:13px}
+.preview-doc.receipt{width:80mm;max-width:100%;font-family:'Courier New',monospace}
+.preview-doc.report{width:100%}
+.preview-doc h4{margin:0 0 4px;font-family:'Cairo';text-align:center}
+.preview-doc .center{text-align:center}
+.preview-doc table{min-width:0;font-size:12.5px}
+.preview-doc th{background:#eee;color:#333}
+.preview-doc td{border-top:1px solid #ddd}
+.preview-doc .dashed{border-top:1.5px dashed #999;margin:8px 0}
+.preview-doc .rrow{display:flex;justify-content:space-between;gap:8px}
+
+/* ---------- شاشة القفل ---------- */
+.lock-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 14px;background:radial-gradient(800px 480px at 50% -10%, rgba(217,119,6,.18), transparent 60%),var(--bg)}
+.lock-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);max-width:520px;width:100%;padding:32px 26px;text-align:center}
+.lock-icon{width:74px;height:74px;border-radius:50%;background:var(--orange-soft);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.lock-icon svg{width:36px;height:36px}
+.plan-box{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;text-align:right;display:flex;align-items:center;gap:12px}
+.plan-box.sel{border-color:var(--green);background:var(--green-soft)}
+.plan-box .price{font-family:'Cairo';font-weight:900;font-size:20px;color:var(--green);margin-inline-start:auto;white-space:nowrap}
+
+/* ---------- الاشتراك ---------- */
+.progress{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:10px 0}
+.progress > div{height:100%;background:var(--green);border-radius:999px}
+.progress.warn > div{background:var(--orange)}
+code.sql{display:block;background:#0d1512;color:#c9e8d8;border-radius:12px;padding:16px;font-size:12px;line-height:1.75;direction:ltr;text-align:left;overflow-x:auto;white-space:pre;font-family:'Courier New',monospace}
+.toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--green-dark);color:#fff;padding:12px 22px;border-radius:12px;font-weight:700;font-size:14.5px;z-index:99;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+[dir="rtl"] .toast{transform:translateX(-50%)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13.5px}
+.bar-row .nm{width:130px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{flex:1;height:16px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.bar-row .fill{height:100%;background:var(--green)}
+.bar-row .val{width:86px;text-align:left;color:var(--ink2);font-weight:700}
+
+@media (max-width:900px){
+  .pos-layout{grid-template-columns:1fr}
+  .cart-card{position:static}
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;padding:12px}
+  .sidebar .brand{padding-bottom:10px;margin-bottom:8px}
+  .sidebar nav{display:flex;flex-wrap:wrap;gap:4px}
+  .nav-btn{width:auto;padding:9px 12px}
+  .sidebar .foot{display:none}
+  .main{padding:14px 12px 34px}
+  .form-grid{grid-template-columns:1fr}
+  table{min-width:480px}
+}
+
+/* ---------- الطباعة ---------- */
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;background:#fff;color:#000}
+  #printArea .receipt{width:80mm;font-family:'Courier New',monospace;font-size:12px;padding:2mm}
+  #printArea .report{font-family:'Tajawal',sans-serif;font-size:13px;padding:6mm}
+  #printArea h4{font-family:'Cairo';text-align:center;margin:0 0 4px}
+  #printArea .center{text-align:center}
+  #printArea table{width:100%;border-collapse:collapse;min-width:0;font-size:12px}
+  #printArea th{background:#eee;text-align:right;padding:5px 6px}
+  #printArea td{border-top:1px solid #ccc;padding:5px 6px}
+  #printArea .dashed{border-top:1.5px dashed #666;margin:7px 0}
+  #printArea .rrow{display:flex;justify-content:space-between;gap:8px}
+}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+
+<!-- منطقة الطباعة الفعلية -->
+<div id="printArea"></div>
+
+<!-- ============ شاشة دخول المحل ============ -->
+<section id="storeLogin" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><h1>نظام كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">خطوة ١ من ٢ — دخول المحل</div></div>
+    </div>
+    <p class="auth-sub">ادخل بيانات حساب المحل الأول. دي اللي بتحدد أنهي محل اتفتح، وكل البيانات اللي هتظهر بعد كده خاصة بالمحل ده بس (معزولة برقم المحل store_id).</p>
+    <div class="demo-note"><b>نسخة تجريبية (ديمو):</b> البيانات دي تجريبية ومحلية على جهازك بس، ومش متصلة بقاعدة بيانات حقيقية. في النسخة الفعلية بيتم الدخول بحساب المحل الحقيقي والمزامنة مع Supabase.</div>
+    <div id="storeErr" class="err hidden"></div>
+    <form id="storeForm">
+      <div class="field"><label for="storeCode">كود المحل</label><input id="storeCode" autocomplete="username" placeholder="مثال: store-001" style="direction:ltr;text-align:left" required /></div>
+      <div class="field"><label for="storePass">كلمة سر المحل</label><input id="storePass" type="password" autocomplete="current-password" placeholder="كلمة سر حساب المحل" required /></div>
+      <button type="submit" class="btn-green" style="width:100%">دخول المحل ←</button>
+    </form>
+    <div class="cred-box">
+      <b>حسابات تجريبية جاهزة:</b><br>
+      محل النور — الكود <code>store-001</code> · كلمة السر <code>1234</code><br>
+      محل البركة — الكود <code>store-002</code> · كلمة السر <code>5678</code>
+    </div>
+  </div>
+</section>
+
+<!-- ============ شاشة دخول المستخدم ============ -->
+<section id="userLogin" class="auth-wrap hidden">
+  <div class="auth-card">
+    <span class="step-tag">خطوة ٢ من ٢ — دخول المستخدم</span>
+    <h2 style="margin:0 0 4px;font-size:21px" id="userLoginStoreName">المحل</h2>
+    <p class="auth-sub">اختار اسمك وادخل الرقم السري. كل عملية بيع هتتسجل باسم المستخدم اللي دخل، وصلاحياتك بتحدد اللي تقدر تعمله.</p>
+    <div id="userErr" class="err hidden"></div>
+    <div class="user-pick" id="userPick"></div>
+    <form id="userForm">
+      <div class="field"><label for="userPin">الرقم السري (PIN)</label><input id="userPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="٤ أرقام" style="direction:ltr;text-align:left" required /></div>
+      <button type="submit" class="btn-green" style="width:100%">دخول النظام</button>
+    </form>
+    <div class="cred-box">
+      <b>أرقام سرية تجريبية:</b><br>
+      <span id="pinHints"></span>
+    </div>
+    <button class="back-link" id="backToStore">→ رجوع لاختيار المحل</button>
+  </div>
+</section>
+
+<!-- ============ شاشة القفل (انتهاء التجربة / الاشتراك) ============ -->
+<section id="lockScreen" class="lock-wrap hidden">
+  <div class="lock-card">
+    <div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2 id="lockTitle" style="margin:0 0 8px;font-size:23px">انتهت الفترة التجريبية</h2>
+    <p id="lockText" style="color:var(--ink2);line-height:1.9;margin:0 0 6px"></p>
+    <div id="lockPlans"></div>
+    <button class="btn-orange" id="lockSubscribeBtn" style="width:100%;margin-top:16px">اشترك دلوقتي وتفعيل النظام</button>
+    <p style="font-size:12.5px;color:var(--ink2);line-height:1.8;margin:12px 0 0">بيانات محلك محفوظة ومش هتتمسح — أول ما الاشتراك يتفعل هتكمل من نفس النقطة.</p>
+    <button class="back-link hidden" id="lockBackDemo" style="margin:8px auto 0">→ دي معاينة تجريبية — رجوع للنظام من غير قفل</button>
+  </div>
+</section>
+
+<!-- ============ التطبيق ============ -->
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><b id="sideStoreName">المحل</b><span id="sideUserName"></span></div>
+    </div>
+    <nav id="mainNav">
+      <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
+      <button class="nav-btn" data-view="inventory" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
+      <button class="nav-btn" data-view="reports" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
+      <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الوردية X / Z</button>
+      <button class="nav-btn" data-view="subscription"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>الاشتراك</button>
+      <button class="nav-btn" data-view="setup" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>ربط Supabase</button>
+    </nav>
+    <div class="foot">
+      <div id="footSub"></div>
+      <button class="nav-btn" id="switchUserBtn" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>تبديل المستخدم</button>
+      <button class="nav-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>خروج من المحل</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h2 id="viewTitle">الكاشير</h2>
+      <div class="spacer"></div>
+      <span class="chip" id="shiftChip">الوردية: مفتوحة</span>
+      <span class="chip" id="subChip"></span>
+      <span class="chip" id="userChip"></span>
+    </div>
+    <div id="subBanner" class="hidden" style="margin-bottom:14px"></div>
+
+    <!-- ===== الكاشير ===== -->
+    <section id="view-pos">
+      <div class="pos-layout">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="search-row">
+              <div class="grow"><label for="searchInput">بحث بالاسم</label><input id="searchInput" placeholder="اكتب اسم الصنف…" /></div>
+              <div class="grow"><label for="barcodeInput">الباركود (قارئ الباركود بيكتب هنا)</label><input id="barcodeInput" placeholder="امسح الباركود أو اكتبه واضغط Enter" style="direction:ltr;text-align:left" /></div>
+            </div>
+            <div class="cat-chips" id="catChips"></div>
+            <div class="prod-grid" id="prodGrid"></div>
+            <div id="noProd" class="empty-note hidden">مفيش أصناف مطابقة للبحث.</div>
+          </div>
+        </div>
+        <div class="card cart-card">
+          <div class="mode-toggle">
+            <button class="on-sale" id="modeSale">عملية بيع</button>
+            <button class="on-return" id="modeReturn">مرتجع</button>
+          </div>
+          <h3 style="margin:0 0 12px;font-size:17px" id="cartTitle">سلة البيع</h3>
+          <div class="cart-lines" id="cartLines"></div>
+          <div id="cartEmpty" class="empty-note">السلة فاضية — اختار أصناف من الشبكة أو امسح باركود.</div>
+          <div class="form-grid" style="margin-top:4px">
+            <div><label for="discType">نوع الخصم</label><select id="discType"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
+            <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" /></div>
+          </div>
+          <div class="totals">
+            <div class="row"><span>الإجمالي الفرعي</span><b id="tSub">٠ ج</b></div>
+            <div class="row"><span>الخصم</span><b id="tDisc" style="color:var(--red)">٠ ج</b></div>
+            <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠ ج</span></div>
+          </div>
+          <label style="margin-top:12px">طريقة الدفع</label>
+          <div class="pay-methods">
+            <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
+            <button class="pay-btn" data-pay="card">💳 شبكة / كارت</button>
+          </div>
+          <div class="form-grid" id="cashFields">
+            <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" /></div>
+            <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠ ج" /></div>
+          </div>
+          <button class="btn-green" id="checkoutBtn" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
+          <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== المخزون ===== -->
+    <section id="view-inventory" class="hidden">
+      <div id="alertsBox" style="margin-bottom:16px"></div>
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;font-size:18px">أصناف المخزون</h3>
+          <div class="spacer"></div>
+          <input id="invSearch" placeholder="بحث في المخزون…" style="max-width:240px" />
+          <button class="btn-green" id="addProdBtn">+ إضافة صنف</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الصنف</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>انتهاء الصلاحية</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== التقارير ===== -->
+    <section id="view-reports" class="hidden">
+      <div class="grid kpis" id="reportKpis" style="margin-bottom:16px"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px">
+        <div class="card">
+          <div class="toolbar"><h3 style="margin:0;font-size:17px">تقرير مبيعات اليوم</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="today">🖨 طباعة</button></div>
+          <div id="todayReport"></div>
+        </div>
+        <div class="card">
+          <div class="toolbar"><h3 style="margin:0;font-size:17px">أكثر الأصناف مبيعاً</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="top">🖨 طباعة</button></div>
+          <div id="topReport"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">الجرد — قيمة المخزون الحالي</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="stock">🖨 طباعة تقرير الجرد</button></div>
+        <div id="stockSummary" style="margin-bottom:10px"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الصنف</th><th>الكمية الحالية</th><th>سعر الشراء</th><th>قيمة المخزون (شراء)</th><th>سعر البيع</th><th>القيمة المتوقعة (بيع)</th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">فواتير اليوم</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>رقم الفاتورة</th><th>الوقت</th><th>الكاشير</th><th>النوع</th><th>الدفع</th><th>الإجمالي</th><th></th></tr></thead>
+          <tbody id="salesBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== الوردية ===== -->
+    <section id="view-shift" class="hidden">
+      <div class="grid kpis" style="margin-bottom:16px">
+        <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
+        <div class="card kpi"><div class="num" id="shiftTotal">٠ ج</div><div class="lbl">إجمالي مبيعات الوردية</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="card">
+          <h3 style="margin-top:0">تقرير X — قراءة الوردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">لقطة لحظية لمبيعات الوردية من غير ما تقفلها. تقدر تطالعه وتطبعه أي عدد من المرات أثناء الوردية.</p>
+          <button class="btn-green" id="printXBtn" style="width:100%">معاينة وطباعة تقرير X</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">تقرير Z — إغلاق الوردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بيقفل الوردية نهائياً وبيطبع تقرير الإغلاق بالإجماليات وعدد الفواتير وطرق الدفع، وبعدها بتبدأ وردية جديدة من الصفر.</p>
+          <button class="btn-orange" id="printZBtn" style="width:100%">إغلاق الوردية وطباعة تقرير Z</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-top:0;font-size:17px">الورديات المقفولة</h3>
+        <div id="closedShifts"><div class="empty-note">لسه مفيش ورديات اتقفلت في الجلسة دي.</div></div>
+      </div>
+    </section>
+
+    <!-- ===== الاشتراك ===== -->
+    <section id="view-subscription" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0;font-size:19px">حالة الاشتراك</h3>
+        <div id="subDetail"></div>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:16px" id="planCards"></div>
+      <div class="card">
+        <h3 style="margin-top:0;font-size:17px">معاينة شاشات القفل (تجريبي)</h3>
+        <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">الأزرار دي للعرض التجريبي بس: بتوريك شكل الشاشة اللي هتظهر للعميل لما التجربة أو الاشتراك يخلصوا، من غير ما تقفل النظام فعلياً — هتلاقي زرار رجوع جوه الشاشة.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-orange" id="previewTrialLock">معاينة شاشة انتهاء التجربة</button>
+          <button class="btn-ghost" id="previewSubLock">معاينة شاشة انتهاء الاشتراك (تجديد)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ربط Supabase ===== -->
+    <section id="view-setup" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0">تصميم قاعدة البيانات — مشروع software-store</h3>
+        <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">قاعدة بيانات واحدة مشتركة لكل المحلات، وكل جدول فيه عمود <b>store_id</b> وسياسات RLS بتقفل كل محل على بياناته بس. الكود اللي تحت جاهز يتنفذ في SQL Editor بتاع مشروع Supabase ‏<b style="direction:ltr;display:inline-block">usvjempuolhcfqokssby</b>، والتطبيق بيتصل بمفتاح <b>anon</b> بس — مفتاح service_role ممنوع يتحط في أي كود واجهة.</p>
+        <div class="toolbar"><div class="spacer"></div><button class="btn-green btn-sm" id="copySqlBtn">نسخ كود SQL كامل</button></div>
+        <code class="sql" id="sqlBlock"></code>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">إعدادات الاتصال (في النسخة الفعلية)</h3>
+        <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">في ملف الإعدادات بتاع النسخة المنشورة بيتحط رابط المشروع ومفتاح anon العام بس، وكل الاستعلامات بتتفلتر بـ store_id بتاع المحل اللي داخل، وRLS بتمنع أي تجاوز من بره.</p>
+        <code class="sql">const SUPABASE_URL = "https://usvjempuolhcfqokssby.supabase.co";
+const SUPABASE_ANON_KEY = "ضع مفتاح anon العام هنا";
+// ممنوع تماماً: service_role key في الواجهة</code>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- نافذة صنف -->
+<div id="prodModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 id="prodModalTitle">إضافة صنف</h3>
+    <form id="prodForm">
+      <input type="hidden" id="pfId" />
+      <div class="form-grid">
+        <div class="full"><label for="pfName">اسم الصنف</label><input id="pfName" required /></div>
+        <div><label for="pfBarcode">الباركود</label><input id="pfBarcode" style="direction:ltr;text-align:left" required /></div>
+        <div><label for="pfCat">القسم</label><input id="pfCat" required /></div>
+        <div><label for="pfBuy">سعر الشراء (ج)</label><input id="pfBuy" type="number" min="0" step="0.25" required /></div>
+        <div><label for="pfSell">سعر البيع (ج)</label><input id="pfSell" type="number" min="0" step="0.25" required /></div>
+        <div><label for="pfQty">الكمية الحالية</label><input id="pfQty" type="number" min="0" step="1" required /></div>
+        <div><label for="pfMin">حد تنبيه النقص</label><input id="pfMin" type="number" min="0" step="1" required /></div>
+        <div class="full"><label for="pfExpiry">تاريخ انتهاء الصلاحية</label><input id="pfExpiry" type="date" /></div>
+      </div>
+      <div class="actions"><button type="submit" class="btn-green">حفظ الصنف</button><button type="button" class="btn-ghost" id="prodCancel">إلغاء</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- نافذة معاينة الطباعة -->
+<div id="printModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:640px">
+    <h3 id="printModalTitle">معاينة الطباعة</h3>
+    <div id="printPreview" style="overflow:auto;max-height:58vh;padding:6px;background:var(--surface2);border-radius:12px"></div>
+    <div class="actions">
+      <button class="btn-green" id="doPrintBtn">🖨 طباعة الآن</button>
+      <button class="btn-ghost" id="printCancelBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+/* ================= البيانات التجريبية المحلية (وضع أوفلاين) =================
+   في النسخة الفعلية نفس البنية دي بتتقرا من Supabase مع فلترة store_id
+   وسياسات RLS — هنا محفوظة في الذاكرة للتجربة بس. */
+function daysFromNow(n){ var d=new Date(); d.setDate(d.getDate()+n); return d; }
+function daysAgo(n){ return daysFromNow(-n); }
+function isoDate(d){ return d.toISOString().slice(0,10); }
+
+var STORES = [
+  { id:"store-001", code:"store-001", password:"1234", name:"سوبر ماركت النور", address:"شارع الجمهورية — أبو قرقاص", phone:"0100 123 4567",
+    subscription_type:"trial", trial_started_at: isoDate(daysAgo(9)), subscription_ends_at: isoDate(daysFromNow(5)) },
+  { id:"store-002", code:"store-002", password:"5678", name:"سوبر ماركت البركة", address:"شارع النيل — المنيا", phone:"0111 987 6543",
+    subscription_type:"monthly", trial_started_at: isoDate(daysAgo(40)), subscription_ends_at: isoDate(daysFromNow(18)) }
+];
+var USERS = [
+  { id:"u1", store_id:"store-001", name:"أحمد سامي", role:"manager", roleLabel:"مدير المحل", pin:"1111" },
+  { id:"u2", store_id:"store-001", name:"سارة محمود", role:"cashier", roleLabel:"كاشير", pin:"2222" },
+  { id:"u3", store_id:"store-001", name:"كريم عادل", role:"cashier", roleLabel:"كاشير", pin:"3333" },
+  { id:"u4", store_id:"store-002", name:"محمود حسن", role:"manager", roleLabel:"مدير المحل", pin:"1111" },
+  { id:"u5", store_id:"store-002", name:"منى فتحي", role:"cashier", roleLabel:"كاشير", pin:"2222" }
+];
+var PRODUCTS = {
+  "store-001":[
+    { id:"p1", name:"أرز مصري ١ كجم", barcode:"6221001000011", cat:"بقالة", buy:22, sell:28, qty:64, min:10, expiry: isoDate(daysFromNow(180)) },
+    { id:"p2", name:"سكر ١ كجم", barcode:"6221001000028", cat:"بقالة", buy:24, sell:30, qty:48, min:10, expiry: isoDate(daysFromNow(240)) },
+    { id:"p3", name:"زيت خليط ١ لتر", barcode:"6221001000035", cat:"بقالة", buy:52, sell:65, qty:7, min:10, expiry: isoDate(daysFromNow(90)) },
+    { id:"p4", name:"مكرونة ٤٠٠ جم", barcode:"6221001000042", cat:"بقالة", buy:11, sell:15, qty:120, min:20, expiry: isoDate(daysFromNow(300)) },
+    { id:"p5", name:"لبن كامل الدسم ١ لتر", barcode:"6221001000059", cat:"ألبان", buy:26, sell:34, qty:22, min:8, expiry: isoDate(daysFromNow(6)) },
+    { id:"p6", name:"جبنة بيضاء ٢٥٠ جم", barcode:"6221001000066", cat:"ألبان", buy:30, sell:42, qty:15, min:6, expiry: isoDate(daysFromNow(12)) },
+    { id:"p7", name:"زبادي ١٠٥ جم", barcode:"6221001000073", cat:"ألبان", buy:5, sell:8, qty:3, min:12, expiry: isoDate(daysFromNow(3)) },
+    { id:"p8", name:"بيض بلدي ١٠ قطع", barcode:"6221001000080", cat:"ألبان", buy:38, sell:50, qty:18, min:6, expiry: isoDate(daysFromNow(9)) },
+    { id:"p9", name:"عصير برتقال ١ لتر", barcode:"6221001000097", cat:"مشروبات", buy:18, sell:25, qty:36, min:10, expiry: isoDate(daysFromNow(150)) },
+    { id:"p10", name:"مياه معدنية ١.٥ لتر", barcode:"6221001000103", cat:"مشروبات", buy:6, sell:10, qty:200, min:40, expiry: isoDate(daysFromNow(365)) },
+    { id:"p11", name:"مشروب غازي ٣٣٠ مل", barcode:"6221001000110", cat:"مشروبات", buy:8, sell:12, qty:84, min:24, expiry: isoDate(daysFromNow(120)) },
+    { id:"p12", name:"شاي ٢٥٠ جم", barcode:"6221001000127", cat:"بقالة", buy:34, sell:45, qty:26, min:8, expiry: isoDate(daysFromNow(280)) },
+    { id:"p13", name:"بسكويت شوكولاتة", barcode:"6221001000134", cat:"حلويات", buy:7, sell:10, qty:55, min:15, expiry: isoDate(daysFromNow(45)) },
+    { id:"p14", name:"شوكولاتة ٤٠ جم", barcode:"6221001000141", cat:"حلويات", buy:12, sell:18, qty:40, min:12, expiry: isoDate(daysFromNow(200)) },
+    { id:"p15", name:"منظف أطباق ٥٠٠ مل", barcode:"6221001000158", cat:"منظفات", buy:16, sell:22, qty:29, min:8, expiry: isoDate(daysFromNow(400)) },
+    { id:"p16", name:"صابون ٤ قطع", barcode:"6221001000165", cat:"منظفات", buy:20, sell:27, qty:0, min:8, expiry: isoDate(daysFromNow(400)) },
+    { id:"p17", name:"دقيق فاخر ١ كجم", barcode:"6221001000172", cat:"بقالة", buy:17, sell:22, qty:33, min:10, expiry: isoDate(daysAgo(4)) }
+  ],
+  "store-002":[
+    { id:"q1", name:"أرز بسمتي ١ كجم", barcode:"6222002000011", cat:"بقالة", buy:40, sell:52, qty:30, min:8, expiry: isoDate(daysFromNow(210)) },
+    { id:"q2", name:"قهوة مطحونة ٢٥٠ جم", barcode:"6222002000028", cat:"بقالة", buy:55, sell:72, qty:14, min:5, expiry: isoDate(daysFromNow(160)) },
+    { id:"q3", name:"عسل نحل ٥٠٠ جم", barcode:"6222002000035", cat:"بقالة", buy:85, sell:110, qty:9, min:4, expiry: isoDate(daysFromNow(320)) },
+    { id:"q4", name:"حليب بودرة ٤٠٠ جم", barcode:"6222002000042", cat:"ألبان", buy:68, sell:85, qty:20, min:6, expiry: isoDate(daysFromNow(140)) }
+  ]
+};
+function seedSales(){
+  var t=new Date(); function at(h,m){ var d=new Date(); d.setHours(h,m,0,0); return d; }
+  return [
+    { id:"s1", store_id:"store-001", no:1001, cashier:"سارة محمود", type:"sale", pay:"cash", at: at(9,15), discount:0,
+      lines:[{name:"أرز مصري ١ كجم",qty:2,price:28},{name:"زيت خليط ١ لتر",qty:1,price:65}], total:121 },
+    { id:"s2", store_id:"store-001", no:1002, cashier:"سارة محمود", type:"sale", pay:"card", at: at(10,40), discount:5,
+      lines:[{name:"لبن كامل الدسم ١ لتر",qty:3,price:34},{name:"بيض بلدي ١٠ قطع",qty:1,price:50}], total:147 },
+    { id:"s3", store_id:"store-001", no:1003, cashier:"كريم عادل", type:"sale", pay:"cash", at: at(12,5), discount:0,
+      lines:[{name:"سكر ١ كجم",qty:2,price:30},{name:"شاي ٢٥٠ جم",qty:1,price:45},{name:"مكرونة ٤٠٠ جم",qty:4,price:15}], total:165 },
+    { id:"s4", store_id:"store-001", no:1004, cashier:"كريم عادل", type:"return", pay:"cash", at: at(13,20), discount:0,
+      lines:[{name:"مشروب غازي ٣٣٠ مل",qty:2,price:12}], total:-24 },
+    { id:"s5", store_id:"store-002", no:2001, cashier:"منى فتحي", type:"sale", pay:"cash", at: at(11,0), discount:0,
+      lines:[{name:"قهوة مطحونة ٢٥٠ جم",qty:1,price:72}], total:72 }
+  ];
+}
+var SALES = seedSales();
+
+/* ================= الحالة ================= */
+var session = { store:null, user:null };
+var cart = [];               // {pid, qty}
+var returnMode = false;
+var payMethod = "cash";
+var activeCat = "الكل";
+var invoiceSeq = { "store-001":1005, "store-002":2002 };
+var shiftStart = new Date(); // بداية الوردية الحالية
+var closedShifts = [];
+var pendingPrint = null;     // {html, kind, title}
+
+/* ================= أدوات ================= */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString("ar-EG") + " ج"; }
+function fmtNum(n){ return n.toLocaleString("ar-EG"); }
+function timeStr(d){ return d.toLocaleString("ar-EG",{hour:"numeric",minute:"2-digit"}); }
+function dateStr(d){ return d.toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"}); }
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); setTimeout(function(){ t.classList.add("hidden"); },2600); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function products(){ return PRODUCTS[session.store.id] || []; }
+function prodById(pid){ return products().filter(function(p){return p.id===pid;})[0]; }
+function storeSales(){ return SALES.filter(function(s){ return s.store_id===session.store.id; }); }
+function isManager(){ return session.user && session.user.role==="manager"; }
+
+/* حالة الاشتراك */
+function subInfo(store){
+  var ends = new Date(store.subscription_ends_at+"T23:59:59");
+  var now = new Date();
+  var daysLeft = Math.ceil((ends - now)/86400000);
+  var label = store.subscription_type==="trial" ? "فترة تجريبية" : (store.subscription_type==="monthly" ? "اشتراك شهري" : "اشتراك سنوي");
+  return { ends:ends, daysLeft:daysLeft, expired: daysLeft<0, label:label, type:store.subscription_type };
+}
+
+/* ================= شاشة دخول المحل ================= */
+$("storeForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var code=$("storeCode").value.trim(), pass=$("storePass").value;
+  var store=STORES.filter(function(s){return s.code===code && s.password===pass;})[0];
+  if(!store){ var er=$("storeErr"); er.textContent="كود المحل أو كلمة السر غلط — راجع البيانات التجريبية اللي تحت."; er.classList.remove("hidden"); return; }
+  $("storeErr").classList.add("hidden");
+  session.store=store;
+  var info=subInfo(store);
+  if(info.expired){ showLock(store.subscription_type==="trial" ? "trial" : "sub", false); return; }
+  openUserLogin();
+});
+function openUserLogin(){
+  $("storeLogin").classList.add("hidden");
+  $("lockScreen").classList.add("hidden");
+  $("userLogin").classList.remove("hidden");
+  $("userLoginStoreName").textContent=session.store.name;
+  var users=USERS.filter(function(u){return u.store_id===session.store.id;});
+  $("userPick").innerHTML=users.map(function(u,i){
+    return '<button type="button" class="user-btn '+(u.role==="cashier"?"cashier":"")+(i===0?" sel":"")+'" data-uid="'+u.id+'">'
+      +'<span class="avatar">'+esc(u.name.trim()[0])+'</span><span><b>'+esc(u.name)+'</b><br><span class="role">'+esc(u.roleLabel)+(u.role==="manager"?" — يقدر يعدل الأسعار ويشوف التقارير":" — بيع ومرتجعات بس")+'</span></span></button>';
+  }).join("");
+  $("pinHints").innerHTML=users.map(function(u){ return esc(u.name)+" ("+esc(u.roleLabel)+"): <code>"+u.pin+"</code>"; }).join("<br>");
+  selectedUserId=users[0].id;
+  $("userPin").value="";
+  var btns=document.querySelectorAll("#userPick .user-btn");
+  for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click", function(){
+    for(var j=0;j<btns.length;j++) btns[j].classList.remove("sel");
+    this.classList.add("sel"); selectedUserId=this.getAttribute("data-uid"); $("userPin").focus();
+  });}
+}
+var selectedUserId=null;
+$("userForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var u=USERS.filter(function(x){return x.id===selectedUserId;})[0];
+  if(!u || u.pin!==$("userPin").value){ var er=$("userErr"); er.textContent="الرقم السري غلط — اختار اسمك وادخل الرقم الصح."; er.classList.remove("hidden"); return; }
+  $("userErr").classList.add("hidden");
+  session.user=u; shiftStart=new Date(); closedShifts=[]; cart=[]; returnMode=false;
+  enterApp();
+});
+$("backToStore").addEventListener("click", function(){
+  session.store=null; $("userLogin").classList.add("hidden"); $("storeLogin").classList.remove("hidden");
+});
+
+/* ================= شاشة القفل ================= */
+var lockPreview=false;
+function showLock(kind, preview){
+  lockPreview=!!preview;
+  $("storeLogin").classList.add("hidden"); $("userLogin").classList.add("hidden"); $("app").classList.add("hidden");
+  $("lockScreen").classList.remove("hidden");
+  var store=session.store;
+  if(kind==="trial"){
+    $("lockTitle").textContent="انتهت الفترة التجريبية";
+    $("lockText").innerHTML="الفترة التجريبية المجانية (١٤ يوم) لمحل <b>"+esc(store?store.name:"")+"</b> خلصت. اشترك في خطة عشان النظام يشتغل تاني وتكمل بيع من غير توقف.";
+  } else {
+    $("lockTitle").textContent="انتهى الاشتراك — محتاج تجديد";
+    $("lockText").innerHTML="اشتراك محل <b>"+esc(store?store.name:"")+"</b> انتهى. جدد الاشتراك عشان النظام يرجع يشتغل وبياناتك وفواتيرك محفوظة زي ما هي.";
+  }
+  $("lockPlans").innerHTML=
+    '<div class="plan-box sel"><div><b>الخطة الشهرية</b><br><span style="color:var(--ink2);font-size:13px">دفع شهري — إلغاء في أي وقت</span></div><span class="price">٤٩٩ ج / شهر</span></div>'
+    +'<div class="plan-box"><div><b>الدفع مرة واحدة</b><br><span style="color:var(--ink2);font-size:13px">تفعيل دائم + تحديثات سنة</span></div><span class="price">٤٬٩٩٠ ج</span></div>';
+  $("lockBackDemo").classList.toggle("hidden", !lockPreview);
+}
+$("lockBackDemo").addEventListener("click", function(){
+  $("lockScreen").classList.add("hidden");
+  if(session.user){ $("app").classList.remove("hidden"); } else { openUserLogin(); }
+});
+$("lockSubscribeBtn").addEventListener("click", function(){
+  if(lockPreview){ toast("دي معاينة تجريبية — في النسخة الفعلية الزرار ده بيفتح صفحة الدفع والتفعيل."); return; }
+  toast("في النسخة الفعلية بيتم تحويلك لصفحة الدفع، وبعد التفعيل النظام بيفتح تلقائياً.");
+});
+
+/* ================= دخول التطبيق ================= */
+function enterApp(){
+  $("userLogin").classList.add("hidden"); $("lockScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("sideStoreName").textContent=session.store.name;
+  $("sideUserName").textContent=session.user.name+" · "+session.user.roleLabel;
+  $("userChip").textContent="👤 "+session.user.name+" ("+session.user.roleLabel+")";
+  var info=subInfo(session.store);
+  $("footSub").innerHTML=esc(info.label)+"<br>متبقي "+fmtNum(Math.max(info.daysLeft,0))+" يوم";
+  // الصلاحيات: الكاشير يشوف الكاشير والوردية والاشتراك بس
+  var mgrBtns=document.querySelectorAll('[data-manager="1"]');
+  for(var i=0;i<mgrBtns.length;i++){ mgrBtns[i].classList.toggle("hidden", !isManager()); }
+  updateSubChip(); renderAll(); switchView("pos");
+}
+function updateSubChip(){
+  var info=subInfo(session.store), chip=$("subChip");
+  chip.textContent=info.label+" — متبقي "+fmtNum(Math.max(info.daysLeft,0))+" يوم";
+  chip.className="chip "+(info.daysLeft<=5 ? "sub-warn" : "sub-ok");
+  var banner=$("subBanner");
+  if(info.daysLeft<=5){
+    banner.classList.remove("hidden");
+    banner.innerHTML='<div class="alert-item warn" style="margin:0"><span>⏳</span><span><b>'+(info.type==="trial"?"الفترة التجريبية":"الاشتراك")+' قرب يخلص:</b> متبقي '+fmtNum(info.daysLeft)+' يوم وينتهي بتاريخ '+dateStr(info.ends)+'. '+(isManager()?'<a href="#" id="bannerSub" style="color:var(--orange);font-weight:800">راجع صفحة الاشتراك</a>':"بلغ مدير المحل عشان يجدد في الوقت.")+'</span></div>';
+    var b=$("bannerSub"); if(b) b.addEventListener("click", function(e){ e.preventDefault(); switchView("subscription"); });
+  } else banner.classList.add("hidden");
+}
+$("logoutBtn").addEventListener("click", function(){
+  session={store:null,user:null}; cart=[];
+  $("app").classList.add("hidden"); $("storeLogin").classList.remove("hidden");
+  $("storePass").value="";
+});
+$("switchUserBtn").addEventListener("click", function(){
+  session.user=null; cart=[]; $("app").classList.add("hidden"); openUserLogin();
+});
+
+/* ================= التنقل ================= */
+var VIEW_TITLES={pos:"الكاشير", inventory:"المخزون", reports:"التقارير", shift:"الوردية X / Z", subscription:"الاشتراك", setup:"ربط Supabase"};
+function switchView(v){
+  if((v==="inventory"||v==="reports"||v==="setup") && !isManager()){ toast("الصفحة دي للمدير بس."); v="pos"; }
+  var views=["pos","inventory","reports","shift","subscription","setup"];
+  for(var i=0;i<views.length;i++) $("view-"+views[i]).classList.toggle("hidden", views[i]!==v);
+  var btns=document.querySelectorAll("#mainNav .nav-btn");
+  for(var j=0;j<btns.length;j++) btns[j].classList.toggle("active", btns[j].getAttribute("data-view")===v);
+  $("viewTitle").textContent=VIEW_TITLES[v];
+  if(v==="reports") renderReports();
+  if(v==="inventory") renderInventory();
+  if(v==="shift") renderShift();
+  if(v==="subscription") renderSubscription();
+}
+var navBtns=document.querySelectorAll("#mainNav .nav-btn");
+for(var n=0;n<navBtns.length;n++){ navBtns[n].addEventListener("click", function(){ switchView(this.getAttribute("data-view")); }); }
+
+function renderAll(){ renderCats(); renderProducts(); renderCart(); renderInventory(); renderReports(); renderShift(); renderSubscription(); $("sqlBlock").textContent=SQL_SCHEMA; }
+
+/* ================= الكاشير ================= */
+function renderCats(){
+  var cats=["الكل"]; products().forEach(function(p){ if(cats.indexOf(p.cat)<0) cats.push(p.cat); });
+  $("catChips").innerHTML=cats.map(function(c){ return '<button class="cat-chip'+(c===activeCat?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'; }).join("");
+  var bs=document.querySelectorAll(".cat-chip");
+  for(var i=0;i<bs.length;i++) bs[i].addEventListener("click", function(){ activeCat=this.getAttribute("data-cat"); renderCats(); renderProducts(); });
+}
+function renderProducts(){
+  var q=($("searchInput").value||"").trim();
+  var list=products().filter(function(p){ return (activeCat==="الكل"||p.cat===activeCat) && (!q || p.name.indexOf(q)>=0 || p.barcode.indexOf(q)>=0); });
+  $("prodGrid").innerHTML=list.map(function(p){
+    var low=p.qty<=p.min;
+    return '<button class="prod'+(p.qty<=0?" out":"")+'" data-pid="'+p.id+'"><span class="pname">'+esc(p.name)+'</span>'
+      +'<span class="pstock'+(low?" low":"")+'">'+(p.qty<=0?"نفد من المخزون":"المخزون: "+fmtNum(p.qty))+'</span>'
+      +'<span class="pprice">'+fmt(p.sell)+'</span></button>';
+  }).join("");
+  $("noProd").classList.toggle("hidden", list.length>0);
+  var bs=document.querySelectorAll(".prod");
+  for(var i=0;i<bs.length;i++) bs[i].addEventListener("click", function(){ addToCart(this.getAttribute("data-pid")); });
+}
+$("searchInput").addEventListener("input", renderProducts);
+$("barcodeInput").addEventListener("keydown", function(e){
+  if(e.key!=="Enter") return;
+  e.preventDefault();
+  var code=this.value.trim(); if(!code) return;
+  var p=products().filter(function(x){return x.barcode===code;})[0];
+  if(p){ addToCart(p.id); toast("اتضاف: "+p.name); } else toast("الباركود ده مش موجود في أصناف المحل.");
+  this.value=""; this.focus();
+});
+function addToCart(pid){
+  var p=prodById(pid); if(!p) return;
+  if(!returnMode && p.qty<=0){ toast("الصنف ده نفد من المخزون."); return; }
+  var line=cart.filter(function(l){return l.pid===pid;})[0];
+  if(line){ if(!returnMode && line.qty>=p.qty){ toast("وصلت لآخر كمية متاحة من "+p.name); return; } line.qty++; }
+  else cart.push({pid:pid, qty:1});
+  renderCart();
+}
+function cartCalc(){
+  var sub=0;
+  cart.forEach(function(l){ var p=prodById(l.pid); if(p) sub+=p.sell*l.qty; });
+  var dt=$("discType").value, dv=parseFloat($("discValue").value)||0;
+  var disc = dt==="percent" ? sub*dv/100 : dv;
+  if(disc>sub) disc=sub; if(disc<0) disc=0;
+  return { sub:sub, disc:disc, grand:sub-disc };
+}
+function renderCart(){
+  var box=$("cartLines");
+  box.innerHTML=cart.map(function(l){
+    var p=prodById(l.pid); if(!p) return "";
+    return '<div class="cart-line"><div class="nm">'+esc(p.name)+'<small>'+fmt(p.sell)+' × '+fmtNum(l.qty)+'</small></div>'
+      +'<div class="qty-ctrl"><button data-act="dec" data-pid="'+p.id+'">−</button><b>'+fmtNum(l.qty)+'</b><button data-act="inc" data-pid="'+p.id+'">+</button></div>'
+      +'<span class="line-total">'+fmt(p.sell*l.qty)+'</span><button class="del-line" data-act="del" data-pid="'+p.id+'" title="حذف">✕</button></div>';
+  }).join("");
+  $("cartEmpty").classList.toggle("hidden", cart.length>0);
+  var bs=box.querySelectorAll("button");
+  for(var i=0;i<bs.length;i++) bs[i].addEventListener("click", function(){
+    var pid=this.getAttribute("data-pid"), act=this.getAttribute("data-act");
+    var line=cart.filter(function(l){return l.pid===pid;})[0]; if(!line) return;
+    if(act==="inc"){ var p=prodById(pid); if(!returnMode && line.qty>=p.qty){ toast("وصلت لآخر كمية متاحة."); return; } line.qty++; }
+    if(act==="dec"){ line.qty--; if(line.qty<=0) cart=cart.filter(function(l){return l.pid!==pid;}); }
+    if(act==="del"){ cart=cart.filter(function(l){return l.pid!==pid;}); }
+    renderCart();
+  });
+  var c=cartCalc();
+  $("tSub").textContent=fmt(c.sub);
+  $("tDisc").textContent="− "+fmt(c.disc);
+  $("tGrand").textContent=fmt(c.grand);
+  $("tGrandLbl").textContent= returnMode ? "إجمالي المرتجع للعميل" : "الإجمالي المستحق";
+  $("cartTitle").textContent= returnMode ? "سلة المرتجعات" : "سلة البيع";
+  $("checkoutBtn").textContent= returnMode ? "تأكيد المرتجع وطباعة الإيصال" : "إتمام وطباعة الفاتورة";
+  updateChange();
+}
+$("discType").addEventListener("change", renderCart);
+$("discValue").addEventListener("input", renderCart);
+$("paidInput").addEventListener("input", updateChange);
+function updateChange(){
+  var c=cartCalc(); var paid=parseFloat($("paidInput").value)||0;
+  $("changeOut").value= (payMethod==="cash" && paid>0) ? fmt(Math.max(paid-c.grand,0)) : "٠ ج";
+}
+var payBtns=document.querySelectorAll(".pay-btn");
+for(var pb=0;pb<payBtns.length;pb++) payBtns[pb].addEventListener("click", function(){
+  for(var j=0;j<payBtns.length;j++) payBtns[j].classList.remove("active");
+  this.classList.add("active"); payMethod=this.getAttribute("data-pay");
+  $("cashFields").style.opacity = payMethod==="cash" ? "1" : ".45";
+  updateChange();
+});
+$("modeSale").addEventListener("click", function(){ returnMode=false; document.body.classList.remove("returning"); renderCart(); });
+$("modeReturn").addEventListener("click", function(){ returnMode=true; document.body.classList.add("returning"); renderCart(); });
+$("clearCartBtn").addEventListener("click", function(){ cart=[]; $("discValue").value=0; $("paidInput").value=""; renderCart(); });
+
+$("checkoutBtn").addEventListener("click", function(){
+  if(!cart.length){ toast("السلة فاضية — ضيف صنف الأول."); return; }
+  var c=cartCalc();
+  if(!returnMode && payMethod==="cash"){
+    var paid=parseFloat($("paidInput").value)||0;
+    if(paid>0 && paid<c.grand){ toast("المبلغ المدفوع أقل من الإجمالي."); return; }
+  }
+  var no=invoiceSeq[session.store.id]++;
+  var sale={ id:"s"+Date.now(), store_id:session.store.id, no:no, cashier:session.user.name,
+    type: returnMode?"return":"sale", pay:payMethod, at:new Date(), discount:c.disc,
+    lines: cart.map(function(l){ var p=prodById(l.pid); return {name:p.name, qty:l.qty, price:p.sell}; }),
+    total: returnMode ? -(c.grand) : c.grand, paid: parseFloat($("paidInput").value)||0 };
+  // تحديث المخزون
+  cart.forEach(function(l){ var p=prodById(l.pid); if(p) p.qty += returnMode ? l.qty : -l.qty; });
+  SALES.push(sale);
+  var html=receiptHTML(sale);
+  cart=[]; $("discValue").value=0; $("paidInput").value="";
+  renderCart(); renderProducts(); renderShift();
+  openPrintPreview(returnMode?"إيصال مرتجع":"فاتورة بيع", html, "receipt");
+  toast(returnMode ? "اتسجل المرتجع باسم "+session.user.name : "اتسجلت الفاتورة رقم "+fmtNum(no)+" باسم "+session.user.name);
+});
+
+/* ================= قالب الفاتورة الحرارية 80مم ================= */
+function receiptHTML(sale){
+  var store=session.store;
+  var lines=sale.lines.map(function(l){
+    return '<div class="rrow"><span>'+esc(l.name)+' × '+fmtNum(l.qty)+'</span><span>'+fmt(l.price*l.qty)+'</span></div>';
+  }).join("");
+  var sub=sale.lines.reduce(function(a,l){return a+l.price*l.qty;},0);
+  var change=(sale.pay==="cash" && sale.paid>0) ? Math.max(sale.paid-Math.abs(sale.total),0) : 0;
+  return '<div class="receipt"><h4>'+esc(store.name)+'</h4>'
+    +'<div class="center">'+esc(store.address)+'<br>ت: '+esc(store.phone)+'</div>'
+    +'<div class="dashed"></div>'
+    +'<div class="rrow"><span>'+(sale.type==="return"?"إيصال مرتجع رقم:":"فاتورة رقم:")+'</span><b>'+fmtNum(sale.no)+'</b></div>'
+    +'<div class="rrow"><span>التاريخ:</span><span>'+dateStr(sale.at)+'</span></div>'
+    +'<div class="rrow"><span>الوقت:</span><span>'+timeStr(sale.at)+'</span></div>'
+    +'<div class="rrow"><span>الكاشير:</span><span>'+esc(sale.cashier)+'</span></div>'
+    +'<div class="dashed"></div>'+lines
+    +'<div class="dashed"></div>'
+    +'<div class="rrow"><span>الإجمالي الفرعي:</span><span>'+fmt(sub)+'</span></div>'
+    +(sale.discount? '<div class="rrow"><span>الخصم:</span><span>− '+fmt(sale.discount)+'</span></div>' : "")
+    +'<div class="rrow" style="font-weight:bold;font-size:14px"><span>'+(sale.type==="return"?"المبلغ المسترد:":"الإجمالي المستحق:")+'</span><span>'+fmt(Math.abs(sale.total))+'</span></div>'
+    +'<div class="rrow"><span>طريقة الدفع:</span><span>'+(sale.pay==="cash"?"نقدي":"شبكة / كارت")+'</span></div>'
+    +(sale.pay==="cash" && sale.paid>0 ? '<div class="rrow"><span>المبلغ المدفوع:</span><span>'+fmt(sale.paid)+'</span></div><div class="rrow"><span>الباقي:</span><span>'+fmt(change)+'</span></div>' : "")
+    +'<div class="dashed"></div><div class="center">شكراً لزيارتكم — نسعد بخدمتكم دائماً</div></div>';
+}
+
+/* ================= المخزون ================= */
+function expiryState(p){
+  if(!p.expiry) return null;
+  var d=Math.ceil((new Date(p.expiry+"T23:59:59")-new Date())/86400000);
+  if(d<0) return {cls:"low", txt:"منتهية الصلاحية"};
+  if(d<=30) return {cls:"warn", txt:"تنتهي خلال "+fmtNum(d)+" يوم"};
+  return null;
+}
+function renderInventory(){
+  // التنبيهات
+  var alerts=[];
+  products().forEach(function(p){
+    if(p.qty<=0) alerts.push({cls:"", txt:"<b>"+esc(p.name)+"</b> نفد من المخزون تماماً."});
+    else if(p.qty<=p.min) alerts.push({cls:"warn", txt:"<b>"+esc(p.name)+"</b> قرب يخلص: المتبقي "+fmtNum(p.qty)+" (حد التنبيه "+fmtNum(p.min)+")."});
+    var ex=expiryState(p);
+    if(ex) alerts.push({cls: ex.cls==="low"?"":"warn", txt:"<b>"+esc(p.name)+"</b> — صلاحية: "+ex.txt+" ("+p.expiry+")."});
+  });
+  $("alertsBox").innerHTML = alerts.length
+    ? '<div class="card" style="padding:14px 18px"><h3 style="margin:0 0 10px;font-size:16px">🔔 تنبيهات النواقص والصلاحية ('+fmtNum(alerts.length)+')</h3>'+alerts.map(function(a){return '<div class="alert-item '+a.cls+'"><span>'+a.txt+'</span></div>';}).join("")+'</div>'
+    : '<div class="card" style="padding:14px 18px">✅ مفيش تنبيهات — المخزون والصلاحيات تمام.</div>';
+  var q=($("invSearch").value||"").trim();
+  var list=products().filter(function(p){ return !q || p.name.indexOf(q)>=0 || p.barcode.indexOf(q)>=0; });
+  $("invBody").innerHTML=list.map(function(p){
+    var ex=expiryState(p);
+    var st = p.qty<=0 ? '<span class="badge low">نافد</span>' : (p.qty<=p.min ? '<span class="badge warn">قرب يخلص</span>' : '<span class="badge ok">متاح</span>');
+    if(ex) st+=' <span class="badge '+ex.cls+'">'+ex.txt+'</span>';
+    return '<tr><td><b>'+esc(p.name)+'</b><br><span style="color:var(--ink2);font-size:12px">'+esc(p.cat)+'</span></td>'
+      +'<td style="direction:ltr;text-align:right">'+esc(p.barcode)+'</td><td>'+fmt(p.buy)+'</td><td>'+fmt(p.sell)+'</td>'
+      +'<td><b>'+fmtNum(p.qty)+'</b></td><td>'+fmtNum(p.min)+'</td><td>'+(p.expiry||"—")+'</td><td>'+st+'</td>'
+      +'<td><button class="btn-ghost btn-sm" data-edit="'+p.id+'">تعديل</button></td></tr>';
+  }).join("") || '<tr><td colspan="9" class="empty-note">مفيش أصناف مطابقة.</td></tr>';
+  var bs=document.querySelectorAll("[data-edit]");
+  for(var i=0;i<bs.length;i++) bs[i].addEventListener("click", function(){ openProdModal(this.getAttribute("data-edit")); });
+}
+$("invSearch").addEventListener("input", renderInventory);
+$("addProdBtn").addEventListener("click", function(){ openProdModal(null); });
+function openProdModal(pid){
+  var p=pid?prodById(pid):null;
+  $("prodModalTitle").textContent= p? "تعديل صنف — "+p.name : "إضافة صنف جديد";
+  $("pfId").value=p?p.id:""; $("pfName").value=p?p.name:""; $("pfBarcode").value=p?p.barcode:"";
+  $("pfCat").value=p?p.cat:""; $("pfBuy").value=p?p.buy:""; $("pfSell").value=p?p.sell:"";
+  $("pfQty").value=p?p.qty:""; $("pfMin").value=p?p.min:5; $("pfExpiry").value=p?p.expiry:"";
+  $("prodModal").classList.remove("hidden");
+}
+$("prodCancel").addEventListener("click", function(){ $("prodModal").classList.add("hidden"); });
+$("prodForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var id=$("pfId").value;
+  var data={ name:$("pfName").value.trim(), barcode:$("pfBarcode").value.trim(), cat:$("pfCat").value.trim()||"بقالة",
+    buy:parseFloat($("pfBuy").value)||0, sell:parseFloat($("pfSell").value)||0, qty:parseInt($("pfQty").value)||0,
+    min:parseInt($("pfMin").value)||0, expiry:$("pfExpiry").value };
+  var dup=products().filter(function(p){return p.barcode===data.barcode && p.id!==id;})[0];
+  if(dup){ toast("الباركود ده مستخدم في صنف تاني: "+dup.name); return; }
+  if(id){ var p=prodById(id); for(var k in data) p[k]=data[k]; toast("اتعدل الصنف: "+data.name); }
+  else { data.id="p"+Date.now(); products().push(data); toast("اتضاف الصنف: "+data.name); }
+  $("prodModal").classList.add("hidden");
+  renderInventory(); renderCats(); renderProducts();
+});
+
+/* ================= التقارير ================= */
+function todaySales(){ var t=new Date(); return storeSales().filter(function(s){ return s.at.toDateString()===t.toDateString(); }); }
+function renderReports(){
+  var ts=todaySales();
+  var net=ts.reduce(function(a,s){return a+s.total;},0);
+  var salesOnly=ts.filter(function(s){return s.type==="sale";});
+  var cash=ts.filter(function(s){return s.pay==="cash";}).reduce(function(a,s){return a+s.total;},0);
+  var card=ts.filter(function(s){return s.pay==="card";}).reduce(function(a,s){return a+s.total;},0);
+  var returns=ts.filter(function(s){return s.type==="return";});
+  $("reportKpis").innerHTML=
+    '<div class="card kpi"><div class="num">'+fmt(net)+'</div><div class="lbl">صافي مبيعات اليوم</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtNum(ts.length)+'</div><div class="lbl">فواتير اليوم (بيع ومرتجع)</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmt(cash)+'</div><div class="lbl">نقدي اليوم</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmt(card)+'</div><div class="lbl">شبكة / كارت اليوم</div></div>';
+  $("todayReport").innerHTML=
+    '<div class="totals" style="border:none;padding:0">'
+    +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtNum(salesOnly.length)+'</b></div>'
+    +'<div class="row"><span>عدد المرتجعات</span><b>'+fmtNum(returns.length)+'</b></div>'
+    +'<div class="row"><span>إجمالي الخصومات</span><b>'+fmt(ts.reduce(function(a,s){return a+(s.discount||0);},0))+'</b></div>'
+    +'<div class="row"><span>مبيعات نقدي</span><b>'+fmt(cash)+'</b></div>'
+    +'<div class="row"><span>مبيعات شبكة</span><b>'+fmt(card)+'</b></div>'
+    +'<div class="row grand"><span>الصافي</span><span>'+fmt(net)+'</span></div></div>';
+  // أكثر الأصناف مبيعاً
+  var agg={};
+  ts.forEach(function(s){ if(s.type!=="sale")return; s.lines.forEach(function(l){ agg[l.name]=(agg[l.name]||0)+l.qty; }); });
+  var top=Object.keys(agg).map(function(k){return {name:k,qty:agg[k]};}).sort(function(a,b){return b.qty-a.qty;}).slice(0,5);
+  var max=top.length?top[0].qty:1;
+  $("topReport").innerHTML= top.length ? top.map(function(t){
+    return '<div class="bar-row"><span class="nm">'+esc(t.name)+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.round(t.qty/max*100)+'%"></span></span><span class="val">'+fmtNum(t.qty)+' قطعة</span></div>';
+  }).join("") : '<div class="empty-note">لسه مفيش مبيعات النهاردة.</div>';
+  // الجرد
+  var costVal=0, sellVal=0;
+  $("stockBody").innerHTML=products().map(function(p){
+    costVal+=p.buy*p.qty; sellVal+=p.sell*p.qty;
+    return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+fmtNum(p.qty)+'</td><td>'+fmt(p.buy)+'</td><td>'+fmt(p.buy*p.qty)+'</td><td>'+fmt(p.sell)+'</td><td>'+fmt(p.sell*p.qty)+'</td></tr>';
+  }).join("");
+  $("stockSummary").innerHTML='إجمالي قيمة المخزون بسعر الشراء: <b style="color:var(--green)">'+fmt(costVal)+'</b> · القيمة المتوقعة بسعر البيع: <b style="color:var(--orange)">'+fmt(sellVal)+'</b> · هامش متوقع: <b>'+fmt(sellVal-costVal)+'</b>';
+  // فواتير اليوم
+  $("salesBody").innerHTML= ts.slice().reverse().map(function(s){
+    return '<tr><td>'+fmtNum(s.no)+'</td><td>'+timeStr(s.at)+'</td><td>'+esc(s.cashier)+'</td>'
+      +'<td>'+(s.type==="return"?'<span class="badge low">مرتجع</span>':'<span class="badge ok">بيع</span>')+'</td>'
+      +'<td>'+(s.pay==="cash"?"نقدي":"شبكة")+'</td><td><b>'+fmt(s.total)+'</b></td>'
+      +'<td><button class="btn-ghost btn-sm" data-reprint="'+s.id+'">🖨 إعادة طباعة</button></td></tr>';
+  }).join("") || '<tr><td colspan="7" class="empty-note">مفيش فواتير النهاردة لسه.</td></tr>';
+  var rb=document.querySelectorAll("[data-reprint]");
+  for(var i=0;i<rb.length;i++) rb[i].addEventListener("click", function(){
+    var s=SALES.filter(function(x){return x.id===this.getAttribute("data-reprint");}.bind(this))[0];
+    if(s) openPrintPreview("إعادة طباعة فاتورة "+fmtNum(s.no), receiptHTML(s), "receipt");
+  });
+}
+
+/* ================= الوردية X / Z ================= */
+function shiftSales(){ return storeSales().filter(function(s){ return s.at>=shiftStart; }); }
+function shiftTotals(list){
+  return { count:list.length,
+    total:list.reduce(function(a,s){return a+s.total;},0),
+    cash:list.filter(function(s){return s.pay==="cash";}).reduce(function(a,s){return a+s.total;},0),
+    card:list.filter(function(s){return s.pay==="card";}).reduce(function(a,s){return a+s.total;},0),
+    sales:list.filter(function(s){return s.type==="sale";}).length,
+    returns:list.filter(function(s){return s.type==="return";}).length };
+}
+function renderShift(){
+  var t=shiftTotals(shiftSales());
+  $("shiftInvoices").textContent=fmtNum(t.count);
+  $("shiftTotal").textContent=fmt(t.total);
+  $("shiftCashCard").textContent=fmt(t.cash)+" / "+fmt(t.card);
+  $("shiftChip").textContent="الوردية: مفتوحة من "+timeStr(shiftStart);
+  $("closedShifts").innerHTML= closedShifts.length ? closedShifts.map(function(z){
+    return '<div class="totals" style="border-top:1px solid var(--line);padding:10px 0"><div class="row"><span>وردية اتقفلت '+timeStr(z.closedAt)+' بواسطة '+esc(z.by)+'</span><b>'+fmt(z.total)+' · '+fmtNum(z.count)+' فاتورة</b></div></div>';
+  }).join("") : '<div class="empty-note">لسه مفيش ورديات اتقفلت في الجلسة دي.</div>';
+}
+function shiftReportHTML(kind){
+  var list=shiftSales(), t=shiftTotals(list);
+  var store=session.store;
+  return '<div class="report"><h4>تقرير '+kind+' — '+(kind==="X"?"قراءة وردية":"إغلاق وردية")+'</h4>'
+    +'<div class="center">'+esc(store.name)+'<br>الكاشير الحالي: '+esc(session.user.name)+'</div>'
+    +'<div class="dashed"></div>'
+    +'<div class="rrow"><span>بداية الوردية:</span><span>'+dateStr(shiftStart)+' — '+timeStr(shiftStart)+'</span></div>'
+    +'<div class="rrow"><span>وقت التقرير:</span><span>'+dateStr(new Date())+' — '+timeStr(new Date())+'</span></div>'
+    +'<div class="dashed"></div>'
+    +'<div class="rrow"><span>عدد الفواتير:</span><b>'+fmtNum(t.count)+'</b></div>'
+    +'<div class="rrow"><span>فواتير بيع:</span><span>'+fmtNum(t.sales)+'</span></div>'
+    +'<div class="rrow"><span>مرتجعات:</span><span>'+fmtNum(t.returns)+'</span></div>'
+    +'<div class="rrow"><span>مبيعات نقدي:</span><span>'+fmt(t.cash)+'</span></div>'
+    +'<div class="rrow"><span>مبيعات شبكة / كارت:</span><span>'+fmt(t.card)+'</span></div>'
+    +'<div class="rrow" style="font-weight:bold"><span>إجمالي مبيعات الوردية:</span><span>'+fmt(t.total)+'</span></div>'
+    +(kind==="Z" ? '<div class="dashed"></div><div class="center">تم إغلاق الوردية — التقرير نهائي</div>' : "")
+    +'</div>';
+}
+$("printXBtn").addEventListener("click", function(){ openPrintPreview("تقرير X — قراءة الوردية", shiftReportHTML("X"), "report"); });
+$("printZBtn").addEventListener("click", function(){
+  var t=shiftTotals(shiftSales());
+  closedShifts.push({ closedAt:new Date(), by:session.user.name, total:t.total, count:t.count });
+  openPrintPreview("تقرير Z — إغلاق الوردية", shiftReportHTML("Z"), "report", function(){ shiftStart=new Date(); renderShift(); });
+});
+
+/* ================= طباعة التقارير ================= */
+function reportHTML(kind){
+  var store=session.store, ts=todaySales();
+  var head='<div class="report"><h4>'+esc(store.name)+'</h4><div class="center">'+dateStr(new Date())+' — إعداد: '+esc(session.user.name)+'</div><div class="dashed"></div>';
+  if(kind==="today"){
+    var t=shiftTotals(ts);
+    return head+'<h4>تقرير مبيعات اليوم</h4>'
+      +'<div class="rrow"><span>عدد الفواتير:</span><b>'+fmtNum(t.count)+'</b></div>'
+      +'<div class="rrow"><span>فواتير بيع:</span><span>'+fmtNum(t.sales)+'</span></div>'
+      +'<div class="rrow"><span>مرتجعات:</span><span>'+fmtNum(t.returns)+'</span></div>'
+      +'<div class="rrow"><span>نقدي:</span><span>'+fmt(t.cash)+'</span></div>'
+      +'<div class="rrow"><span>شبكة / كارت:</span><span>'+fmt(t.card)+'</span></div>'
+      +'<div class="rrow" style="font-weight:bold"><span>صافي مبيعات اليوم:</span><span>'+fmt(t.total)+'</span></div></div>';
+  }
+  if(kind==="top"){
+    var agg={}; ts.forEach(function(s){ if(s.type!=="sale")return; s.lines.forEach(function(l){ agg[l.name]=(agg[l.name]||0)+l.qty; }); });
+    var top=Object.keys(agg).map(function(k){return {name:k,qty:agg[k]};}).sort(function(a,b){return b.qty-a.qty;}).slice(0,10);
+    var rows=top.map(function(x,i){ return '<tr><td>'+fmtNum(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+fmtNum(x.qty)+'</td></tr>'; }).join("");
+    return head+'<h4>أكثر الأصناف مبيعاً اليوم</h4><table><thead><tr><th>#</th><th>الصنف</th><th>الكمية المباعة</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  // stock
+  var cv=0, sv=0;
+  var rows2=products().map(function(p){ cv+=p.buy*p.qty; sv+=p.sell*p.qty;
+    return '<tr><td>'+esc(p.name)+'</td><td>'+fmtNum(p.qty)+'</td><td>'+fmt(p.buy)+'</td><td>'+fmt(p.buy*p.qty)+'</td><td>'+fmt(p.sell)+'</td><td>'+fmt(p.sell*p.qty)+'</td></tr>'; }).join("");
+  return head+'<h4>تقرير الجرد — المخزون الحالي</h4><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الشراء</th><th>قيمة (شراء)</th><th>سعر البيع</th><th>قيمة (بيع)</th></tr></thead><tbody>'+rows2+'</tbody></table>'
+    +'<div class="dashed"></div><div class="rrow" style="font-weight:bold"><span>إجمالي قيمة المخزون (شراء):</span><span>'+fmt(cv)+'</span></div>'
+    +'<div class="rrow"><span>القيمة المتوقعة (بيع):</span><span>'+fmt(sv)+'</span></div></div>';
+}
+var prBtns=document.querySelectorAll("[data-print-report]");
+for(var pi=0;pi<prBtns.length;pi++) prBtns[pi].addEventListener("click", function(){
+  var kind=this.getAttribute("data-print-report");
+  var titles={today:"تقرير مبيعات اليوم", top:"أكثر الأصناف مبيعاً", stock:"تقرير الجرد"};
+  openPrintPreview(titles[kind], reportHTML(kind), "report");
+});
+
+/* ================= معاينة الطباعة والطباعة الفعلية ================= */
+var afterPrintCb=null;
+function openPrintPreview(title, html, kind, cb){
+  pendingPrint={html:html, kind:kind};
+  afterPrintCb=cb||null;
+  $("printModalTitle").textContent=title;
+  $("printPreview").innerHTML='<div class="preview-doc '+kind+'">'+html+'</div>';
+  $("printModal").classList.remove("hidden");
+}
+$("printCancelBtn").addEventListener("click", function(){ $("printModal").classList.add("hidden"); if(afterPrintCb){afterPrintCb(); afterPrintCb=null;} });
+$("doPrintBtn").addEventListener("click", function(){
+  if(!pendingPrint) return;
+  $("printArea").innerHTML=pendingPrint.html;
+  $("pageStyle").textContent = pendingPrint.kind==="receipt"
+    ? "@page{size:80mm auto;margin:2mm}" : "@page{size:A4;margin:10mm}";
+  $("printModal").classList.add("hidden");
+  setTimeout(function(){ window.print(); if(afterPrintCb){afterPrintCb(); afterPrintCb=null;} },80);
+});
+
+/* ================= الاشتراك ================= */
+function renderSubscription(){
+  var info=subInfo(session.store), store=session.store;
+  var totalDays = info.type==="trial" ? 14 : (info.type==="monthly" ? 30 : 365);
+  var used=Math.max(totalDays-Math.max(info.daysLeft,0),0);
+  var pct=Math.min(Math.round(used/totalDays*100),100);
+  $("subDetail").innerHTML=
+    '<div class="totals" style="border:none;padding:0">'
+    +'<div class="row"><span>نوع الخطة الحالية</span><b>'+esc(info.label)+'</b></div>'
+    +'<div class="row"><span>تاريخ بداية '+(info.type==="trial"?"التجربة":"الاشتراك")+'</span><b>'+store.trial_started_at+'</b></div>'
+    +'<div class="row"><span>تاريخ الانتهاء</span><b>'+store.subscription_ends_at+'</b></div>'
+    +'<div class="row grand"><span>الأيام المتبقية</span><span>'+fmtNum(Math.max(info.daysLeft,0))+' يوم</span></div></div>'
+    +'<div class="progress'+(info.daysLeft<=5?" warn":"")+'"><div style="width:'+pct+'%"></div></div>'
+    +'<p style="color:var(--ink2);font-size:13.5px;line-height:1.8;margin:4px 0 0">لما الأيام المتبقية تخلص، النظام بيقفل تلقائياً وبتظهر شاشة '+(info.type==="trial"?"انتهاء التجربة مع زرار اشتراك":"تجديد الاشتراك")+' — والبيانات بتفضل محفوظة.</p>';
+  $("planCards").innerHTML=
+    '<div class="card"><h3 style="margin-top:0">الخطة الشهرية</h3><div style="font-family:Cairo;font-size:30px;font-weight:900;color:var(--green)">٤٩٩ ج<span style="font-size:14px;color:var(--ink2)"> / شهر</span></div><p style="color:var(--ink2);line-height:1.9;font-size:14px">كل المميزات: كاشير ومخزون وتقارير وطباعة حرارية، ودعم فني. إلغاء في أي وقت.</p><button class="btn-green" style="width:100%" onclick="toast(\'في النسخة الفعلية الزرار ده بيفتح صفحة الدفع وتفعيل الاشتراك الشهري.\')">اشترك شهري</button></div>'
+    +'<div class="card"><h3 style="margin-top:0">الدفع مرة واحدة</h3><div style="font-family:Cairo;font-size:30px;font-weight:900;color:var(--orange)">٤٬٩٩٠ ج</div><p style="color:var(--ink2);line-height:1.9;font-size:14px">تفعيل دائم للنظام + تحديثات لمدة سنة كاملة، من غير اشتراك شهري.</p><button class="btn-orange" style="width:100%" onclick="toast(\'في النسخة الفعلية الزرار ده بيفتح صفحة الدفع وتفعيل خطة مرة واحدة.\')">اشتري مرة واحدة</button></div>';
+}
+$("previewTrialLock").addEventListener("click", function(){ showLock("trial", true); });
+$("previewSubLock").addEventListener("click", function(){ showLock("sub", true); });
+
+/* ================= SQL Schema ================= */
+var SQL_SCHEMA =
+"-- قاعدة واحدة مشتركة — كل محل معزول بـ store_id و RLS\n"
++"create table stores (\n"
++"  id uuid primary key default gen_random_uuid(),\n"
++"  name text not null,\n"
++"  subscription_type text not null default 'trial'\n"
++"    check (subscription_type in ('trial','monthly','yearly')),\n"
++"  trial_started_at timestamptz not null default now(),\n"
++"  subscription_ends_at timestamptz not null\n"
++"    default (now() + interval '14 days'),\n"
++"  created_at timestamptz not null default now()\n"
++");\n\n"
++"create table store_users (\n"
++"  id uuid primary key default gen_random_uuid(),\n"
++"  store_id uuid not null references stores(id),\n"
++"  auth_user_id uuid references auth.users(id),\n"
++"  name text not null,\n"
++"  role text not null check (role in ('manager','cashier'))\n"
++");\n\n"
++"create table products (\n"
++"  id uuid primary key default gen_random_uuid(),\n"
++"  store_id uuid not null references stores(id),\n"
++"  name text not null, barcode text not null,\n"
++"  category text, buy_price numeric not null,\n"
++"  sell_price numeric not null, qty int not null default 0,\n"
++"  min_qty int not null default 5, expiry_date date,\n"
++"  unique (store_id, barcode)\n"
++");\n\n"
++"create table sales (\n"
++"  id uuid primary key default gen_random_uuid(),\n"
++"  store_id uuid not null references stores(id),\n"
++"  cashier_id uuid not null references store_users(id),\n"
++"  type text not null check (type in ('sale','return')),\n"
++"  pay_method text not null check (pay_method in ('cash','card')),\n"
++"  discount numeric not null default 0,\n"
++"  total numeric not null,\n"
++"  created_at timestamptz not null default now()\n"
++");\n\n"
++"create table sale_items (\n"
++"  id uuid primary key default gen_random_uuid(),\n"
++"  sale_id uuid not null references sales(id),\n"
++"  store_id uuid not null references stores(id),\n"
++"  product_id uuid references products(id),\n"
++"  name text not null, qty int not null, price numeric not null\n"
++");\n\n"
++"-- RLS: كل محل يشوف ويعدل بياناته بس\n"
++"alter table products enable row level security;\n"
++"alter table sales enable row level security;\n"
++"alter table sale_items enable row level security;\n\n"
++"create policy \"store isolation\" on products\n"
++"  using (store_id in (select store_id from store_users\n"
++"         where auth_user_id = auth.uid()));\n"
++"-- نفس السياسة تتكرر على sales و sale_items\n\n"
++"-- قفل تلقائي: دالة ترجع حالة الاشتراك\n"
++"create or replace function subscription_active(p_store uuid)\n"
++"returns boolean language sql as $$\n"
++"  select subscription_ends_at > now()\n"
++"  from stores where id = p_store;\n"
++"$$;";
+$("copySqlBtn").addEventListener("click", function(){
+  if(navigator.clipboard) navigator.clipboard.writeText(SQL_SCHEMA).then(function(){ toast("اتنسخ كود SQL كامل."); }, function(){ toast("النسخ مش متاح في المتصفح ده."); });
+  else toast("النسخ مش متاح في المتصفح ده.");
+});
+</script>
+</body>
+</html>
