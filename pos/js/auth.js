@@ -53,8 +53,8 @@ function doLogout(){
   $("storePass").value="";
 }
 
-$("logoutBtn").addEventListener("click", doLogout);
-$("logoutTopBtn").addEventListener("click", doLogout);
+var _lb = $("logoutBtn"); if(_lb) _lb.addEventListener("click", doLogout);
+var _lt = $("logoutTopBtn"); if(_lt) _lt.addEventListener("click", doLogout);
 
 
 $("switchUserBtn").addEventListener("click", function(){
