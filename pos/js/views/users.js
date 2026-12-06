@@ -26,6 +26,7 @@ async function loadUsers(){
 
 
 function roleOptions(sel){
+  if(!ROLES.length) return '<option value="">مفيش أدوار متاحة</option>';
   return ROLES.map(function(r){
     return '<option value="'+esc(r.id)+'"'+(r.id===sel?' selected':'')+'>'+esc(r.name)+'</option>';
   }).join("");
@@ -44,6 +45,8 @@ function renderUsers(){
     return;
   }
   $("usersNote").innerHTML = "";
+  // القايمة دايماً من أدوار المحل الحالية (أي دور جديد أو اسم متغيّر يظهر هنا فوراً)
+  $("uRole").innerHTML = roleOptions($("uRole").value || null);
   $("usersBody").innerHTML = USERS.map(function(u){
     return '<tr>'
       + '<td><b>'+esc(u.name)+'</b>'+(u.active?'':' <span class="badge low">موقوف</span>')+'</td>'
@@ -85,7 +88,7 @@ function renderUsers(){
       } catch(e){ toast("مقدرناش: "+(e.message||e)); }
     });
   }
-  if(!$("uRole").options.length) $("uRole").innerHTML = roleOptions(null);
+  if(!$("uRole").options.length || !$("uRole").value) $("uRole").innerHTML = roleOptions($("uRole").value || null);
 }
 
 
