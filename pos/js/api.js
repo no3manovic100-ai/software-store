@@ -1,5 +1,5 @@
 import { S } from "./config.js";
-import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "./db.js";
+import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
 import { $, fmtN, toast, uid } from "./util.js";
 
@@ -148,6 +148,31 @@ setInterval(function(){ if(S.mode==="supabase") flushOutbox(true); }, 30000);
 
 
 
+/* الصلاحيات: بتتجاب من السيرفر وبتتخزن للجهاز عشان الشغل أوفلاين.
+   السيرفر بيفضل هو الحكم في أي عملية بتتبعت. */
+var DEFAULT_CASHIER_PERMS = ["sell","shift_open","shift_close"];
+
+async function loadPerms(){
+  var uid = S.user ? S.user.id : "anon";
+  var cached = null;
+  try { cached = await metaGet("perms_"+uid, null); } catch(e){}
+  S.perms = Array.isArray(cached) ? cached
+          : (S.user && S.user.role === "manager" ? null : DEFAULT_CASHIER_PERMS.slice());
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try {
+      var r = await sbRpc("pos_me_perms", { p_token:S.sbToken });
+      if(r && Array.isArray(r.perms)){
+        S.perms = r.perms;
+        await metaSet("perms_"+uid, r.perms);
+      }
+    } catch(e){ /* أوفلاين أو توكن قديم: بنكمل بالكاش */ }
+  }
+  if(!S.perms) S.perms = [];
+  S.permSet = {};
+  S.perms.forEach(function(x){ S.permSet[x] = true; });
+}
+
+
 /* ===================== الدخول والتهيئة ===================== */
 
 function isCloud(){ return S.mode==="supabase" && sbConfigured(); }
@@ -173,4 +198,4 @@ async function loadShift(){
   S.shift = open[0] || null;
 }
 
-export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadShift };
+export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift };
