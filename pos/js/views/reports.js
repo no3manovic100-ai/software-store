@@ -1,4 +1,4 @@
-import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending } from "../api.js";
+import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbGet, idbReq, idbTx } from "../db.js";
@@ -88,6 +88,7 @@ async function renderReports(){
       requireManager("إلغاء فاتورة — محتاج رقم سر المدير", function(){ voidSale(id); }, true);
     });
   }
+  renderSupplierReports();
 }
 
 async function voidSale(id){
@@ -112,5 +113,44 @@ async function voidSale(id){
   await refreshPending(); flushOutbox(true);
   toast("اتلغت الفاتورة رقم "+fmtN(s.invoice_no)+" ورجع المخزون.");
 }
+
+
+/* ===================== تقارير الموردين والمشتريات ===================== */
+
+async function renderSupplierReports(){
+  if(!$("supReportsCard")) return;
+  var ok = isCloud() && S.sbToken && navigator.onLine;
+  if(!ok){
+    $("srBalances").innerHTML = '<tr><td colspan="3" class="empty-note">التقارير دي بتحتاج اتصال بالإنترنت.</td></tr>';
+    $("srReceipts").innerHTML = "";
+    $("srBySupplier").innerHTML = "";
+    $("srPurchTotal").textContent = "—";
+    return;
+  }
+  var now = new Date();
+  var from = $("srFrom").value || isoDay(new Date(now.getFullYear(), now.getMonth(), 1));
+  var to = $("srTo").value || isoDay(now);
+  try{
+    var bal = (await sbRpc("pos_report_supplier_balances", { p_token:S.sbToken })) || [];
+    var pur = await sbRpc("pos_report_purchases", { p_token:S.sbToken, p_from:from, p_to:to });
+
+    $("srBalances").innerHTML = bal.map(function(s){
+      return '<tr><td>'+esc(s.name)+'</td><td dir="ltr">'+esc(s.phone||"—")+'</td><td><b>'+fmtP(s.balance)+'</b></td></tr>';
+    }).join("") || '<tr><td colspan="3" class="empty-note">مفيش موردين.</td></tr>';
+
+    $("srPurchTotal").textContent = fmtP(pur.total||0);
+    $("srReceipts").innerHTML = (pur.receipts||[]).map(function(r){
+      return '<tr><td>'+fmtPnum(r.receipt_no)+'</td><td>'+esc(r.supplier)+'</td><td>'+fmtP(r.total_cost)+'</td><td>'+String(r.received_at).slice(0,10)+'</td></tr>';
+    }).join("") || '<tr><td colspan="4" class="empty-note">مفيش مشتريات في الفترة دي.</td></tr>';
+
+    $("srBySupplier").innerHTML = (pur.by_supplier||[]).map(function(x){
+      return '<tr><td>'+esc(x.name)+'</td><td><b>'+fmtP(x.total)+'</b></td></tr>';
+    }).join("") || '<tr><td colspan="2" class="empty-note">—</td></tr>';
+  } catch(e){
+    $("srBalances").innerHTML = '<tr><td colspan="3" class="empty-note">مقدرناش نجيب التقرير: '+esc(e.message||String(e))+'</td></tr>';
+  }
+}
+
+$("srRun").addEventListener("click", renderSupplierReports);
 
 export { todaySales, renderReports, voidSale };
