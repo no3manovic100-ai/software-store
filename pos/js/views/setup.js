@@ -37,9 +37,11 @@ $("setupForm").addEventListener("submit", async function(e){
   var code = $("suCode").value.trim();
   var pass = $("suPass").value, pass2 = $("suPass2").value;
   var mgrName = $("suMgrName").value.trim(), mgrPin = $("suMgrPin").value.trim();
+  var act = $("suActivation").value.trim();
   if(!name || !code) return fail("اسم المحل وكود المحل مطلوبين.");
   if(pass.length<4) return fail("كلمة سر المحل لازم ٤ حروف أو أكتر.");
   if(pass!==pass2) return fail("كلمة السر والتأكيد مش متطابقين.");
+  if(!act) return fail("كود التفعيل مطلوب — اطلبه من صاحب البرنامج.");
   if(!mgrName) return fail("اسم المدير مطلوب.");
   if(mgrPin.length<4) return fail("رقم سر المدير لازم ٤ أرقام أو أكتر.");
   var existing = await dbAll("stores");
@@ -53,7 +55,8 @@ $("setupForm").addEventListener("submit", async function(e){
         p_code: code, p_password: pass, p_name: name, p_manager_name: mgrName, p_pin: mgrPin,
         p_phone: $("suPhone").value.trim() || null, p_address: $("suAddress").value.trim() || null,
         p_tax: $("suTax").value.trim() || null, p_register_id: $("suRegister").value.trim() || "1",
-        p_vat_bp: Math.round((parseFloat($("suVat").value)||0)*100), p_vat_mode: $("suVatMode").value
+        p_vat_bp: Math.round((parseFloat($("suVat").value)||0)*100), p_vat_mode: $("suVatMode").value,
+        p_activation: act
       });
       if(!reg || !reg.token) throw new Error("السيرفر رجّع رد غير متوقع.");
       S.cfg.sb_token = reg.token;
@@ -86,6 +89,18 @@ $("setupForm").addEventListener("submit", async function(e){
         await refreshPending();
       }
       toast("اتعمل المحل على Supabase ✓ — ادخل بالكود والرقم السري");
+      if(reg.recovery_code){
+        $("recShowCode").textContent = reg.recovery_code;
+        $("setupForm").classList.add("hidden");
+        $("recShowPanel").classList.remove("hidden");
+        $("recShowDone").addEventListener("click", function(){
+          $("recShowPanel").classList.add("hidden");
+          $("setupForm").classList.remove("hidden");
+          $("storeCode").value = code; $("storePass").value = "";
+          showStoreLogin(); $("storePass").focus();
+        }, { once:true });
+        return;
+      }
       $("storeCode").value = code; $("storePass").value = "";
       showStoreLogin(); $("storePass").focus();
       return;
@@ -224,6 +239,49 @@ $("toSetupBtn").addEventListener("click", showSetup);
 $("toStoreLoginBtn").addEventListener("click", showStoreLogin);
 
 
+/* ---- استرجاع كلمة سر المحل ---- */
+
+function showRecover(){
+  ["setupScreen","storeLogin","userLogin","app"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
+  $("recoverScreen").classList.remove("hidden");
+  $("recErr").classList.add("hidden");
+  $("recNewBox").classList.add("hidden");
+  $("recForm").classList.remove("hidden");
+  $("recCode").focus();
+}
+
+$("toRecoverBtn").addEventListener("click", showRecover);
+$("recBack").addEventListener("click", function(){ $("recoverScreen").classList.add("hidden"); showStoreLogin(); });
+
+$("recForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  var err = $("recErr");
+  err.classList.add("hidden");
+  var p1 = $("recPass").value, p2 = $("recPass2").value;
+  if(p1.length < 4) { err.textContent = "كلمة السر الجديدة لازم ٤ خانات أو أكتر."; err.classList.remove("hidden"); return; }
+  if(p1 !== p2) { err.textContent = "كلمة السر والتأكيد مش متطابقين."; err.classList.remove("hidden"); return; }
+  if(!isCloud()){ err.textContent = "الاسترجاع بيحتاج اتصال بالإنترنت."; err.classList.remove("hidden"); return; }
+  try{
+    var r = await sbRpc("pos_store_recover", { p_code: $("recCode").value.trim(), p_recovery: $("recRecovery").value.trim(), p_new_password: p1 });
+    if(!r || !r.ok) throw new Error("مقدرناش نغيّر كلمة السر.");
+    var stores = await dbAll("stores");
+    var st = stores.filter(function(x){ return x.code === $("recCode").value.trim(); })[0];
+    if(st){
+      st.pass = await makeHash(p1);
+      await idbTx(["stores"], "readwrite", function(t){ t.objectStore("stores").put(st); });
+    }
+    $("recNewCode").textContent = r.recovery_code || "—";
+    $("recNewBox").classList.remove("hidden");
+    $("recForm").classList.add("hidden");
+    $("recPass").value = ""; $("recPass2").value = "";
+  } catch(ex){
+    var m = String(ex.message || ex);
+    err.textContent = /غلط/.test(m) ? "كود المحل أو كود الاسترجاع غلط." : m;
+    err.classList.remove("hidden");
+  }
+});
+
+
 
 /* ---- دخول المستخدم ---- */
 
@@ -293,4 +351,4 @@ $("userForm").addEventListener("submit", async function(e){
   await startSession();
 });
 
-export { showSetup, showStoreLogin, demoProducts, selectedUserId, openUserLogin };
+export { showSetup, showStoreLogin, showRecover, demoProducts, selectedUserId, openUserLogin };
