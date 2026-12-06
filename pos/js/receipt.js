@@ -14,7 +14,10 @@ function receiptHTML(sale, items){
     : "INV:"+sale.invoice_no+" | "+sale.created_at.slice(0,10)+" | "+fmtPnum(sale.total)+" EGP";
   var rows = items.map(function(l){
     return '<div class="item"><div class="nm">'+esc(l.name)+'</div>'
-      +'<div class="calc"><span>'+qtyLabel(l.milli,l.unit)+' × '+fmtPnum(l.unit_price)+'</span><span>'+fmtPnum(l.line_total)+'</span></div></div>';
+      +'<div class="calc"><span>'+qtyLabel(l.milli,l.unit)+' × '+fmtPnum(l.unit_price)+'</span><span>'+fmtPnum(l.line_total)+'</span></div>'
+      + (l.discount>0 ? '<div class="calc small"><span>🎁 '+esc(l.promo||"عرض")+'</span><span>−'+fmtPnum(l.discount)+'</span></div>' : '')
+      + (l.override ? '<div class="calc small"><span>سعر معدّل بموافقة المدير</span><span></span></div>' : '')
+      +'</div>';
   }).join("");
   return '<div class="receipt-v2">'
     +'<h4>'+esc(store.name)+'</h4>'
@@ -35,6 +38,7 @@ function receiptHTML(sale, items){
     +'<div class="sep"></div>'
     +'<div class="r"><span>الإجمالي الفرعي</span><span>'+fmtPnum(sale.subtotal)+'</span></div>'
     +(sale.discount ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount)+'</span></div>' : '')
+    +(sale.promo_disc ? '<div class="r"><span>خصم العروض</span><span>-'+fmtPnum(sale.promo_disc)+'</span></div>' : '')
     +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
     +'<div class="r"><span>طريقة الدفع</span><span>'+(sale.pay_method==="cash"?"نقدي":"شبكة / كارت")+'</span></div>'
