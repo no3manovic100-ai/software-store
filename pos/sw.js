@@ -1,6 +1,6 @@
 /* عامل الخدمة (service worker) — بيخلي الكاشير يفتح ويشتغل من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD تحت عشان المتصفح ينزّل نسخة جديدة. */
-var BUILD = "2026-12-06.2";
+var BUILD = "2026-12-06.3";
 var CACHE = "pos-" + BUILD;
 var SCOPE = self.registration.scope;
 
@@ -9,9 +9,6 @@ var PRECACHE = [
   "./index.html",
   "./manifest.webmanifest",
   "./css/app.css",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
   "./js/config.js",
   "./js/util.js",
   "./js/money.js",
