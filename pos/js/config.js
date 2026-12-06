@@ -2,7 +2,7 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-06.3";
+var APP_VERSION = "2026-12-06.4";
 
 var DEFAULT_CFG = {
   sb_url: "https://usvjempuolhcfqokssby.supabase.co",
@@ -27,6 +27,8 @@ var S = {
   pending:0,
   online:navigator.onLine,
   sbToken:null,
+  perms:[],
+  permSet:{},
   offlineLogin:false,
   offlinePass:null,
   offlinePin:null,
@@ -34,4 +36,10 @@ var S = {
   lastTotals:null
 };
 
-export { APP_VERSION, DEFAULT_CFG, S };
+/* الصلاحيات: السيرفر هو الحكم، والافتراضي هنا لو مفيش اتصال */
+function can(perm){
+  if(S.permSet && S.permSet[perm]) return true;
+  return !!(S.user && S.user.role==="manager");
+}
+
+export { APP_VERSION, DEFAULT_CFG, S, can };
