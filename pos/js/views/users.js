@@ -92,7 +92,7 @@ function renderUsers(){
 }
 
 
-$("userForm").addEventListener("submit", async function(e){
+$("userAddForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var id = $("userEditId").value || null;
   var payload = { name:$("uName").value.trim(), role_id:$("uRole").value, pin:$("uPin").value.trim() || null };
