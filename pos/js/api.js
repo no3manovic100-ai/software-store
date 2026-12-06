@@ -1,7 +1,7 @@
 import { S } from "./config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
-import { $, fmtN, toast, uid } from "./util.js";
+import { $, esc, fmtN, toast, uid } from "./util.js";
 
 
 /* ------------------------- Supabase (REST) ------------------------- */
@@ -101,6 +101,7 @@ async function flushOutbox(silent){
     var touchedStock = false;
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
+      if(row.blocked) continue;           // مرفوضة بسبب صلاحية: مش بنلف عليها، بانتظار قرار المستخدم
       if((row.tries||0) >= 8) continue;   // عملية بتفشل باستمرار: منلفش عليها كل مرة
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
@@ -122,6 +123,7 @@ async function flushOutbox(silent){
       } catch(err){
         row.tries = (row.tries||0)+1;
         row.error = String(err.message||err);
+        row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|permission|42501|P0001/i.test(row.error);
         await dbPut("outbox", row);
         if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
         // عملية واحدة فشلت (مثلاً مخزون مش كافي): منقفلش الطابور كله، نكمل الباقي
@@ -199,4 +201,67 @@ async function loadShift(){
   S.shift = open[0] || null;
 }
 
-export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift };
+
+/* ===================== شاشة المزامنة ===================== */
+
+var KIND_LABEL = { sale:"فاتورة بيع", return:"مرتجع", exchange:"استبدال", shift_open:"فتح وردية", shift_close:"قفل وردية",
+  audit:"سجل تعديل", void:"إلغاء فاتورة", product:"صنف", store:"بيانات المحل" };
+
+function syncRowHtml(row){
+  var when = "";
+  try{ when = new Date(row.created_at).toLocaleString("ar-EG",{hour:"numeric",minute:"2-digit",day:"numeric",month:"numeric"}); }catch(e){}
+  var amt = (row.payload && row.payload.total) ? (row.payload.total/100).toFixed(2)+" ج" : "";
+  return '<div class="card" style="padding:10px;margin-bottom:8px">'
+    + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
+    + '<div><b>'+(KIND_LABEL[row.kind]||row.kind)+'</b> '+(amt?'<span style="color:var(--ink2)">'+amt+'</span>':'')
+    + '<div class="mini">'+when+' · محاولات: '+fmtN(row.tries||0)+'</div>'
+    + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
+    + '</div>'
+    + '<div style="display:flex;gap:6px;flex-shrink:0">'
+    + '<button type="button" class="btn-ghost btn-sm" data-sync-retry="'+esc(row.id)+'">إعادة المحاولة</button>'
+    + '<button type="button" class="btn-ghost btn-sm" data-sync-drop="'+esc(row.id)+'">إلغاء</button>'
+    + '</div></div></div>';
+}
+
+async function renderSyncPanel(){
+  var box = $("syncList"); if(!box) return;
+  var rows = (await dbAll("outbox")).sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
+  box.innerHTML = rows.length ? rows.map(syncRowHtml).join("")
+    : '<div class="empty-note">مفيش عمليات مستنية — كل حاجة متزامنة.</div>';
+  var rs = box.querySelectorAll("[data-sync-retry]");
+  for(var i=0;i<rs.length;i++) rs[i].addEventListener("click", async function(){
+    var id = this.getAttribute("data-sync-retry");
+    var r = await dbGet("outbox", id);
+    if(r){ r.tries = 0; r.blocked = false; r.error = null; await dbPut("outbox", r); }
+    toast("العملية رجعت للطابور وهنحاول تاني");
+    await renderSyncPanel();
+  });
+  var ds = box.querySelectorAll("[data-sync-drop]");
+  for(var k=0;k<ds.length;k++) ds[k].addEventListener("click", async function(){
+    var id = this.getAttribute("data-sync-drop");
+    if(!confirm("تلغي العملية دي من الطابور؟ مش هتوصل للسيرفر.")) return;
+    await dbDel("outbox", id);
+    toast("اتلغت العملية من الطابور");
+    await refreshPending(); await renderSyncPanel();
+  });
+}
+
+function wireSyncPanel(){
+  var chip = $("syncChip");
+  if(chip && !chip.getAttribute("data-wired")){
+    chip.setAttribute("data-wired","1");
+    chip.addEventListener("click", async function(){ await renderSyncPanel(); $("syncModal").classList.remove("hidden"); });
+  }
+  var close = $("syncCloseBtn");
+  if(close) close.addEventListener("click", function(){ $("syncModal").classList.add("hidden"); });
+  var now = $("syncNowBtn");
+  if(now) now.addEventListener("click", async function(){
+    this.disabled = true; var label = this.textContent; this.textContent = "بيزامن…";
+    try{ await flushOutbox(false); } finally { this.disabled = false; this.textContent = label; }
+    await renderSyncPanel();
+    if(S.pending>0) toast("لسه فيه "+fmtN(S.pending)+" عملية مستنية — شوف السبب تحت");
+  });
+}
+try{ wireSyncPanel(); }catch(e){}
+
+export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift, renderSyncPanel };
