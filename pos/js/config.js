@@ -2,7 +2,7 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-06.5";
+var APP_VERSION = "2026-12-06.6";
 
 var DEFAULT_CFG = {
   sb_url: "https://usvjempuolhcfqokssby.supabase.co",
@@ -20,6 +20,7 @@ var S = {
   cart:[],
   ret:null,
   retSel:{},
+  ex:null,
   pay:"cash",
   cat:"الكل",
   view:"pos",
