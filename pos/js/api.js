@@ -1,10 +1,14 @@
 import { S } from "./config.js";
-import { dbAll, dbDel, dbGet, dbPut, idbTx } from "./db.js";
+import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
 import { $, fmtN, toast, uid } from "./util.js";
 
 
 /* ------------------------- Supabase (REST) ------------------------- */
+
+function isNetworkError(e){
+  return /Failed to fetch|NetworkError|Load failed|fetch failed|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|network/i.test(String((e && e.message) || e));
+}
 
 function sbConfigured(){ return !!(S.cfg.sb_url && S.cfg.sb_key); }
 
@@ -53,23 +57,51 @@ async function refreshPending(){
   var chip = $("syncChip");
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
   if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"; chip.className="chip pending bad"; return; }
-  if(S.pending>0){ chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
+  if(S.pending>0){
+    if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; return; }
+    chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending";
+  }
   else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
 }
 
 var syncing = false;
 
+/* بعد شغل أوفلاين مفيش توكن — بنجدّده من كلمة السر والرقم السري اللي في الذاكرة
+   بدل ما نستنى المستخدم يدخل تاني. لو مش موجودين، الطابور يستنى. */
+async function restoreToken(){
+  if(S.sbToken) return true;
+  if(S.mode!=="supabase" || !sbConfigured() || !S.store) return false;
+  try {
+    if(!S.offlinePass) return false;
+    var r = await sbRpc("pos_store_login", { p_code:S.store.code, p_password:S.offlinePass });
+    if(!r || !r.token) return false;
+    S.sbToken = r.token;
+    if(S.user && S.offlinePin){
+      try {
+        var u = await sbRpc("pos_user_login", { p_token:S.sbToken, p_user_id:S.user.id, p_pin:S.offlinePin });
+        if(u && u.token) S.sbToken = u.token;
+      } catch(e){ /* بنكمل بتوكن المحل: بيسمح بالبيع والمزامنة */ }
+    }
+    S.cfg.sb_token = S.sbToken;
+    await metaSet("cfg", S.cfg);
+    S.offlineLogin = false;
+    return true;
+  } catch(e){ return false; }
+}
+
 
 async function flushOutbox(silent){
-  if(S.mode!=="supabase" || !sbConfigured() || !S.sbToken) return;
+  if(S.mode!=="supabase" || !sbConfigured()) return;
   if(syncing) return;
   if(!navigator.onLine){ S.online=false; refreshPending(); return; }
+  if(!S.sbToken && !(await restoreToken())){ refreshPending(); return; }
   syncing = true;
   try {
     var rows = (await dbAll("outbox")).sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
     var touchedStock = false;
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
+      if((row.tries||0) >= 8) continue;   // عملية بتفشل باستمرار: منلفش عليها كل مرة
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
@@ -90,8 +122,9 @@ async function flushOutbox(silent){
         row.tries = (row.tries||0)+1;
         row.error = String(err.message||err);
         await dbPut("outbox", row);
-        if(/Failed to fetch|NetworkError|Load failed/i.test(row.error)){ S.online=false; }
-        break;
+        if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
+        // عملية واحدة فشلت (مثلاً مخزون مش كافي): منقفلش الطابور كله، نكمل الباقي
+        continue;
       }
     }
   } finally {
@@ -140,4 +173,4 @@ async function loadShift(){
   S.shift = open[0] || null;
 }
 
-export { sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, isCloud, loadProducts, loadShift };
+export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadShift };
