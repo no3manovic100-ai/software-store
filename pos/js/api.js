@@ -2,6 +2,7 @@ import { S } from "./config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
 import { $, esc, fmtN, toast, uid } from "./util.js";
+import { requireManager, setPinCancel } from "./auth.js";
 
 
 /* ------------------------- Supabase (REST) ------------------------- */
@@ -90,6 +91,27 @@ async function restoreToken(){
 }
 
 
+/* ---- موافقة المدير وقت المزامنة ----
+   العملية اللي محتاجة موافقة (مرتجع/استبدال/إلغاء) بتتخزن معاها الموافقة اللي اتاخدت وقت العملية.
+   لو الموافقة دي انتهت (١٠ دقايق) أو مش موجودة، بنطلب رقم المدير وقت المزامنة نفسها بدل ما نرمي العملية. */
+var approvalAsker = null;
+
+function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"; }
+
+function askApproval(note){
+  if(approvalAsker) return approvalAsker;
+  approvalAsker = new Promise(function(resolve){
+    var done = false;
+    function finish(v){ if(done) return; done = true; approvalAsker = null; try{ setPinCancel(null); }catch(e){} resolve(v); }
+    try{
+      setPinCancel(function(){ finish(null); });
+      requireManager(note, function(){ finish(S.approval || null); });
+    }catch(e){ finish(null); }
+  });
+  return approvalAsker;
+}
+
+
 async function flushOutbox(silent){
   if(S.mode!=="supabase" || !sbConfigured()) return;
   if(syncing) return;
@@ -110,11 +132,16 @@ async function flushOutbox(silent){
       if(d) return d;
       return a.created_at < b.created_at ? -1 : 1;
     });
+    var drainApproval = null, askedApproval = false;
     var pendShift = {}, pendSale = {};
     rows.forEach(function(r){
       var pid = r.ref_id || (r.payload && r.payload.id);
       if(r.kind==="shift_open") pendShift[pid] = true;
       if(r.kind==="sale") pendSale[pid] = true;
+    });
+    // اللي اتقفل بسبب انتهاء الموافقة بيترجع للطابور تاني — دي حاجة مدير بيحلها في ثانية
+    rows.forEach(function(r){
+      if(r.blocked && /موافقة/i.test(r.error||"")){ r.blocked = false; r.tries = 0; r.error = null; }
     });
     var touchedStock = false;
     for(var i=0;i<rows.length;i++){
@@ -131,12 +158,12 @@ async function flushOutbox(silent){
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
-        else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
-        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
+        else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
+        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="shift_close") await sbRpc("pos_shift_close", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
-        else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval});
+        else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
@@ -149,8 +176,24 @@ async function flushOutbox(silent){
         }
         S.online = true;
       } catch(err){
+        var emsg = String(err.message||err);
+        if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval){
+          askedApproval = true;
+          var fresh = await askApproval("محتاج موافقة مدير عشان "+(KIND_LABEL[row.kind]||"العملية المستنية")+" تنزل للسيرفر");
+          if(fresh){
+            drainApproval = fresh;
+            row.payload = row.payload || {};
+            row.payload.approval = fresh;
+            row.tries = 0; row.error = null; row.blocked = false;
+            await dbPut("outbox", row);
+            i--; continue;                    // نعيد نفس العملية بالتوكن الجديد
+          }
+          row.tries = 0; row.blocked = true; row.error = "محتاج موافقة مدير";
+          await dbPut("outbox", row);
+          continue;                           // الباقي بيكمّل عادي
+        }
         row.tries = (row.tries||0)+1;
-        row.error = String(err.message||err);
+        row.error = emsg;
         row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|permission|42501|P0001/i.test(row.error);
         await dbPut("outbox", row);
         if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
@@ -244,9 +287,11 @@ function syncRowHtml(row){
     + '<div><b>'+(KIND_LABEL[row.kind]||row.kind)+'</b> '+(amt?'<span style="color:var(--ink2)">'+amt+'</span>':'')
     + '<div class="mini">'+when+' · محاولات: '+fmtN(row.tries||0)+'</div>'
     + (row.waiting?'<div class="mini" style="color:var(--orange);margin-top:4px">'+esc(row.waiting)+'</div>':'')
+    + (needsApproval(row) && (row.blocked || /موافقة/i.test(row.error||"")) ? '<div class="mini" style="color:var(--orange);margin-top:4px;font-weight:800">محتاج موافقة مدير</div>' : '')
     + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-shrink:0">'
+    + (needsApproval(row) ? '<button type="button" class="btn-green btn-sm" data-sync-approve="'+esc(row.id)+'">موافقة</button>' : '')
     + '<button type="button" class="btn-ghost btn-sm" data-sync-retry="'+esc(row.id)+'">إعادة المحاولة</button>'
     + '<button type="button" class="btn-ghost btn-sm" data-sync-drop="'+esc(row.id)+'">إلغاء</button>'
     + '</div></div></div>';
@@ -263,6 +308,20 @@ async function renderSyncPanel(){
     var r = await dbGet("outbox", id);
     if(r){ r.tries = 0; r.blocked = false; r.error = null; await dbPut("outbox", r); }
     toast("العملية رجعت للطابور وهنحاول تاني");
+    await renderSyncPanel();
+  });
+  var aps = box.querySelectorAll("[data-sync-approve]");
+  for(var a=0;a<aps.length;a++) aps[a].addEventListener("click", async function(){
+    var id = this.getAttribute("data-sync-approve");
+    var r = await dbGet("outbox", id);
+    if(!r) return;
+    var tok = await askApproval("موافقة مدير عشان "+(KIND_LABEL[r.kind]||"العملية")+" المستنية تنزل");
+    if(!tok) return;
+    r.payload = r.payload || {}; r.payload.approval = tok;
+    r.blocked = false; r.tries = 0; r.error = null;
+    await dbPut("outbox", r);
+    toast("اتسجلت موافقة المدير");
+    await flushOutbox(false);
     await renderSyncPanel();
   });
   var ds = box.querySelectorAll("[data-sync-drop]");
