@@ -283,7 +283,7 @@ function wireSyncPanel(){
   }
   var close = $("syncCloseBtn");
   if(close) close.addEventListener("click", function(){ $("syncModal").classList.add("hidden"); });
-  var now = $("syncNowBtn");
+  var now = $("syncModalNowBtn");
   if(now) now.addEventListener("click", async function(){
     this.disabled = true; var label = this.textContent; this.textContent = "بيزامن…";
     try{ await flushOutbox(false); } finally { this.disabled = false; this.textContent = label; }
