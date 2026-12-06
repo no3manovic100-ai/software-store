@@ -17,7 +17,9 @@ async function boot(){
     S.mode = await metaGet("mode", (DEFAULT_CFG.sb_url && DEFAULT_CFG.sb_key) ? "supabase" : "local");
     S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
     var stores = await dbAll("stores");
-    if(!stores.length){ showSetup(); return; }
+    // على السيرفر المحل موجود مهما كان الجهاز جديد: نفتح على تسجيل الدخول
+    var cloud = !!(S.cfg.sb_url && S.cfg.sb_key);
+    if(!stores.length && !cloud){ showSetup(); return; }
     showStoreLogin();
   } catch(e){
     $("bootScreen").innerHTML = '<div class="auth-card"><h2 style="color:var(--red)">تعذّر فتح قاعدة البيانات</h2><p class="auth-sub">'
