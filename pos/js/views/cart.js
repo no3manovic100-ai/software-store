@@ -5,6 +5,7 @@ import { dbAll, idbReq, idbTx, metaGet, metaSet } from "../db.js";
 import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
 import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
+import { autoPrint } from "../print.js";
 import { switchView } from "../router.js";
 import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, focusBarcode } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
@@ -494,6 +495,7 @@ async function commitSale(tot, plan, sid){
   flushOutbox(true);
   openPrintPreview("فاتورة بيع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجلت الفاتورة رقم "+fmtN(sale.invoice_no)+" باسم "+S.user.name);
+  autoPrint(receiptHTML(sale, lines), "receipt").catch(function(){});
 }
 
 
@@ -638,6 +640,7 @@ async function commitReturn(lines, reason, forcedId){
   await refreshPending(); flushOutbox(true);
   openPrintPreview("إيصال مرتجع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total));
+  autoPrint(receiptHTML(sale, lines), "receipt").catch(function(){});
 }
 
 
