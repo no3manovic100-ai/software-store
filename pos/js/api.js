@@ -2,7 +2,6 @@ import { S } from "./config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
 import { $, esc, fmtN, toast, uid } from "./util.js";
-import { requireManager, setPinCancel } from "./auth.js";
 
 
 /* ------------------------- Supabase (REST) ------------------------- */
@@ -13,14 +12,37 @@ function isNetworkError(e){
 
 function sbConfigured(){ return !!(S.cfg.sb_url && S.cfg.sb_key); }
 
-async function sbRpc(name, body){
+/* سقف زمني لأي حاجة بتستنى الشبكة — مفيش انتظار مفتوح يعلّق الشاشة */
+function withTimeout(p, ms){
+  return new Promise(function(resolve, reject){
+    var done = false;
+    var t = setTimeout(function(){ if(!done){ done = true; reject(new Error("انتهت مهلة الاتصال بالسيرفر")); } }, ms || 8000);
+    Promise.resolve(p).then(
+      function(v){ if(!done){ done = true; clearTimeout(t); resolve(v); } },
+      function(e){ if(!done){ done = true; clearTimeout(t); reject(e); } }
+    );
+  });
+}
+
+async function sbRpc(name, body, opts){
   if(!sbConfigured()) throw new Error("إعدادات Supabase مش مكتملة.");
   var url = String(S.cfg.sb_url).replace(/\/+$/,"") + "/rest/v1/rpc/" + name;
-  var res = await fetch(url, {
-    method:"POST",
-    headers:{ "apikey":S.cfg.sb_key, "Authorization":"Bearer "+S.cfg.sb_key, "Content-Type":"application/json" },
-    body: JSON.stringify(body||{})
-  });
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var limit = (opts && opts.timeout) || 12000;
+  var timer = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, limit);
+  var res;
+  try {
+    res = await fetch(url, {
+      method:"POST",
+      headers:{ "apikey":S.cfg.sb_key, "Authorization":"Bearer "+S.cfg.sb_key, "Content-Type":"application/json" },
+      body: JSON.stringify(body||{}),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  } catch(e){
+    clearTimeout(timer);
+    throw new Error("انتهت مهلة الاتصال بالسيرفر");
+  }
+  clearTimeout(timer);
   var text = await res.text();
   if(!res.ok){
     var msg = text;
@@ -91,23 +113,21 @@ async function restoreToken(){
 }
 
 
-/* ---- موافقة المدير وقت المزامنة ----
-   العملية اللي محتاجة موافقة (مرتجع/استبدال/إلغاء) بتتخزن معاها الموافقة اللي اتاخدت وقت العملية.
-   لو الموافقة دي انتهت (١٠ دقايق) أو مش موجودة، بنطلب رقم المدير وقت المزامنة نفسها بدل ما نرمي العملية. */
+/* ---- موافقة المدير وقت المزامنة ---- */
 var approvalAsker = null;
+var approvalPrompt = null;
 
 function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"; }
 
+/* شاشة الرقم السري بتتسجّل من auth.js — عشان ملفات الـ js تفضل مستقلة عن بعضها */
+function setApprovalPrompt(fn){ approvalPrompt = fn; }
+
 function askApproval(note){
   if(approvalAsker) return approvalAsker;
-  approvalAsker = new Promise(function(resolve){
-    var done = false;
-    function finish(v){ if(done) return; done = true; approvalAsker = null; try{ setPinCancel(null); }catch(e){} resolve(v); }
-    try{
-      setPinCancel(function(){ finish(null); });
-      requireManager(note, function(){ finish(S.approval || null); });
-    }catch(e){ finish(null); }
-  });
+  if(typeof approvalPrompt !== "function") return Promise.resolve(null);
+  approvalAsker = Promise.resolve().then(function(){ return approvalPrompt(note); })
+    .then(function(v){ approvalAsker = null; return v || null; },
+          function(){ approvalAsker = null; return null; });
   return approvalAsker;
 }
 
@@ -139,7 +159,6 @@ async function flushOutbox(silent){
       if(r.kind==="shift_open") pendShift[pid] = true;
       if(r.kind==="sale") pendSale[pid] = true;
     });
-    // اللي اتقفل بسبب انتهاء الموافقة بيترجع للطابور تاني — دي حاجة مدير بيحلها في ثانية
     rows.forEach(function(r){
       if(r.blocked && /موافقة/i.test(r.error||"")){ r.blocked = false; r.tries = 0; r.error = null; }
     });
@@ -177,7 +196,7 @@ async function flushOutbox(silent){
         S.online = true;
       } catch(err){
         var emsg = String(err.message||err);
-        if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval){
+        if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval && !silent){
           askedApproval = true;
           var fresh = await askApproval("محتاج موافقة مدير عشان "+(KIND_LABEL[row.kind]||"العملية المستنية")+" تنزل للسيرفر");
           if(fresh){
@@ -186,11 +205,11 @@ async function flushOutbox(silent){
             row.payload.approval = fresh;
             row.tries = 0; row.error = null; row.blocked = false;
             await dbPut("outbox", row);
-            i--; continue;                    // نعيد نفس العملية بالتوكن الجديد
+            i--; continue;
           }
           row.tries = 0; row.blocked = true; row.error = "محتاج موافقة مدير";
           await dbPut("outbox", row);
-          continue;                           // الباقي بيكمّل عادي
+          continue;
         }
         row.tries = (row.tries||0)+1;
         row.error = emsg;
@@ -255,12 +274,13 @@ async function loadProducts(){
   if(isCloud()){
     try {
       var rows = await sbRpc("pos_products", { p_token:S.sbToken });
+      S.online = true;
       if(Array.isArray(rows)){
         await idbTx(["products"],"readwrite", function(t){
           rows.forEach(function(p){ t.objectStore("products").put(p); });
         });
       }
-    } catch(e){ /* أوفلاين: نكمل بالكاش المحلي */ }
+    } catch(e){ S.online = false; }   /* أوفلاين أو السيرفر مش بيرد: نكمل بالكاش المحلي */
   }
   S.products = (await dbAll("products")).filter(function(p){ return p.store_id===S.store.id && p.active!==false; });
 }
@@ -291,7 +311,6 @@ function syncRowHtml(row){
     + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-shrink:0">'
-    + (needsApproval(row) ? '<button type="button" class="btn-green btn-sm" data-sync-approve="'+esc(row.id)+'">موافقة</button>' : '')
     + '<button type="button" class="btn-ghost btn-sm" data-sync-retry="'+esc(row.id)+'">إعادة المحاولة</button>'
     + '<button type="button" class="btn-ghost btn-sm" data-sync-drop="'+esc(row.id)+'">إلغاء</button>'
     + '</div></div></div>';
@@ -352,4 +371,4 @@ function wireSyncPanel(){
 }
 try{ wireSyncPanel(); }catch(e){}
 
-export { isNetworkError, sbConfigured, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift, renderSyncPanel };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift, renderSyncPanel };
