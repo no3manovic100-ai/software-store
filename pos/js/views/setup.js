@@ -1,4 +1,4 @@
-import { flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { startSession } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
@@ -164,16 +164,35 @@ $("storeForm").addEventListener("submit", async function(e){
   if(!code || !pass) return fail("ادخل كود المحل وكلمة السر.");
   try {
     if(isCloud()){
-      var r = await sbRpc("pos_store_login", { p_code:code, p_password:pass });
-      if(!r || !r.store) return fail("كود المحل أو كلمة السر غلط.");
-      S.store = r.store;
-      S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.store.id, name:u.name, role:u.role, active:true }; });
-      S.sbToken = r.token || null;
-      if(S.sbToken){ S.cfg.sb_token = S.sbToken; await metaSet("cfg", S.cfg); }
-      // خزّن نسخة محلية من بيانات المحل والمستخدمين
-      var prevStore = await dbGet("stores", r.store.id);
-      await dbPut("stores", Object.assign({}, r.store, { pass: prevStore ? prevStore.pass : null, cached_at:new Date().toISOString() }));
-      for(var i=0;i<S.users.length;i++) await dbPut("users", S.users[i]);
+      try {
+        var r = await sbRpc("pos_store_login", { p_code:code, p_password:pass });
+        if(!r || !r.store) return fail("كود المحل أو كلمة السر غلط.");
+        S.store = r.store;
+        S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.store.id, name:u.name, role:u.role, active:true }; });
+        S.sbToken = r.token || null;
+        if(S.sbToken){ S.cfg.sb_token = S.sbToken; await metaSet("cfg", S.cfg); }
+        // خزّن نسخة محلية من بيانات المحل والمستخدمين
+        // نخزّن hash كلمة السر اللي اتكتبت دلوقتي، عشان دخول المحل يشتغل من غير نت بعد كده
+        await dbPut("stores", Object.assign({}, r.store, { pass: await makeHash(pass), cached_at:new Date().toISOString() }));
+        for(var i=0;i<S.users.length;i++){
+          var oldU = await dbGet("users", S.users[i].id);
+          if(oldU && oldU.pin) S.users[i].pin = oldU.pin;
+          await dbPut("users", S.users[i]);
+        }
+      } catch(netEx){
+        if(!isNetworkError(netEx)) throw netEx;
+        // مفيش نت: نفتح بالنسخة المحفوظة على الجهاز
+        var cachedStores = await dbAll("stores");
+        var cst = cachedStores.filter(function(s){ return s.code===code; })[0];
+        if(!cst) return fail("مفيش اتصال بالإنترنت، ومفيش نسخة محفوظة من المحل ده على الجهاز. افتحه مرة واحدة والنت شغال الأول.");
+        var okLocal = await verifyHash(pass, cst.pass);
+        if(!okLocal) return fail("كلمة السر غلط.");
+        S.store = cst;
+        S.users = (await dbAll("users")).filter(function(u){ return u.store_id===cst.id && u.active!==false; });
+        S.offlineLogin = true;
+        S.offlinePass = pass;   // في الذاكرة بس، عشان نجدّد التوكن أول ما النت يرجع
+        toast("دخلت من النسخة المحفوظة على الجهاز — المزامنة هتشتغل أول ما النت يرجع");
+      }
     } else {
       var stores = await dbAll("stores");
       var st = stores.filter(function(s){ return s.code===code; })[0];
@@ -237,10 +256,23 @@ $("userForm").addEventListener("submit", async function(e){
   var pin = $("userPin").value.trim();
   try {
     if(isCloud()){
-      var r = await sbRpc("pos_user_login", { p_token:S.sbToken, p_user_id:u.id, p_pin:pin });
-      if(!r || !r.user) throw new Error("الرقم السري غلط.");
-      S.user = r.user;
-      if(r.token){ S.sbToken = r.token; S.cfg.sb_token = r.token; await metaSet("cfg", S.cfg); }
+      try {
+        var r = await sbRpc("pos_user_login", { p_token:S.sbToken, p_user_id:u.id, p_pin:pin });
+        if(!r || !r.user) throw new Error("الرقم السري غلط.");
+        S.user = r.user;
+        if(r.token){ S.sbToken = r.token; S.cfg.sb_token = r.token; await metaSet("cfg", S.cfg); }
+        // نخزّن الـ hash محلياً عشان الدخول يشتغل من غير نت
+        var recOk = await dbGet("users", u.id);
+        if(recOk){ recOk.pin = await makeHash(pin); recOk.name = S.user.name; recOk.role = S.user.role; await dbPut("users", recOk); }
+      } catch(exNet){
+        if(!isNetworkError(exNet)) throw exNet;
+        var recOff = await dbGet("users", u.id);
+        var okOff = await verifyHash(pin, recOff && recOff.pin);
+        if(!okOff) throw new Error("مفيش اتصال، والرقم السري مش متحقق منه على الجهاز ده. دخل مرة والنت شغال الأول.");
+        S.user = recOff;
+        S.offlineLogin = true;
+        S.offlinePin = pin;     // في الذاكرة بس، عشان نجدّد التوكن أول ما النت يرجع
+      }
     } else {
       var rec = await dbGet("users", u.id);
       var ok = await verifyHash(pin, rec && rec.pin);
