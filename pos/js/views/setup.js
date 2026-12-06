@@ -81,7 +81,9 @@ $("setupForm").addEventListener("submit", async function(e){
         await idbTx(["outbox"], "readwrite", function(t){
           seeded.forEach(function(p){ if(p.store_id === reg.store.id) outboxPut(t, "product", p, p.id); });
         });
-        await refreshPending(); flushOutbox(true);
+        // مش بنبعت الأصناف هنا: التوكن الحالي توكن محل من غير مستخدم،
+        // وإضافة الأصناف محتاجة صلاحية inventory_edit — هتتبعت أول ما المدير يدخل.
+        await refreshPending();
       }
       toast("اتعمل المحل على Supabase ✓ — ادخل بالكود والرقم السري");
       $("storeCode").value = code; $("storePass").value = "";
