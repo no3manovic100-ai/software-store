@@ -64,6 +64,7 @@
       <div class="setup-section">
         <h3>مدير المحل</h3>
         <div class="form-grid">
+          <div><label for="suActivation">كود التفعيل (من صاحب البرنامج)</label><input id="suActivation" placeholder="XXXX-XXXX" style="direction:ltr;text-align:left" required /></div>
           <div><label for="suMgrName">اسم المدير</label><input id="suMgrName" required placeholder="اسم المدير" /></div>
           <div><label for="suMgrPin">الرقم السري للمدير (٤ أرقام أو أكتر)</label><input id="suMgrPin" type="password" inputmode="numeric" required minlength="4" dir="ltr" style="text-align:left" /></div>
         </div>
@@ -85,6 +86,14 @@
       <b>وضع المحل:</b> <span id="setupModeNote">محلي على الجهاز (IndexedDB)</span> — كل حاجة بتتحفظ على الجهاز ده، ومفيش حاجة بتتبعت لحد. لو عايز مزامنة مع Supabase، بعد الدخول افتح «الإعدادات» وادخل الرابط والمفتاح.
     </div>
   </div>
+      <div id="recShowPanel" class="hidden">
+        <div class="notice ok" style="font-size:14px;line-height:1.7">
+          اتكتب كود استرجاع كلمة السر. <b>احفظه في مكان آمن دلوقتي</b> — مش هيتعرض تاني.
+          لو نسيت كلمة سر المحل، الكود ده هو الطريقة الوحيدة لاسترجاعها.
+        </div>
+        <div style="direction:ltr;text-align:center;font-size:26px;font-weight:800;letter-spacing:2px;margin:14px 0" id="recShowCode"></div>
+        <button type="button" class="btn-green" id="recShowDone" style="width:100%">حفظته — كمّل لدخول المحل</button>
+      </div>
 </section>
 
 <!-- ============ شاشة دخول المحل ============ -->
@@ -101,17 +110,39 @@
       <div class="field"><label for="storePass">كلمة سر المحل</label><input id="storePass" type="password" autocomplete="current-password" placeholder="كلمة سر حساب المحل" required /></div>
       <button type="submit" class="btn-green" style="width:100%">دخول المحل ←</button>
     </form>
+    <button type="button" class="back-link" id="toRecoverBtn">نسيت كلمة السر؟ استرجاع بكود الاسترجاع</button>
     <div class="cred-box" id="modeBox"></div>
     <button class="back-link" id="toSetupBtn">→ تهيئة محل جديد على الجهاز ده</button>
   </div>
 </section>
 
 <!-- ============ شاشة دخول المستخدم ============ -->
+<section id="recoverScreen" class="auth-wrap hidden">
+  <div class="auth-card">
+    <h2 style="margin:0 0 6px;font-size:21px">استرجاع كلمة سر المحل</h2>
+    <p class="auth-sub">ادخل كود المحل وكود الاسترجاع اللي حفظته وقت التهيئة، واختار كلمة سر جديدة. هيتولّد كود استرجاع جديد بعد التغيير — احفظه.</p>
+    <div id="recErr" class="err hidden"></div>
+    <form id="recForm">
+      <div class="field"><label for="recCode">كود المحل</label><input id="recCode" style="direction:ltr;text-align:left" required /></div>
+      <div class="field"><label for="recRecovery">كود الاسترجاع</label><input id="recRecovery" placeholder="XXXX-XXXX-XXXX" style="direction:ltr;text-align:left" required /></div>
+      <div class="field"><label for="recPass">كلمة السر الجديدة</label><input id="recPass" type="password" required /></div>
+      <div class="field"><label for="recPass2">تأكيد كلمة السر</label><input id="recPass2" type="password" required /></div>
+      <button type="submit" class="btn-green" style="width:100%">تغيير كلمة السر</button>
+    </form>
+    <div id="recNewBox" class="hidden">
+      <div class="notice ok">اتغيرت كلمة السر. كود الاسترجاع الجديد:</div>
+      <div style="direction:ltr;text-align:center;font-size:24px;font-weight:800;letter-spacing:2px;margin:12px 0" id="recNewCode"></div>
+    </div>
+    <button type="button" class="back-link" id="recBack">→ رجوع لدخول المحل</button>
+  </div>
+</section>
+
 <section id="userLogin" class="auth-wrap hidden">
   <div class="auth-card">
     <span class="step-tag">خطوة ٢ من ٢ — دخول المستخدم</span>
     <h2 style="margin:0 0 4px;font-size:21px" id="userLoginStoreName">المحل</h2>
     <p class="auth-sub">اختار اسمك وادخل الرقم السري. كل عملية بيع هتتسجل باسم المستخدم اللي دخل.</p>
+    <div class="cred-box">نسيت رقمك السري؟ كلّم المدير يصفّره لك من شاشة «المستخدمون».</div>
     <div id="userErr" class="err hidden"></div>
     <div class="user-pick" id="userPick"></div>
     <form id="userForm">
@@ -142,6 +173,7 @@
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div><b id="sideStoreName">المحل</b><span id="sideUserName"></span></div>
       <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
+    <button class="nav-btn" id="logoutTopBtn" style="margin:4px 10px 10px;border:1px solid rgba(255,255,255,.25)">تسجيل خروج</button>
     </div>
     <nav id="mainNav">
       <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
