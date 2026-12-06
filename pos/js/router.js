@@ -11,13 +11,14 @@ import { renderUsersView } from "./views/users.js";
 import { renderRolesView } from "./views/roles.js";
 import { renderPurchasesView } from "./views/purchases.js";
 import { renderSuppliersView } from "./views/suppliers.js";
+import { renderStockView } from "./views/stock.js";
 import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.js";
 
 
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", settings:"الإعدادات" };
 
 
 function switchView(v){
@@ -30,7 +31,7 @@ function switchView(v){
     return;
   }
   S.view = v;
-  ["pos","inventory","suppliers","purchases","reports","shift","audit","users","roles","settings"].forEach(function(name){
+  ["pos","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
@@ -40,6 +41,7 @@ function switchView(v){
   if(v==="inventory") renderInventory();
   if(v==="shift") renderShift();
   if(v==="audit") renderAudit();
+  if(v==="stock") renderStockView();
   if(v==="suppliers") renderSuppliersView();
   if(v==="purchases") renderPurchasesView();
   if(v==="users") renderUsersView();
