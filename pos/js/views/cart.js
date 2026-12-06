@@ -89,10 +89,10 @@ $("paidInput").addEventListener("input", updateChange);
 $("clearCartBtn").addEventListener("click", function(){ S.cart=[]; $("discValue").value=0; $("paidInput").value=""; renderCart(); });
 
 
-$("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); });
+$("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
 
 
-$("modeReturn").addEventListener("click", function(){ document.body.classList.add("returning"); $("salePane").classList.add("hidden"); $("returnPane").classList.remove("hidden"); });
+$("modeReturn").addEventListener("click", function(){ document.body.classList.add("returning"); $("salePane").classList.add("hidden"); $("returnPane").classList.remove("hidden"); $("exchangePane").classList.add("hidden"); });
 
 
 
@@ -316,4 +316,283 @@ async function commitReturn(lines, reason){
   toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total));
 }
 
-export { currentDiscount, renderCart, updateChange, salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn };
+
+/* ===================== الاستبدال ===================== */
+
+function exState(){
+  if(!S.ex) S.ex = { sale:null, items:[], returned:{}, retSel:{}, newLines:[] };
+  return S.ex;
+}
+
+$("modeExchange").addEventListener("click", function(){
+  document.body.classList.add("returning");
+  $("salePane").classList.add("hidden");
+  $("returnPane").classList.add("hidden");
+  $("exchangePane").classList.remove("hidden");
+  renderEx();
+});
+
+
+$("exLoadInvoiceBtn").addEventListener("click", async function(){
+  var no = parseInt(String($("exInvoiceNo").value).replace(/[^\d]/g,""),10);
+  var ex = exState();
+  ex.sale=null; ex.items=[]; ex.returned={}; ex.retSel={}; ex.newLines=[];
+  $("exSearch").value="";
+  if(!no){
+    $("exInvoiceInfo").innerHTML = '<div class="notice bad">ادخل رقم فاتورة صحيح.</div>';
+    renderEx(); return;
+  }
+  var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
+  var orig = sales.filter(function(s){ return s.invoice_no===no && s.type==="sale" && !s.void; })[0];
+  if(!orig){
+    $("exInvoiceInfo").innerHTML = '<div class="notice bad">مفيش فاتورة بيع بالرقم '+fmtN(no)+' على الجهاز ده.</div>';
+    renderEx(); return;
+  }
+  var allItems = await dbAll("sale_items");
+  ex.items = allItems.filter(function(i){ return i.sale_id===orig.id; });
+  var retSales = sales.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; });
+  var retIds = retSales.map(function(r){ return r.id; });
+  allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){
+    ex.returned[i.product_id] = (ex.returned[i.product_id]||0) + i.milli;
+  });
+  ex.sale = orig;
+  $("exInvoiceInfo").innerHTML = '<div class="notice ok">فاتورة رقم <b>'+fmtN(orig.invoice_no)+'</b> — '+dateTimeStr(orig.created_at)
+    +' · الكاشير: '+esc(orig.cashier_name)+' · الإجمالي: <b>'+fmtP(orig.total)+'</b></div>';
+  renderEx();
+});
+
+
+function exRetLinesArray(){
+  var ex = exState(), out = [];
+  if(!ex.sale) return out;
+  Object.keys(ex.retSel).forEach(function(k){
+    var it = ex.items[Number(k)];
+    if(!it) return;
+    out.push({ product_id:it.product_id, name:it.name, unit:it.unit, factor:it.factor, milli:ex.retSel[k], unit_price:it.unit_price });
+  });
+  return out;
+}
+
+
+function exNewLinesArray(){ return exState().newLines.slice(); }
+
+
+function exRetTotals(){
+  var lines = exRetLinesArray();
+  lines.forEach(function(l){ l.line_total = lineTotal(l); });
+  return calcTotals(lines, 0);
+}
+
+
+function exNewTotals(){
+  var lines = exNewLinesArray();
+  lines.forEach(function(l){ l.line_total = lineTotal(l); });
+  return calcTotals(lines, 0);
+}
+
+
+function renderExPick(){
+  var ex = exState();
+  var q = ($("exSearch").value||"").trim();
+  if(!ex.sale || !q){ $("exPick").innerHTML=""; return; }
+  var hits = S.products.filter(function(p){
+    return p.name.indexOf(q)>=0 || String(p.barcode||"").indexOf(q)>=0 || String(p.item_code||"").indexOf(q)>=0;
+  }).slice(0,8);
+  $("exPick").innerHTML = hits.map(function(p){
+    return '<button type="button" class="btn-ghost btn-sm" data-expick="'+esc(p.id)+'" style="margin:0 6px 6px 0">'
+      + esc(p.name) + ' — ' + fmtP(p.sell_price) + ' · متاح ' + qtyLabel(p.stock_milli||0,p.unit) + '</button>';
+  }).join("") || '<div class="mini">مفيش أصناف مطابقة.</div>';
+  var bs = $("exPick").querySelectorAll("[data-expick]");
+  for(var i=0;i<bs.length;i++){
+    bs[i].addEventListener("click", function(){
+      var pid = this.getAttribute("data-expick");
+      var p = prodById(pid);
+      if(!p) return;
+      var line = ex.newLines.filter(function(l){ return l.pid===pid; })[0];
+      if(line){ line.milli += 1000; }
+      else ex.newLines.push({ pid:pid, product_id:pid, name:p.name, unit:p.unit, factor:p.factor||1, milli:1000, unit_price:p.sell_price });
+      $("exSearch").value=""; renderEx();
+    });
+  }
+}
+
+
+function renderEx(){
+  var ex = exState();
+  if(!ex.sale){
+    $("exRetLines").innerHTML="";
+    $("exNewBox").classList.add("hidden");
+    $("exSummary").innerHTML="";
+    $("exPick").innerHTML="";
+    return;
+  }
+  $("exRetLines").innerHTML = ex.items.map(function(it, idx){
+    var already = ex.returned[it.product_id]||0;
+    var remaining = it.milli - already;
+    var dis = remaining<=0;
+    return '<div class="ret-line'+(dis?" disabled":"")+'"><div><span class="nm">'+esc(it.name)+'</span>'
+      +'<span class="sold">سعر الفاتورة '+fmtP(it.unit_price)+' · اتباع '+qtyLabel(it.milli,it.unit)+(already?(' · اترجع '+qtyLabel(already,it.unit)):'')+'</span></div>'
+      +'<input type="number" min="0" step="'+(it.unit==="kg"?"0.001":"1")+'" value="'+(dis?0:(ex.retSel[idx]?(ex.retSel[idx]/1000):0))+'" data-exret="'+idx+'" '+(dis?"disabled":"")+' dir="ltr" />'
+      +'<span class="mini">'+(dis?"مكتمل":"متاح "+qtyLabel(remaining,it.unit))+'</span></div>';
+  }).join("");
+  var ins = $("exRetLines").querySelectorAll("input[data-exret]");
+  for(var i=0;i<ins.length;i++){
+    ins[i].addEventListener("input", function(){
+      var idx = Number(this.getAttribute("data-exret"));
+      var it = ex.items[idx];
+      var remaining = it.milli - (ex.returned[it.product_id]||0);
+      var m = parseQty(this.value);
+      if(m>remaining){ m=remaining; this.value = m/1000; }
+      if(m<=0) delete ex.retSel[idx]; else ex.retSel[idx]=m;
+      renderExSummary();
+    });
+  }
+
+  $("exNewBox").classList.remove("hidden");
+  $("exNewLines").innerHTML = ex.newLines.length ? ex.newLines.map(function(l,i){
+    return '<div class="ret-line"><div><span class="nm">'+esc(l.name)+'</span>'
+      +'<span class="sold">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span></div>'
+      +'<input type="number" min="0" step="'+(l.unit==="kg"?"0.001":"1")+'" value="'+(l.milli/1000)+'" data-exnew="'+i+'" dir="ltr" />'
+      +'<button type="button" class="btn-ghost btn-sm" data-exdel="'+i+'">حذف</button></div>';
+  }).join("") : '<div class="mini">مفيش صنف جديد لسه — اختار من فوق.</div>';
+
+  var nins = $("exNewLines").querySelectorAll("input[data-exnew]");
+  for(var n=0;n<nins.length;n++){
+    nins[n].addEventListener("input", function(){
+      var i2 = Number(this.getAttribute("data-exnew"));
+      var l = ex.newLines[i2]; if(!l) return;
+      var m = parseQty(this.value);
+      if(m<=0){ ex.newLines.splice(i2,1); renderEx(); return; }
+      l.milli = m; renderExSummary();
+    });
+  }
+  var dels = $("exNewLines").querySelectorAll("[data-exdel]");
+  for(var d=0;d<dels.length;d++){
+    dels[d].addEventListener("click", function(){
+      ex.newLines.splice(Number(this.getAttribute("data-exdel")),1); renderEx();
+    });
+  }
+  renderExPick();
+  renderExSummary();
+}
+
+
+function renderExSummary(){
+  var ex = exState();
+  if(!ex.sale) return;
+  var rt = exRetTotals(), nt = exNewTotals();
+  var diff = nt.total - rt.total;
+  var who = diff>0 ? ('على العميل يدفع <b>'+fmtP(diff)+'</b>')
+          : diff<0 ? ('يرجع للعميل <b>'+fmtP(-diff)+'</b>')
+          : 'مفيش فرق';
+  $("exSummary").innerHTML = '<div class="totals" style="margin-top:8px">'
+    + '<div class="row"><span>قيمة الراجع</span><b>'+fmtP(rt.total)+'</b></div>'
+    + '<div class="row"><span>قيمة الجديد</span><b>'+fmtP(nt.total)+'</b></div>'
+    + '<div class="row grand"><span>الفرق</span><span>'+who+'</span></div></div>';
+}
+
+
+$("exSearch").addEventListener("input", renderExPick);
+
+
+$("exConfirmBtn").addEventListener("click", function(){
+  var ex = exState();
+  if(!ex.sale){ toast("حمّل فاتورة الأول."); return; }
+  var lines = exRetLinesArray();
+  var nl = exNewLinesArray();
+  if(!lines.length){ toast("حدّد الكمية الراجعة من الفاتورة."); return; }
+  if(!nl.length){ toast("اختار الصنف الجديد اللي بيخرج."); return; }
+  var reason = $("exReason").value;
+  requireManager("استبدال على فاتورة "+fmtN(ex.sale.invoice_no)+" — محتاج رقم سر المدير", function(){
+    commitExchange(lines, nl, reason);
+  }, true);
+});
+
+
+async function commitExchange(lines, newLines, reason){
+  var ex = exState(), orig = ex.sale;
+  lines.forEach(function(l){ l.line_total = lineTotal(l); });
+  newLines.forEach(function(l){ l.line_total = lineTotal(l); });
+  var rt = exRetTotals(), nt = exNewTotals();
+  var now = new Date().toISOString(), reg = String(S.store.register_id||"1");
+  var retId = uid(), saleId = uid();
+  var ret = { id:retId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"return", ref_invoice_id:orig.id,
+    ref_no:orig.invoice_no, shift_id:S.shift?S.shift.id:null, cashier_id:S.user.id, cashier_name:S.user.name,
+    pay_method:"cash", subtotal:rt.subtotal, discount:0, vat:rt.vat, vat_bp:vatBp(), vat_mode:vatMode(),
+    total:rt.total, paid:rt.total, change:0, created_at:now, void:false, reason:"استبدال — "+reason, synced:!isCloud() };
+  var nw = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"sale", ref_invoice_id:orig.id,
+    ref_no:orig.invoice_no, shift_id:S.shift?S.shift.id:null, cashier_id:S.user.id, cashier_name:S.user.name,
+    pay_method:"cash", subtotal:nt.subtotal, discount:0, vat:nt.vat, vat_bp:vatBp(), vat_mode:vatMode(),
+    total:nt.total, paid:nt.total, change:0, created_at:now, void:false,
+    reason:"استبدال على فاتورة "+orig.invoice_no, synced:!isCloud() };
+  try {
+    await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
+      var allItems = await idbReq(t.objectStore("sale_items").getAll());
+      var salesAll = await idbReq(t.objectStore("sales").getAll());
+      var retIds = salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; }).map(function(r){ return r.id; });
+      var returned = {}, sold = {};
+      allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){ returned[i.product_id]=(returned[i.product_id]||0)+i.milli; });
+      allItems.filter(function(i){ return i.sale_id===orig.id; }).forEach(function(i){ sold[i.product_id]=(sold[i.product_id]||0)+i.milli; });
+      // 1) الراجع يرجع للمخزون
+      for(var i=0;i<lines.length;i++){
+        var ln = lines[i];
+        var remaining = (sold[ln.product_id]||0) - (returned[ln.product_id]||0);
+        if(ln.milli > remaining) throw new Error("كمية أكبر من اللي اتباعت في الفاتورة: "+ln.name);
+        var p = await idbReq(t.objectStore("products").get(ln.product_id));
+        if(p){ p.stock_milli = (p.stock_milli||0) + ln.milli*(ln.factor||1); p.updated_at = now; t.objectStore("products").put(p); }
+      }
+      // 2) الجديد يخرج من المخزون
+      for(var j=0;j<newLines.length;j++){
+        var nl2 = newLines[j];
+        var p2 = await idbReq(t.objectStore("products").get(nl2.product_id));
+        if(!p2) throw new Error("الصنف مش موجود: "+nl2.name);
+        var need = nl2.milli*(nl2.factor||1);
+        if((p2.stock_milli||0) < need) throw new Error("المخزون مش كافي في "+p2.name+" — المتاح "+qtyLabel(p2.stock_milli||0,p2.unit));
+        p2.stock_milli = (p2.stock_milli||0) - need; p2.updated_at = now; t.objectStore("products").put(p2);
+      }
+      // 3) رقمين فاتورة متتاليين
+      var cKey = S.store.id+":"+reg;
+      var c = await idbReq(t.objectStore("counters").get(cKey));
+      var no = c ? c.next : (S.store.invoice_start||1001);
+      t.objectStore("counters").put({ key:cKey, next:no+2 });
+      ret.invoice_no = no; nw.invoice_no = no+1;
+      t.objectStore("sales").put(ret);
+      t.objectStore("sales").put(nw);
+      lines.forEach(function(l){
+        t.objectStore("sale_items").put({ id:uid(), sale_id:retId, store_id:S.store.id, product_id:l.product_id,
+          name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total });
+      });
+      newLines.forEach(function(l){
+        t.objectStore("sale_items").put({ id:uid(), sale_id:saleId, store_id:S.store.id, product_id:l.product_id,
+          name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total });
+      });
+      auditRecord(t, "exchange", "استبدال على فاتورة "+orig.invoice_no+" — راجع "+fmtPnum(rt.total)+" / جديد "+fmtPnum(nt.total)+" — "+reason, "exchange:"+no+"/"+(no+1));
+      if(isCloud()){
+        outboxPut(t, "exchange", {
+          ref_invoice_id:orig.id, ret_id:retId, ret_no:no, sale_id:saleId, sale_no:no+1,
+          register_id:reg, shift_id:S.shift?S.shift.id:null, cashier_name:S.user.name, pay_method:"cash",
+          reason:"استبدال — "+reason, created_at:now,
+          lines:lines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli }; }),
+          new_lines:newLines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price }; }),
+          approval:S.approval||null
+        }, retId);
+      }
+    });
+  } catch(err){
+    toast(err.message||"فشل تسجيل الاستبدال");
+    return;
+  }
+  await loadProducts();
+  S.ex = null;
+  $("exInvoiceNo").value=""; $("exInvoiceInfo").innerHTML=""; $("exRetLines").innerHTML="";
+  $("exNewLines").innerHTML=""; $("exSummary").innerHTML=""; $("exPick").innerHTML=""; $("exSearch").value="";
+  $("exNewBox").classList.add("hidden");
+  renderProducts(); renderCart(); renderShiftChip();
+  await refreshPending(); flushOutbox(true);
+  var diff = nt.total - rt.total;
+  toast("اتسجل الاستبدال — راجع "+fmtN(ret.invoice_no)+" وجديد "+fmtN(nw.invoice_no)
+    + (diff>0 ? (" · على العميل "+fmtP(diff)) : diff<0 ? (" · يرجعه للعميل "+fmtP(-diff)) : ""));
+  openPrintPreview("إيصال استبدال — فاتورة "+fmtN(nw.invoice_no), receiptHTML(nw, newLines), "receipt");
+}
+
+export { currentDiscount, renderCart, updateChange, salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };
