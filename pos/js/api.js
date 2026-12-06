@@ -123,10 +123,41 @@ function needsApproval(row){ return row.kind==="return" || row.kind==="exchange"
 function setApprovalPrompt(fn){ approvalPrompt = fn; }
 try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){}
 
+/* شاشة احتياطية مستقلة: لو auth.js ما سجّلش الشاشة، بنستخدم نفس #pinModal من غير أي اعتماد على ملف تاني */
+function askApprovalFallback(note){
+  return new Promise(function(resolve){
+    var modal = $("pinModal"), form = $("pinModalForm"), inp = $("mgrPin"), err = $("pinModalErr"), cancel = $("pinModalCancel");
+    if(!modal || !form || !inp){ resolve(null); return; }
+    $("pinModalNote").textContent = note || "";
+    err.classList.add("hidden"); inp.value = "";
+    modal.classList.remove("hidden");
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50);
+    var done = false;
+    function cleanup(){ try{ form.removeEventListener("submit", onSub); cancel.removeEventListener("click", onCan); }catch(e){} modal.classList.add("hidden"); }
+    function finish(v){ if(done) return; done = true; cleanup(); resolve(v || null); }
+    async function onSub(e){
+      e.preventDefault();
+      var pin = inp.value.trim();
+      err.classList.add("hidden");
+      try{
+        var r = await sbRpc("pos_verify_manager", { p_token:S.sbToken, p_pin:pin });
+        if(!r || !r.ok) throw new Error("الرقم السري للمدير غلط.");
+        finish(r.approval || null);
+      }catch(ex){
+        err.textContent = ex.message || "الرقم السري غلط";
+        err.classList.remove("hidden");
+      }
+    }
+    function onCan(){ finish(null); }
+    form.addEventListener("submit", onSub);
+    cancel.addEventListener("click", onCan);
+  });
+}
+
 function askApproval(note){
   if(approvalAsker) return approvalAsker;
-  if(typeof approvalPrompt !== "function") return Promise.resolve(null);
-  approvalAsker = Promise.resolve().then(function(){ return approvalPrompt(note); })
+  var asker = (typeof approvalPrompt === "function") ? approvalPrompt : askApprovalFallback;
+  approvalAsker = Promise.resolve().then(function(){ return asker(note); })
     .then(function(v){ approvalAsker = null; return v || null; },
           function(){ approvalAsker = null; return null; });
   return approvalAsker;
@@ -162,7 +193,21 @@ async function flushOutbox(silent){
     });
     rows.forEach(function(r){
       if(r.blocked && /موافقة/i.test(r.error||"")){ r.blocked = false; r.tries = 0; r.error = null; }
+      /* صف محتاج موافقة ومن غير توكن: منسيبوش محجوز بسبب عدّاد المحاولات — لازم يتسأل عليه المدير */
+      if(needsApproval(r) && !(r.payload && r.payload.approval)){ r.blocked = false; r.tries = 0; r.error = null; }
     });
+    /* مزامنة يدوية: نسأل المدير مرة واحدة قبل ما نبعت أي صف محتاج موافقة (بدل ما نستنى الرفض من السيرفر) */
+    if(!silent){
+      var needAppr = rows.filter(function(r){ return needsApproval(r) && !(r.payload && r.payload.approval); });
+      if(needAppr.length){
+        var tok0 = await askApproval("محتاج موافقة مدير عشان " + fmtN(needAppr.length) + " عملية مستنية تنزل للسيرفر");
+        if(tok0){
+          drainApproval = tok0;
+          needAppr.forEach(function(r){ r.payload = r.payload || {}; r.payload.approval = tok0; });
+          for(var z=0;z<needAppr.length;z++){ try{ await dbPut("outbox", needAppr[z]); }catch(e){} }
+        }
+      }
+    }
     var touchedStock = false;
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
@@ -314,7 +359,9 @@ function syncRowHtml(row){
     + '<div style="display:flex;gap:6px;flex-shrink:0">'
     + '<button type="button" class="btn-ghost btn-sm" data-sync-retry="'+esc(row.id)+'">إعادة المحاولة</button>'
     + '<button type="button" class="btn-ghost btn-sm" data-sync-drop="'+esc(row.id)+'">إلغاء</button>'
-    + '</div></div></div>';
+    + '</div></div>'
+    + (needsApproval(row) ? '<button type="button" class="btn-green btn-sm" data-sync-approve="'+esc(row.id)+'" style="width:100%;margin-top:8px">موافقة مدير</button>' : '')
+    + '</div>';
 }
 
 async function renderSyncPanel(){
