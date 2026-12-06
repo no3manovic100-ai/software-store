@@ -83,8 +83,10 @@ async function renderReports(){
   }
   var vb = document.querySelectorAll("[data-void]");
   for(var v=0;v<vb.length;v++){
-    vb[v].addEventListener("click", function(){
+    vb[v].addEventListener("click", async function(){
       var id = this.getAttribute("data-void");
+      var vrow = null; try{ vrow = await dbGet("sales", id); }catch(e){}
+      window.__posApprOps = [{ kind:"void", op_id:id, amount:(vrow && vrow.total) || null }];
       requireManager("إلغاء فاتورة — محتاج رقم سر المدير", function(){ voidSale(id); }, true);
     });
   }
