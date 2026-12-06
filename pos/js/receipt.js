@@ -1,8 +1,9 @@
 import { S } from "./config.js";
 import { dbAll } from "./db.js";
-import { $, dateStr, esc, fmtN, fmtP, fmtPnum, qtyLabel, timeStr } from "./util.js";
+import { $, dateStr, esc, fmtN, fmtP, fmtPnum, qtyLabel, timeStr, toast } from "./util.js";
 import { todaySales } from "./views/reports.js";
 import { payLabel, salePayments } from "./money.js";
+import { printDoc } from "./print.js";
 import { shiftTotals } from "./views/shift.js";
 
 
@@ -72,11 +73,10 @@ $("printCancelBtn").addEventListener("click", function(){ $("printModal").classL
 
 $("doPrintBtn").addEventListener("click", function(){
   if(!pendingPrint) return;
-  $("printArea").innerHTML = pendingPrint.html;
-  $("pageStyle").textContent = pendingPrint.kind==="receipt"
-    ? "@page{size:80mm auto;margin:2mm}" : "@page{size:A4;margin:10mm}";
   $("printModal").classList.add("hidden");
-  setTimeout(function(){ window.print(); },80);
+  printDoc(pendingPrint.html, pendingPrint.kind).catch(function(err){
+    toast("فشلت الطباعة: "+(err.message||err));
+  });
 });
 
 
