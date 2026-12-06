@@ -142,6 +142,7 @@ function renderRecLines(){
     return '<tr><td>'+esc(l.name)+'</td>'
       + '<td><input type="number" min="0" step="'+(l.unit==="kg"?"0.001":"1")+'" value="'+(l.milli/1000)+'" data-recqty="'+i+'" dir="ltr" style="width:90px"></td>'
       + '<td><input type="number" min="0" step="0.25" value="'+(l.unit_cost/100)+'" data-reccost="'+i+'" dir="ltr" style="width:100px"></td>'
+      + '<td><input type="date" value="'+(l.expiry||"")+'" data-recexp="'+i+'" style="width:140px"></td>'
       + '<td>'+fmtP(Math.round(l.unit_cost*l.milli/1000))+'</td></tr>';
   }).join("") || '<tr><td colspan="4" class="empty-note">مفيش سطور في أمر الشراء.</td></tr>';
 
@@ -155,6 +156,11 @@ function renderRecLines(){
     inp.addEventListener("input", function(){
       var i = Number(this.getAttribute("data-reccost"));
       recLines[i].unit_cost = parseMoney(this.value); renderRecLines();
+    });
+  });
+  document.querySelectorAll("[data-recexp]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      recLines[Number(this.getAttribute("data-recexp"))].expiry = this.value || null;
     });
   });
   var total = 0;
@@ -171,7 +177,7 @@ $("recConfirm").addEventListener("click", async function(){
       supplier_id: recPO.supplier_id, po_id: recPO.id,
       lines: recLines.filter(function(l){ return l.milli>0; }).map(function(l){
         return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
-                 milli:l.milli, unit_cost:l.unit_cost }; }) } });
+                 milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
     toast("اتسجل الاستلام رقم "+fmtPnum(r.receipt_no)+" — تكلفة "+fmtP(r.total_cost));
     $("recPanel").classList.add("hidden"); recPO=null; recLines=[];
     await loadProducts();
@@ -189,6 +195,7 @@ function renderDirLines(){
     return '<tr><td>'+esc(l.name)+'</td>'
       + '<td><input type="number" min="0" step="'+(l.unit==="kg"?"0.001":"1")+'" value="'+(l.milli/1000)+'" data-dirqty="'+i+'" dir="ltr" style="width:90px"></td>'
       + '<td><input type="number" min="0" step="0.25" value="'+(l.unit_cost/100)+'" data-dircost="'+i+'" dir="ltr" style="width:100px"></td>'
+      + '<td><input type="date" value="'+(l.expiry||"")+'" data-direxp="'+i+'" style="width:140px"></td>'
       + '<td><button type="button" class="btn-ghost btn-sm" data-dirdel="'+i+'">حذف</button></td></tr>';
   }).join("") || '<tr><td colspan="4" class="empty-note">ضيف أصناف من البحث.</td></tr>';
   document.querySelectorAll("[data-dirqty]").forEach(function(inp){
@@ -196,6 +203,9 @@ function renderDirLines(){
   });
   document.querySelectorAll("[data-dircost]").forEach(function(inp){
     inp.addEventListener("input", function(){ dirLines[Number(this.getAttribute("data-dircost"))].unit_cost = parseMoney(this.value); renderDirLines(); });
+  });
+  document.querySelectorAll("[data-direxp]").forEach(function(inp){
+    inp.addEventListener("change", function(){ dirLines[Number(this.getAttribute("data-direxp"))].expiry = this.value || null; });
   });
   document.querySelectorAll("[data-dirdel]").forEach(function(b){
     b.addEventListener("click", function(){ dirLines.splice(Number(this.getAttribute("data-dirdel")),1); renderDirLines(); });
@@ -227,7 +237,7 @@ $("dirConfirm").addEventListener("click", async function(){
     var r = await sbRpc("pos_receive", { p_token:S.sbToken, p_payload:{
       supplier_id: $("recSupplier").value,
       lines: dirLines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit,
-        factor:l.factor, milli:l.milli, unit_cost:l.unit_cost }; }) } });
+        factor:l.factor, milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
     toast("اتسجل استلام مباشر رقم "+fmtPnum(r.receipt_no)+" — "+fmtP(r.total_cost));
     dirLines = []; renderDirLines();
     await loadProducts();
