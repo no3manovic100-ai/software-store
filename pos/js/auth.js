@@ -41,10 +41,20 @@ async function startSession(){
 }
 
 
-$("logoutBtn").addEventListener("click", function(){
+function doLogout(){
+  // قفل الجلسة بالكامل: المستخدم والصلاحيات والكاش والسلة
   S.store=null; S.user=null; S.users=[]; S.cart=[]; S.shift=null; S.sbToken=null;
-  $("app").classList.add("hidden"); showStoreLogin(); $("storePass").value="";
-});
+  S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
+  S.ret=null; S.retSel={}; S.ex=null; S.pay="cash";
+  try{ sessionStorage.clear(); }catch(e){}
+  try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){}
+  $("app").classList.add("hidden");
+  showStoreLogin();
+  $("storePass").value="";
+}
+
+$("logoutBtn").addEventListener("click", doLogout);
+$("logoutTopBtn").addEventListener("click", doLogout);
 
 
 $("switchUserBtn").addEventListener("click", function(){
@@ -98,4 +108,4 @@ $("pinModalForm").addEventListener("submit", async function(e){
   if(cb) cb();
 });
 
-export { isManagerNow, startSession, pinCb, requireManager };
+export { doLogout, isManagerNow, startSession, pinCb, requireManager };
