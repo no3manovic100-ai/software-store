@@ -1,4 +1,4 @@
-import { flushOutbox, loadProducts, withTimeout } from "./api.js";
+import { flushOutbox, loadProducts } from "./api.js";
 import { APP_VERSION, DEFAULT_CFG, S } from "./config.js";
 import { dbAll, dbGet, dbPut, metaGet, openDB } from "./db.js";
 import { calcTotals } from "./money.js";
@@ -7,6 +7,19 @@ import { $, esc } from "./util.js";
 import { addToCart } from "./views/cashier.js";
 import { restoreRemember, startSession } from "./auth.js";
 import { showSetup, showStoreLogin } from "./views/setup.js";
+
+
+/* سقف زمني محلي — عشان الملف ده مايعتمدش على تصدير جديد في api.js */
+function withTimeout(p, ms){
+  return new Promise(function(resolve, reject){
+    var done = false;
+    var t = setTimeout(function(){ if(!done){ done = true; reject(new Error("انتهت مهلة الاتصال بالسيرفر")); } }, ms || 8000);
+    Promise.resolve(p).then(
+      function(v){ if(!done){ done = true; clearTimeout(t); resolve(v); } },
+      function(e){ if(!done){ done = true; clearTimeout(t); reject(e); } }
+    );
+  });
+}
 
 
 /* ===================== بدء التشغيل ===================== */
