@@ -6,7 +6,7 @@ import { $, dateTimeStr, esc } from "../util.js";
 
 /* ===================== سجل التعديلات ===================== */
 
-var AUDIT_LABELS = { discount:"خصم", return:"مرتجع", void:"إلغاء فاتورة", price_edit:"تعديل سعر", shift:"وردية", login:"دخول" };
+var AUDIT_LABELS = { discount:"خصم", return:"مرتجع", exchange:"استبدال", void:"إلغاء فاتورة", delete_sale:"حذف فاتورة", restore_sale:"استرجاع فاتورة", price_edit:"تعديل سعر", shift:"وردية", login:"دخول", approval:"موافقة مدير", user_save:"حفظ مستخدم" };
 
 
 async function renderAudit(){
