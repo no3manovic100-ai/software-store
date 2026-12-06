@@ -68,7 +68,9 @@ label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px;color:var
 
 /* ---------- هيكل التطبيق ---------- */
 .app{display:flex;min-height:100vh}
-.sidebar{width:228px;flex:none;background:var(--green-dark);color:#eaf5f0;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh}
+.sidebar{width:228px;flex:none;background:var(--green-dark);color:#eaf5f0;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;max-height:100vh;overflow:hidden}
+.sidebar #mainNav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sidebar .brand{flex:none}
 .sidebar .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:14px}
 .sidebar .brand .mark{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
 .sidebar .brand .mark svg{width:24px;height:24px}
@@ -78,7 +80,7 @@ label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px;color:var
 .nav-btn svg{width:20px;height:20px;flex:none;opacity:.9}
 .nav-btn:hover{background:rgba(255,255,255,.10)}
 .nav-btn.active{background:var(--orange);color:#fff}
-.sidebar .foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;font-size:12.5px;line-height:1.9;opacity:.95}
+.sidebar .foot{flex:none;margin-top:0;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;font-size:12.5px;line-height:1.9;opacity:.95;background:var(--green-dark)}
 .main{flex:1;min-width:0;padding:18px 20px 40px}
 .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .topbar h2{font-size:22px;margin:0}
@@ -193,11 +195,12 @@ code.sql{display:block;background:#0d1512;color:#c9e8d8;border-radius:12px;paddi
   .pos-layout{grid-template-columns:1fr}
   .cart-card{position:static}
   .app{flex-direction:column}
-  .sidebar{width:100%;height:auto;position:static;padding:12px}
+  .sidebar{width:100%;height:auto;max-height:none;position:static;padding:12px;overflow:visible}
   .sidebar .brand{padding-bottom:10px;margin-bottom:8px}
-  .sidebar nav{display:flex;flex-wrap:wrap;gap:4px}
+  .sidebar nav{display:flex;flex-wrap:wrap;gap:4px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .nav-btn{width:auto;padding:9px 12px}
-  .sidebar .foot{display:none}
+  .sidebar .foot{display:block;margin-top:10px}
+  #logoutTopBtn{width:100%}
   .main{padding:14px 12px 34px}
   .form-grid{grid-template-columns:1fr}
   table{min-width:480px}
