@@ -1,8 +1,87 @@
-import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending } from "../api.js";
+import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { S } from "../config.js";
 import { dbGet, dbPut, idbTx } from "../db.js";
 import { $, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, unitLabel } from "../util.js";
 import { prodById, renderCats, renderProducts } from "./cashier.js";
+
+
+/* ===================== الأقسام ===================== */
+
+var CATS = [];
+
+function online(){ return isCloud() && navigator.onLine; }
+
+async function loadCategories(){
+  if(!isCloud()){ CATS = []; return CATS; }
+  try{
+    var r = await sbRpc("pos_categories_list", { p_token:S.sbToken });
+    CATS = Array.isArray(r) ? r : [];
+  }catch(e){ /* أوفلاين: بنكمل باللي عندنا */ }
+  return CATS;
+}
+
+function fillCatSelect(selectedId){
+  var sel = $("pfCat"); if(!sel) return;
+  var cur = selectedId || sel.value || "";
+  sel.innerHTML = '<option value="">— اختر القسم —</option>' + CATS.map(function(c){
+    return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>';
+  }).join("");
+  if(cur && CATS.some(function(c){ return c.id===cur; })) sel.value = cur;
+}
+
+function renderCatTable(){
+  var body = $("catBody"); if(!body) return;
+  if(!CATS.length){
+    body.innerHTML = '<tr><td colspan="3" class="empty-note">مفيش أقسام لسه — ضيف أول قسم من فوق.</td></tr>';
+    return;
+  }
+  body.innerHTML = CATS.map(function(c){
+    return '<tr><td><b>'+esc(c.name)+'</b></td><td>'+fmtN(c.products||0)+'</td>'
+      +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-catren="'+esc(c.id)+'">تعديل الاسم</button> '
+      +'<button class="btn-ghost btn-sm" data-catdel="'+esc(c.id)+'">مسح</button></td></tr>';
+  }).join("");
+  var rs = body.querySelectorAll("[data-catren]");
+  for(var i=0;i<rs.length;i++) rs[i].addEventListener("click", function(){ renameCategory(this.getAttribute("data-catren")); });
+  var ds = body.querySelectorAll("[data-catdel]");
+  for(var k=0;k<ds.length;k++) ds[k].addEventListener("click", function(){ deleteCategory(this.getAttribute("data-catdel")); });
+}
+
+async function renameCategory(id){
+  var c = CATS.filter(function(x){ return x.id===id; })[0]; if(!c) return;
+  var name = window.prompt("اسم القسم الجديد", c.name);
+  if(name===null) return;
+  name = String(name).trim();
+  if(!name || name===c.name) return;
+  try{
+    await sbRpc("pos_category_save", { p_token:S.sbToken, p_payload:{ id:id, name:name } });
+    toast("اتغير اسم القسم لـ «"+name+"»");
+    await loadCategories(); renderCatTable(); fillCatSelect($("pfCat").value||null);
+    await loadProducts(); renderInventory(); renderCats(); renderProducts();
+  }catch(e){ toast(e.message||"مقدرناش نغيّر القسم"); }
+}
+
+async function deleteCategory(id){
+  var c = CATS.filter(function(x){ return x.id===id; })[0]; if(!c) return;
+  if(!window.confirm("تمسح قسم «"+c.name+"»؟")) return;
+  try{
+    await sbRpc("pos_category_delete", { p_token:S.sbToken, p_id:id });
+    toast("اتمسح القسم «"+c.name+"»");
+    await loadCategories(); renderCatTable(); fillCatSelect($("pfCat").value||null);
+  }catch(e){ toast(e.message||"مقدرناش نمسح القسم"); }
+}
+
+$("catForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  var name = ($("catName").value||"").trim();
+  if(!name){ toast("اكتب اسم القسم."); return; }
+  if(!isCloud()){ toast("الأقسام بتشتغل في الوضع السحابي."); return; }
+  try{
+    await sbRpc("pos_category_save", { p_token:S.sbToken, p_payload:{ name:name } });
+    $("catName").value = "";
+    toast("اتضاف القسم «"+name+"»");
+    await loadCategories(); renderCatTable(); fillCatSelect(null);
+  }catch(ex){ toast(ex.message||"مقدرناش نضيف القسم"); }
+});
 
 
 /* ===================== المخزون ===================== */
@@ -16,6 +95,13 @@ function expiryState(p){
 }
 
 function renderInventory(){
+  var card = $("catCard");
+  if(card) card.classList.toggle("hidden", !isCloud());
+  if(online()){
+    loadCategories().then(function(){ renderCatTable(); fillCatSelect($("pfCat").value||null); });
+  } else {
+    renderCatTable();
+  }
   var alerts = [];
   S.products.forEach(function(p){
     if((p.stock_milli||0)<=0) alerts.push({ cls:"", txt:"<b>"+esc(p.name)+"</b> نفد من المخزون تماماً." });
@@ -76,7 +162,16 @@ function openProdModal(pid){
   $("pfName").value = p ? p.name : "";
   $("pfBarcode").value = p ? p.barcode : "";
   $("pfItemCode").value = p ? (p.item_code||"") : "";
-  $("pfCat").value = p ? (p.category||"") : "";
+  var cloudCat = isCloud();
+  if($("pfCat")) $("pfCat").classList.toggle("hidden", !cloudCat);
+  if($("pfCatHint")) $("pfCatHint").classList.toggle("hidden", !cloudCat);
+  if($("pfCatText")) $("pfCatText").classList.toggle("hidden", cloudCat);
+  if(cloudCat){
+    fillCatSelect(p ? (p.category_id||null) : null);
+    if(!CATS.length) loadCategories().then(function(){ fillCatSelect(p ? (p.category_id||null) : null); });
+  } else {
+    $("pfCatText").value = p ? (p.category||"") : "";
+  }
   $("pfUnit").value = p ? p.unit : "piece";
   $("pfFactor").value = p ? (p.carton_factor||1) : 1;
   $("pfBuy").value = p ? (p.buy_price/100) : "";
@@ -94,15 +189,22 @@ $("prodCancel").addEventListener("click", function(){ $("prodModal").classList.a
 $("prodForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var id = $("pfId").value;
+  var selCat = $("pfCat");
+  var catId = (isCloud() && selCat && selCat.value) ? selCat.value : null;
+  var catName = isCloud()
+    ? (catId ? selCat.options[selCat.selectedIndex].text : "")
+    : ($("pfCatText").value.trim());
   var data = {
     name: $("pfName").value.trim(), barcode: $("pfBarcode").value.trim(),
-    item_code: $("pfItemCode").value.trim(), category: $("pfCat").value.trim()||"باقي",
+    category: catName || "باقي", category_id: catId,
+    item_code: $("pfItemCode").value.trim(),
     unit: $("pfUnit").value, carton_factor: ($("pfUnit").value==="kg" ? 1 : Math.max(1, parseInt($("pfFactor").value,10)||1)),
     buy_price: parseMoney($("pfBuy").value), sell_price: parseMoney($("pfSell").value),
     stock_milli: parseQty($("pfQty").value), min_milli: parseQty($("pfMin").value),
     expiry_date: $("pfExpiry").value || null, active:true, updated_at:new Date().toISOString()
   };
   if(!data.name || !data.barcode){ toast("اسم الصنف والباركود مطلوبين."); return; }
+  if(isCloud() && !catId){ toast("اختار القسم — لو مفيش أقسام ضيفها من كارت «الأقسام» الأول."); return; }
   if(data.sell_price<=0){ toast("سعر البيع لازم يكون أكبر من صفر."); return; }
   var dup = S.products.filter(function(p){ return String(p.barcode)===data.barcode && p.id!==id; })[0];
   if(dup){ toast("الباركود مستخدم في صنف تاني: "+dup.name); return; }
@@ -125,4 +227,4 @@ $("prodForm").addEventListener("submit", async function(e){
   toast(id ? "اتعدل الصنف: "+rec.name : "اتضاف الصنف: "+rec.name);
 });
 
-export { expiryState, renderInventory, openProdModal };
+export { expiryState, renderInventory, openProdModal, loadCategories, renderCatTable };
