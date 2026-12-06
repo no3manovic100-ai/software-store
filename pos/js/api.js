@@ -97,12 +97,38 @@ async function flushOutbox(silent){
   if(!S.sbToken && !(await restoreToken())){ refreshPending(); return; }
   syncing = true;
   try {
-    var rows = (await dbAll("outbox")).sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
+    /* الترتيب بيحترم الاعتماديات: فتح الوردية الأول، بعده الفواتير، بعدها المرتجعات والاستبدالات، وقفل الوردية آخر حاجة */
+    function orderKey(r){
+      if(r.kind==="shift_open") return 0;
+      if(r.kind==="sale") return 1;
+      if(r.kind==="return" || r.kind==="exchange") return 2;
+      if(r.kind==="shift_close") return 4;
+      return 3;
+    }
+    var rows = (await dbAll("outbox")).sort(function(a,b){
+      var d = orderKey(a) - orderKey(b);
+      if(d) return d;
+      return a.created_at < b.created_at ? -1 : 1;
+    });
+    var pendShift = {}, pendSale = {};
+    rows.forEach(function(r){
+      var pid = r.ref_id || (r.payload && r.payload.id);
+      if(r.kind==="shift_open") pendShift[pid] = true;
+      if(r.kind==="sale") pendSale[pid] = true;
+    });
     var touchedStock = false;
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
       if(row.blocked) continue;           // مرفوضة بسبب صلاحية: مش بنلف عليها، بانتظار قرار المستخدم
       if((row.tries||0) >= 8) continue;   // عملية بتفشل باستمرار: منلفش عليها كل مرة
+      /* الاعتماديات: مستني فتح الوردية أو الفاتورة الأصلية تنزل الأول */
+      if(row.kind==="sale" && row.payload && row.payload.shift_id && pendShift[row.payload.shift_id]){
+        row.waiting = "مستني فتح الوردية تنزل"; await dbPut("outbox", row); continue;
+      }
+      if((row.kind==="return" || row.kind==="exchange") && row.payload && row.payload.ref_invoice_id && pendSale[row.payload.ref_invoice_id]){
+        row.waiting = "مستني الفاتورة " + (row.payload.ref_no || "") + " تنزل"; await dbPut("outbox", row); continue;
+      }
+      if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
@@ -114,6 +140,8 @@ async function flushOutbox(silent){
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
+        if(row.kind==="shift_open") delete pendShift[row.ref_id || (row.payload && row.payload.id)];
+        if(row.kind==="sale") delete pendSale[row.ref_id || (row.payload && row.payload.id)];
         if(row.kind==="sale" || row.kind==="return" || row.kind==="exchange"){
           var s = await dbGet("sales", row.ref_id);
           if(s){ s.synced = true; await dbPut("sales", s); }
@@ -215,6 +243,7 @@ function syncRowHtml(row){
     + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
     + '<div><b>'+(KIND_LABEL[row.kind]||row.kind)+'</b> '+(amt?'<span style="color:var(--ink2)">'+amt+'</span>':'')
     + '<div class="mini">'+when+' · محاولات: '+fmtN(row.tries||0)+'</div>'
+    + (row.waiting?'<div class="mini" style="color:var(--orange);margin-top:4px">'+esc(row.waiting)+'</div>':'')
     + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-shrink:0">'
