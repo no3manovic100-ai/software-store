@@ -124,7 +124,7 @@ function setApprovalPrompt(fn){ approvalPrompt = fn; }
 try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){}
 
 /* شاشة احتياطية مستقلة: لو auth.js ما سجّلش الشاشة، بنستخدم نفس #pinModal من غير أي اعتماد على ملف تاني */
-function askApprovalFallback(note){
+function askApprovalFallback(note, ops){
   return new Promise(function(resolve){
     var modal = $("pinModal"), form = $("pinModalForm"), inp = $("mgrPin"), err = $("pinModalErr"), cancel = $("pinModalCancel");
     if(!modal || !form || !inp){ resolve(null); return; }
@@ -140,9 +140,10 @@ function askApprovalFallback(note){
       var pin = inp.value.trim();
       err.classList.add("hidden");
       try{
-        var r = await sbRpc("pos_verify_manager", { p_token:S.sbToken, p_pin:pin });
+        var r = await sbRpc("pos_verify_manager", { p_token:S.sbToken, p_pin:pin, p_ops:(ops && ops.length ? ops : null) });
         if(!r || !r.ok) throw new Error("الرقم السري للمدير غلط.");
-        finish(r.approval || null);
+        var byOp = {}; (r.approvals||[]).forEach(function(x){ byOp[x.op_id] = x.token; });
+        finish(r.approval ? {first:r.approval, byOp:byOp} : null);
       }catch(ex){
         err.textContent = ex.message || "الرقم السري غلط";
         err.classList.remove("hidden");
@@ -154,10 +155,10 @@ function askApprovalFallback(note){
   });
 }
 
-function askApproval(note){
+function askApproval(note, ops){
   if(approvalAsker) return approvalAsker;
   var asker = (typeof approvalPrompt === "function") ? approvalPrompt : askApprovalFallback;
-  approvalAsker = Promise.resolve().then(function(){ return asker(note); })
+  approvalAsker = Promise.resolve().then(function(){ return asker(note, ops); })
     .then(function(v){ approvalAsker = null; return v || null; },
           function(){ approvalAsker = null; return null; });
   return approvalAsker;
@@ -200,11 +201,20 @@ async function flushOutbox(silent){
     if(!silent){
       var needAppr = rows.filter(function(r){ return needsApproval(r) && !(r.payload && r.payload.approval); });
       if(needAppr.length){
-        var tok0 = await askApproval("محتاج موافقة مدير عشان " + fmtN(needAppr.length) + " عملية مستنية تنزل للسيرفر");
-        if(tok0){
-          drainApproval = tok0;
-          needAppr.forEach(function(r){ r.payload = r.payload || {}; r.payload.approval = tok0; });
-          for(var z=0;z<needAppr.length;z++){ try{ await dbPut("outbox", needAppr[z]); }catch(e){} }
+        var ops = needAppr.map(function(r){
+          var oid = r.ref_id || (r.payload && (r.payload.id || r.payload.ret_id));
+          return { kind:r.kind, op_id:oid, amount:(r.payload && r.payload.total) || null };
+        }).filter(function(o){ return !!o.op_id; });
+        var res0 = await askApproval("محتاج موافقة مدير عشان " + fmtN(needAppr.length) + " عملية مستنية تنزل للسيرفر", ops);
+        if(res0){
+          for(var z=0;z<needAppr.length;z++){
+            var r0 = needAppr[z];
+            var oid0 = r0.ref_id || (r0.payload && (r0.payload.id || r0.payload.ret_id));
+            var t0 = (res0.byOp && res0.byOp[oid0]) || res0.first || null;
+            if(!t0) continue;
+            r0.payload = r0.payload || {}; r0.payload.approval = t0;
+            try{ await dbPut("outbox", r0); }catch(e){}
+          }
         }
       }
     }
@@ -244,7 +254,12 @@ async function flushOutbox(silent){
         var emsg = String(err.message||err);
         if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval && !silent){
           askedApproval = true;
-          var fresh = await askApproval("محتاج موافقة مدير عشان "+(KIND_LABEL[row.kind]||"العملية المستنية")+" تنزل للسيرفر");
+          var oid1 = row.ref_id || (row.payload && (row.payload.id || row.payload.ret_id));
+          var fresh = await askApproval("محتاج موافقة مدير عشان "+(KIND_LABEL[row.kind]||"العملية المستنية")+" تنزل للسيرفر",
+            oid1 ? [{kind:row.kind, op_id:oid1, amount:(row.payload && row.payload.total)||null}] : null);
+          if(fresh){
+            fresh = (fresh.byOp && fresh.byOp[oid1]) || fresh.first || null;
+          }
           if(fresh){
             drainApproval = fresh;
             row.payload = row.payload || {};
