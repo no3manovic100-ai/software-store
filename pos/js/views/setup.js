@@ -328,7 +328,9 @@ $("userForm").addEventListener("submit", async function(e){
         if(r.token){ S.sbToken = r.token; S.cfg.sb_token = r.token; await metaSet("cfg", S.cfg); }
         // نخزّن الـ hash محلياً عشان الدخول يشتغل من غير نت
         var recOk = await dbGet("users", u.id);
-        if(recOk){ recOk.pin = await makeHash(pin); recOk.name = S.user.name; recOk.role = S.user.role; await dbPut("users", recOk); }
+        // مستخدم جديد اتضاف من شاشة المستخدمين: مفيش له سجل محلي، فنعمله هنا عشان يقدر يدخل من غير نت بعد كده
+        if(!recOk) recOk = { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true };
+        recOk.pin = await makeHash(pin); recOk.name = S.user.name; recOk.role = S.user.role; await dbPut("users", recOk);
       } catch(exNet){
         if(!isNetworkError(exNet)) throw exNet;
         var recOff = await dbGet("users", u.id);
