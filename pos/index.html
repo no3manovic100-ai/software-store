@@ -108,6 +108,7 @@
     <form id="storeForm">
       <div class="field"><label for="storeCode">كود المحل</label><input id="storeCode" autocomplete="username" placeholder="مثال: store-001" style="direction:ltr;text-align:left" required /></div>
       <div class="field"><label for="storePass">كلمة سر المحل</label><input id="storePass" type="password" autocomplete="current-password" placeholder="كلمة سر حساب المحل" required /></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="rememberStore" checked style="width:18px;height:18px;accent-color:var(--green)" /> تذكرني على الجهاز ده</label>
       <button type="submit" class="btn-green" style="width:100%">دخول المحل ←</button>
     </form>
     <button type="button" class="back-link" id="toRecoverBtn">نسيت كلمة السر؟ استرجاع بكود الاسترجاع</button>
@@ -147,6 +148,7 @@
     <div class="user-pick" id="userPick"></div>
     <form id="userForm">
       <div class="field"><label for="userPin">الرقم السري (PIN)</label><input id="userPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" style="direction:ltr;text-align:left" required /></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="rememberUser" checked style="width:18px;height:18px;accent-color:var(--green)" /> تذكرني على الجهاز ده</label>
       <button type="submit" class="btn-green" style="width:100%">دخول النظام</button>
     </form>
     <button class="back-link" id="backToStore">→ رجوع لاختيار المحل</button>
