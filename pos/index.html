@@ -794,6 +794,31 @@
 <div id="toast" class="toast hidden"></div>
 
 
+<script>
+/* حارس تحميل مستقل عن الموديولات: لو الشاشة لسه واقفة بعد ٣.٥ ثانية بيطلّع زر إعادة المحاولة */
+(function(){
+  function hardReload(){
+    try{
+      if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+        navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try{ r.unregister(); }catch(e){} }); });
+      }
+    }catch(e){}
+    try{ if(window.caches && caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(k){ try{ caches.delete(k); }catch(e){} }); }); } }catch(e){}
+    setTimeout(function(){ location.replace(location.pathname + "?fresh=" + Date.now()); }, 250);
+  }
+  window.__posHardReload = hardReload;
+  setTimeout(function(){
+    var b = document.getElementById("bootScreen");
+    if(!b || b.classList.contains("hidden")) return;
+    var slow = document.getElementById("bootSlow");
+    if(slow) slow.classList.remove("hidden");
+  }, 3500);
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(t && t.id === "bootRetryBtn"){ e.preventDefault(); hardReload(); }
+  }, true);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
