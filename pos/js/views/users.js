@@ -15,6 +15,12 @@ async function loadUsers(){
   if(!online()) return false;
   USERS = (await sbRpc("pos_users_list", { p_token:S.sbToken })) || [];
   ROLES = (await sbRpc("pos_roles_list", { p_token:S.sbToken })) || [];
+  // نحدّث قايمة المستخدمين في الحالة عشان شاشة الدخول تشوف أي مستخدم جديد
+  if(USERS.length && S.store){
+    S.users = USERS.filter(function(u){ return u.active; }).map(function(u){
+      return { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true };
+    });
+  }
   return true;
 }
 
