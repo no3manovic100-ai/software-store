@@ -220,7 +220,8 @@ __registerApprovalPrompt(function(note){
     function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){} resolve(v); }
     try{
       setPinCancel(function(){ finish(null); });
-      requireManager(note, function(){ finish(S.approval || null); });
+      /* force: لازم رقم سر جديد كل مرة — التوكن بيخلص بعد ١٠ دقايق، والتوكن القديم هو سبب رفض المزامنة */
+      requireManager(note, function(){ finish(S.approval || null); }, true);
     }catch(e){ finish(null); }
   });
 });
