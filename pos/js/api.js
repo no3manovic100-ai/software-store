@@ -89,6 +89,26 @@ async function refreshPending(){
 
 var syncing = false;
 
+/* إصلاح الوردية: وردية مفتوحة على الجهاز ولسه مش متأكد إنها وصلت السيرفر
+   → نضمن لها صف في الطابور، ولو الصف موجود ومتعطّل نعيد تشغيله */
+async function repairShift(){
+  try{
+    if(!S.shift || !S.shift.id || S.shift.status!=="open") return;
+    if(S.shift.synced) return;
+    var rows = await dbAll("outbox");
+    var hit = rows.filter(function(r){ return r.kind==="shift_open" && (r.ref_id===S.shift.id || (r.payload && r.payload.id===S.shift.id)); })[0];
+    if(hit){
+      if(hit.tries || hit.blocked || hit.error || hit.waiting){
+        hit.tries = 0; hit.blocked = false; hit.error = null; hit.waiting = null;
+        await dbPut("outbox", hit);
+      }
+      return;
+    }
+    await dbPut("outbox", { id:uid(), kind:"shift_open", payload:S.shift, ref_id:S.shift.id,
+      created_at:new Date().toISOString(), tries:0, error:null });
+  }catch(e){}
+}
+
 /* بعد شغل أوفلاين مفيش توكن — بنجدّده من كلمة السر والرقم السري اللي في الذاكرة
    بدل ما نستنى المستخدم يدخل تاني. لو مش موجودين، الطابور يستنى. */
 async function restoreToken(){
@@ -183,6 +203,7 @@ async function flushOutbox(silent){
   if(!S.sbToken && !(await restoreToken())){ refreshPending(); return; }
   syncing = true;
   try {
+    await repairShift();
     /* الترتيب بيحترم الاعتماديات: فتح الوردية الأول، بعده الفواتير، بعدها المرتجعات والاستبدالات، وقفل الوردية آخر حاجة */
     function orderKey(r){
       if(r.kind==="shift_open") return 0;
@@ -268,7 +289,13 @@ async function flushOutbox(silent){
         else if(row.kind==="delete_sale") await sbRpc("pos_delete_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="restore_sale") await sbRpc("pos_restore_sale", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
-        if(row.kind==="shift_open") delete pendShift[row.ref_id || (row.payload && row.payload.id)];
+        if(row.kind==="shift_open"){
+          delete pendShift[row.ref_id || (row.payload && row.payload.id)];
+          try{
+            var sh2 = await dbGet("shifts", row.ref_id);
+            if(sh2){ sh2.synced = true; await dbPut("shifts", sh2); if(S.shift && S.shift.id===sh2.id) S.shift.synced = true; }
+          }catch(e){}
+        }
         if(row.kind==="sale") delete pendSale[row.ref_id || (row.payload && row.payload.id)];
         if(row.kind==="sale" || row.kind==="return" || row.kind==="exchange"){
           var s = await dbGet("sales", row.ref_id);
