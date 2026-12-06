@@ -9,6 +9,7 @@ import { renderReports } from "./views/reports.js";
 import { renderSettings } from "./views/settings.js";
 import { renderUsersView } from "./views/users.js";
 import { renderRolesView } from "./views/roles.js";
+import { renderPromotionsView } from "./views/promotions.js";
 import { renderPurchasesView } from "./views/purchases.js";
 import { renderSuppliersView } from "./views/suppliers.js";
 import { renderStockView } from "./views/stock.js";
@@ -18,7 +19,7 @@ import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.j
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", settings:"الإعدادات" };
 
 
 function switchView(v){
@@ -35,7 +36,7 @@ function switchView(v){
     var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");
     if(_rm && _rm.userId){ _rm.view = v; localStorage.setItem("pos_remember_v1", JSON.stringify(_rm)); }
   }catch(e){}
-  ["pos","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","settings"].forEach(function(name){
+  ["pos","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","promotions","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
@@ -50,6 +51,7 @@ function switchView(v){
   if(v==="purchases") renderPurchasesView();
   if(v==="users") renderUsersView();
   if(v==="roles") renderRolesView();
+  if(v==="promotions") renderPromotionsView();
   if(v==="settings") renderSettings();
 }
 
