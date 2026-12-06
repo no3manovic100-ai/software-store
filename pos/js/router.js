@@ -31,6 +31,10 @@ function switchView(v){
     return;
   }
   S.view = v;
+  try{
+    var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");
+    if(_rm && _rm.userId){ _rm.view = v; localStorage.setItem("pos_remember_v1", JSON.stringify(_rm)); }
+  }catch(e){}
   ["pos","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
