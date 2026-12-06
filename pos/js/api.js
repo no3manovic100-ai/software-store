@@ -155,6 +155,17 @@ function askApprovalFallback(note, ops){
   });
 }
 
+/* التوكن لازم يفضل نص uuid عادي؛ بنقبل الشكل القديم {first,byOp} ونصلّحه */
+function normApproval(a, opId){
+  if(!a) return null;
+  if(typeof a === "string") return a;
+  if(typeof a === "object"){
+    var t = (a.byOp && opId && a.byOp[opId]) || a.first || null;
+    return (typeof t === "string") ? t : null;
+  }
+  return null;
+}
+
 function askApproval(note, ops){
   if(approvalAsker) return approvalAsker;
   var asker = (typeof approvalPrompt === "function") ? approvalPrompt : askApprovalFallback;
@@ -192,6 +203,16 @@ async function flushOutbox(silent){
       if(r.kind==="shift_open") pendShift[pid] = true;
       if(r.kind==="sale") pendSale[pid] = true;
     });
+    for(var nz=0;nz<rows.length;nz++){
+      var rr = rows[nz];
+      if(rr.payload && rr.payload.approval && typeof rr.payload.approval !== "string"){
+        var oidn = rr.ref_id || rr.payload.id || rr.payload.ret_id;
+        rr.payload.approval = normApproval(rr.payload.approval, oidn);
+        if(!rr.payload.approval) delete rr.payload.approval;
+        rr.tries = 0; rr.blocked = false; rr.error = null;
+        try{ await dbPut("outbox", rr); }catch(e){}
+      }
+    }
     rows.forEach(function(r){
       if(r.blocked && /موافقة/i.test(r.error||"")){ r.blocked = false; r.tries = 0; r.error = null; }
       /* صف محتاج موافقة ومن غير توكن: منسيبوش محجوز بسبب عدّاد المحاولات — لازم يتسأل عليه المدير */
@@ -233,12 +254,12 @@ async function flushOutbox(silent){
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
-        else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
-        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
+        else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
+        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="shift_close") await sbRpc("pos_shift_close", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
-        else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:(row.payload.approval||drainApproval||null)});
+        else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
@@ -397,7 +418,10 @@ async function renderSyncPanel(){
     var id = this.getAttribute("data-sync-approve");
     var r = await dbGet("outbox", id);
     if(!r) return;
-    var tok = await askApproval("موافقة مدير عشان "+(KIND_LABEL[r.kind]||"العملية")+" المستنية تنزل");
+    var oidb = r.ref_id || (r.payload && (r.payload.id || r.payload.ret_id));
+    var res = await askApproval("موافقة مدير عشان "+(KIND_LABEL[r.kind]||"العملية")+" المستنية تنزل",
+      oidb ? [{kind:r.kind, op_id:oidb, amount:(r.payload && r.payload.total)||null}] : null);
+    var tok = normApproval(res, oidb);
     if(!tok) return;
     r.payload = r.payload || {}; r.payload.approval = tok;
     r.blocked = false; r.tries = 0; r.error = null;
