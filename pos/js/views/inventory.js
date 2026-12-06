@@ -52,6 +52,23 @@ $("invSearch").addEventListener("input", renderInventory);
 $("addProdBtn").addEventListener("click", function(){ openProdModal(null); });
 
 
+/* الوحدة هي وحدة البيع للصنف: الكمية وحد التنبيه والاسعار كلها بنفس الوحدة.
+   عدد القطع في الكرتونة بيخص المشتريات بس، ومالوش لازمة مع الكيلو. */
+function applyUnitUI(unit){
+  var lbl = unit==="kg" ? "كيلو" : unit==="carton" ? "كرتونة" : "قطعة";
+  ["pfQtyUnit","pfMinUnit"].forEach(function(id){ if($(id)) $(id).textContent = lbl; });
+  ["pfBuyUnit","pfSellUnit"].forEach(function(id){ if($(id)) $(id).textContent = "لل"+lbl; });
+  var wrap = $("pfFactorWrap");
+  if(wrap){
+    var show = unit!=="kg";
+    wrap.classList.toggle("hidden", !show);
+    if(!show) $("pfFactor").value = 1;
+  }
+}
+
+$("pfUnit").addEventListener("change", function(){ applyUnitUI(this.value); });
+
+
 function openProdModal(pid){
   var p = pid ? prodById(pid) : null;
   $("prodModalTitle").textContent = p ? "تعديل صنف — "+p.name : "إضافة صنف جديد";
@@ -67,6 +84,7 @@ function openProdModal(pid){
   $("pfQty").value = p ? (p.stock_milli/1000) : "";
   $("pfMin").value = p ? (p.min_milli/1000) : 5;
   $("pfExpiry").value = p ? (p.expiry_date||"") : "";
+  applyUnitUI($("pfUnit").value);
   $("prodModal").classList.remove("hidden");
 }
 
@@ -79,7 +97,7 @@ $("prodForm").addEventListener("submit", async function(e){
   var data = {
     name: $("pfName").value.trim(), barcode: $("pfBarcode").value.trim(),
     item_code: $("pfItemCode").value.trim(), category: $("pfCat").value.trim()||"باقي",
-    unit: $("pfUnit").value, carton_factor: Math.max(1, parseInt($("pfFactor").value,10)||1),
+    unit: $("pfUnit").value, carton_factor: ($("pfUnit").value==="kg" ? 1 : Math.max(1, parseInt($("pfFactor").value,10)||1)),
     buy_price: parseMoney($("pfBuy").value), sell_price: parseMoney($("pfSell").value),
     stock_milli: parseQty($("pfQty").value), min_milli: parseQty($("pfMin").value),
     expiry_date: $("pfExpiry").value || null, active:true, updated_at:new Date().toISOString()
