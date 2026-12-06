@@ -1,40 +1,102 @@
-import { flushOutbox, loadProducts } from "./api.js";
+import { flushOutbox, loadProducts, withTimeout } from "./api.js";
 import { APP_VERSION, DEFAULT_CFG, S } from "./config.js";
 import { dbAll, dbGet, dbPut, metaGet, openDB } from "./db.js";
 import { calcTotals } from "./money.js";
 import { renderAll, switchView } from "./router.js";
 import { $, esc } from "./util.js";
 import { addToCart } from "./views/cashier.js";
-import { restoreRemember } from "./auth.js";
+import { restoreRemember, startSession } from "./auth.js";
 import { showSetup, showStoreLogin } from "./views/setup.js";
 
 
 /* ===================== بدء التشغيل ===================== */
 
+var bootStep = "البداية";
+var bootDone = false;
+
+function bootMark(step){
+  bootStep = step;
+  try{ console.log("[boot] " + step); }catch(e){}
+}
+
+function bootFinish(){ bootDone = true; }
+
+/* شاشة النجاة: لو التحميل عدّى ٤ ثواني، بنطلّع زر إعادة المحاولة — مفيش شاشة ميتة */
+function bootWatchdog(){
+  setTimeout(async function(){
+    if(bootDone) return;
+    var b = $("bootScreen");
+    if(!b || b.classList.contains("hidden")) return;
+    try{ console.log("[boot] واقف عند: " + bootStep); }catch(e){}
+    // محاولة نجاة: نفتح بالبيانات المحفوظة على الجهاز بدل ما الشاشة تفضل واقفة
+    try{
+      await dbAll("stores");
+      if(S.store && S.user){ await startSession(); bootFinish(); return; }
+      bootFinish(); showStoreLogin(); return;
+    }catch(e){}
+    var slow = $("bootSlow");
+    if(slow) slow.classList.remove("hidden");
+  }, 4000);
+}
+
 async function boot(){
+  bootWatchdog();
   try {
     if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
+    bootMark("فتح قاعدة البيانات");
     await openDB();
+    bootMark("قراءة الإعدادات");
     S.mode = await metaGet("mode", (DEFAULT_CFG.sb_url && DEFAULT_CFG.sb_key) ? "supabase" : "local");
     S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
+    bootMark("قراءة المحلات المحفوظة");
     var stores = await dbAll("stores");
-    // على السيرفر المحل موجود مهما كان الجهاز جديد: نفتح على تسجيل الدخول
     var cloud = !!(S.cfg.sb_url && S.cfg.sb_key);
-    if(!stores.length && !cloud){ showSetup(); return; }
-    // «تذكرني»: لو فيه جلسة محفوظة، نرجع على طول لنفس الشاشة
-    if(await restoreRemember()) return;
+    if(!stores.length && !cloud){ bootMark("شاشة التهيئة"); bootFinish(); showSetup(); return; }
+    bootMark("استرجاع الجلسة");
+    // «تذكرني»: بنفتح من البيانات المحفوظة بسقف زمني — أي تعليق في الشبكة مايقفلش الشاشة
+    var restored = false;
+    try { restored = await withTimeout(restoreRemember(), 5000); }
+    catch(e){
+      restored = false;
+      if(S.store && S.user){ try{ await startSession(); restored = true; }catch(_){} }
+    }
+    bootMark(restored ? "التطبيق جاهز" : "شاشة دخول المحل");
+    bootFinish();
+    if(restored) return;
     showStoreLogin();
   } catch(e){
+    bootFinish();
     $("bootScreen").innerHTML = '<div class="auth-card"><h2 style="color:var(--red)">تعذّر فتح قاعدة البيانات</h2><p class="auth-sub">'
-      + esc(e.message||e) + '<br>لو بتفتح الملف من داخل التطبيق مباشرة، جرّب تفتحه من السيرفر أو من Chrome مباشرة. تأكد إن المتصفح مش في وضع التصفح المتخفي (incognito).</p></div>';
+      + esc(e.message||e) + '</p><button class="btn-green" id="bootRetryBtn2" style="width:100%;margin-top:12px">إعادة المحاولة</button></div>';
+    var r2 = $("bootRetryBtn2"); if(r2) r2.addEventListener("click", hardReload);
   }
 }
+
+/* إعادة تحميل حقيقية: نفكّ الكاش وعامل الخدمة، عشان أي نسخة قديمة عالقة ماتفضلش تتحمّل */
+async function hardReload(){
+  try{ if(navigator.serviceWorker){ var rs = await navigator.serviceWorker.getRegistrations(); for(var i=0;i<rs.length;i++){ try{ await rs[i].unregister(); }catch(e){} } } }catch(e){}
+  try{ if(window.caches){ var ks = await caches.keys(); for(var j=0;j<ks.length;j++){ try{ await caches.delete(ks[j]); }catch(e){} } } }catch(e){}
+  location.replace(location.pathname + "?fresh=" + Date.now());
+}
+
+var _br = $("bootRetryBtn");
+if(_br) _br.addEventListener("click", hardReload);
 
 /* تسجيل عامل الخدمة: بيخلي الكاشير يفتح من غير نت بعد أول زيارة.
    في نسخة الملف الواحد (file://) بنسيبها — مفيش service worker من غير سيرفر. */
 if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !document.documentElement.hasAttribute("data-offline-build")){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register(new URL("sw.js", document.baseURI).href).catch(function(){ /* مش مشكلة: التطبيق شغال عادي */ });
+    // نسخة جديدة من عامل الخدمة مسكت الصفحة: تحديث واحد عشان الملفات تبقى كلها من نفس الإصدار
+    var hadCtl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(!hadCtl){ hadCtl = true; return; }
+      try{
+        if(sessionStorage.getItem("pos_sw_reloaded")==="1") return;
+        sessionStorage.setItem("pos_sw_reloaded","1");
+      }catch(e){}
+      location.reload();
+    });
   });
 }
 
