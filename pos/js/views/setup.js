@@ -1,5 +1,5 @@
 import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc } from "../api.js";
-import { startSession } from "../auth.js";
+import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
@@ -223,6 +223,8 @@ $("storeForm").addEventListener("submit", async function(e){
     return fail("تعذّر الدخول: "+(ex.message||ex));
   }
   if(!S.users.length) return fail("مفيش مستخدمين متسجلين على المحل ده. لازم مدير يضيف مستخدم من الإعدادات.");
+  var rmS = $("rememberStore");
+  if(rmS && rmS.checked) rememberStore(); else clearRemember();
   openUserLogin();
 });
 
@@ -348,6 +350,8 @@ $("userForm").addEventListener("submit", async function(e){
     return;
   }
   S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
+  var rmU = $("rememberUser");
+  if(rmU && rmU.checked) rememberUser(); else clearRemember();
   await startSession();
 });
 
