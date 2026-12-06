@@ -105,6 +105,7 @@ async function flushOutbox(silent){
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
+        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:row.payload.approval||null});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="shift_close") await sbRpc("pos_shift_close", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
@@ -112,7 +113,7 @@ async function flushOutbox(silent){
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
-        if(row.kind==="sale" || row.kind==="return"){
+        if(row.kind==="sale" || row.kind==="return" || row.kind==="exchange"){
           var s = await dbGet("sales", row.ref_id);
           if(s){ s.synced = true; await dbPut("sales", s); }
           touchedStock = true;
