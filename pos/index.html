@@ -149,6 +149,7 @@
       <button class="nav-btn" data-view="reports" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
       <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الوردية X / Z</button>
       <button class="nav-btn" data-view="audit" data-perm="view_audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
+      <button class="nav-btn" data-view="stock" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16v11H4z"/><path d="M4 9l2-5h12l2 5"/><path d="M9 13h6"/></svg>حركة المخزون</button>
       <button class="nav-btn" data-view="suppliers" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18l-2 12H5L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>الموردين</button>
       <button class="nav-btn" data-view="purchases" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12L6 6Z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 3h2l1 3"/></svg>المشتريات</button>
       <button class="nav-btn" data-view="users" data-perm="manage_users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>المستخدمون</button>
@@ -407,6 +408,66 @@
     </section>
 
     <!-- ===== الإعدادات ===== -->
+    <!-- ===== حركة المخزون ===== -->
+    <section id="view-stock" class="hidden">
+      <div id="stkNote"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:16px">
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:16px">تسجيل حركة مخزون</h3>
+          <form id="stkMoveForm">
+            <div class="field"><label for="stkSearch">الصنف</label><input id="stkSearch" placeholder="اسم الصنف أو الباركود" /></div>
+            <div id="stkPick" style="margin-top:6px"></div>
+            <div id="stkPicked" style="margin:6px 0"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <div class="field" style="flex:1;min-width:130px"><label for="stkKind">نوع الحركة</label>
+                <select id="stkKind"><option value="adjust_in">إضافة للمخزون</option><option value="adjust_out">خصم من المخزون</option><option value="waste">هالك</option><option value="count">جرد (زيادة)</option></select>
+              </div>
+              <div class="field" style="flex:1;min-width:100px"><label for="stkQty">الكمية</label><input id="stkQty" type="number" step="0.001" min="0" dir="ltr" style="text-align:left" /></div>
+            </div>
+            <div class="field"><label for="stkReason">السبب (مطلوب للهالك والنقص)</label><input id="stkReason" placeholder="كسر، انتهاء صلاحية، فرق جرد…" /></div>
+            <div class="field"><label for="stkNoteField">ملاحظات</label><input id="stkNoteField" /></div>
+            <button type="submit" class="btn-green" style="width:100%">تسجيل الحركة</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:16px">تشغيلات الصنف وصلاحيتها</h3>
+          <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>التكلفة</th><th></th></tr></thead><tbody id="stkBatches"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px;font-size:16px">تقرير الصلاحية</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+          <div class="field" style="min-width:130px"><label for="expDays">خلال كام يوم</label><input id="expDays" type="number" value="30" min="1" dir="ltr" style="text-align:left" /></div>
+          <button type="button" class="btn-green btn-sm" id="expRun">تحديث</button>
+        </div>
+        <h4 style="margin:0 0 6px;font-size:14px">منتهي الصلاحية</h4>
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead><tbody id="expExpired"></tbody></table></div>
+        <h4 style="margin:14px 0 6px;font-size:14px">قريب الانتهاء</h4>
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead><tbody id="expSoon"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px;font-size:16px">تحويل لفرع تاني</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="flex:1;min-width:180px"><label for="trBranch">الفرع المستلم</label><input id="trBranch" placeholder="فرع المنيا" /></div>
+          <div class="field" style="flex:1;min-width:180px"><label for="trNotes">ملاحظات</label><input id="trNotes" /></div>
+          <div class="field" style="flex:2;min-width:200px"><label for="trSearch">بحث عن صنف</label><input id="trSearch" /></div>
+        </div>
+        <div id="trPick" style="margin-top:8px"></div>
+        <div style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>المتاح</th><th></th></tr></thead><tbody id="trLines"></tbody></table></div>
+        <button class="btn-green" id="trSave" style="width:100%;margin-top:10px">حفظ التحويل كمسودة</button>
+        <div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>الفرع</th><th>الحالة</th><th>أصناف</th><th>التاريخ</th><th></th></tr></thead><tbody id="trBody"></tbody></table></div>
+      </div>
+      <div class="card" style="overflow:auto">
+        <h3 style="margin:0 0 10px;font-size:16px">سجل الحركات</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+          <div class="field" style="min-width:150px"><label for="stkFrom">من</label><input id="stkFrom" type="date" /></div>
+          <div class="field" style="min-width:150px"><label for="stkTo">إلى</label><input id="stkTo" type="date" /></div>
+          <button type="button" class="btn-green btn-sm" id="stkRun">تحديث</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>الموظف</th></tr></thead><tbody id="stkMoves"></tbody></table>
+      </div>
+    </section>
+
     <!-- ===== الموردين ===== -->
     <section id="view-suppliers" class="hidden">
       <div id="supNote"></div>
