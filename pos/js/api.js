@@ -273,6 +273,12 @@ async function flushOutbox(silent){
         S.online = true;
       } catch(err){
         var emsg = String(err.message||err);
+        /* توكن مربوط بعملية تانية أو مبلغ تاني أو منتهي: بنشيله فوراً عشان الصف ما يفضلش يفشل بنفس السبب */
+        if(/عملية تانية|مبلغ تاني|انتهت صلاحيتها/i.test(emsg) && row.payload && row.payload.approval){
+          delete row.payload.approval;
+          row.tries = 0; row.blocked = false; row.error = null;
+          try{ await dbPut("outbox", row); }catch(e){}
+        }
         if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval && !silent){
           askedApproval = true;
           var oid1 = row.ref_id || (row.payload && (row.payload.id || row.payload.ret_id));
@@ -459,3 +465,4 @@ function wireSyncPanel(){
 try{ wireSyncPanel(); }catch(e){}
 
 export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift, renderSyncPanel };
+
