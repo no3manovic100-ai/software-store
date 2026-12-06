@@ -119,4 +119,20 @@ function genModal(title, bodyHTML, buttons){
   $("genModal").classList.remove("hidden");
 }
 
-export { $, enc, fmtP, fmtPnum, fmtN, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
+/* الكاشير بيشتغل بالباركود: المؤشر لازم يفضل في خانة الباركود طول الوقت،
+   إلا لو فيه نافذة مفتوحة أو المستخدم بيكتب في خانة تانية. */
+function focusBarcode(){
+  try{
+    setTimeout(function(){
+      try{
+        if(document.querySelector('.modal-bg:not(.hidden)')) return;
+        var app = document.getElementById("app");
+        if(!app || app.classList.contains("hidden")) return;
+        var e = document.getElementById("barcodeInput");
+        if(e && document.activeElement !== e) e.focus();
+      }catch(err){}
+    }, 60);
+  }catch(err){}
+}
+
+export { focusBarcode, $, enc, fmtP, fmtPnum, fmtN, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
