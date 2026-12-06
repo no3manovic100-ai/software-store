@@ -1,0 +1,121 @@
+import { S } from "./config.js";
+import { dbAll } from "./db.js";
+import { $, dateStr, esc, fmtN, fmtP, fmtPnum, qtyLabel, timeStr } from "./util.js";
+import { todaySales } from "./views/reports.js";
+import { shiftTotals } from "./views/shift.js";
+
+
+
+/* ===================== الإيصال والطباعة ===================== */
+
+function receiptHTML(sale, items){
+  var store = S.store;
+  var qrText = (store.qr_payload||"") ? store.qr_payload+" | INV:"+sale.invoice_no+" | "+fmtPnum(sale.total)
+    : "INV:"+sale.invoice_no+" | "+sale.created_at.slice(0,10)+" | "+fmtPnum(sale.total)+" EGP";
+  var rows = items.map(function(l){
+    return '<div class="item"><div class="nm">'+esc(l.name)+'</div>'
+      +'<div class="calc"><span>'+qtyLabel(l.milli,l.unit)+' × '+fmtPnum(l.unit_price)+'</span><span>'+fmtPnum(l.line_total)+'</span></div></div>';
+  }).join("");
+  return '<div class="receipt-v2">'
+    +'<h4>'+esc(store.name)+'</h4>'
+    +(store.address ? '<div class="c small">'+esc(store.address)+'</div>' : '')
+    +(store.phone ? '<div class="c small">ت: '+esc(store.phone)+'</div>' : '')
+    +(store.tax_reg_no ? '<div class="c small">الرقم الضريبي: '+esc(store.tax_reg_no)+'</div>' : '')
+    +'<div class="sep"></div>'
+    +(sale.void ? '<div class="voidmark">فاتورة ملغاة</div>' : '')
+    +(sale.type==="return" ? '<div class="c" style="font-weight:900">إيصال مرتجع</div>' : '')
+    +'<div class="r"><span>فاتورة رقم</span><span>'+fmtN(sale.invoice_no)+'</span></div>'
+    +'<div class="r"><span>التاريخ</span><span>'+dateStr(sale.created_at)+'</span></div>'
+    +'<div class="r"><span>الوقت</span><span>'+timeStr(sale.created_at)+'</span></div>'
+    +'<div class="r"><span>الكاشير</span><span>'+esc(sale.cashier_name)+'</span></div>'
+    +'<div class="r"><span>الماكينة</span><span>'+esc(String(sale.register_id||"1"))+'</span></div>'
+    +(sale.type==="return" && sale.ref_invoice_id ? '<div class="r"><span>مرجع الفاتورة</span><span>'+esc(String(sale.ref_no||""))+'</span></div>' : '')
+    +'<div class="sep"></div>'
+    + rows
+    +'<div class="sep"></div>'
+    +'<div class="r"><span>الإجمالي الفرعي</span><span>'+fmtPnum(sale.subtotal)+'</span></div>'
+    +(sale.discount ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount)+'</span></div>' : '')
+    +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
+    +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
+    +'<div class="r"><span>طريقة الدفع</span><span>'+(sale.pay_method==="cash"?"نقدي":"شبكة / كارت")+'</span></div>'
+    +(sale.pay_method==="cash" && sale.type!=="return" ? '<div class="r"><span>المدفوع</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>الباقي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
+    +(sale.reason ? '<div class="sep"></div><div class="small">السبب: '+esc(sale.reason)+'</div>' : '')
+    +'<div class="sep"></div>'
+    +'<div class="qrbox">QR<br>'+esc(qrText).slice(0,60)+'</div>'
+    +'<div class="c small">امسح الكود للتحقق من الفاتورة</div>'
+    +'<div class="sep"></div>'
+    +'<div class="c small">شكراً لزيارتكم — نسعد بخدمتكم دائماً</div>'
+    +'</div>';
+}
+
+var pendingPrint = null;
+
+
+function openPrintPreview(title, html, kind){
+  pendingPrint = { html:html, kind:kind||"receipt" };
+  $("printModalTitle").textContent = title;
+  $("printPreview").innerHTML = '<div class="preview-doc">'+html+'</div>';
+  $("printModal").classList.remove("hidden");
+}
+
+$("printCancelBtn").addEventListener("click", function(){ $("printModal").classList.add("hidden"); });
+
+
+$("doPrintBtn").addEventListener("click", function(){
+  if(!pendingPrint) return;
+  $("printArea").innerHTML = pendingPrint.html;
+  $("pageStyle").textContent = pendingPrint.kind==="receipt"
+    ? "@page{size:80mm auto;margin:2mm}" : "@page{size:A4;margin:10mm}";
+  $("printModal").classList.add("hidden");
+  setTimeout(function(){ window.print(); },80);
+});
+
+
+var prBtns = document.querySelectorAll("[data-print-report]");
+
+
+for(var pi=0;pi<prBtns.length;pi++){
+  prBtns[pi].addEventListener("click", async function(){
+    var kind = this.getAttribute("data-print-report");
+    var html = await reportHTML(kind);
+    var titles = { today:"تقرير مبيعات اليوم", top:"أكثر الأصناف مبيعاً", stock:"تقرير الجرد" };
+    openPrintPreview(titles[kind], html, "receipt");
+  });
+}
+
+async function reportHTML(kind){
+  var store = S.store, ts = (await todaySales()).filter(function(s){ return !s.void; });
+  var head = '<div class="receipt-v2"><h4>'+esc(store.name)+'</h4><div class="c small">'+dateStr(new Date())+' — '+esc(S.user.name)+'</div><div class="sep"></div>';
+  if(kind==="today"){
+    var t = shiftTotals(ts);
+    return head+'<div class="c" style="font-weight:900">تقرير مبيعات اليوم</div><div class="sep"></div>'
+      +'<div class="r"><span>عدد الفواتير</span><span>'+fmtN(t.count)+'</span></div>'
+      +'<div class="r"><span>فواتير بيع</span><span>'+fmtN(t.salesCount)+'</span></div>'
+      +'<div class="r"><span>مرتجعات</span><span>'+fmtN(t.retCount)+'</span></div>'
+      +'<div class="r"><span>نقدي</span><span>'+fmtP(t.cash)+'</span></div>'
+      +'<div class="r"><span>شبكة</span><span>'+fmtP(t.card)+'</span></div>'
+      +'<div class="r"><span>الضريبة</span><span>'+fmtP(t.vat)+'</span></div>'
+      +'<div class="tot r"><span>الصافي</span><span>'+fmtP(t.net)+'</span></div></div>';
+  }
+  if(kind==="top"){
+    var allItems = await dbAll("sale_items"), agg = {};
+    ts.filter(function(s){ return s.type==="sale"; }).forEach(function(s){
+      allItems.filter(function(i){ return i.sale_id===s.id; }).forEach(function(l){ agg[l.name]=(agg[l.name]||0)+l.milli; });
+    });
+    var top = Object.keys(agg).map(function(k){ return {name:k, milli:agg[k]}; }).sort(function(a,b){ return b.milli-a.milli; }).slice(0,10);
+    return head+'<div class="c" style="font-weight:900">أكثر الأصناف مبيعاً</div><div class="sep"></div>'
+      + top.map(function(x,i){ return '<div class="r"><span>'+fmtN(i+1)+'. '+esc(x.name)+'</span><span>'+fmtN(x.milli/1000)+'</span></div>'; }).join("")
+      +'</div>';
+  }
+  var cv=0, sv=0;
+  var rows = S.products.map(function(p){
+    var q = (p.stock_milli||0)/1000;
+    cv += Math.round(p.buy_price*q); sv += Math.round(p.sell_price*q);
+    return '<div class="r"><span>'+esc(p.name)+' ('+qtyLabel(p.stock_milli||0,p.unit)+')</span><span>'+fmtP(Math.round(p.sell_price*q))+'</span></div>';
+  }).join("");
+  return head+'<div class="c" style="font-weight:900">تقرير الجرد</div><div class="sep"></div>'+rows
+    +'<div class="sep"></div><div class="r"><span>قيمة المخزون (شراء)</span><span>'+fmtP(cv)+'</span></div>'
+    +'<div class="r"><span>القيمة المتوقعة (بيع)</span><span>'+fmtP(sv)+'</span></div></div>';
+}
+
+export { receiptHTML, pendingPrint, openPrintPreview, prBtns, reportHTML };
