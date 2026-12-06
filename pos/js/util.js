@@ -1,0 +1,122 @@
+"use strict";
+
+
+/* =====================================================================
+   نظام كاشير السوبر ماركت — النسخة ٢
+   - كل الفلوس أعداد صحيحة بالقروش (piasters). مفيش float في أي حساب.
+   - الكميات بألف من الوحدة (milli): 1.250 كجم = 1250 ، 3 قطع = 3000.
+   - التخزين: IndexedDB دايماً (مصدر الحقيقة على الجهاز)، وSupabase
+     كهدف مزامنة + تحقق من كلمة السر والأرقام السرية على السيرفر.
+   ===================================================================== */
+
+
+/* ------------------------- أدوات عامة ------------------------- */
+
+var $ = function(id){ return document.getElementById(id); };
+
+
+var enc = new TextEncoder();
+
+
+
+function fmtP(pi){ return ((pi||0)/100).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}) + " ج"; }
+
+function fmtPnum(pi){ return ((pi||0)/100).toLocaleString("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function fmtN(n){ return Number(n||0).toLocaleString("ar-EG"); }
+
+function parseMoney(v){ var s=String(v==null?"":v).replace(/[^\d.\-]/g,""); if(!s) return 0; var f=parseFloat(s); if(!isFinite(f)) return 0; return Math.round(f*100); }
+
+function parseQty(v){ var s=String(v==null?"":v).replace(/[^\d.\-]/g,""); if(!s) return 0; var f=parseFloat(s); if(!isFinite(f)) return 0; return Math.round(f*1000); }
+
+function qtyLabel(milli, unit){
+  if(unit==="kg") return (milli/1000).toLocaleString("ar-EG",{minimumFractionDigits:0,maximumFractionDigits:3})+" كجم";
+  if(unit==="carton") return (milli/1000).toLocaleString("ar-EG")+" كرتونة";
+  return (milli/1000).toLocaleString("ar-EG")+" قطعة";
+}
+
+function unitLabel(unit){ return unit==="kg" ? "كيلو" : unit==="carton" ? "كرتونة" : "قطعة"; }
+
+function timeStr(d){ return new Date(d).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"}); }
+
+function dateStr(d){ return new Date(d).toLocaleDateString("ar-EG",{year:"numeric",month:"long",day:"numeric"}); }
+
+function dateTimeStr(d){ return dateStr(d)+" — "+timeStr(d); }
+
+function isoDay(d){ var x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function uid(){
+  // لازم UUID حقيقي: معرّفات الصفوف بتتبعت للسيرفر وأعمدة id نوعها uuid
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  var b = new Uint8Array(16);
+  (window.crypto||{}).getRandomValues ? crypto.getRandomValues(b) : b.forEach(function(_,i){ b[i]=Math.floor(Math.random()*256); });
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return ("0"+x.toString(16)).slice(-2); }).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+
+var toastTimer=null;
+
+
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.add("hidden"); },3200);
+}
+
+
+/* ------------------------- التشفير ------------------------- */
+
+function b64(buf){ var b=new Uint8Array(buf), s=""; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
+
+function unb64(str){ var bin=atob(str), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+
+async function hashSecret(secret, saltB64, iter){
+  iter = iter || 120000;
+  var key = await crypto.subtle.importKey("raw", enc.encode(String(secret)), "PBKDF2", false, ["deriveBits"]);
+  var bits = await crypto.subtle.deriveBits({name:"PBKDF2", salt:unb64(saltB64), iterations:iter, hash:"SHA-256"}, key, 256);
+  return b64(bits);
+}
+
+async function makeHash(secret){
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var s = b64(salt);
+  return { algo:"PBKDF2-SHA256", iter:120000, salt:s, hash: await hashSecret(secret, s, 120000) };
+}
+
+async function verifyHash(secret, rec){
+  if(!rec || !rec.hash) return false;
+  var h = await hashSecret(secret, rec.salt, rec.iter||120000);
+  if(h.length !== rec.hash.length) return false;
+  var d=0;
+  for(var i=0;i<h.length;i++) d |= h.charCodeAt(i) ^ rec.hash.charCodeAt(i);
+  return d===0;
+}
+
+
+/* ===================== نافذة عامة ===================== */
+
+function genModal(title, bodyHTML, buttons){
+  $("genTitle").textContent = title;
+  $("genBody").innerHTML = bodyHTML;
+  var acts = $("genActions");
+  acts.innerHTML = "";
+  (buttons||[]).forEach(function(b){
+    var btn = document.createElement("button");
+    btn.className = b.cls || "btn-ghost";
+    btn.textContent = b.label;
+    btn.addEventListener("click", async function(){
+      var ok = b.cb ? await b.cb() : true;
+      if(ok!==false) $("genModal").classList.add("hidden");
+    });
+    acts.appendChild(btn);
+  });
+  var cancel = document.createElement("button");
+  cancel.className = "btn-ghost"; cancel.textContent = "إلغاء";
+  cancel.addEventListener("click", function(){ $("genModal").classList.add("hidden"); });
+  acts.appendChild(cancel);
+  $("genModal").classList.remove("hidden");
+}
+
+export { $, enc, fmtP, fmtPnum, fmtN, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
