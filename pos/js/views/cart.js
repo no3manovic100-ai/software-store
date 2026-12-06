@@ -1,7 +1,7 @@
 import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, idbReq, idbTx } from "../db.js";
+import { dbAll, idbReq, idbTx, metaGet, metaSet } from "../db.js";
 import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
@@ -16,6 +16,181 @@ function currentDiscount(subtotal){
   if(dt==="percent") return Math.round(subtotal * Math.round(dv*100) / 10000);
   return parseMoney($("discValue").value);
 }
+
+
+/* ===================== فواتير متعددة (تابات) ===================== */
+/* كل فاتورة مفتوحة بتتحفظ كاملة في IndexedDB: الأصناف + الخصم + طريقة الدفع + المدفوع.
+   مفيش PIN ولا كلمة سر ولا توكن موافقة بيتحفظوا هنا — دول في الذاكرة بس. */
+
+var CARTS_KEY = "pos_carts_v1";
+var cartsSaveTimer = null;
+
+function newCartObj(){
+  return { id: uid(), lines: [], discType:"percent", discValue:"", pay:"cash", paid:"", created_at:new Date().toISOString() };
+}
+
+function cartsKey(){
+  return CARTS_KEY + ":" + ((S.store && S.store.id) ? S.store.id : "none");
+}
+
+function ensureCarts(){
+  if(!S.carts || !S.carts.length){ S.carts = [newCartObj()]; S.activeCartId = S.carts[0].id; }
+  var found = null;
+  for(var i=0;i<S.carts.length;i++) if(S.carts[i].id===S.activeCartId) found = S.carts[i];
+  if(!found){ found = S.carts[0]; S.activeCartId = found.id; }
+  if(!found.lines) found.lines = [];
+  S.cart = found.lines;
+  return found;
+}
+
+function cartDiscount(c){
+  var sub = 0; (c.lines||[]).forEach(function(l){ sub += lineTotal(l); });
+  var dv = parseFloat(c.discValue)||0;
+  if(dv<=0) return 0;
+  if(c.discType==="percent") return Math.round(sub * Math.round(dv*100) / 10000);
+  return parseMoney(c.discValue);
+}
+
+function cartTotalOf(c){ return calcTotals(c.lines||[], cartDiscount(c)).total; }
+
+function syncActiveFromView(){
+  var c = ensureCarts();
+  if($("discType")) c.discType = $("discType").value;
+  if($("discValue")) c.discValue = $("discValue").value;
+  if($("paidInput")) c.paid = $("paidInput").value;
+  c.pay = S.pay || c.pay || "cash";
+  return c;
+}
+
+function applyActiveToView(){
+  var c = ensureCarts();
+  S.cart = c.lines;
+  if($("discType")) $("discType").value = c.discType || "percent";
+  if($("discValue")) $("discValue").value = c.discValue || "";
+  S.pay = c.pay || "cash";
+  if($("paidInput")) $("paidInput").value = c.paid || "";
+  var pbs = document.querySelectorAll(".pay-btn");
+  for(var i=0;i<pbs.length;i++) pbs[i].classList.toggle("active", pbs[i].getAttribute("data-pay")===S.pay);
+  if($("cashFields")) $("cashFields").style.opacity = S.pay==="cash" ? "1" : ".45";
+}
+
+function saveCarts(){
+  try{ syncActiveFromView(); }catch(e){}
+  clearTimeout(cartsSaveTimer);
+  cartsSaveTimer = setTimeout(function(){
+    try{
+      var payload = { active: S.activeCartId, at: new Date().toISOString(), carts: (S.carts||[]).map(function(c){
+        return { id:c.id,
+          lines:(c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
+          discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid, created_at:c.created_at };
+      })};
+      metaSet(cartsKey(), payload);
+    }catch(e){}
+  }, 250);
+}
+
+function renderCartTabs(){
+  var box = $("cartTabs"); if(!box) return;
+  ensureCarts();
+  var html = S.carts.map(function(c,i){
+    var n = (c.lines||[]).length;
+    var on = c.id===S.activeCartId;
+    return '<button type="button" class="cart-tab'+(on?' active':'')+'" data-tab="'+esc(c.id)+'">'
+      + '<span class="tt">فاتورة '+fmtN(i+1)+'</span>'
+      + '<span class="tc">'+(n ? fmtN(n)+' صنف · '+fmtP(cartTotalOf(c)) : 'فاضية')+'</span>'
+      + (S.carts.length>1 ? '<span class="tx" data-close="'+esc(c.id)+'" title="قفل الفاتورة">✕</span>' : '')
+      + '</button>';
+  }).join("") + '<button type="button" class="cart-tab add" data-new="1">+ فاتورة جديدة</button>';
+  box.innerHTML = html;
+  var tabs = box.querySelectorAll("[data-tab]");
+  for(var t=0;t<tabs.length;t++) tabs[t].addEventListener("click", function(ev){
+    if(ev.target && ev.target.getAttribute && ev.target.getAttribute("data-close")) return;
+    switchCart(this.getAttribute("data-tab"));
+  });
+  var xs = box.querySelectorAll("[data-close]");
+  for(var x=0;x<xs.length;x++) xs[x].addEventListener("click", function(ev){ ev.stopPropagation(); closeCart(this.getAttribute("data-close")); });
+  var nw = box.querySelector("[data-new]");
+  if(nw) nw.addEventListener("click", function(){ addCart(); });
+}
+
+function switchCart(id){
+  if(!id || id===S.activeCartId) return;
+  syncActiveFromView();
+  S.activeCartId = id;
+  applyActiveToView();
+  renderCart();
+  focusBarcode();
+}
+
+function addCart(){
+  syncActiveFromView();
+  var c = newCartObj();
+  S.carts.push(c);
+  S.activeCartId = c.id;
+  applyActiveToView();
+  renderCart();
+  focusBarcode();
+  toast("فاتورة جديدة — اللي قبلها محفوظة");
+}
+
+function closeCart(id){
+  var idx = -1;
+  for(var i=0;i<S.carts.length;i++) if(S.carts[i].id===id) idx = i;
+  if(idx<0) return;
+  var c = S.carts[idx];
+  if((c.lines||[]).length && !confirm("تقفل الفاتورة دي؟ فيها "+fmtN(c.lines.length)+" صنف وهتتشال.")) return;
+  var wasActive = (id===S.activeCartId);
+  S.carts.splice(idx,1);
+  if(!S.carts.length) S.carts.push(newCartObj());
+  if(wasActive) S.activeCartId = S.carts[Math.min(idx, S.carts.length-1)].id;
+  applyActiveToView();
+  renderCart();
+  focusBarcode();
+}
+
+/* الفاتورة اتطبعـت: بنقفل تابها ونفتح تاب جديد فاضي */
+function finishActiveCart(){
+  var idx = -1;
+  for(var i=0;i<S.carts.length;i++) if(S.carts[i].id===S.activeCartId) idx = i;
+  if(idx>=0) S.carts.splice(idx,1);
+  var c = newCartObj();
+  S.carts.push(c);
+  S.activeCartId = c.id;
+  applyActiveToView();
+}
+
+var cartsRestored = false;
+async function restoreCarts(){
+  if(cartsRestored) return;
+  if(!S.store || !S.user) return;
+  cartsRestored = true;
+  try{
+    var saved = await metaGet(cartsKey(), null);
+    if(saved && saved.carts && saved.carts.length){
+      S.carts = saved.carts.map(function(c){
+        return { id: c.id || uid(),
+          lines: (c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
+          discType: c.discType || "percent", discValue: (c.discValue==null?"":c.discValue),
+          pay: c.pay || "cash", paid: (c.paid==null?"":c.paid),
+          created_at: c.created_at || new Date().toISOString() };
+      });
+      S.activeCartId = saved.active || S.carts[0].id;
+    }
+  }catch(e){}
+  applyActiveToView();
+  renderCart();
+}
+
+/* استرجاع التابات أول ما التطبيق يفتح — من غير أي اعتماد على ملف تاني */
+(function cartBootWatch(){
+  var n = 0;
+  var t = setInterval(function(){
+    n++;
+    var app = $("app");
+    if(S.store && S.user && app && !app.classList.contains("hidden")){ clearInterval(t); restoreCarts(); }
+    else if(n>240) clearInterval(t);
+  }, 500);
+})();
 
 function renderCart(){
   var box = $("cartLines");
@@ -70,6 +245,8 @@ function renderCart(){
   $("tVat").textContent = fmtP(tot.vat);
   $("tGrand").textContent = fmtP(tot.total);
   updateChange();
+  renderCartTabs();
+  saveCarts();
 }
 
 function updateChange(){
@@ -86,7 +263,13 @@ $("discValue").addEventListener("input", renderCart);
 
 $("paidInput").addEventListener("input", updateChange);
 
-$("clearCartBtn").addEventListener("click", function(){ S.cart=[]; $("discValue").value=0; $("paidInput").value=""; renderCart(); focusBarcode(); });
+$("clearCartBtn").addEventListener("click", function(){
+  var c = ensureCarts();
+  c.lines.length = 0; c.discValue = ""; c.paid = "";
+  S.cart = c.lines;
+  $("discValue").value = ""; $("paidInput").value = "";
+  renderCart(); focusBarcode();
+});
 
 
 $("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
@@ -165,7 +348,7 @@ async function commitSale(tot, paid){
     toast(err.message || "فشلت عملية البيع");
     return;
   }
-  S.cart = []; $("discValue").value=0; $("paidInput").value="";
+  finishActiveCart();
   focusBarcode();
   await loadProducts();
   renderCart(); renderProducts(); renderShiftChip(); renderShiftBanner();
