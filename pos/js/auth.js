@@ -1,4 +1,4 @@
-import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
+import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc, setApprovalPrompt, withTimeout } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
@@ -29,14 +29,18 @@ async function startSession(){
   $("sideStoreName").textContent = S.store.name;
   $("sideUserName").textContent = S.user.name + " · " + (S.user.role==="manager"?"مدير المحل":"كاشير");
   $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)");
-  await loadProducts();
-  await loadPerms();
-  await loadShift();
+  /* التطبيق ظاهر خلاص بالبيانات المحفوظة: أي نداء سيرفر هنا بسقف زمني
+     عشان شبكة بطيئة أو سيرفر واقع مايسيبش الشاشة فاضية */
+  var cloudDown = false;
+  try { await withTimeout(loadProducts(), 6000); } catch(e){ cloudDown = true; S.online = false; }
+  try { await withTimeout(loadPerms(), 6000); } catch(e){ cloudDown = true; }
+  try { await withTimeout(loadShift(), 3000); } catch(e){}
   applyPermUI();
   renderAll();
   switchView("pos");
   focusBarcode();
   await refreshPending();
+  if(cloudDown || (isCloud() && S.online === false)) toast("مش قادر أوصل للسيرفر — شغال بالبيانات المحفوظة");
   flushOutbox(true);
 }
 
@@ -97,13 +101,19 @@ async function restoreRemember(){
   S.user = { id:r.userId, store_id:r.storeId, name:r.userName || "", role:r.userRole || "cashier", active:true };
   S.sbToken = r.token || null;
   if(S.sbToken){ S.cfg.sb_token = S.sbToken; try{ await metaSet("cfg", S.cfg); }catch(e){} }
-  // توكن ميت (اتقفل من جهاز تاني أو انتهت مدته): نرجّع لشاشة الدخول بدل ما نفتح بصلاحيات قديمة
-  if(isCloud() && S.sbToken && navigator.onLine){
-    try { await sbRpc("pos_me_perms", { p_token:S.sbToken }); }
-    catch(e){ if(!isNetworkError(e)){ clearRemember(); return false; } }
-  }
   S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
+  /* بنفتح على طول من البيانات المحفوظة. فحص التوكن بيحصل في الخلفية بعد ما الشاشة تفتح،
+     عشان شبكة بطيئة أو سيرفر واقع مايخليش شاشة التحميل واقفة للأبد. */
   try { await startSession(); } catch(e){ clearRemember(); return false; }
+  if(isCloud() && S.sbToken && navigator.onLine){
+    sbRpc("pos_me_perms", { p_token:S.sbToken }, { timeout:8000 }).catch(function(e){
+      var m = String((e && e.message) || e);
+      if(isNetworkError(e) || /مهلة/.test(m)) return;      // شبكة: بنكمل بالكاش
+      clearRemember();
+      toast("انتهت الجلسة — سجّل الدخول من جديد");
+      try{ doLogout(); }catch(_){}
+    });
+  }
   var v = r.view || "pos";
   if(v !== "pos"){ try{ switchView(v); }catch(e){} }
   return true;
@@ -185,6 +195,18 @@ $("pinModalForm").addEventListener("submit", async function(e){
   pinCancelCb = null;
   var cb = pinCb; pinCb=null;
   if(cb) cb();
+});
+
+/* المزامنة بتطلب موافقة المدير وقت الحاجة — بنسلّمها شاشة الرقم السري */
+setApprovalPrompt(function(note){
+  return new Promise(function(resolve){
+    var done = false;
+    function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){} resolve(v); }
+    try{
+      setPinCancel(function(){ finish(null); });
+      requireManager(note, function(){ finish(S.approval || null); });
+    }catch(e){ finish(null); }
+  });
 });
 
 export { doLogout, isManagerNow, startSession, pinCb, requireManager, setPinCancel, restoreRemember, rememberStore, rememberUser, rememberView, clearRemember };
