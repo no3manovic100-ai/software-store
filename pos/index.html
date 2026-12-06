@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>نظام كاشير سوبر ماركت — النسخة ٢</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+
+<!-- منطقة الطباعة الفعلية -->
+<div id="printArea"></div>
+
+<!-- ============ شاشة التحميل ============ -->
+<section id="bootScreen" class="auth-wrap">
+  <div class="auth-card" style="text-align:center">
+    <div class="auth-logo" style="justify-content:center">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><h1>نظام كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">النسخة ٢</div></div>
+    </div>
+    <p class="auth-sub">جاري تحميل بيانات المحل…</p>
+  </div>
+</section>
+
+<!-- ============ شاشة التهيئة الأولى (محلي) ============ -->
+<section id="setupScreen" class="auth-wrap hidden">
+  <div class="auth-card wide">
+    <div class="auth-logo">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><h1>تهيئة المحل — أول مرة</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">مفيش بيانات محفوظة على الجهاز ده</div></div>
+    </div>
+    <p class="auth-sub">املأ البيانات دي مرة واحدة بس. كلمة السر والرقم السري بيتحفظوا مشفّرين (PBKDF2) في قاعدة بيانات المتصفح، ومش هيتخزنوا نص صريح في الكود ولا في الشاشة.</p>
+    <div id="setupErr" class="err hidden"></div>
+    <form id="setupForm">
+      <div class="form-grid">
+        <div class="full"><label for="suName">اسم المحل</label><input id="suName" required placeholder="مثال: سوبر ماركت النور" /></div>
+        <div><label for="suCode">كود المحل (للدخول)</label><input id="suCode" required dir="ltr" style="text-align:left" placeholder="store-001" /></div>
+        <div><label for="suPhone">تليفون المحل</label><input id="suPhone" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" /></div>
+        <div class="full"><label for="suAddress">عنوان المحل</label><input id="suAddress" placeholder="الشارع — المدينة" /></div>
+        <div><label for="suTax">الرقم الضريبي (يظهر في الفاتورة)</label><input id="suTax" dir="ltr" style="text-align:left" placeholder="123-456-789" /></div>
+        <div><label for="suRegister">رقم الكاشير / الماكينة</label><input id="suRegister" dir="ltr" style="text-align:left" value="1" /></div>
+        <div><label for="suVat">نسبة الضريبة (VAT %)</label><input id="suVat" type="number" min="0" max="100" step="0.5" value="14" dir="ltr" style="text-align:left" /></div>
+        <div><label for="suVatMode">طريقة الضريبة</label><select id="suVatMode"><option value="included">الأسعار شاملة الضريبة</option><option value="added">الضريبة تتحسب فوق السعر</option></select></div>
+      </div>
+      <div class="setup-section">
+        <h3>كلمة سر المحل</h3>
+        <div class="form-grid">
+          <div><label for="suPass">كلمة السر</label><input id="suPass" type="password" autocomplete="new-password" required minlength="4" /></div>
+          <div><label for="suPass2">تأكيد كلمة السر</label><input id="suPass2" type="password" autocomplete="new-password" required minlength="4" /></div>
+        </div>
+      </div>
+      <div class="setup-section">
+        <h3>مدير المحل</h3>
+        <div class="form-grid">
+          <div><label for="suMgrName">اسم المدير</label><input id="suMgrName" required placeholder="اسم المدير" /></div>
+          <div><label for="suMgrPin">الرقم السري للمدير (٤ أرقام أو أكتر)</label><input id="suMgrPin" type="password" inputmode="numeric" required minlength="4" dir="ltr" style="text-align:left" /></div>
+        </div>
+        <p class="hint-line">الرقم ده بيفتح صفحات المدير وبيتطلب في المرتجعات والخصومات وإلغاء الفواتير وتعديل الأسعار.</p>
+      </div>
+      <div class="setup-section">
+        <h3>كاشير (اختياري)</h3>
+        <div class="form-grid">
+          <div><label for="suCashName">اسم الكاشير</label><input id="suCashName" placeholder="اتركه فاضي لو مش عايز تضيف دلوقتي" /></div>
+          <div><label for="suCashPin">الرقم السري للكاشير</label><input id="suCashPin" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" /></div>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)">
+        <input type="checkbox" id="suDemo" checked style="width:20px;height:20px;min-height:20px" /> ضيف أصناف تجريبية للمخزون (تقدر تمسحها بعدين)
+      </label>
+      <button type="submit" class="btn-green" style="width:100%;margin-top:14px">حفظ وفتح المحل ←</button>
+    </form>
+    <div class="cred-box">
+      <b>وضع المحل:</b> <span id="setupModeNote">محلي على الجهاز (IndexedDB)</span> — كل حاجة بتتحفظ على الجهاز ده، ومفيش حاجة بتتبعت لحد. لو عايز مزامنة مع Supabase، بعد الدخول افتح «الإعدادات» وادخل الرابط والمفتاح.
+    </div>
+  </div>
+</section>
+
+<!-- ============ شاشة دخول المحل ============ -->
+<section id="storeLogin" class="auth-wrap hidden">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><h1>نظام كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">خطوة ١ من ٢ — دخول المحل</div></div>
+    </div>
+    <p class="auth-sub">ادخل كود المحل وكلمة السر. التحقق من كلمة السر بيتم على الهاش المحفوظ، وفي وضع Supabase بيتم على السيرفر.</p>
+    <div id="storeErr" class="err hidden"></div>
+    <form id="storeForm">
+      <div class="field"><label for="storeCode">كود المحل</label><input id="storeCode" autocomplete="username" placeholder="مثال: store-001" style="direction:ltr;text-align:left" required /></div>
+      <div class="field"><label for="storePass">كلمة سر المحل</label><input id="storePass" type="password" autocomplete="current-password" placeholder="كلمة سر حساب المحل" required /></div>
+      <button type="submit" class="btn-green" style="width:100%">دخول المحل ←</button>
+    </form>
+    <div class="cred-box" id="modeBox"></div>
+    <button class="back-link" id="toSetupBtn">→ تهيئة محل جديد على الجهاز ده</button>
+  </div>
+</section>
+
+<!-- ============ شاشة دخول المستخدم ============ -->
+<section id="userLogin" class="auth-wrap hidden">
+  <div class="auth-card">
+    <span class="step-tag">خطوة ٢ من ٢ — دخول المستخدم</span>
+    <h2 style="margin:0 0 4px;font-size:21px" id="userLoginStoreName">المحل</h2>
+    <p class="auth-sub">اختار اسمك وادخل الرقم السري. كل عملية بيع هتتسجل باسم المستخدم اللي دخل.</p>
+    <div id="userErr" class="err hidden"></div>
+    <div class="user-pick" id="userPick"></div>
+    <form id="userForm">
+      <div class="field"><label for="userPin">الرقم السري (PIN)</label><input id="userPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" style="direction:ltr;text-align:left" required /></div>
+      <button type="submit" class="btn-green" style="width:100%">دخول النظام</button>
+    </form>
+    <button class="back-link" id="backToStore">→ رجوع لاختيار المحل</button>
+  </div>
+</section>
+
+<!-- ============ شاشة القفل (انتهاء التجربة / الاشتراك) ============ -->
+<section id="lockScreen" class="lock-wrap hidden">
+  <div class="lock-card">
+    <div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2 id="lockTitle" style="margin:0 0 8px;font-size:23px">انتهت الفترة التجريبية</h2>
+    <p id="lockText" style="color:var(--ink2);line-height:1.9;margin:0 0 6px"></p>
+    <div id="lockPlans"></div>
+    <button class="btn-orange" id="lockSubscribeBtn" style="width:100%;margin-top:16px">اشترك دلوقتي وتفعيل النظام</button>
+    <p style="font-size:12.5px;color:var(--ink2);line-height:1.8;margin:12px 0 0">بيانات محلك محفوظة ومش هتتمسح — أول ما الاشتراك يتفعل هتكمل من نفس النقطة.</p>
+    <button class="back-link hidden" id="lockBackDemo" style="margin:8px auto 0">→ دي معاينة تجريبية — رجوع للنظام من غير قفل</button>
+  </div>
+</section>
+
+<!-- ============ التطبيق ============ -->
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div><b id="sideStoreName">المحل</b><span id="sideUserName"></span></div>
+    </div>
+    <nav id="mainNav">
+      <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
+      <button class="nav-btn" data-view="inventory" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
+      <button class="nav-btn" data-view="reports" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
+      <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الوردية X / Z</button>
+      <button class="nav-btn" data-view="audit" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
+      <button class="nav-btn" data-view="settings" data-manager="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3a1.7 1.7 0 0 0 1-1.6V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 3a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9v.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>الإعدادات</button>
+    </nav>
+    <div class="foot">
+      <div id="footSub"></div>
+      <button class="nav-btn" id="switchUserBtn" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>تبديل المستخدم</button>
+      <button class="nav-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>خروج من المحل</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h2 id="viewTitle">الكاشير</h2>
+      <div class="spacer"></div>
+      <span class="chip" id="syncChip">محلي</span>
+      <span class="chip" id="shiftChip">الوردية: مقفولة</span>
+      <span class="chip" id="userChip"></span>
+    </div>
+    <div id="subBanner" class="hidden" style="margin-bottom:14px"></div>
+
+    <!-- ===== الكاشير ===== -->
+    <section id="view-pos">
+      <div id="shiftBanner" class="hidden"></div>
+      <div class="pos-layout">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="search-row">
+              <div class="grow"><label for="searchInput">بحث بالاسم أو الكود</label><input id="searchInput" placeholder="اكتب اسم الصنف…" /></div>
+              <div class="grow"><label for="barcodeInput">الباركود (قارئ الباركود بيكتب هنا)</label><input id="barcodeInput" placeholder="امسح الباركود أو اكتبه واضغط Enter" style="direction:ltr;text-align:left" /></div>
+            </div>
+            <div class="cat-chips" id="catChips"></div>
+            <div class="prod-grid" id="prodGrid"></div>
+            <div id="noProd" class="empty-note hidden">مفيش أصناف مطابقة للبحث.</div>
+          </div>
+        </div>
+        <div class="card cart-card">
+          <div class="mode-toggle">
+            <button class="on-sale" id="modeSale">عملية بيع</button>
+            <button class="on-return" id="modeReturn">مرتجع</button>
+          </div>
+
+          <!-- بيع -->
+          <div id="salePane">
+            <h3 style="margin:0 0 12px;font-size:17px">سلة البيع</h3>
+            <div class="cart-lines" id="cartLines"></div>
+            <div id="cartEmpty" class="empty-note">السلة فاضية — اختار أصناف من الشبكة أو امسح باركود.</div>
+            <div class="form-grid" style="margin-top:4px">
+              <div><label for="discType">نوع الخصم</label><select id="discType"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
+              <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" /></div>
+            </div>
+            <div class="totals">
+              <div class="row"><span>الإجمالي الفرعي</span><b id="tSub">٠٫٠٠ ج</b></div>
+              <div class="row"><span>الخصم</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
+              <div class="row"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
+              <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
+            </div>
+            <label style="margin-top:12px">طريقة الدفع</label>
+            <div class="pay-methods">
+              <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
+              <button class="pay-btn" data-pay="card">💳 شبكة / كارت</button>
+            </div>
+            <div class="form-grid" id="cashFields">
+              <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" /></div>
+              <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" /></div>
+            </div>
+            <button class="btn-green" id="checkoutBtn" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
+            <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
+          </div>
+
+          <!-- مرتجع -->
+          <div id="returnPane" class="hidden">
+            <h3 style="margin:0 0 6px;font-size:17px">مرتجع مرتبط بفاتورة</h3>
+            <p class="hint-line">ادخل رقم الفاتورة الأصلية. السعر المستخدم هو سعر الفاتورة نفسها، ومش ممكن ترجع كمية أكبر من اللي اتباعت.</p>
+            <div class="invoice-pick">
+              <div class="grow"><label for="retInvoiceNo">رقم الفاتورة</label><input id="retInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" /></div>
+              <button class="btn-ghost" id="loadInvoiceBtn">تحميل</button>
+            </div>
+            <div id="retInvoiceInfo"></div>
+            <div id="retLines"></div>
+            <div id="retForm" class="hidden">
+              <div class="field"><label for="retReason">سبب المرتجع</label>
+                <select id="retReason">
+                  <option value="منتج تالف">منتج تالف</option>
+                  <option value="تاريخ صلاحية">تاريخ صلاحية</option>
+                  <option value="خطأ في الفاتورة">خطأ في الفاتورة</option>
+                  <option value="طلب العميل">طلب العميل</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
+              <div class="field"><label for="retNote">ملاحظة (اختياري)</label><input id="retNote" placeholder="تفاصيل إضافية" /></div>
+              <div class="totals"><div class="row grand"><span>إجمالي المرتجع</span><span id="retTotal">٠٫٠٠ ج</span></div></div>
+              <button class="btn-red" id="confirmReturnBtn" style="width:100%;margin-top:12px">تأكيد المرتجع (يحتاج رقم المدير)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== المخزون ===== -->
+    <section id="view-inventory" class="hidden">
+      <div id="alertsBox" style="margin-bottom:16px"></div>
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;font-size:18px">أصناف المخزون</h3>
+          <div class="spacer"></div>
+          <input id="invSearch" placeholder="بحث في المخزون…" style="max-width:240px" />
+          <button class="btn-green" id="addProdBtn">+ إضافة صنف</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الصنف</th><th>الباركود / الكود</th><th>الوحدة</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>انتهاء الصلاحية</th><th>الحالة</th><th></th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== التقارير ===== -->
+    <section id="view-reports" class="hidden">
+      <div class="grid kpis" id="reportKpis" style="margin-bottom:16px"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px">
+        <div class="card">
+          <div class="toolbar"><h3 style="margin:0;font-size:17px">تقرير مبيعات اليوم</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="today">🖨 طباعة</button></div>
+          <div id="todayReport"></div>
+        </div>
+        <div class="card">
+          <div class="toolbar"><h3 style="margin:0;font-size:17px">أكثر الأصناف مبيعاً</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="top">🖨 طباعة</button></div>
+          <div id="topReport"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">الجرد — قيمة المخزون الحالي</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="stock">🖨 طباعة تقرير الجرد</button></div>
+        <div id="stockSummary" style="margin-bottom:10px"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الصنف</th><th>الكمية الحالية</th><th>سعر الشراء</th><th>قيمة المخزون (شراء)</th><th>سعر البيع</th><th>القيمة المتوقعة (بيع)</th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">فواتير اليوم</h3></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>رقم الفاتورة</th><th>الوقت</th><th>الكاشير</th><th>النوع</th><th>الدفع</th><th>الإجمالي</th><th></th></tr></thead>
+          <tbody id="salesBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== الوردية ===== -->
+    <section id="view-shift" class="hidden">
+      <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px">
+        <h3 style="margin-top:0">فتح وردية</h3>
+        <p class="hint-line">لازم تفتح وردية قبل أول عملية بيع. العُهدة (النقدية الافتتاحية) بتتسجل مع الوردية وبتتستخدم في حساب الزيادة/العجز في تقرير Z.</p>
+        <div class="form-grid">
+          <div><label for="openFloat">العُهدة الافتتاحية (ج)</label><input id="openFloat" type="number" min="0" step="0.5" value="0" dir="ltr" style="text-align:left" /></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn-green" id="openShiftBtn" style="width:100%">فتح الوردية</button></div>
+        </div>
+      </div>
+      <div class="grid kpis" style="margin-bottom:16px">
+        <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
+        <div class="card kpi"><div class="num" id="shiftTotal">٠٫٠٠ ج</div><div class="lbl">صافي مبيعات الوردية</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة</div></div>
+        <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="card">
+          <h3 style="margin-top:0">تقرير X — قراءة الوردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">لقطة لحظية لمبيعات الوردية من غير ما تقفلها. تقدر تطالعه وتطبعه أي عدد من المرات أثناء الوردية.</p>
+          <button class="btn-green" id="printXBtn" style="width:100%">معاينة وطباعة تقرير X</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">تقرير Z — إغلاق الوردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بتدخل النقدية المعدودة، والنظام يحسب المتوقع والفرق (زيادة/عجز) ويقفل الوردية نهائياً ويطبع تقرير Z.</p>
+          <button class="btn-orange" id="printZBtn" style="width:100%">إغلاق الوردية وطباعة تقرير Z</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-top:0;font-size:17px">الورديات المقفولة</h3>
+        <div id="closedShifts"></div>
+      </div>
+    </section>
+
+    <!-- ===== سجل التعديلات ===== -->
+    <section id="view-audit" class="hidden">
+      <div class="card">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">سجل التعديلات</h3><div class="spacer"></div>
+          <select id="auditFilter" style="max-width:220px">
+            <option value="">كل العمليات</option>
+            <option value="discount">خصومات</option>
+            <option value="return">مرتجعات</option>
+            <option value="void">إلغاء فواتير</option>
+            <option value="price_edit">تعديل أسعار</option>
+            <option value="shift">ورديات</option>
+            <option value="login">دخول</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th><th>المرجع</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ===== الإعدادات ===== -->
+    <section id="view-settings" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0">وضع التشغيل</h3>
+        <div class="tabs">
+          <button class="tab active" data-mode="local">محلي على الجهاز (IndexedDB)</button>
+          <button class="tab" data-mode="supabase">Supabase (سحابي + مزامنة)</button>
+        </div>
+        <p class="hint-line" id="modeHint"></p>
+        <div id="sbBox" class="hidden">
+          <div class="form-grid">
+            <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" /></div>
+            <div class="full"><label for="sbKey">anon public key</label><input id="sbKey" dir="ltr" style="text-align:left" placeholder="eyJhbGciOi…" /></div>
+          </div>
+          <p class="hint-line" style="margin-top:8px">مفتاح <b>service_role</b> ممنوع يتحط هنا. كل الكتابة بتمر على دوال RPC بتتحقق من الهاش والصلاحيات على السيرفر.</p>
+          <div class="toolbar"><button class="btn-green btn-sm" id="saveSbBtn">حفظ واختبار الاتصال</button><button class="btn-ghost btn-sm" id="syncNowBtn">مزامنة الآن</button></div>
+          <div id="sbStatus"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0">بيانات المحل والفاتورة</h3>
+        <div class="form-grid">
+          <div><label for="stName">اسم المحل</label><input id="stName" /></div>
+          <div><label for="stPhone">تليفون</label><input id="stPhone" dir="ltr" style="text-align:left" /></div>
+          <div class="full"><label for="stAddress">العنوان</label><input id="stAddress" /></div>
+          <div><label for="stTax">الرقم الضريبي</label><input id="stTax" dir="ltr" style="text-align:left" /></div>
+          <div><label for="stRegister">رقم الكاشير / الماكينة</label><input id="stRegister" dir="ltr" style="text-align:left" /></div>
+          <div><label for="stVat">نسبة الضريبة %</label><input id="stVat" type="number" min="0" max="100" step="0.5" dir="ltr" style="text-align:left" /></div>
+          <div><label for="stVatMode">طريقة الضريبة</label><select id="stVatMode"><option value="included">شاملة (مستخرجة من السعر)</option><option value="added">تتحسب فوق السعر</option></select></div>
+          <div><label for="stScale">باركود الميزان</label><select id="stScale"><option value="weight">الخمس أرقام = الوزن بالجرام</option><option value="value">الخمس أرقام = القيمة بالقروش</option></select></div>
+          <div><label for="stQr">نص الـ QR في الفاتورة</label><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" /></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px"><button class="btn-green btn-sm" id="saveStoreBtn">حفظ بيانات المحل</button></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-top:0">أرقام سرية</h3>
+        <p class="hint-line">كل الأرقام السرية بتتخزن مشفّرة (PBKDF2-SHA256) ومفيش طريقة تتعرض تاني من الشاشة. لو حد نسي رقمه، المدير يعمل رقم جديد من هنا.</p>
+        <div class="form-grid">
+          <div><label for="pinUserId">المستخدم</label><select id="pinUserId"></select></div>
+          <div><label for="pinNew">رقم سري جديد</label><input id="pinNew" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" /></div>
+        </div>
+        <div class="toolbar" style="margin-top:12px"><button class="btn-orange btn-sm" id="setPinBtn">تعيين الرقم السري</button><button class="btn-ghost btn-sm" id="addUserBtn">+ إضافة مستخدم</button></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">نسخة احتياطية</h3>
+        <p class="hint-line">نزّل نسخة من كل بيانات المحل (أصناف، فواتير، ورديات، سجل) كملف JSON. مفيدة قبل أي تحديث أو نقل الجهاز.</p>
+        <div class="toolbar"><button class="btn-green btn-sm" id="backupBtn">تنزيل نسخة احتياطية</button><button class="btn-ghost btn-sm" id="schemaBtn">عرض كود SQL للمشروع</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- نافذة صنف -->
+<div id="prodModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 id="prodModalTitle">إضافة صنف</h3>
+    <form id="prodForm">
+      <input type="hidden" id="pfId" />
+      <div class="form-grid">
+        <div class="full"><label for="pfName">اسم الصنف</label><input id="pfName" required /></div>
+        <div><label for="pfBarcode">الباركود</label><input id="pfBarcode" style="direction:ltr;text-align:left" required /></div>
+        <div><label for="pfItemCode">كود الميزان (٥ أرقام، اختياري)</label><input id="pfItemCode" dir="ltr" style="text-align:left" maxlength="5" placeholder="00123" /></div>
+        <div><label for="pfCat">القسم</label><input id="pfCat" required /></div>
+        <div><label for="pfUnit">الوحدة</label><select id="pfUnit"><option value="piece">قطعة</option><option value="carton">كرتونة</option><option value="kg">كيلو</option></select></div>
+        <div><label for="pfFactor">عدد القطع في الكرتونة</label><input id="pfFactor" type="number" min="1" step="1" value="1" dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfBuy">سعر الشراء (ج)</label><input id="pfBuy" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfSell">سعر البيع (ج)</label><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfQty">الكمية الحالية</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfMin">حد تنبيه النقص</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" /></div>
+        <div class="full"><label for="pfExpiry">تاريخ انتهاء الصلاحية</label><input id="pfExpiry" type="date" /></div>
+      </div>
+      <div class="actions"><button type="submit" class="btn-green">حفظ الصنف</button><button type="button" class="btn-ghost" id="prodCancel">إلغاء</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- نافذة الرقم السري للمدير -->
+<div id="pinModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:420px">
+    <h3 id="pinModalTitle">رقم سر المدير مطلوب</h3>
+    <p class="hint-line" id="pinModalNote"></p>
+    <div id="pinModalErr" class="err hidden"></div>
+    <form id="pinModalForm">
+      <div class="field"><label for="mgrPin">الرقم السري للمدير</label><input id="mgrPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left" required /></div>
+      <div class="actions"><button type="submit" class="btn-green">تأكيد</button><button type="button" class="btn-ghost" id="pinModalCancel">إلغاء</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- نافذة إغلاق الوردية -->
+<div id="zModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>إغلاق الوردية — تقرير Z</h3>
+    <div id="zSummary"></div>
+    <div class="field" style="margin-top:12px"><label for="zCounted">النقدية المعدودة فعلياً (ج)</label><input id="zCounted" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" /></div>
+    <div id="zCalc"></div>
+    <div class="actions"><button class="btn-orange" id="zConfirmBtn">تأكيد الإغلاق وطباعة Z</button><button class="btn-ghost" id="zCancelBtn">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- نافذة معاينة الطباعة -->
+<div id="printModal" class="modal-bg hidden">
+  <div class="modal wide-modal">
+    <h3 id="printModalTitle">معاينة الطباعة</h3>
+    <div id="printPreview" style="overflow:auto;max-height:58vh;padding:6px;background:var(--surface2);border-radius:12px"></div>
+    <div class="actions">
+      <button class="btn-green" id="doPrintBtn">🖨 طباعة الآن</button>
+      <button class="btn-ghost" id="printCancelBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة عامة (تأكيد / إدخال) -->
+<div id="genModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:460px">
+    <h3 id="genTitle">تأكيد</h3>
+    <div id="genBody"></div>
+    <div class="actions" id="genActions"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
