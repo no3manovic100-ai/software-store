@@ -208,6 +208,7 @@ async function flushOutbox(silent){
     /* الترتيب بيحترم الاعتماديات: فتح الوردية الأول، بعده الفواتير، بعدها المرتجعات والاستبدالات، وقفل الوردية آخر حاجة */
     function orderKey(r){
       if(r.kind==="shift_open") return 0;
+      if(r.kind==="customer_save") return 0;
       if(r.kind==="sale") return 1;
       if(r.kind==="return" || r.kind==="exchange") return 2;
       if(r.kind==="shift_close") return 4;
@@ -278,7 +279,9 @@ async function flushOutbox(silent){
       }
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
-        if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
+        if(row.kind==="customer_save") await sbRpc("pos_customer_save_impl", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_impl", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null});
+        else if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
@@ -391,6 +394,20 @@ async function loadPerms(){
 /* ===================== الدخول والتهيئة ===================== */
 
 function isCloud(){ return S.mode==="supabase" && sbConfigured(); }
+
+async function loadCustomers(){
+  if(isCloud()){
+    try {
+      var rows = await sbRpc("pos_customers", { p_token:S.sbToken });
+      if(Array.isArray(rows)){
+        await idbTx(["customers"],"readwrite", function(t){
+          rows.forEach(function(c){ t.objectStore("customers").put(c); });
+        });
+      }
+    } catch(e){}
+  }
+  return (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id; });
+}
 
 async function loadProducts(){
   if(isCloud()){
@@ -521,5 +538,5 @@ function wireSyncPanel(){
 }
 try{ wireSyncPanel(); }catch(e){}
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPromos, loadPerms, loadShift, renderSyncPanel };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel };
 
