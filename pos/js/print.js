@@ -14,17 +14,15 @@ import { $, esc, genModal, toast } from "./util.js";
    ===================================================================== */
 
 var DEF = { mode:"browser", paper:80, auto:false, name:"" };
-var cfgCache = null, cfgKeyUsed = null;
+var cfgCache = null;
 
 function cfgKey(){ return "printcfg:" + ((S.store && S.store.id) || "x"); }
 
 async function loadPrintCfg(){
-  var k = cfgKey();
-  if(cfgCache && cfgKeyUsed === k) return cfgCache;
+  if(cfgCache) return cfgCache;
   var v = null;
-  try { v = await metaGet(k); } catch(e){ return Object.assign({}, DEF); }
+  try { v = await metaGet(cfgKey()); } catch(e){ v = null; }
   cfgCache = Object.assign({}, DEF, v || {});
-  cfgKeyUsed = k;
   return cfgCache;
 }
 
@@ -32,8 +30,7 @@ function printCfgNow(){ return cfgCache || Object.assign({}, DEF); }
 
 async function savePrintCfg(next){
   cfgCache = Object.assign({}, printCfgNow(), next || {});
-  cfgKeyUsed = cfgKey();
-  await metaSet(cfgKeyUsed, cfgCache);
+  await metaSet(cfgKey(), cfgCache);
   return cfgCache;
 }
 
@@ -119,7 +116,7 @@ async function rasterize(html, widthDots){
     + '<foreignObject x="0" y="0" width="100%" height="100%">'
     + '<div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="width:' + widthDots + 'px;background:#fff;color:#000;'
     + 'font-family:Tahoma,Arial,sans-serif;--ink:#000;--ink2:#333;--line:#999;--surface2:#fff;--green:#000;--red:#000;--orange:#000;--blue:#000">'
-    + '<style>' + css + '</style>' + inner + '</div></foreignObject></svg>';
+    + '<style><![CDATA[' + css.split(']]>').join(']] >') + ']]></style>' + inner + '</div></foreignObject></svg>';
   var url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   var img = new Image();
   await new Promise(function(res, rej){ img.onload = res; img.onerror = function(){ rej(new Error("تعذّر تجهيز صورة الفاتورة.")); }; img.src = url; });
