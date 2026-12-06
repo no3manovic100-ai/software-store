@@ -126,6 +126,11 @@ label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px;color:var
 .pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .pay-btn{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:11px;font-size:15px}
 .pay-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.split-in{text-align:left}
+#splitFields.hidden,#splitInfo.hidden{display:none}
+#splitToggle.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+.split-ok{color:var(--green);font-weight:800}
+.split-bad{color:var(--red);font-weight:800}
 .mode-toggle{display:flex;gap:8px;margin-bottom:12px}
 .mode-toggle button{flex:1}
 .mode-toggle .on-sale{background:var(--green);color:#fff}
