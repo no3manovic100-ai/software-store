@@ -327,6 +327,28 @@
           <tbody id="salesBody"></tbody>
         </table></div>
       </div>
+    
+      <div class="card" id="supReportsCard" style="margin-top:16px">
+        <h3 style="margin:0 0 10px;font-size:16px">تقارير الموردين والمشتريات</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+          <div class="field" style="min-width:150px"><label for="srFrom">من تاريخ</label><input id="srFrom" type="date" /></div>
+          <div class="field" style="min-width:150px"><label for="srTo">إلى تاريخ</label><input id="srTo" type="date" /></div>
+          <button type="button" class="btn-green btn-sm" id="srRun">تحديث</button>
+          <div class="chip">تكلفة البضاعة المشتراة: <b id="srPurchTotal">—</b></div>
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+          <div>
+            <h4 style="margin:0 0 6px;font-size:14px">أرصدة الموردين (مستحقات)</h4>
+            <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>المورد</th><th>التليفون</th><th>الرصيد</th></tr></thead><tbody id="srBalances"></tbody></table></div>
+          </div>
+          <div>
+            <h4 style="margin:0 0 6px;font-size:14px">المشتريات حسب المورد</h4>
+            <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>المورد</th><th>الإجمالي</th></tr></thead><tbody id="srBySupplier"></tbody></table></div>
+          </div>
+        </div>
+        <h4 style="margin:14px 0 6px;font-size:14px">تفاصيل الاستلامات في الفترة</h4>
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>المورد</th><th>التكلفة</th><th>التاريخ</th></tr></thead><tbody id="srReceipts"></tbody></table></div>
+      </div>
     </section>
 
     <!-- ===== الوردية ===== -->
