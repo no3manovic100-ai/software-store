@@ -6,6 +6,7 @@ import { $, esc, toast } from "../util.js";
 /* ===================== الأدوار والصلاحيات ===================== */
 
 var ROLES = [], CATALOG = [];
+var PERM_NOTES = { delete_sale:"حذف فاتورة نهائيًا من التقارير وإرجاع المخزون — بتفضل في سلة المحذوفات لحد ما ترجّعها." };
 var GRP_NAMES = { selling:"البيع", inventory:"المخزون", money:"التكلفة والأرباح", reports:"التقارير", shift:"الورديات", admin:"الإدارة", purchase:"المشتريات", general:"عام" };
 
 
@@ -31,7 +32,9 @@ function permBoxes(role){
           var on = (role.perms||[]).indexOf(p.key) >= 0;
           return '<label style="display:flex;align-items:center;gap:6px;font-size:13px">'
             + '<input type="checkbox" data-role="'+esc(role.id)+'" data-perm="'+esc(p.key)+'"'+(on?' checked':'')+'>'
-            + esc(p.name)+'</label>';
+            + '<span>'+esc(p.name)
+            + (PERM_NOTES[p.key] ? '<span class="mini" style="display:block;font-weight:400;opacity:.8">'+esc(PERM_NOTES[p.key])+'</span>' : '')
+            + '</span></label>';
         }).join("")
       + '</div></div>';
   }).join("");
