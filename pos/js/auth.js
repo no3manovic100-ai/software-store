@@ -1,6 +1,6 @@
-import { flushOutbox, isCloud, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
+import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
 import { S, can } from "./config.js";
-import { dbAll } from "./db.js";
+import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
 import { $, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
@@ -24,8 +24,7 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 
 async function startSession(){
   S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.cat="الكل";
-  $("userLogin").classList.add("hidden");
-  $("lockScreen").classList.add("hidden");
+  ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
   $("app").classList.remove("hidden");
   $("sideStoreName").textContent = S.store.name;
   $("sideUserName").textContent = S.user.name + " · " + (S.user.role==="manager"?"مدير المحل":"كاشير");
@@ -41,8 +40,78 @@ async function startSession(){
 }
 
 
+/* ---- «تذكرني»: بنحفظ توكن الجلسة ومعرّف المستخدم بس — مفيش كلمة سر ولا PIN ---- */
+
+var RM_KEY = "pos_remember_v1";
+
+function readRemember(){
+  try{ var raw = localStorage.getItem(RM_KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+
+function writeRemember(obj){
+  try{ localStorage.setItem(RM_KEY, JSON.stringify(obj)); }catch(e){}
+}
+
+function clearRemember(){
+  try{ localStorage.removeItem(RM_KEY); }catch(e){}
+}
+
+function rememberStore(){
+  var r = readRemember() || {};
+  delete r.userId; delete r.userName; delete r.userRole; delete r.view;
+  r.storeId = S.store && S.store.id;
+  r.storeName = S.store && S.store.name;
+  r.storeCode = S.store && S.store.code;
+  r.token = S.sbToken || null;
+  r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
+  writeRemember(r);
+}
+
+function rememberUser(){
+  var r = readRemember() || {};
+  r.storeId = S.store && S.store.id;
+  r.storeName = S.store && S.store.name;
+  r.storeCode = S.store && S.store.code;
+  r.token = S.sbToken || null;
+  r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
+  r.userId = S.user && S.user.id;
+  r.userName = S.user && S.user.name;
+  r.userRole = S.user && S.user.role;
+  writeRemember(r);
+}
+
+function rememberView(v){
+  var r = readRemember();
+  if(!r || !r.userId) return;
+  r.view = v;
+  writeRemember(r);
+}
+
+/* الرجوع لجلسة محفوظة بعد تحديث الصفحة أو إعادة فتح التطبيق */
+async function restoreRemember(){
+  var r = readRemember();
+  if(!r || !r.storeId || !r.userId) return false;
+  S.store = { id:r.storeId, name:r.storeName || "المحل", code:r.storeCode || "" };
+  S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.storeId, name:u.name, role:u.role, active:true }; });
+  S.user = { id:r.userId, store_id:r.storeId, name:r.userName || "", role:r.userRole || "cashier", active:true };
+  S.sbToken = r.token || null;
+  if(S.sbToken){ S.cfg.sb_token = S.sbToken; try{ await metaSet("cfg", S.cfg); }catch(e){} }
+  // توكن ميت (اتقفل من جهاز تاني أو انتهت مدته): نرجّع لشاشة الدخول بدل ما نفتح بصلاحيات قديمة
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try { await sbRpc("pos_me_perms", { p_token:S.sbToken }); }
+    catch(e){ if(!isNetworkError(e)){ clearRemember(); return false; } }
+  }
+  S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
+  try { await startSession(); } catch(e){ clearRemember(); return false; }
+  var v = r.view || "pos";
+  if(v !== "pos"){ try{ switchView(v); }catch(e){} }
+  return true;
+}
+
+
 function doLogout(){
-  // قفل الجلسة بالكامل: المستخدم والصلاحيات والكاش والسلة
+  // قفل الجلسة بالكامل: المستخدم والصلاحيات والكاش والسلة، ومسح «تذكرني»
+  clearRemember();
   S.store=null; S.user=null; S.users=[]; S.cart=[]; S.shift=null; S.sbToken=null;
   S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
   S.ret=null; S.retSel={}; S.ex=null; S.pay="cash";
@@ -108,4 +177,4 @@ $("pinModalForm").addEventListener("submit", async function(e){
   if(cb) cb();
 });
 
-export { doLogout, isManagerNow, startSession, pinCb, requireManager };
+export { doLogout, isManagerNow, startSession, pinCb, requireManager, restoreRemember, rememberStore, rememberUser, rememberView, clearRemember };
