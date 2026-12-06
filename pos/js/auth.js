@@ -23,7 +23,7 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 /* ---- بدء الجلسة ---- */
 
 async function startSession(){
-  S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.cat="الكل";
+  S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.split=false; S.cat="الكل";
   ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
   $("app").classList.remove("hidden");
   $("sideStoreName").textContent = S.store.name;
@@ -125,7 +125,7 @@ function doLogout(){
   clearRemember();
   S.store=null; S.user=null; S.users=[]; S.cart=[]; S.shift=null; S.sbToken=null;
   S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
-  S.ret=null; S.retSel={}; S.ex=null; S.pay="cash";
+  S.ret=null; S.retSel={}; S.ex=null; S.pay="cash"; S.split=false;
   try{ sessionStorage.clear(); }catch(e){}
   try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){}
   $("app").classList.add("hidden");
