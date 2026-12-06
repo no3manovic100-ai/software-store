@@ -15,7 +15,8 @@ function renderCats(){
 }
 
 function renderProducts(){
-  var q = ($("searchInput").value||"").trim();
+  // البحث والباركود بيضيّقوا القائمة المحلية كل ما يتكتب حرف — من غير أي اتصال بالسيرفر
+  var q = ($("searchInput").value||"").trim() || ($("barcodeInput").value||"").trim();
   var list = S.products.filter(function(p){
     return (S.cat==="الكل" || p.category===S.cat) &&
       (!q || p.name.indexOf(q)>=0 || String(p.barcode).indexOf(q)>=0 || String(p.item_code||"").indexOf(q)>=0);
@@ -35,6 +36,7 @@ function renderProducts(){
 }
 
 $("searchInput").addEventListener("input", renderProducts);
+$("barcodeInput").addEventListener("input", renderProducts);
 
 
 
@@ -45,6 +47,7 @@ $("barcodeInput").addEventListener("keydown", function(e){
   e.preventDefault();
   var code = this.value.trim();
   this.value = ""; this.focus();
+  renderProducts();   // القارئ بيكتب بسرعة وينتهي بـ Enter: بعد المسح القائمة بترجع كاملة
   if(!code) return;
   if(/^2\d{10}$/.test(code)){
     var itemCode = code.substr(1,5);
