@@ -1,6 +1,6 @@
 /* عامل الخدمة (service worker) — بيخلي الكاشير يفتح ويشتغل من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD تحت عشان المتصفح ينزّل نسخة جديدة. */
-var BUILD = "2026-12-07.39";
+var BUILD = "2026-12-07.40";
 var CACHE = "pos-" + BUILD;
 var SCOPE = self.registration.scope;
 
@@ -38,7 +38,13 @@ var PRECACHE = [
 self.addEventListener("install", function(e){
   e.waitUntil(
     caches.open(CACHE).then(function(c){
-      return c.addAll(PRECACHE.map(function(u){ return new URL(u, SCOPE).href; }));
+      // كل ملف بيتنزّل من الشبكة مباشرة (cache:reload) عشان كاش المتصفح مايرجّعش نسخة قديمة
+      return Promise.all(PRECACHE.map(function(u){
+        var href = new URL(u, SCOPE).href;
+        return fetch(href, { cache: "reload" }).then(function(res){
+          if(res && res.status === 200) return c.put(href, res);
+        }).catch(function(){});
+      }));
     }).then(function(){ return self.skipWaiting(); })
   );
 });
@@ -81,7 +87,7 @@ self.addEventListener("fetch", function(e){
 
   // الملفات: من الكاش فوراً + تحديث في الخلفية
   e.respondWith(
-    caches.match(req).then(function(hit){
+    caches.match(req, { ignoreSearch: true }).then(function(hit){
       var net = fetch(req).then(function(res){
         if(res && res.status === 200){
           var copy = res.clone();
