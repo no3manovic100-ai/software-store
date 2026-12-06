@@ -3,6 +3,7 @@ import { requireManager } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
+import { renderPrintPanel } from "../print.js";
 import { $, esc, genModal, isoDay, makeHash, toast, uid } from "../util.js";
 import { renderCart } from "./cart.js";
 import { renderShiftChip } from "./shift.js";
@@ -27,6 +28,7 @@ function renderSettings(){
   $("pinUserId").innerHTML = S.users.map(function(u){ return '<option value="'+esc(u.id)+'">'+esc(u.name)+' — '+(u.role==="manager"?"مدير":"كاشير")+'</option>'; }).join("");
   if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
   $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
+  renderPrintPanel();
 }
 
 document.querySelectorAll(".tab[data-mode]").forEach(function(b){
