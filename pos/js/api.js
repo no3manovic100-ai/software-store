@@ -137,7 +137,8 @@ async function restoreToken(){
 var approvalAsker = null;
 var approvalPrompt = null;
 
-function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"; }
+function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"
+  || (row.kind==="sale" && /موافقة/i.test(row.error||"")); }
 
 /* شاشة الرقم السري بتتسجّل من auth.js — عشان ملفات الـ js تفضل مستقلة عن بعضها */
 function setApprovalPrompt(fn){ approvalPrompt = fn; }
@@ -315,7 +316,8 @@ async function flushOutbox(silent){
           askedApproval = true;
           var oid1 = row.ref_id || (row.payload && (row.payload.id || row.payload.ret_id));
           var fresh = await askApproval("محتاج موافقة مدير عشان "+(KIND_LABEL[row.kind]||"العملية المستنية")+" تنزل للسيرفر",
-            oid1 ? [{kind:row.kind, op_id:oid1, amount:(row.payload && row.payload.total)||null}] : null);
+            oid1 ? [{kind:row.kind, op_id:oid1,
+              amount:(row.kind==="sale" ? ((row.payload && row.payload.subtotal)||null) : ((row.payload && row.payload.total)||null))}] : null);
           if(fresh){
             fresh = (fresh.byOp && fresh.byOp[oid1]) || fresh.first || null;
           }
@@ -403,6 +405,23 @@ async function loadProducts(){
     } catch(e){ S.online = false; }   /* أوفلاين أو السيرفر مش بيرد: نكمل بالكاش المحلي */
   }
   S.products = (await dbAll("products")).filter(function(p){ return p.store_id===S.store.id && p.active!==false; });
+  await loadPromos();
+}
+
+/* العروض: بتتسحب من السيرفر وبتتخزن للجهاز عشان تشتغل أوفلاين.
+   السيرفر هو اللي بيطبقها في الفاتورة، والنسخة دي للعرض على الشاشة فقط. */
+async function loadPromos(){
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try {
+      var rows = await sbRpc("pos_promo_list", { p_token:S.sbToken });
+      if(Array.isArray(rows)){
+        S.promos = rows;
+        await metaSet("promos", rows);
+        return;
+      }
+    } catch(e){ /* بنكمل بالكاش */ }
+  }
+  try { S.promos = (await metaGet("promos", [])) || []; } catch(e){ S.promos = S.promos || []; }
 }
 
 async function loadShift(){
@@ -428,6 +447,11 @@ function syncRowHtml(row){
     + '<div><b>'+(KIND_LABEL[row.kind]||row.kind)+'</b> '+(amt?'<span style="color:var(--ink2)">'+amt+'</span>':'')
     + '<div class="mini">'+when+' · محاولات: '+fmtN(row.tries||0)+'</div>'
     + (row.waiting?'<div class="mini" style="color:var(--orange);margin-top:4px">'+esc(row.waiting)+'</div>':'')
+    + ((row.payload && row.payload.price_notes && row.payload.price_notes.length)
+        ? '<div class="mini" style="margin-top:6px">'+row.payload.price_notes.map(function(n){
+            return '<div>'+esc(n.name)+': <b>السعر المدفوع</b> '+(n.paid/100).toFixed(2)+' ج · <b>السعر الحالي</b> '+(n.current/100).toFixed(2)+' ج</div>';
+          }).join("")+'</div>'
+        : '')
     + (needsApproval(row) && (row.blocked || /موافقة/i.test(row.error||"")) ? '<div class="mini" style="color:var(--orange);margin-top:4px;font-weight:800">محتاج موافقة مدير</div>' : '')
     + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
     + '</div>'
@@ -497,5 +521,5 @@ function wireSyncPanel(){
 }
 try{ wireSyncPanel(); }catch(e){}
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPerms, loadShift, renderSyncPanel };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadPromos, loadPerms, loadShift, renderSyncPanel };
 
