@@ -5,7 +5,7 @@ import { dbAll, idbReq, idbTx } from "../db.js";
 import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
-import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
+import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, focusBarcode } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
 import { renderReports } from "./reports.js";
 import { renderShiftBanner, renderShiftChip } from "./shift.js";
@@ -56,7 +56,7 @@ function renderCart(){
       var m = parseQty(this.value);
       if(m<=0){ S.cart.splice(i,1); renderCart(); return; }
       if(m > (p.stock_milli||0)){ toast("المخزون مش كافي — المتاح "+qtyLabel(p.stock_milli||0,p.unit)); m = p.stock_milli; }
-      l.milli = m; renderCart();
+      l.milli = m; renderCart(); focusBarcode();
     });
   }
   var sub = 0;
@@ -86,7 +86,7 @@ $("discValue").addEventListener("input", renderCart);
 
 $("paidInput").addEventListener("input", updateChange);
 
-$("clearCartBtn").addEventListener("click", function(){ S.cart=[]; $("discValue").value=0; $("paidInput").value=""; renderCart(); });
+$("clearCartBtn").addEventListener("click", function(){ S.cart=[]; $("discValue").value=0; $("paidInput").value=""; renderCart(); focusBarcode(); });
 
 
 $("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
@@ -166,6 +166,7 @@ async function commitSale(tot, paid){
     return;
   }
   S.cart = []; $("discValue").value=0; $("paidInput").value="";
+  focusBarcode();
   await loadProducts();
   renderCart(); renderProducts(); renderShiftChip(); renderShiftBanner();
   if(S.view==="reports") renderReports();
@@ -253,17 +254,20 @@ $("confirmReturnBtn").addEventListener("click", function(){
   var lines = retLinesArray();
   if(!lines.length){ toast("اختار كمية واحدة على الأقل للمرتجع."); return; }
   var reason = $("retReason").value + ($("retNote").value.trim()? " — "+$("retNote").value.trim() : "");
+  /* الموافقة مربوطة بالعملية: بنولّد رقم المرتجع قبل ما نطلب الرقم السري */
+  var rid = uid(), tot0 = retTotals();
+  window.__posApprOps = [{ kind:"return", op_id:rid, amount:tot0.total }];
   requireManager("مرتجع على فاتورة "+fmtN(S.ret.sale.invoice_no)+" — محتاج رقم سر المدير", function(){
-    commitReturn(lines, reason);
+    commitReturn(lines, reason, rid);
   }, true);
 });
 
 
-async function commitReturn(lines, reason){
+async function commitReturn(lines, reason, forcedId){
   lines.forEach(function(l){ l.line_total = lineTotal(l); });
   var tot = retTotals();
   var now = new Date().toISOString(), reg = String(S.store.register_id||"1");
-  var retId = uid();
+  var retId = forcedId || uid();
   var orig = S.ret.sale;
   var sale = { id:retId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"return", ref_invoice_id:orig.id,
     shift_id:S.shift?S.shift.id:null, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:"cash",
@@ -503,19 +507,21 @@ $("exConfirmBtn").addEventListener("click", function(){
   if(!lines.length){ toast("حدّد الكمية الراجعة من الفاتورة."); return; }
   if(!nl.length){ toast("اختار الصنف الجديد اللي بيخرج."); return; }
   var reason = $("exReason").value;
+  var rid2 = uid();
+  window.__posApprOps = [{ kind:"exchange", op_id:rid2, amount:null }];
   requireManager("استبدال على فاتورة "+fmtN(ex.sale.invoice_no)+" — محتاج رقم سر المدير", function(){
-    commitExchange(lines, nl, reason);
+    commitExchange(lines, nl, reason, rid2);
   }, true);
 });
 
 
-async function commitExchange(lines, newLines, reason){
+async function commitExchange(lines, newLines, reason, forcedRetId){
   var ex = exState(), orig = ex.sale;
   lines.forEach(function(l){ l.line_total = lineTotal(l); });
   newLines.forEach(function(l){ l.line_total = lineTotal(l); });
   var rt = exRetTotals(), nt = exNewTotals();
   var now = new Date().toISOString(), reg = String(S.store.register_id||"1");
-  var retId = uid(), saleId = uid();
+  var retId = forcedRetId || uid(), saleId = uid();
   var ret = { id:retId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"return", ref_invoice_id:orig.id,
     ref_no:orig.invoice_no, shift_id:S.shift?S.shift.id:null, cashier_id:S.user.id, cashier_name:S.user.name,
     pay_method:"cash", subtotal:rt.subtotal, discount:0, vat:rt.vat, vat_bp:vatBp(), vat_mode:vatMode(),
