@@ -1,8 +1,8 @@
-import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc, setApprovalPrompt, withTimeout } from "./api.js";
+import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
-import { $, focusBarcode, verifyHash } from "./util.js";
+import { $, focusBarcode, toast, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
 
@@ -197,8 +197,24 @@ $("pinModalForm").addEventListener("submit", async function(e){
   if(cb) cb();
 });
 
+/* سقف زمني محلي — عشان الملف ده مايعتمدش على تصدير جديد في api.js */
+function withTimeout(p, ms){
+  return new Promise(function(resolve, reject){
+    var done = false;
+    var t = setTimeout(function(){ if(!done){ done = true; reject(new Error("انتهت مهلة الاتصال بالسيرفر")); } }, ms || 8000);
+    Promise.resolve(p).then(
+      function(v){ if(!done){ done = true; clearTimeout(t); resolve(v); } },
+      function(e){ if(!done){ done = true; clearTimeout(t); reject(e); } }
+    );
+  });
+}
+
 /* المزامنة بتطلب موافقة المدير وقت الحاجة — بنسلّمها شاشة الرقم السري */
-setApprovalPrompt(function(note){
+function __registerApprovalPrompt(fn){
+  if(typeof window.__posSetApprovalPrompt === "function"){ window.__posSetApprovalPrompt(fn); return; }
+  setTimeout(function(){ if(typeof window.__posSetApprovalPrompt === "function") window.__posSetApprovalPrompt(fn); }, 0);
+}
+__registerApprovalPrompt(function(note){
   return new Promise(function(resolve){
     var done = false;
     function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){} resolve(v); }
