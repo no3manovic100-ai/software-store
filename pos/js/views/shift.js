@@ -3,7 +3,7 @@ import { S } from "../config.js";
 import { dbAll, idbTx } from "../db.js";
 import { openPrintPreview } from "../receipt.js";
 import { switchView } from "../router.js";
-import { $, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, timeStr, toast, uid } from "../util.js";
+import { $, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
 
 
 /* ===================== الوردية ===================== */
@@ -63,6 +63,35 @@ async function renderShift(){
           +'<td class="over-short '+(diff>=0?"pos":"neg")+'">'+(diff>=0?"+":"")+fmtP(diff)+'</td></tr>';
       }).join("") + '</tbody></table></div>'
     : '<div class="empty-note">لسه مفيش ورديات اتقفلت.</div>';
+  await renderOrphanCard();
+}
+
+/* فواتير من غير وردية: بنوريهم بدل ما نستخبيهم — دول مش داخلين في أي تقرير وردية */
+async function renderOrphanCard(){
+  var card = $("orphanCard");
+  if(!card){
+    var host = $("closedShifts");
+    if(!host || !host.parentNode) return;
+    card = document.createElement("div");
+    card.id = "orphanCard"; card.className = "card"; card.style.marginTop = "16px";
+    host.parentNode.insertBefore(card, host.previousSibling || host);
+  }
+  var today = isoDay(new Date());
+  var all = (await dbAll("sales")).filter(function(s){
+    return s.store_id===S.store.id && !s.void && !s.deleted_at && isoDay(s.created_at)===today;
+  });
+  var orphan = all.filter(function(s){ return !s.shift_id; });
+  var sum = orphan.reduce(function(a,s){ return a + (s.type==="return" ? -s.total : s.total); },0);
+  card.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>فواتير بدون وردية</b>'
+    + '<span class="chip">'+fmtN(orphan.length)+'</span><span class="chip">'+fmtP(sum)+'</span></div>'
+    + (orphan.length
+      ? '<div class="mini">الفواتير دي محفوظة على الجهاز ومش مربوطة بوردية، فمش هتظهر في تقرير وردية. لو دي فواتير قديمة اتحفظت قبل ما الوردية توصل للسيرفر، سيبها زي ما هي.</div>'
+        + '<div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>الفاتورة</th><th>الوقت</th><th>النوع</th><th>القيمة</th></tr></thead><tbody>'
+        + orphan.slice().sort(function(a,b){ return a.created_at<b.created_at?1:-1; }).map(function(s){
+            return '<tr><td>'+fmtN(s.invoice_no)+'</td><td>'+timeStr(s.created_at)+'</td><td>'+(s.type==="return"?"مرتجع":"بيع")+'</td><td>'+fmtP(s.total)+'</td></tr>';
+          }).join("")
+        + '</tbody></table></div>'
+      : '<div class="empty-note">كل فواتير النهاردة مربوطة بوردية.</div>');
 }
 
 $("openShiftBtn").addEventListener("click", async function(){
