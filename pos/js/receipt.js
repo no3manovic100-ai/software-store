@@ -2,6 +2,7 @@ import { S } from "./config.js";
 import { dbAll } from "./db.js";
 import { $, dateStr, esc, fmtN, fmtP, fmtPnum, qtyLabel, timeStr } from "./util.js";
 import { todaySales } from "./views/reports.js";
+import { payLabel, salePayments } from "./money.js";
 import { shiftTotals } from "./views/shift.js";
 
 
@@ -10,6 +11,7 @@ import { shiftTotals } from "./views/shift.js";
 
 function receiptHTML(sale, items){
   var store = S.store;
+  var pays = salePayments(sale);
   var qrText = (store.qr_payload||"") ? store.qr_payload+" | INV:"+sale.invoice_no+" | "+fmtPnum(sale.total)
     : "INV:"+sale.invoice_no+" | "+sale.created_at.slice(0,10)+" | "+fmtPnum(sale.total)+" EGP";
   var rows = items.map(function(l){
@@ -41,8 +43,11 @@ function receiptHTML(sale, items){
     +(sale.promo_disc ? '<div class="r"><span>خصم العروض</span><span>-'+fmtPnum(sale.promo_disc)+'</span></div>' : '')
     +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
-    +'<div class="r"><span>طريقة الدفع</span><span>'+(sale.pay_method==="cash"?"نقدي":"شبكة / كارت")+'</span></div>'
-    +(sale.pay_method==="cash" && sale.type!=="return" ? '<div class="r"><span>المدفوع</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>الباقي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
+    +'<div class="r"><span>طريقة الدفع</span><span>'+payLabel(sale.pay_method)+'</span></div>'
+    +(pays.list.length>1 ? pays.list.map(function(x){
+        return '<div class="r"><span>'+payLabel(x.method)+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
+      }).join("") : '')
+    +(pays.cash>0 && sale.type!=="return" ? '<div class="r"><span>المدفوع نقدًا</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>الباقي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
     +(sale.reason ? '<div class="sep"></div><div class="small">السبب: '+esc(sale.reason)+'</div>' : '')
     +'<div class="sep"></div>'
     +'<div class="qrbox">QR<br>'+esc(qrText).slice(0,60)+'</div>'
@@ -98,6 +103,8 @@ async function reportHTML(kind){
       +'<div class="r"><span>مرتجعات</span><span>'+fmtN(t.retCount)+'</span></div>'
       +'<div class="r"><span>نقدي</span><span>'+fmtP(t.cash)+'</span></div>'
       +'<div class="r"><span>شبكة</span><span>'+fmtP(t.card)+'</span></div>'
+      +'<div class="r"><span>فيزا</span><span>'+fmtP(t.visa)+'</span></div>'
+      +'<div class="r"><span>محفظة</span><span>'+fmtP(t.wallet)+'</span></div>'
       +'<div class="r"><span>الضريبة</span><span>'+fmtP(t.vat)+'</span></div>'
       +'<div class="tot r"><span>الصافي</span><span>'+fmtP(t.net)+'</span></div></div>';
   }
