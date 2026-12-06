@@ -1,10 +1,19 @@
-import { flushOutbox, isCloud, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
-import { S } from "./config.js";
+import { flushOutbox, isCloud, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
+import { S, can } from "./config.js";
 import { dbAll } from "./db.js";
 import { renderAll, switchView } from "./router.js";
 import { $, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
+
+
+/* نظهر بس الأزرار اللي المستخدم عنده صلاحيتها */
+function applyPermUI(){
+  var btns = document.querySelectorAll("#mainNav .nav-btn[data-perm]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].classList.toggle("hidden", !can(btns[i].getAttribute("data-perm")));
+  }
+}
 
 
 function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() < S.managerUntil; }
@@ -22,7 +31,9 @@ async function startSession(){
   $("sideUserName").textContent = S.user.name + " · " + (S.user.role==="manager"?"مدير المحل":"كاشير");
   $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)");
   await loadProducts();
+  await loadPerms();
   await loadShift();
+  applyPermUI();
   renderAll();
   switchView("pos");
   await refreshPending();
