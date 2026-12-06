@@ -1,6 +1,6 @@
 import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
-import { S } from "../config.js";
+import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { $, esc, genModal, isoDay, makeHash, toast, uid } from "../util.js";
@@ -25,6 +25,7 @@ function renderSettings(){
   $("stVat").value = (vatBp()/100); $("stVatMode").value = vatMode(); $("stScale").value = st.scale_mode||"weight";
   $("stQr").value = st.qr_payload||"";
   $("pinUserId").innerHTML = S.users.map(function(u){ return '<option value="'+esc(u.id)+'">'+esc(u.name)+' — '+(u.role==="manager"?"مدير":"كاشير")+'</option>'; }).join("");
+  if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
   $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
 }
 
