@@ -29,14 +29,14 @@ async function renderReports(){
   var returns = live.filter(function(s){ return s.type==="return"; });
   var sum = function(arr){ return arr.reduce(function(a,s){ return a+s.total; },0); };
   var cash = sum(live.filter(function(s){ return s.pay_method==="cash" && s.type==="sale"; })) - sum(returns.filter(function(s){ return s.pay_method==="cash"; }));
-  var card = sum(live.filter(function(s){ return s.pay_method==="card"; }));
+  var card = sum(live.filter(function(s){ return s.pay_method==="card" && s.type==="sale"; })) - sum(returns.filter(function(s){ return s.pay_method==="card"; }));
   var net = sum(live.filter(function(s){ return s.type==="sale"; })) - sum(returns);
   var vatTotal = live.reduce(function(a,s){ return a + (s.type==="return" ? -s.vat : s.vat); },0);
   $("reportKpis").innerHTML =
     '<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي مبيعات اليوم</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtN(salesOnly.length)+'</div><div class="lbl">فواتير بيع اليوم</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(cash)+'</div><div class="lbl">نقدي (بعد المرتجعات)</div></div>'
-    +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة / كارت</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة / كارت (بعد المرتجعات)</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>';
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
     +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(salesOnly.length)+'</b></div>'
