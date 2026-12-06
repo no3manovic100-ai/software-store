@@ -1,0 +1,130 @@
+import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { requireManager } from "../auth.js";
+import { S } from "../config.js";
+import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
+import { vatBp, vatMode } from "../money.js";
+import { $, esc, genModal, isoDay, makeHash, toast, uid } from "../util.js";
+import { renderCart } from "./cart.js";
+import { renderShiftChip } from "./shift.js";
+
+
+
+/* ===================== الإعدادات ===================== */
+
+function renderSettings(){
+  document.querySelectorAll(".tab[data-mode]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===S.mode); });
+  $("modeHint").textContent = S.mode==="supabase"
+    ? "في وضع Supabase: البيانات بتتكتب محلياً الأول (عشان ما تضيعش لو النت قطع) وبتتزامن مع السيرفر، والعمليات اللي مش متزامنة بتظهر في شريط الحالة فوق."
+    : "في الوضع المحلي: كل حاجة في قاعدة بيانات المتصفح على الجهاز ده. مفيش أي بيانات بتخرج من الجهاز.";
+  $("sbBox").classList.toggle("hidden", S.mode!=="supabase");
+  $("sbUrl").value = S.cfg.sb_url||"";
+  $("sbKey").value = S.cfg.sb_key||"";
+  var st = S.store;
+  $("stName").value = st.name||""; $("stPhone").value = st.phone||""; $("stAddress").value = st.address||"";
+  $("stTax").value = st.tax_reg_no||""; $("stRegister").value = st.register_id||"1";
+  $("stVat").value = (vatBp()/100); $("stVatMode").value = vatMode(); $("stScale").value = st.scale_mode||"weight";
+  $("stQr").value = st.qr_payload||"";
+  $("pinUserId").innerHTML = S.users.map(function(u){ return '<option value="'+esc(u.id)+'">'+esc(u.name)+' — '+(u.role==="manager"?"مدير":"كاشير")+'</option>'; }).join("");
+  $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
+}
+
+document.querySelectorAll(".tab[data-mode]").forEach(function(b){
+  b.addEventListener("click", async function(){
+    S.mode = this.getAttribute("data-mode");
+    await metaSet("mode", S.mode);
+    renderSettings(); await refreshPending();
+    if(S.mode==="supabase") flushOutbox(true);
+  });
+});
+
+
+$("saveSbBtn").addEventListener("click", async function(){
+  S.cfg.sb_url = $("sbUrl").value.trim();
+  S.cfg.sb_key = $("sbKey").value.trim();
+  await metaSet("cfg", S.cfg);
+  $("sbStatus").innerHTML = '<div class="notice">جاري اختبار الاتصال…</div>';
+  try {
+    var r = await sbRpc("pos_ping", {});
+    $("sbStatus").innerHTML = '<div class="notice ok">الاتصال شغال ✓ — دوال الـ RPC موجودة على المشروع.</div>';
+    await refreshPending(); flushOutbox(true);
+  } catch(e){
+    $("sbStatus").innerHTML = '<div class="notice bad">الاتصال فشل: '+esc(e.message||e)+'<br>اتأكد إنك نفّذت ملف supabase-schema.sql على المشروع، وإن الرابط والمفتاح صح.</div>';
+  }
+});
+
+
+$("syncNowBtn").addEventListener("click", function(){ flushOutbox(false); });
+
+
+$("saveStoreBtn").addEventListener("click", async function(){
+  var rec = Object.assign({}, S.store, {
+    name:$("stName").value.trim()||S.store.name, phone:$("stPhone").value.trim(), address:$("stAddress").value.trim(),
+    tax_reg_no:$("stTax").value.trim(), register_id:$("stRegister").value.trim()||"1",
+    vat_bp: Math.round((parseFloat($("stVat").value)||0)*100), vat_mode:$("stVatMode").value,
+    scale_mode:$("stScale").value, qr_payload:$("stQr").value.trim()
+  });
+  await dbPut("stores", rec);
+  S.store = rec;
+  if(isCloud()) await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"store",rec,rec.id); });
+  $("sideStoreName").textContent = rec.name;
+  renderCart(); renderShiftChip();
+  await refreshPending(); flushOutbox(true);
+  toast("اتحفظت بيانات المحل.");
+});
+
+
+$("setPinBtn").addEventListener("click", async function(){
+  var id = $("pinUserId").value, pin = $("pinNew").value.trim();
+  if(!id) return;
+  if(pin.length<4){ toast("الرقم السري لازم ٤ أرقام أو أكتر."); return; }
+  var rec = await dbGet("users", id);
+  if(!rec) return;
+  rec.pin = await makeHash(pin);
+  await dbPut("users", rec);
+  await idbTx(["audit"],"readwrite", function(t){ auditRecord(t,"login","تعيين رقم سري جديد للمستخدم "+rec.name,"user:"+rec.id); });
+  $("pinNew").value="";
+  toast("اتغير الرقم السري لـ "+rec.name);
+});
+
+
+$("addUserBtn").addEventListener("click", function(){
+  requireManager("إضافة مستخدم — محتاج رقم سر المدير", function(){
+    genModal("إضافة مستخدم", '<div class="form-grid">'
+      +'<div class="full"><label for="guName">الاسم</label><input id="guName" /></div>'
+      +'<div><label for="guRole">الصلاحية</label><select id="guRole"><option value="cashier">كاشير</option><option value="manager">مدير</option></select></div>'
+      +'<div><label for="guPin">الرقم السري</label><input id="guPin" type="password" inputmode="numeric" dir="ltr" style="text-align:left" /></div></div>',
+      [{ label:"حفظ", cls:"btn-green", cb: async function(){
+        var name = $("guName").value.trim(), pin = $("guPin").value.trim(), role = $("guRole").value;
+        if(!name || pin.length<4){ toast("الاسم ورقم سري ٤ أرقام على الأقل."); return false; }
+        var u = { id:uid(), store_id:S.store.id, name:name, role:role, active:true, pin: await makeHash(pin), created_at:new Date().toISOString() };
+        await dbPut("users", u);
+        S.users = (await dbAll("users")).filter(function(x){ return x.store_id===S.store.id && x.active!==false; });
+        renderSettings();
+        toast("اتضاف المستخدم "+name);
+        return true;
+      }}]);
+  });
+});
+
+
+$("backupBtn").addEventListener("click", async function(){
+  var data = { store:S.store, exported_at:new Date().toISOString(),
+    stores:await dbAll("stores"), users:await dbAll("users"), products:await dbAll("products"),
+    sales:await dbAll("sales"), sale_items:await dbAll("sale_items"), shifts:await dbAll("shifts"),
+    audit:await dbAll("audit"), counters:await dbAll("counters") };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pos-backup-"+isoDay(new Date())+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("اتنزلت النسخة الاحتياطية.");
+});
+
+
+$("schemaBtn").addEventListener("click", function(){
+  genModal("كود SQL للمشروع", '<p class="hint-line">افتح ملف <b>supabase-schema.sql</b> اللي جمب الملف ده، وانسخ محتواه في SQL Editor في مشروع Supabase واضغط Run مرة واحدة. الملف فيه كل الجداول وسياسات RLS والدوال (RPC) اللي التطبيق بيستخدمها.</p>'
+    +'<p class="hint-line">بعد التنفيذ، ارجع هنا وادخل رابط المشروع ومفتاح anon في «وضع التشغيل» واضغط «حفظ واختبار الاتصال».</p>',
+    [{ label:"تمام", cls:"btn-green", cb:function(){ return true; } }]);
+});
+
+export { renderSettings };
