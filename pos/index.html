@@ -35,6 +35,8 @@
 <!-- ============ شاشة التهيئة الأولى (محلي) ============ -->
 <section id="setupScreen" class="auth-wrap hidden">
   <div class="auth-card wide">
+      <button type="button" class="btn-green" id="toStoreLoginBtn" style="width:100%;margin-bottom:12px">عندي محل بالفعل — تسجيل الدخول</button>
+      <p class="auth-sub" style="margin:0 0 12px">لو المحل متسجل قبل كده، ادخل بكود المحل وكلمة السر من هناك. الفورم اللي تحت للتهيئة الأولى بس.</p>
     <div class="auth-logo">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div><h1>تهيئة المحل — أول مرة</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">مفيش بيانات محفوظة على الجهاز ده</div></div>
@@ -147,6 +149,8 @@
       <button class="nav-btn" data-view="reports" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
       <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الوردية X / Z</button>
       <button class="nav-btn" data-view="audit" data-perm="view_audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
+      <button class="nav-btn" data-view="suppliers" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18l-2 12H5L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>الموردين</button>
+      <button class="nav-btn" data-view="purchases" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12L6 6Z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 3h2l1 3"/></svg>المشتريات</button>
       <button class="nav-btn" data-view="users" data-perm="manage_users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>المستخدمون</button>
       <button class="nav-btn" data-view="roles" data-perm="manage_roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V7l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>الأدوار والصلاحيات</button>
       <button class="nav-btn" data-view="settings" data-perm="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3a1.7 1.7 0 0 0 1-1.6V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 3a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9v.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>الإعدادات</button>
@@ -381,6 +385,118 @@
     </section>
 
     <!-- ===== الإعدادات ===== -->
+    <!-- ===== الموردين ===== -->
+    <section id="view-suppliers" class="hidden">
+      <div id="supNote"></div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 id="supFormTitle" style="margin:0 0 12px;font-size:16px">إضافة مورد</h3>
+        <form id="supForm">
+          <input type="hidden" id="supId" />
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+            <div class="field" style="flex:1;min-width:170px"><label for="supName">اسم المورد</label><input id="supName" required /></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supPhone">التليفون</label><input id="supPhone" dir="ltr" style="text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:150px"><label for="supOpening">رصيد افتتاحي (ج)</label><input id="supOpening" type="number" step="0.25" value="0" dir="ltr" style="text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:170px"><label for="supNotes">ملاحظات</label><input id="supNotes" /></div>
+            <button type="submit" class="btn-green">حفظ</button>
+            <button type="button" class="btn-ghost" id="supCancelEdit">إلغاء</button>
+          </div>
+        </form>
+      </div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>المورد</th><th>التليفون</th><th>الرصيد</th><th>إجراءات</th></tr></thead>
+          <tbody id="supBody"></tbody>
+        </table>
+      </div>
+
+      <div id="supDetail" class="hidden" style="margin-top:16px">
+        <div class="card" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <h3 id="supDetailName" style="margin:0;font-size:17px"></h3>
+            <span class="chip">الرصيد: <b id="supDetailBalance"></b></span>
+            <div style="flex:1"></div>
+            <button class="btn-ghost btn-sm" id="supCloseDetail">إغلاق</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:12px;overflow:auto">
+          <h4 style="margin:0 0 8px;font-size:15px">أوامر الشراء</h4>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>الحالة</th><th>المتوقع</th><th>التاريخ</th></tr></thead><tbody id="supOrders"></tbody></table>
+        </div>
+        <div class="card" style="margin-bottom:12px;overflow:auto">
+          <h4 style="margin:0 0 8px;font-size:15px">الاستلامات</h4>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>التكلفة</th><th>التاريخ</th><th>استلمه</th></tr></thead><tbody id="supReceipts"></tbody></table>
+        </div>
+        <div class="card" style="margin-bottom:12px;overflow:auto">
+          <h4 style="margin:0 0 8px;font-size:15px">الفواتير</h4>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>الإجمالي</th><th>المدفوع</th><th>التاريخ</th></tr></thead><tbody id="supInvoices"></tbody></table>
+          <form id="supInvForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+            <div class="field" style="flex:1;min-width:130px"><label for="supInvNo">رقم فاتورة المورد</label><input id="supInvNo" dir="ltr" style="text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:120px"><label for="supInvTotal">الإجمالي (ج)</label><input id="supInvTotal" type="number" step="0.25" dir="ltr" style="text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supInvDate">التاريخ</label><input id="supInvDate" type="date" /></div>
+            <button type="submit" class="btn-green btn-sm">تسجيل فاتورة</button>
+          </form>
+        </div>
+        <div class="card" style="overflow:auto">
+          <h4 style="margin:0 0 8px;font-size:15px">المدفوعات</h4>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th><th>ملاحظات</th></tr></thead><tbody id="supPayments"></tbody></table>
+          <form id="supPayForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+            <div class="field" style="flex:1;min-width:120px"><label for="supPayAmount">المبلغ (ج)</label><input id="supPayAmount" type="number" step="0.25" dir="ltr" style="text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:120px"><label for="supPayMethod">الطريقة</label><select id="supPayMethod"><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="check">شيك</option></select></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supPayDate">التاريخ</label><input id="supPayDate" type="date" /></div>
+            <div class="field" style="flex:1;min-width:150px"><label for="supPayNote">ملاحظات</label><input id="supPayNote" /></div>
+            <button type="submit" class="btn-green btn-sm">تسجيل دفعة</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== المشتريات ===== -->
+    <section id="view-purchases" class="hidden">
+      <div id="purNote"></div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 12px;font-size:16px">أمر شراء جديد</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="flex:1;min-width:200px"><label for="poSupplier">المورد</label><select id="poSupplier"></select></div>
+          <div class="field" style="flex:2;min-width:220px"><label for="poSearch">بحث عن صنف</label><input id="poSearch" placeholder="اسم الصنف أو الباركود" /></div>
+          <div class="field" style="flex:1;min-width:180px"><label for="poNotes">ملاحظات</label><input id="poNotes" /></div>
+        </div>
+        <div id="poPick" style="margin-top:8px"></div>
+        <div style="overflow:auto;margin-top:8px">
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة (ج)</th><th>الإجمالي</th><th></th></tr></thead><tbody id="poLines"></tbody></table>
+        </div>
+        <div class="totals" style="margin-top:10px"><div class="row grand"><span>إجمالي أمر الشراء</span><span id="poTotal">٠٫٠٠ ج</span></div></div>
+        <button class="btn-green" id="poSave" style="width:100%;margin-top:10px">حفظ كمسودة</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;overflow:auto">
+        <h3 style="margin:0 0 10px;font-size:16px">أوامر الشراء</h3>
+        <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>المورد</th><th>الحالة</th><th>المتوقع</th><th>التاريخ</th><th></th></tr></thead><tbody id="poBody"></tbody></table>
+      </div>
+
+      <div id="recPanel" class="card hidden" style="margin-bottom:16px;overflow:auto">
+        <h3 id="recTitle" style="margin:0 0 10px;font-size:16px"></h3>
+        <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية المستلمة</th><th>التكلفة الفعلية (ج)</th><th>الإجمالي</th></tr></thead><tbody id="recLines"></tbody></table>
+        <div class="totals" style="margin-top:10px"><div class="row grand"><span>تكلفة الاستلام</span><span id="recTotal">٠٫٠٠ ج</span></div></div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button class="btn-green" id="recConfirm" style="flex:1">تأكيد الاستلام وزيادة المخزون</button>
+          <button class="btn-ghost" id="recCancel">إلغاء</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;font-size:16px">استلام مباشر (من غير أمر شراء)</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div class="field" style="flex:1;min-width:200px"><label for="recSupplier">المورد</label><select id="recSupplier"></select></div>
+          <div class="field" style="flex:2;min-width:220px"><label for="dirSearch">بحث عن صنف</label><input id="dirSearch" placeholder="اسم الصنف أو الباركود" /></div>
+        </div>
+        <div id="dirPick" style="margin-top:8px"></div>
+        <div style="overflow:auto;margin-top:8px">
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة (ج)</th><th></th></tr></thead><tbody id="dirLines"></tbody></table>
+        </div>
+        <button class="btn-green" id="dirConfirm" style="width:100%;margin-top:10px">تسجيل الاستلام</button>
+      </div>
+    </section>
+
     <!-- ===== المستخدمون ===== -->
     <section id="view-users" class="hidden">
       <div id="usersNote"></div>
