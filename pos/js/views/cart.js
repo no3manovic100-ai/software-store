@@ -337,7 +337,7 @@ async function commitSale(tot, paid, sid){
   var lines = S.cart.map(function(l){
     var lp = linePromo(l);
     return { product_id:l.pid, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price,
-      line_total:lineTotal(l)-lp.disc, discount:lp.disc, promo:lp.name||null };
+      line_total:lineTotal(l)-lp.disc, discount:lp.disc, promo:lp.name||null, override:!!l.override };
   });
   var sale = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"sale", ref_invoice_id:null,
     shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:S.pay,
@@ -368,7 +368,8 @@ async function commitSale(tot, paid, sid){
       t.objectStore("sales").put(sale);
       lines.forEach(function(l){
         t.objectStore("sale_items").put({ id:uid(), sale_id:saleId, store_id:S.store.id, product_id:l.product_id,
-          name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total });
+          name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total,
+          discount:l.discount||0, promo:l.promo||null, override:!!l.override });
       });
       if(tot.disc>0) auditRecord(t, "discount", "خصم "+fmtPnum(tot.disc)+" على فاتورة رقم "+no, "invoice:"+no);
       if(isCloud()) outboxPut(t, "sale", salePayload(sale, lines), saleId);
