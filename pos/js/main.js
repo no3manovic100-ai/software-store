@@ -5,6 +5,7 @@ import { calcTotals } from "./money.js";
 import { renderAll, switchView } from "./router.js";
 import { $, esc } from "./util.js";
 import { addToCart } from "./views/cashier.js";
+import { restoreRemember } from "./auth.js";
 import { showSetup, showStoreLogin } from "./views/setup.js";
 
 
@@ -20,6 +21,8 @@ async function boot(){
     // على السيرفر المحل موجود مهما كان الجهاز جديد: نفتح على تسجيل الدخول
     var cloud = !!(S.cfg.sb_url && S.cfg.sb_key);
     if(!stores.length && !cloud){ showSetup(); return; }
+    // «تذكرني»: لو فيه جلسة محفوظة، نرجع على طول لنفس الشاشة
+    if(await restoreRemember()) return;
     showStoreLogin();
   } catch(e){
     $("bootScreen").innerHTML = '<div class="auth-card"><h2 style="color:var(--red)">تعذّر فتح قاعدة البيانات</h2><p class="auth-sub">'
