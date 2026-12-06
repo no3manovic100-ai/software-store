@@ -2,6 +2,7 @@ import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPend
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
 import { dbAll, dbGet, idbReq, idbTx } from "../db.js";
+import { PAY_METHODS, payLabel, salePayments } from "../money.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { $, esc, fmtN, fmtP, fmtPnum, isoDay, qtyLabel, timeStr, toast } from "../util.js";
 import { renderProducts } from "./cashier.js";
@@ -28,23 +29,32 @@ async function renderReports(){
   var salesOnly = live.filter(function(s){ return s.type==="sale"; });
   var returns = live.filter(function(s){ return s.type==="return"; });
   var sum = function(arr){ return arr.reduce(function(a,s){ return a+s.total; },0); };
-  var cash = sum(live.filter(function(s){ return s.pay_method==="cash" && s.type==="sale"; })) - sum(returns.filter(function(s){ return s.pay_method==="cash"; }));
-  var card = sum(live.filter(function(s){ return s.pay_method==="card" && s.type==="sale"; })) - sum(returns.filter(function(s){ return s.pay_method==="card"; }));
+  /* كل طريقة دفع صافيها = مبيعاتها ناقص مرتجعاتها، ومجموع الأربعة = صافي اليوم */
+  var byMethod = { cash:0, card:0, visa:0, wallet:0 };
+  live.forEach(function(s){
+    var p = salePayments(s), sign = (s.type==="return" ? -1 : 1);
+    PAY_METHODS.forEach(function(m){ byMethod[m] += sign * (p[m]||0); });
+  });
+  var cash = byMethod.cash, card = byMethod.card, visa = byMethod.visa, wallet = byMethod.wallet;
   var net = sum(live.filter(function(s){ return s.type==="sale"; })) - sum(returns);
   var vatTotal = live.reduce(function(a,s){ return a + (s.type==="return" ? -s.vat : s.vat); },0);
   $("reportKpis").innerHTML =
     '<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي مبيعات اليوم</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtN(salesOnly.length)+'</div><div class="lbl">فواتير بيع اليوم</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(cash)+'</div><div class="lbl">نقدي (بعد المرتجعات)</div></div>'
-    +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة / كارت (بعد المرتجعات)</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة (بعد المرتجعات)</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmtP(visa)+'</div><div class="lbl">فيزا (بعد المرتجعات)</div></div>'
+    +'<div class="card kpi orange"><div class="num">'+fmtP(wallet)+'</div><div class="lbl">محفظة (بعد المرتجعات)</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>';
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
     +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(salesOnly.length)+'</b></div>'
     +'<div class="row"><span>عدد المرتجعات</span><b>'+fmtN(returns.length)+'</b></div>'
     +'<div class="row"><span>إجمالي الخصومات</span><b>'+fmtP(live.reduce(function(a,s){ return a+(s.discount||0); },0))+'</b></div>'
     +'<div class="row"><span>الضريبة المحتسبة</span><b>'+fmtP(vatTotal)+'</b></div>'
-    +'<div class="row"><span>مبيعات نقدي</span><b>'+fmtP(cash)+'</b></div>'
-    +'<div class="row"><span>مبيعات شبكة</span><b>'+fmtP(card)+'</b></div>'
+    +'<div class="row"><span>مبيعات نقدي (صافي)</span><b>'+fmtP(cash)+'</b></div>'
+    +'<div class="row"><span>مبيعات شبكة (صافي)</span><b>'+fmtP(card)+'</b></div>'
+    +'<div class="row"><span>مبيعات فيزا (صافي)</span><b>'+fmtP(visa)+'</b></div>'
+    +'<div class="row"><span>مبيعات محفظة (صافي)</span><b>'+fmtP(wallet)+'</b></div>'
     +'<div class="row grand"><span>الصافي</span><span>'+fmtP(net)+'</span></div></div>';
   var agg = {};
   var allItems = await dbAll("sale_items");
@@ -71,7 +81,7 @@ async function renderReports(){
   $("salesBody").innerHTML = ts.slice().sort(function(a,b){ return a.created_at<b.created_at?1:-1; }).map(function(s){
     var badge = s.void ? '<span class="badge low">ملغاة</span>' : (s.type==="return" ? '<span class="badge warn">مرتجع</span>' : '<span class="badge ok">بيع</span>');
     return '<tr><td>'+fmtN(s.invoice_no)+'</td><td>'+timeStr(s.created_at)+'</td><td>'+esc(s.cashier_name)+'</td>'
-      +'<td>'+badge+'</td><td>'+(s.pay_method==="cash"?"نقدي":"شبكة")+'</td><td><b>'+fmtP(s.total)+'</b></td>'
+      +'<td>'+badge+'</td><td>'+payLabel(s.pay_method)+'</td><td><b>'+fmtP(s.total)+'</b></td>'
       +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-reprint="'+esc(s.id)+'">🖨 إعادة طباعة</button>'
       +(s.type==="sale" && !s.void ? ' <button class="btn-ghost btn-sm" data-void="'+esc(s.id)+'">إلغاء</button>' : '')
       +(s.type==="sale" && !s.void && can("delete_sale") ? ' <button class="btn-ghost btn-sm" data-del="'+esc(s.id)+'">حذف</button>' : '')
