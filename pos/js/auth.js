@@ -9,9 +9,9 @@ import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
 /* نظهر بس الأزرار اللي المستخدم عنده صلاحيتها */
 function applyPermUI(){
-  var btns = document.querySelectorAll("#mainNav .nav-btn[data-perm]");
-  for(var i=0;i<btns.length;i++){
-    btns[i].classList.toggle("hidden", !can(btns[i].getAttribute("data-perm")));
+  var els = document.querySelectorAll("[data-perm]");
+  for(var i=0;i<els.length;i++){
+    els[i].classList.toggle("hidden", !can(els[i].getAttribute("data-perm")));
   }
 }
 
@@ -23,7 +23,7 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 /* ---- بدء الجلسة ---- */
 
 async function startSession(){
-  S.cart = []; S.ret = null; S.retSel = {}; S.pay="cash"; S.cat="الكل";
+  S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.cat="الكل";
   $("userLogin").classList.add("hidden");
   $("lockScreen").classList.add("hidden");
   $("app").classList.remove("hidden");
