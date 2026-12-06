@@ -3,6 +3,7 @@ import { S } from "../config.js";
 import { dbGet, dbPut, idbTx } from "../db.js";
 import { $, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, unitLabel } from "../util.js";
 import { prodById, renderCats, renderProducts } from "./cashier.js";
+import { printLabels } from "../print.js";
 
 
 /* ===================== الأقسام ===================== */
@@ -126,10 +127,17 @@ function renderInventory(){
       +'<td>'+fmtP(p.buy_price)+'</td><td>'+fmtP(p.sell_price)+'</td>'
       +'<td><b>'+qtyLabel(p.stock_milli||0,p.unit)+'</b></td><td>'+qtyLabel(p.min_milli||0,p.unit)+'</td>'
       +'<td>'+(p.expiry_date||"—")+'</td><td>'+st+'</td>'
-      +'<td><button class="btn-ghost btn-sm" data-edit="'+esc(p.id)+'">تعديل</button></td></tr>';
+      +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-edit="'+esc(p.id)+'">تعديل</button>'
+      +' <button class="btn-ghost btn-sm" data-label="'+esc(p.id)+'">باركود</button></td></tr>';
   }).join("") || '<tr><td colspan="10" class="empty-note">مفيش أصناف مطابقة.</td></tr>';
   var bs = document.querySelectorAll("[data-edit]");
   for(var i=0;i<bs.length;i++) bs[i].addEventListener("click", function(){ openProdModal(this.getAttribute("data-edit")); });
+  var lb = document.querySelectorAll("[data-label]");
+  for(var j=0;j<lb.length;j++) lb[j].addEventListener("click", function(){
+    var p = prodById(this.getAttribute("data-label"));
+    if(!p) return;
+    printLabels([p], { w:40 }).catch(function(err){ toast("فشلت طباعة الباركود: "+(err.message||err)); });
+  });
 }
 
 $("invSearch").addEventListener("input", renderInventory);
