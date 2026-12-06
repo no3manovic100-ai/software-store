@@ -10,7 +10,32 @@ var _db = null;
 
 function openDB(){
   return new Promise(function(res,rej){
+    var settled = false;
+    function ok(db){ if(settled) return; settled = true; _db = db; res(db); }
+    function bad(e){ if(settled) return; settled = true; rej(e); }
     var r = indexedDB.open(IDB_NAME, 1);
+    // تاب أو تطبيق تاني ماسك القاعدة: منستناش — بنحاول نفتح الموجود زي ما هو
+    r.onblocked = function(){
+      setTimeout(function(){
+        if(settled) return;
+        try{
+          var r2 = indexedDB.open(IDB_NAME);
+          r2.onsuccess = function(){
+            var db = r2.result;
+            if(!db.objectStoreNames || !db.objectStoreNames.length){
+              try{ db.close(); }catch(e){}
+              bad(new Error("قافل البرنامج في نافذة تانية — اقفلها وافتح من جديد"));
+              return;
+            }
+            db.onversionchange = function(){ try{ db.close(); }catch(e){} _db = null; };
+            ok(db);
+          };
+          r2.onerror = function(){ bad(new Error("قافل البرنامج في نافذة تانية — اقفلها وافتح من جديد")); };
+          setTimeout(function(){ if(!settled) bad(new Error("قافل البرنامج في نافذة تانية — اقفلها وافتح من جديد")); }, 2500);
+        }catch(e){ bad(e); }
+      }, 300);
+    };
+    setTimeout(function(){ if(!settled){ bad(new Error("تعذّر فتح قاعدة البيانات")); } }, 6000);
     r.onupgradeneeded = function(e){
       var db = e.target.result;
       function mk(name, keyPath, idx){
@@ -29,7 +54,12 @@ function openDB(){
       mk("outbox","id",[["created_at","created_at"]]);
       mk("meta","key");
     };
-    r.onsuccess = function(){ _db = r.result; res(_db); };
+    r.onsuccess = function(){
+      var db = r.result;
+      // لو تاب تاني طلب نسخة أحدث: نقفل الاتصال عشان مايعطّلوش
+      db.onversionchange = function(){ try{ db.close(); }catch(e){} _db = null; };
+      ok(db);
+    };
     r.onerror = function(){ rej(r.error); };
   });
 }
