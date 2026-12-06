@@ -1,4 +1,4 @@
-import { flushOutbox, isCloud, outboxPut, refreshPending } from "../api.js";
+import { flushOutbox, isCloud, loadCustomers, outboxPut, refreshPending } from "../api.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbTx } from "../db.js";
 import { $, esc, fmtN, fmtP, genModal, toast, uid } from "../util.js";
@@ -107,6 +107,7 @@ function renderCustomers(){
 }
 
 async function renderCustomersView(){
+  try { await loadCustomers(); } catch(e){}   /* سحب العملاء من السيرفر للجهاز */
   await loadCustomersLocal();
   renderCustomers();
   if($("custAddBtn")) $("custAddBtn").onclick = function(){ openCustModal(null); };
