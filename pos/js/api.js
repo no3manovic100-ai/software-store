@@ -251,6 +251,9 @@ async function flushOutbox(silent){
       if((row.kind==="return" || row.kind==="exchange") && row.payload && row.payload.ref_invoice_id && pendSale[row.payload.ref_invoice_id]){
         row.waiting = "مستني الفاتورة " + (row.payload.ref_no || "") + " تنزل"; await dbPut("outbox", row); continue;
       }
+      if((row.kind==="delete_sale" || row.kind==="restore_sale") && row.payload && row.payload.id && pendSale[row.payload.id]){
+        row.waiting = "مستني الفاتورة تنزل الأول"; await dbPut("outbox", row); continue;
+      }
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
         if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
@@ -262,6 +265,8 @@ async function flushOutbox(silent){
         else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="delete_sale") await sbRpc("pos_delete_sale", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="restore_sale") await sbRpc("pos_restore_sale", {p_token:S.sbToken, p_payload:row.payload});
         await dbDel("outbox", row.id);
         if(row.kind==="shift_open") delete pendShift[row.ref_id || (row.payload && row.payload.id)];
         if(row.kind==="sale") delete pendSale[row.ref_id || (row.payload && row.payload.id)];
@@ -301,7 +306,7 @@ async function flushOutbox(silent){
         }
         row.tries = (row.tries||0)+1;
         row.error = emsg;
-        row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|permission|42501|P0001/i.test(row.error);
+        row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|مقفولة|مرتجع أو استبدال|permission|42501|P0001/i.test(row.error);
         await dbPut("outbox", row);
         if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
         // عملية واحدة فشلت (مثلاً مخزون مش كافي): منقفلش الطابور كله، نكمل الباقي
@@ -384,7 +389,8 @@ async function loadShift(){
 /* ===================== شاشة المزامنة ===================== */
 
 var KIND_LABEL = { sale:"فاتورة بيع", return:"مرتجع", exchange:"استبدال", shift_open:"فتح وردية", shift_close:"قفل وردية",
-  audit:"سجل تعديل", void:"إلغاء فاتورة", product:"صنف", store:"بيانات المحل" };
+  audit:"سجل تعديل", void:"إلغاء فاتورة", product:"صنف", store:"بيانات المحل",
+  delete_sale:"حذف فاتورة", restore_sale:"استرجاع فاتورة" };
 
 function syncRowHtml(row){
   var when = "";
