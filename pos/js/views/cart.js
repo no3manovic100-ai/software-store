@@ -27,7 +27,8 @@ var CARTS_KEY = "pos_carts_v1";
 var cartsSaveTimer = null;
 
 function newCartObj(){
-  return { id: uid(), lines: [], discType:"percent", discValue:"", pay:"cash", paid:"", created_at:new Date().toISOString() };
+  return { id: uid(), lines: [], discType:"percent", discValue:"", pay:"cash", paid:"", split:false,
+    pays:{ cash:"", card:"", visa:"", wallet:"" }, created_at:new Date().toISOString() };
 }
 
 function cartsKey(){
@@ -54,12 +55,24 @@ function cartDiscount(c){
 
 function cartTotalOf(c){ var ls = c.lines||[]; return calcTotals(ls, cartDiscount(c), promoTotal(ls)).total; }
 
+function readSplitInputs(){
+  var pays = { cash:"", card:"", visa:"", wallet:"" };
+  var ins = document.querySelectorAll(".split-in");
+  for(var i=0;i<ins.length;i++){
+    var m = ins[i].getAttribute("data-m");
+    if(m) pays[m] = ins[i].value;
+  }
+  return pays;
+}
+
 function syncActiveFromView(){
   var c = ensureCarts();
   if($("discType")) c.discType = $("discType").value;
   if($("discValue")) c.discValue = $("discValue").value;
   if($("paidInput")) c.paid = $("paidInput").value;
   c.pay = S.pay || c.pay || "cash";
+  c.split = !!S.split;
+  if(c.split) c.pays = readSplitInputs();
   return c;
 }
 
@@ -69,10 +82,25 @@ function applyActiveToView(){
   if($("discType")) $("discType").value = c.discType || "percent";
   if($("discValue")) $("discValue").value = c.discValue || "";
   S.pay = c.pay || "cash";
+  S.split = !!c.split;
   if($("paidInput")) $("paidInput").value = c.paid || "";
   var pbs = document.querySelectorAll(".pay-btn");
-  for(var i=0;i<pbs.length;i++) pbs[i].classList.toggle("active", pbs[i].getAttribute("data-pay")===S.pay);
-  if($("cashFields")) $("cashFields").style.opacity = S.pay==="cash" ? "1" : ".45";
+  for(var i=0;i<pbs.length;i++){
+    pbs[i].classList.toggle("active", !S.split && pbs[i].getAttribute("data-pay")===S.pay);
+  }
+  var sf = $("splitFields");
+  if(sf) sf.classList.toggle("hidden", !S.split);
+  var st = $("splitToggle");
+  if(st) st.classList.toggle("active", !!S.split);
+  if(S.split && c.pays){
+    var ins = document.querySelectorAll(".split-in");
+    for(var k=0;k<ins.length;k++){
+      var m = ins[k].getAttribute("data-m");
+      if(m) ins[k].value = (c.pays[m]==null ? "" : c.pays[m]);
+    }
+  }
+  if($("cashFields")) $("cashFields").style.opacity = (!S.split && S.pay==="cash") ? "1" : ".45";
+  updateChange();
 }
 
 function saveCarts(){
@@ -83,7 +111,8 @@ function saveCarts(){
       var payload = { active: S.activeCartId, at: new Date().toISOString(), carts: (S.carts||[]).map(function(c){
         return { id:c.id,
           lines:(c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
-          discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid, created_at:c.created_at };
+          discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid,
+          split:!!c.split, pays:(c.pays||{cash:"",card:"",visa:"",wallet:""}), created_at:c.created_at };
       })};
       metaSet(cartsKey(), payload);
     }catch(e){}
@@ -173,6 +202,7 @@ async function restoreCarts(){
           lines: (c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
           discType: c.discType || "percent", discValue: (c.discValue==null?"":c.discValue),
           pay: c.pay || "cash", paid: (c.paid==null?"":c.paid),
+          split: !!c.split, pays: c.pays || { cash:"", card:"", visa:"", wallet:"" },
           created_at: c.created_at || new Date().toISOString() };
       });
       S.activeCartId = saved.active || S.carts[0].id;
@@ -263,10 +293,86 @@ function renderCart(){
   saveCarts();
 }
 
+/* خطة الدفع: المبلغ على كل طريقة + المستلم نقدًا + الباقي للعميل.
+   القاعدة: مجموع طرق الدفع لازم يساوي إجمالي الفاتورة، وأي زيادة لازم تكون في الجزء النقدي. */
+function payPlan(tot){
+  var total = (tot && tot.total) || 0;
+  if(!S.split){
+    var m = S.pay || "cash";
+    if(m === "cash"){
+      var tendered = parseMoney($("paidInput").value);
+      if(tendered <= 0) tendered = total;
+      if(tendered < total) return { error:"المبلغ المدفوع أقل من الإجمالي." };
+      return { list:[{method:"cash", amount:total}], method:"cash", paid:tendered,
+               change:tendered-total, assigned:total };
+    }
+    return { list:[{method:m, amount:total}], method:m, paid:total, change:0, assigned:total };
+  }
+  var raw = readSplitInputs(), sum = 0;
+  ["cash","card","visa","wallet"].forEach(function(k){
+    var v = parseMoney(raw[k]); if(v < 0) v = 0;
+    raw[k] = v; sum += v;
+  });
+  if(sum < total) return { error:"مبالغ طرق الدفع أقل من الإجمالي — ناقص "+fmtP(total-sum) };
+  var cashIn = raw.cash || 0, cashApplied = cashIn;
+  if(sum > total){
+    var over = sum - total;
+    if(cashIn < over) return { error:"الزيادة "+fmtP(over)+" لازم تكون داخل الجزء النقدي." };
+    cashApplied = cashIn - over;
+  }
+  var nonCash = (raw.card||0) + (raw.visa||0) + (raw.wallet||0);
+  if(nonCash > total) return { error:"مبالغ الشبكة والفيزا والمحفظة أكبر من الإجمالي." };
+  var list = [];
+  ["cash","card","visa","wallet"].forEach(function(k){
+    var amt = (k==="cash") ? cashApplied : (raw[k]||0);
+    if(amt > 0) list.push({ method:k, amount:amt });
+  });
+  if(!list.length) return { error:"حدّد مبلغ على طريقة دفع واحدة على الأقل." };
+  var method = list.length > 1 ? "split" : list[0].method;
+  return { list:list, method:method, paid:(cashIn>0?cashIn:total), change:Math.max(sum-total,0), assigned:total };
+}
+
 function updateChange(){
   var tot = S.lastTotals || {total:0};
-  var paid = parseMoney($("paidInput").value);
-  $("changeOut").value = (S.pay==="cash" && paid>0) ? fmtP(Math.max(paid-tot.total,0)) : fmtP(0);
+  var plan = payPlan(tot);
+  var info = $("splitInfo");
+  if(info){
+    if(!S.split){ info.classList.add("hidden"); info.innerHTML=""; }
+    else {
+      info.classList.remove("hidden");
+      if(plan.error) info.innerHTML = '<span class="split-bad">'+esc(plan.error)+'</span>';
+      else info.innerHTML = '<span class="split-ok">موزّع '+fmtP(plan.assigned)+' من '+fmtP(tot.total)
+        +'</span> · الباقي للعميل '+fmtP(plan.change||0);
+    }
+  }
+  $("changeOut").value = fmtP(plan.error ? 0 : (plan.change||0));
+}
+
+/* اختيار طريقة دفع واحدة بيلغي التقسيم */
+function setPayMethod(m){
+  var c = ensureCarts();
+  c.split = false; c.pays = { cash:"", card:"", visa:"", wallet:"" };
+  S.split = false; S.pay = m || "cash";
+  applyActiveToView();
+  renderCart();
+  focusBarcode();
+}
+
+/* تشغيل/إيقاف التقسيم — بنبدأ بملء النقدي بالإجمالي عشان الكاشير يعدّل عليه */
+function setSplitMode(on){
+  var c = ensureCarts();
+  c.split = !!on;
+  S.split = !!on;
+  if(on){
+    var total = (S.lastTotals && S.lastTotals.total) || 0;
+    var any = false;
+    ["cash","card","visa","wallet"].forEach(function(k){ if(parseMoney(c.pays[k]) > 0) any = true; });
+    if(!any) c.pays = { cash:(total>0 ? (total/100).toFixed(2) : ""), card:"", visa:"", wallet:"" };
+  }
+  applyActiveToView();
+  saveCarts();
+  updateChange();
+  focusBarcode();
 }
 
 $("discType").addEventListener("change", renderCart);
@@ -301,12 +407,11 @@ $("checkoutBtn").addEventListener("click", function(){
   var sub=0; S.cart.forEach(function(l){ sub += lineTotal(l); });
   var disc = currentDiscount(sub);
   var tot = calcTotals(S.cart, disc, promoTotal(S.cart));
-  var paid = S.pay==="cash" ? parseMoney($("paidInput").value) : tot.total;
-  if(S.pay==="cash" && paid>0 && paid<tot.total){ toast("المبلغ المدفوع أقل من الإجمالي."); return; }
-  if(S.pay==="cash" && paid===0) paid = tot.total;
+  var plan = payPlan(tot);
+  if(plan.error){ toast(plan.error); return; }
   var sid = uid();
   var hasOverride = S.cart.some(function(l){ return !!l.override; });
-  var go = function(){ commitSale(tot, paid, sid); };
+  var go = function(){ commitSale(tot, plan, sid); };
   if(hasOverride){
     window.__posApprOps = [{ kind:"price_override", op_id:sid, amount:tot.subtotal }];
     requireManager("تعديل سعر يدوي — محتاج موافقة المدير", go, true);
@@ -321,6 +426,7 @@ function salePayload(sale, lines){
   return {
     id: sale.id, invoice_no: sale.invoice_no, register_id: sale.register_id, shift_id: sale.shift_id,
     cashier_id: sale.cashier_id, cashier_name: sale.cashier_name, pay_method: sale.pay_method,
+    payments: sale.payments || null,
     subtotal: sale.subtotal, discount: (sale.inv_disc!=null ? sale.inv_disc : sale.discount), vat: sale.vat,
     vat_bp: sale.vat_bp, vat_mode: sale.vat_mode,
     total: sale.total, paid: sale.paid, change: sale.change, created_at: sale.created_at, type: sale.type,
@@ -332,7 +438,7 @@ function salePayload(sale, lines){
 }
 
 
-async function commitSale(tot, paid, sid){
+async function commitSale(tot, plan, sid){
   var saleId = sid || uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
   var lines = S.cart.map(function(l){
     var lp = linePromo(l);
@@ -340,9 +446,10 @@ async function commitSale(tot, paid, sid){
       line_total:lineTotal(l)-lp.disc, discount:lp.disc, promo:lp.name||null, override:!!l.override };
   });
   var sale = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"sale", ref_invoice_id:null,
-    shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:S.pay,
+    shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:plan.method,
+    payments:plan.list,
     subtotal:tot.subtotal, discount:tot.disc, vat:tot.vat, vat_bp:vatBp(), vat_mode:vatMode(),
-    total:tot.total, paid:paid, change:Math.max(paid-tot.total,0), created_at:now, void:false, synced:!isCloud(),
+    total:tot.total, paid:plan.paid, change:plan.change, created_at:now, void:false, synced:!isCloud(),
     inv_disc:tot.invDisc, promo_disc:tot.promoDisc, approval:S.approval||null,
     price_notes:(S.cart.filter(function(l){ return !!l.override; }).map(function(l){
       var pr = prodById(l.pid) || {};
@@ -814,4 +921,5 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
   openPrintPreview("إيصال استبدال — فاتورة "+fmtN(nw.invoice_no), receiptHTML(nw, newLines), "receipt");
 }
 
-export { currentDiscount, renderCart, updateChange, salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };
+export { currentDiscount, renderCart, updateChange, payPlan, setPayMethod, setSplitMode,
+  salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };
