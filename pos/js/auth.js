@@ -164,6 +164,7 @@ function requireManager(note, cb, force){
 
 $("pinModalCancel").addEventListener("click", function(){
   $("pinModal").classList.add("hidden");
+  try{ window.__posApprOps = null; }catch(e){}
   pinCb=null;
   if(pinCancelCb){ var f=pinCancelCb; pinCancelCb=null; f(); }
 });
@@ -176,9 +177,13 @@ $("pinModalForm").addEventListener("submit", async function(e){
   err.classList.add("hidden");
   try {
     if(isCloud()){
-      var r = await sbRpc("pos_verify_manager", { p_token:S.sbToken, p_pin:pin });
+      var ops = window.__posApprOps || null;
+      var r = await sbRpc("pos_verify_manager", { p_token:S.sbToken, p_pin:pin, p_ops:(ops && ops.length ? ops : null) });
       if(!r || !r.ok) throw new Error("الرقم السري للمدير غلط.");
       S.approval = r.approval || null;
+      S.approvalsByOp = {};
+      (r.approvals||[]).forEach(function(x){ S.approvalsByOp[x.op_id] = x.token; });
+      window.__posApprOps = null;
     } else {
       var managers = (await dbAll("users")).filter(function(u){ return u.store_id===S.store.id && u.role==="manager" && u.active!==false; });
       var ok=false;
@@ -214,14 +219,15 @@ function __registerApprovalPrompt(fn){
   if(typeof window.__posSetApprovalPrompt === "function"){ window.__posSetApprovalPrompt(fn); return; }
   setTimeout(function(){ if(typeof window.__posSetApprovalPrompt === "function") window.__posSetApprovalPrompt(fn); }, 0);
 }
-__registerApprovalPrompt(function(note){
+__registerApprovalPrompt(function(note, ops){
   return new Promise(function(resolve){
+    try{ window.__posApprOps = (ops && ops.length) ? ops : null; }catch(e){}
     var done = false;
     function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){} resolve(v); }
     try{
       setPinCancel(function(){ finish(null); });
       /* force: لازم رقم سر جديد كل مرة — التوكن بيخلص بعد ١٠ دقايق، والتوكن القديم هو سبب رفض المزامنة */
-      requireManager(note, function(){ finish(S.approval || null); }, true);
+      requireManager(note, function(){ finish(S.approval ? {first:S.approval, byOp:(S.approvalsByOp||{})} : null); }, true);
     }catch(e){ finish(null); }
   });
 });
