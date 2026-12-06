@@ -3,6 +3,7 @@ import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, idbReq, idbTx, metaGet, metaSet } from "../db.js";
 import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
+import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
 import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, focusBarcode } from "../util.js";
@@ -51,7 +52,7 @@ function cartDiscount(c){
   return parseMoney(c.discValue);
 }
 
-function cartTotalOf(c){ return calcTotals(c.lines||[], cartDiscount(c)).total; }
+function cartTotalOf(c){ var ls = c.lines||[]; return calcTotals(ls, cartDiscount(c), promoTotal(ls)).total; }
 
 function syncActiveFromView(){
   var c = ensureCarts();
@@ -196,14 +197,19 @@ function renderCart(){
   var box = $("cartLines");
   box.innerHTML = S.cart.map(function(l,i){
     var kg = l.unit==="kg";
+    var lp = linePromo(l);
     return '<div class="cart-line"><div class="nm">'+esc(l.name)
-      +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span></div>'
+      +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span>'
+      + (lp.disc>0 ? '<span class="promo-tag">🎁 '+esc(lp.name)+' −'+fmtP(lp.disc)+'</span>' : '')
+      + (l.override ? '<span class="promo-tag over">سعر معدّل</span>' : '')
+      +'</div>'
       +'<div class="qty-ctrl">'
       +(kg
         ? '<input class="qty-in" type="number" min="0.001" step="0.001" value="'+(l.milli/1000)+'" data-qty="'+i+'" dir="ltr" />'
         : '<button data-act="dec" data-i="'+i+'">−</button><b>'+fmtN(l.milli/1000)+'</b><button data-act="inc" data-i="'+i+'">+</button>')
       +'</div>'
-      +'<span class="line-total">'+fmtP(lineTotal(l))+'</span>'
+      +'<span class="line-total">'+fmtP(lineTotal(l)-lp.disc)+'</span>'
+      +'<button class="del-line" data-act="price" data-i="'+i+'" title="تعديل سعر">✎</button>'
       +'<button class="del-line" data-act="del" data-i="'+i+'" title="حذف">✕</button></div>';
   }).join("");
   $("cartEmpty").classList.toggle("hidden", S.cart.length>0);
@@ -219,6 +225,14 @@ function renderCart(){
       }
       if(act==="dec"){ l.milli -= 1000; if(l.milli<=0) S.cart.splice(i,1); }
       if(act==="del"){ S.cart.splice(i,1); }
+      if(act==="price"){
+        var nv = window.prompt("السعر الجديد للوحدة ("+l.name+")", (l.unit_price/100).toFixed(2));
+        if(nv===null) return;
+        var pi = parseMoney(nv);
+        if(!(pi>0)) return toast("سعر غير صالح.");
+        l.unit_price = pi; l.override = true; renderCart();
+        return;
+      }
       renderCart();
     });
   }
@@ -286,12 +300,18 @@ $("checkoutBtn").addEventListener("click", function(){
   if(!S.cart.length){ toast("السلة فاضية — ضيف صنف الأول."); return; }
   var sub=0; S.cart.forEach(function(l){ sub += lineTotal(l); });
   var disc = currentDiscount(sub);
-  var tot = calcTotals(S.cart, disc);
+  var tot = calcTotals(S.cart, disc, promoTotal(S.cart));
   var paid = S.pay==="cash" ? parseMoney($("paidInput").value) : tot.total;
   if(S.pay==="cash" && paid>0 && paid<tot.total){ toast("المبلغ المدفوع أقل من الإجمالي."); return; }
   if(S.pay==="cash" && paid===0) paid = tot.total;
-  var go = function(){ commitSale(tot, paid); };
-  if(disc>0) requireManager("خصم "+fmtP(disc)+" على الفاتورة — محتاج موافقة المدير", go, true);
+  var sid = uid();
+  var hasOverride = S.cart.some(function(l){ return !!l.override; });
+  var go = function(){ commitSale(tot, paid, sid); };
+  if(hasOverride){
+    window.__posApprOps = [{ kind:"price_override", op_id:sid, amount:tot.subtotal }];
+    requireManager("تعديل سعر يدوي — محتاج موافقة المدير", go, true);
+  }
+  else if(disc>0) requireManager("خصم "+fmtP(disc)+" على الفاتورة — محتاج موافقة المدير", go, true);
   else go();
 });
 
@@ -301,24 +321,33 @@ function salePayload(sale, lines){
   return {
     id: sale.id, invoice_no: sale.invoice_no, register_id: sale.register_id, shift_id: sale.shift_id,
     cashier_id: sale.cashier_id, cashier_name: sale.cashier_name, pay_method: sale.pay_method,
-    subtotal: sale.subtotal, discount: sale.discount, vat: sale.vat, vat_bp: sale.vat_bp, vat_mode: sale.vat_mode,
+    subtotal: sale.subtotal, discount: (sale.inv_disc!=null ? sale.inv_disc : sale.discount), vat: sale.vat,
+    vat_bp: sale.vat_bp, vat_mode: sale.vat_mode,
     total: sale.total, paid: sale.paid, change: sale.change, created_at: sale.created_at, type: sale.type,
     ref_invoice_id: sale.ref_invoice_id||null, reason: sale.reason||null,
+    approval: sale.approval || null, price_notes: sale.price_notes || null,
     lines: lines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
       milli:l.milli, unit_price:l.unit_price, line_total:l.line_total }; })
   };
 }
 
 
-async function commitSale(tot, paid){
-  var saleId = uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
+async function commitSale(tot, paid, sid){
+  var saleId = sid || uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
   var lines = S.cart.map(function(l){
-    return { product_id:l.pid, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:lineTotal(l) };
+    var lp = linePromo(l);
+    return { product_id:l.pid, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price,
+      line_total:lineTotal(l)-lp.disc, discount:lp.disc, promo:lp.name||null };
   });
   var sale = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"sale", ref_invoice_id:null,
     shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:S.pay,
     subtotal:tot.subtotal, discount:tot.disc, vat:tot.vat, vat_bp:vatBp(), vat_mode:vatMode(),
-    total:tot.total, paid:paid, change:Math.max(paid-tot.total,0), created_at:now, void:false, synced:!isCloud() };
+    total:tot.total, paid:paid, change:Math.max(paid-tot.total,0), created_at:now, void:false, synced:!isCloud(),
+    inv_disc:tot.invDisc, promo_disc:tot.promoDisc, approval:S.approval||null,
+    price_notes:(S.cart.filter(function(l){ return !!l.override; }).map(function(l){
+      var pr = prodById(l.pid) || {};
+      return { name:l.name, paid:l.unit_price, current:(pr.sell_price||0) };
+    })) };
   try {
     await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
       for(var i=0;i<lines.length;i++){
