@@ -1,6 +1,6 @@
 import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
-import { S } from "../config.js";
+import { S, can } from "../config.js";
 import { dbAll, dbGet, idbReq, idbTx } from "../db.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { $, esc, fmtN, fmtP, fmtPnum, isoDay, qtyLabel, timeStr, toast } from "../util.js";
@@ -14,7 +14,12 @@ import { renderShiftChip } from "./shift.js";
 async function todaySales(){
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
   var today = isoDay(new Date());
-  return sales.filter(function(s){ return isoDay(s.created_at)===today; });
+  return sales.filter(function(s){ return isoDay(s.created_at)===today && !s.deleted_at; });
+}
+
+async function deletedSales(){
+  var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id && s.deleted_at; });
+  return sales.sort(function(a,b){ return a.deleted_at<b.deleted_at?1:-1; });
 }
 
 async function renderReports(){
@@ -69,6 +74,7 @@ async function renderReports(){
       +'<td>'+badge+'</td><td>'+(s.pay_method==="cash"?"نقدي":"شبكة")+'</td><td><b>'+fmtP(s.total)+'</b></td>'
       +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-reprint="'+esc(s.id)+'">🖨 إعادة طباعة</button>'
       +(s.type==="sale" && !s.void ? ' <button class="btn-ghost btn-sm" data-void="'+esc(s.id)+'">إلغاء</button>' : '')
+      +(s.type==="sale" && !s.void && can("delete_sale") ? ' <button class="btn-ghost btn-sm" data-del="'+esc(s.id)+'">حذف</button>' : '')
       +'</td></tr>';
   }).join("") || '<tr><td colspan="7" class="empty-note">مفيش فواتير النهاردة لسه.</td></tr>';
   var rb = document.querySelectorAll("[data-reprint]");
@@ -90,7 +96,110 @@ async function renderReports(){
       requireManager("إلغاء فاتورة — محتاج رقم سر المدير", function(){ voidSale(id); }, true);
     });
   }
+  var dbtns = document.querySelectorAll("[data-del]");
+  for(var d=0;d<dbtns.length;d++){
+    dbtns[d].addEventListener("click", function(){ deleteSale(this.getAttribute("data-del")); });
+  }
+  await renderTrash();
   renderSupplierReports();
+}
+
+
+/* ===================== سلة المحذوفات ===================== */
+
+async function renderTrash(){
+  var anchor = $("salesBody");
+  var card = anchor ? anchor.closest(".card") : null;
+  if(!card) return;
+  var box = $("trashCard");
+  if(!box){
+    box = document.createElement("div");
+    box.id = "trashCard"; box.className = "card"; box.style.marginTop = "16px";
+    card.parentNode.insertBefore(box, card.nextSibling);
+  }
+  var rows = await deletedSales();
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+    + '<b>سلة المحذوفات</b><span class="chip">'+fmtN(rows.length)+'</span></div>'
+    + (rows.length
+      ? '<div class="table-wrap"><table><thead><tr><th>الفاتورة</th><th>الوقت</th><th>القيمة</th><th>اتحذفت بواسطة</th><th>السبب</th><th></th></tr></thead><tbody>'
+        + rows.map(function(s){
+            return '<tr><td>'+fmtN(s.invoice_no)+'</td><td>'+timeStr(s.created_at)+'</td><td>'+fmtP(s.total)+'</td>'
+              +'<td>'+esc(s.deleted_by||"—")+'</td><td>'+esc(s.delete_reason||"—")+'</td>'
+              +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-restore="'+esc(s.id)+'">استرجاع</button></td></tr>';
+          }).join("")
+        + '</tbody></table></div>'
+      : '<div class="empty-note">مفيش فواتير محذوفة.</div>');
+  var btns = box.querySelectorAll("[data-restore]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener("click", function(){ restoreSale(this.getAttribute("data-restore")); });
+  }
+}
+
+
+async function deleteSale(id){
+  var s = await dbGet("sales", id);
+  if(!s || s.deleted_at || s.void) return;
+  if(s.type!=="sale") return toast("المرتجعات والاستبدالات مالهاش حذف.");
+  var all = await dbAll("sales");
+  var linked = all.some(function(x){ return x.store_id===S.store.id && x.ref_invoice_id===id; });
+  if(linked) return toast("الفاتورة رقم "+fmtN(s.invoice_no)+" عليها مرتجع أو استبدال — مش ممكن تتحذف.");
+  if(s.shift_id){
+    var sh = null;
+    try{ sh = await dbGet("shifts", s.shift_id); }catch(e){}
+    if(sh && sh.status==="closed"){
+      return toast("الفاتورة رقم "+fmtN(s.invoice_no)+" تابعة لوردية مقفولة — مينفعش تتحذف. المدير يقدر يلغيها بدل كده.");
+    }
+  }
+  var reason = window.prompt("سبب حذف الفاتورة رقم "+fmtN(s.invoice_no)+"؟", "");
+  if(reason===null) return;
+  reason = String(reason).trim();
+  if(!reason) return toast("اكتب سبب الحذف الأول.");
+  var items = (await dbAll("sale_items")).filter(function(x){ return x.sale_id===s.id; });
+  try{
+    await idbTx(["products","sales","audit","outbox"],"readwrite", async function(t){
+      for(var i=0;i<items.length;i++){
+        var it = items[i];
+        var p = await idbReq(t.objectStore("products").get(it.product_id));
+        if(p){ p.stock_milli = (p.stock_milli||0) + it.milli*it.factor; t.objectStore("products").put(p); }
+      }
+      s.deleted_at = new Date().toISOString(); s.deleted_by = S.user.name; s.delete_reason = reason;
+      t.objectStore("sales").put(s);
+      auditRecord(t, "delete_sale", "حذف فاتورة رقم "+s.invoice_no+" بقيمة "+fmtPnum(s.total)+" — "+reason, "invoice:"+s.invoice_no);
+      if(isCloud()) outboxPut(t, "delete_sale", { id:s.id, reason:reason, deleted_by:S.user.name }, s.id);
+    });
+  } catch(err){ return toast(err.message||"فشل حذف الفاتورة"); }
+  await loadProducts(); renderReports(); renderProducts(); renderShiftChip();
+  await refreshPending(); flushOutbox(true);
+  toast("اتحذفت الفاتورة رقم "+fmtN(s.invoice_no)+" ورجع المخزون — تقدر ترجّعها من سلة المحذوفات.");
+}
+
+
+async function restoreSale(id){
+  var s = await dbGet("sales", id);
+  if(!s || !s.deleted_at) return;
+  var items = (await dbAll("sale_items")).filter(function(x){ return x.sale_id===s.id; });
+  var prods = await dbAll("products");
+  var short = items.filter(function(it){
+    var p = prods.filter(function(x){ return x.id===it.product_id; })[0];
+    return !p || (p.stock_milli||0) < it.milli*it.factor;
+  });
+  if(short.length) return toast("المخزون مش كافي لاسترجاع الفاتورة: "+short.map(function(x){ return x.name; }).join("، "));
+  try{
+    await idbTx(["products","sales","audit","outbox"],"readwrite", async function(t){
+      for(var i=0;i<items.length;i++){
+        var it = items[i];
+        var p = await idbReq(t.objectStore("products").get(it.product_id));
+        if(p){ p.stock_milli = (p.stock_milli||0) - it.milli*it.factor; t.objectStore("products").put(p); }
+      }
+      s.deleted_at = null; s.restored_at = new Date().toISOString();
+      t.objectStore("sales").put(s);
+      auditRecord(t, "restore_sale", "استرجاع فاتورة رقم "+s.invoice_no+" من سلة المحذوفات", "invoice:"+s.invoice_no);
+      if(isCloud()) outboxPut(t, "restore_sale", { id:s.id, user_name:S.user.name }, s.id);
+    });
+  } catch(err){ return toast(err.message||"فشل استرجاع الفاتورة"); }
+  await loadProducts(); renderReports(); renderProducts(); renderShiftChip();
+  await refreshPending(); flushOutbox(true);
+  toast("رجعت الفاتورة رقم "+fmtN(s.invoice_no)+" للتقارير.");
 }
 
 async function voidSale(id){
