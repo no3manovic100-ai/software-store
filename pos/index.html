@@ -200,7 +200,7 @@
     <div class="topbar">
       <h2 id="viewTitle">الكاشير</h2>
       <div class="spacer"></div>
-      <span class="chip" id="syncChip">محلي</span>
+      <button type="button" class="chip" id="syncChip" style="cursor:pointer;border:none">محلي</button>
       <span class="chip" id="shiftChip">الوردية: مقفولة</span>
       <span class="chip" id="userChip"></span>
     </div>
@@ -710,6 +710,15 @@
 </div>
 
 <!-- نافذة صنف -->
+<div id="syncModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin:0 0 6px;font-size:18px">العمليات المستنية للمزامنة</h3>
+    <p class="mini" style="margin:0 0 10px">كل عملية لسه ماوصلتش للسيرفر. تقدر تعيد المحاولة لكل واحدة لوحدها أو تلغيها من غير ما تأثر على الباقي.</p>
+    <div id="syncList" style="max-height:45vh;overflow:auto"></div>
+    <div class="actions"><button type="button" class="btn-green" id="syncNowBtn">مزامنة الآن</button><button type="button" class="btn-ghost" id="syncCloseBtn">إغلاق</button></div>
+  </div>
+</div>
+
 <div id="prodModal" class="modal-bg hidden">
   <div class="modal">
     <h3 id="prodModalTitle">إضافة صنف</h3>
