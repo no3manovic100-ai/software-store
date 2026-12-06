@@ -185,8 +185,9 @@
         </div>
         <div class="card cart-card">
           <div class="mode-toggle">
-            <button class="on-sale" id="modeSale">عملية بيع</button>
-            <button class="on-return" id="modeReturn">مرتجع</button>
+            <button class="on-sale" id="modeSale" data-perm="sell">عملية بيع</button>
+            <button class="on-return" id="modeReturn" data-perm="refund">مرتجع</button>
+            <button class="on-return" id="modeExchange" data-perm="exchange">استبدال</button>
           </div>
 
           <!-- بيع -->
@@ -194,7 +195,7 @@
             <h3 style="margin:0 0 12px;font-size:17px">سلة البيع</h3>
             <div class="cart-lines" id="cartLines"></div>
             <div id="cartEmpty" class="empty-note">السلة فاضية — اختار أصناف من الشبكة أو امسح باركود.</div>
-            <div class="form-grid" style="margin-top:4px">
+            <div class="form-grid" style="margin-top:4px" data-perm="discount">
               <div><label for="discType">نوع الخصم</label><select id="discType"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
               <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" /></div>
             </div>
@@ -213,7 +214,7 @@
               <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" /></div>
               <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" /></div>
             </div>
-            <button class="btn-green" id="checkoutBtn" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
+            <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
             <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
           </div>
 
@@ -244,6 +245,37 @@
           </div>
         </div>
       </div>
+
+          <!-- استبدال -->
+          <div id="exchangePane" class="hidden">
+            <h3 style="margin:0 0 6px;font-size:17px">استبدال صنف بصنف</h3>
+            <p class="hint-line">حمّل الفاتورة الأصلية، حدّد اللي راجع، واختار اللي بيخرج بدله. الفرق بيتحسب في الآخر — لو عليه يدفع، ولو ليه بيرجع له. العملية كلها تتسجل مرة واحدة.</p>
+            <div class="invoice-pick">
+              <div class="grow"><label for="exInvoiceNo">رقم الفاتورة</label><input id="exInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" /></div>
+              <button class="btn-ghost" id="exLoadInvoiceBtn">تحميل</button>
+            </div>
+            <div id="exInvoiceInfo"></div>
+            <div id="exRetLines"></div>
+            <div id="exNewBox" class="hidden">
+              <label style="margin-top:10px">الصنف الجديد</label>
+              <div class="invoice-pick">
+                <div class="grow"><input id="exSearch" placeholder="اكتب اسم الصنف أو الباركود" /></div>
+              </div>
+              <div id="exPick"></div>
+              <div id="exNewLines"></div>
+              <div class="field"><label for="exReason">سبب الاستبدال</label>
+                <select id="exReason">
+                  <option value="مقاس غلط">مقاس غلط</option>
+                  <option value="منتج تالف">منتج تالف</option>
+                  <option value="فرق سعر">فرق سعر</option>
+                  <option value="طلب العميل">طلب العميل</option>
+                  <option value="أخرى">أخرى</option>
+                </select>
+              </div>
+              <div id="exSummary"></div>
+              <button class="btn-red" id="exConfirmBtn" style="width:100%;margin-top:12px">تأكيد الاستبدال (يحتاج رقم المدير)</button>
+            </div>
+          </div>
     </section>
 
     <!-- ===== المخزون ===== -->
