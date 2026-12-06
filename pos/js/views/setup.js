@@ -221,6 +221,9 @@ $("backToStore").addEventListener("click", function(){
 $("toSetupBtn").addEventListener("click", showSetup);
 
 
+$("toStoreLoginBtn").addEventListener("click", showStoreLogin);
+
+
 
 /* ---- دخول المستخدم ---- */
 
