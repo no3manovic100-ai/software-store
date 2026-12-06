@@ -2,7 +2,7 @@ import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShif
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
-import { $, verifyHash } from "./util.js";
+import { $, focusBarcode, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
 
@@ -35,6 +35,7 @@ async function startSession(){
   applyPermUI();
   renderAll();
   switchView("pos");
+  focusBarcode();
   await refreshPending();
   flushOutbox(true);
 }
@@ -135,6 +136,10 @@ $("switchUserBtn").addEventListener("click", function(){
 /* ===================== رقم سر المدير ===================== */
 
 var pinCb = null;
+var pinCancelCb = null;
+
+
+function setPinCancel(fn){ pinCancelCb = fn; }
 
 
 function requireManager(note, cb, force){
@@ -147,7 +152,11 @@ function requireManager(note, cb, force){
   setTimeout(function(){ $("mgrPin").focus(); },50);
 }
 
-$("pinModalCancel").addEventListener("click", function(){ $("pinModal").classList.add("hidden"); pinCb=null; });
+$("pinModalCancel").addEventListener("click", function(){
+  $("pinModal").classList.add("hidden");
+  pinCb=null;
+  if(pinCancelCb){ var f=pinCancelCb; pinCancelCb=null; f(); }
+});
 
 
 $("pinModalForm").addEventListener("submit", async function(e){
@@ -173,8 +182,9 @@ $("pinModalForm").addEventListener("submit", async function(e){
   }
   S.managerUntil = Date.now()+10*60000;
   $("pinModal").classList.add("hidden");
+  pinCancelCb = null;
   var cb = pinCb; pinCb=null;
   if(cb) cb();
 });
 
-export { doLogout, isManagerNow, startSession, pinCb, requireManager, restoreRemember, rememberStore, rememberUser, rememberView, clearRemember };
+export { doLogout, isManagerNow, startSession, pinCb, requireManager, setPinCancel, restoreRemember, rememberStore, rememberUser, rememberView, clearRemember };
