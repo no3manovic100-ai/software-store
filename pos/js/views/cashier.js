@@ -1,6 +1,6 @@
 import { S } from "../config.js";
 import { $, esc, fmtP, qtyLabel, toast } from "../util.js";
-import { renderCart, updateChange } from "./cart.js";
+import { renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
 
 function renderCats(){
   var cats = ["الكل"];
@@ -94,11 +94,14 @@ var payBtns = document.querySelectorAll(".pay-btn");
 
 for(var pb=0;pb<payBtns.length;pb++){
   payBtns[pb].addEventListener("click", function(){
-    for(var j=0;j<payBtns.length;j++) payBtns[j].classList.remove("active");
-    this.classList.add("active"); S.pay = this.getAttribute("data-pay");
-    $("cashFields").style.opacity = S.pay==="cash" ? "1" : ".45";
-    updateChange();
+    setPayMethod(this.getAttribute("data-pay"));
   });
 }
+
+var splitBtn = $("splitToggle");
+if(splitBtn) splitBtn.addEventListener("click", function(){ setSplitMode(!S.split); });
+
+var splitIns = document.querySelectorAll(".split-in");
+for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", function(){ updateChange(); });
 
 export { renderCats, renderProducts, prodById, addToCart, payBtns };
