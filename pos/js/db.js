@@ -13,7 +13,7 @@ function openDB(){
     var settled = false;
     function ok(db){ if(settled) return; settled = true; _db = db; res(db); }
     function bad(e){ if(settled) return; settled = true; rej(e); }
-    var r = indexedDB.open(IDB_NAME, 1);
+    var r = indexedDB.open(IDB_NAME, 2);
     // تاب أو تطبيق تاني ماسك القاعدة: منستناش — بنحاول نفتح الموجود زي ما هو
     r.onblocked = function(){
       setTimeout(function(){
@@ -53,6 +53,8 @@ function openDB(){
       mk("counters","key");
       mk("outbox","id",[["created_at","created_at"]]);
       mk("meta","key");
+      mk("customers","id",[["store_id","store_id"],["phone","phone"]]);
+      mk("customer_ledger","id",[["customer_id","customer_id"],["store_id","store_id"]]);
     };
     r.onsuccess = function(){
       var db = r.result;
