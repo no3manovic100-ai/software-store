@@ -121,6 +121,7 @@ function needsApproval(row){ return row.kind==="return" || row.kind==="exchange"
 
 /* شاشة الرقم السري بتتسجّل من auth.js — عشان ملفات الـ js تفضل مستقلة عن بعضها */
 function setApprovalPrompt(fn){ approvalPrompt = fn; }
+try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){}
 
 function askApproval(note){
   if(approvalAsker) return approvalAsker;
