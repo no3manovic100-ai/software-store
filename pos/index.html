@@ -250,10 +250,20 @@
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
             </div>
             <label style="margin-top:12px">طريقة الدفع</label>
-            <div class="pay-methods">
+            <div class="pay-methods" id="payMethods">
               <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
-              <button class="pay-btn" data-pay="card">💳 شبكة / كارت</button>
+              <button class="pay-btn" data-pay="card">💳 شبكة</button>
+              <button class="pay-btn" data-pay="visa">🏦 فيزا</button>
+              <button class="pay-btn" data-pay="wallet">📱 محفظة</button>
             </div>
+            <button type="button" class="btn-ghost btn-sm" id="splitToggle" style="width:100%;margin-bottom:10px">تقسيم الدفع على أكتر من طريقة</button>
+            <div class="form-grid hidden" id="splitFields">
+              <div><label for="splitCash">نقدي (المستلم)</label><input id="splitCash" class="split-in" data-m="cash" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+              <div><label for="splitCard">شبكة</label><input id="splitCard" class="split-in" data-m="card" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+              <div><label for="splitVisa">فيزا</label><input id="splitVisa" class="split-in" data-m="visa" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+              <div><label for="splitWallet">محفظة</label><input id="splitWallet" class="split-in" data-m="wallet" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+            </div>
+            <div id="splitInfo" class="mini hidden" style="margin-bottom:8px"></div>
             <div class="form-grid" id="cashFields">
               <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" /></div>
               <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" /></div>
@@ -413,7 +423,7 @@
       <div class="grid kpis" style="margin-bottom:16px">
         <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
         <div class="card kpi"><div class="num" id="shiftTotal">٠٫٠٠ ج</div><div class="lbl">صافي مبيعات الوردية</div></div>
-        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة / فيزا / محفظة</div></div>
         <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
       </div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
