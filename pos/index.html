@@ -712,11 +712,11 @@
         <div><label for="pfItemCode">كود الميزان (٥ أرقام، اختياري)</label><input id="pfItemCode" dir="ltr" style="text-align:left" maxlength="5" placeholder="00123" /></div>
         <div><label for="pfCat">القسم</label><input id="pfCat" required /></div>
         <div><label for="pfUnit">الوحدة</label><select id="pfUnit"><option value="piece">قطعة</option><option value="carton">كرتونة</option><option value="kg">كيلو</option></select></div>
-        <div><label for="pfFactor">عدد القطع في الكرتونة</label><input id="pfFactor" type="number" min="1" step="1" value="1" dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfBuy">سعر الشراء (ج)</label><input id="pfBuy" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfSell">سعر البيع (ج)</label><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfQty">الكمية الحالية</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfMin">حد تنبيه النقص</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" /></div>
+        <div id="pfFactorWrap"><label for="pfFactor">عدد القطع في الكرتونة</label><input id="pfFactor" type="number" min="1" step="1" value="1" dir="ltr" style="text-align:left" /><div class="mini" style="margin-top:4px">للمشتريات بس: عدد القطع اللي بتتحول لكمية الصنف</div></div>
+        <div><label for="pfBuy">سعر الشراء (ج) <span id="pfBuyUnit">للقطعة</span></label><input id="pfBuy" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfSell">سعر البيع (ج) <span id="pfSellUnit">للقطعة</span></label><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfQty">الكمية الحالية (<span id="pfQtyUnit">قطعة</span>)</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" /></div>
+        <div><label for="pfMin">حد تنبيه النقص (<span id="pfMinUnit">قطعة</span>)</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" /></div>
         <div class="full"><label for="pfExpiry">تاريخ انتهاء الصلاحية</label><input id="pfExpiry" type="date" /></div>
       </div>
       <div class="actions"><button type="submit" class="btn-green">حفظ الصنف</button><button type="button" class="btn-ghost" id="prodCancel">إلغاء</button></div>
