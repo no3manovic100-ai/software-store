@@ -12,6 +12,7 @@ import { renderRolesView } from "./views/roles.js";
 import { renderPromotionsView } from "./views/promotions.js";
 import { renderPurchasesView } from "./views/purchases.js";
 import { renderSuppliersView } from "./views/suppliers.js";
+import { renderCustomersView } from "./views/customers.js";
 import { renderStockView } from "./views/stock.js";
 import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.js";
 
@@ -19,7 +20,7 @@ import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.j
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", settings:"الإعدادات" };
 
 
 function switchView(v){
@@ -48,6 +49,7 @@ function switchView(v){
   if(v==="audit") renderAudit();
   if(v==="stock") renderStockView();
   if(v==="suppliers") renderSuppliersView();
+  if(v==="customers") renderCustomersView();
   if(v==="purchases") renderPurchasesView();
   if(v==="users") renderUsersView();
   if(v==="roles") renderRolesView();
