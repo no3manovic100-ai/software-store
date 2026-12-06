@@ -1,30 +1,34 @@
 import { isManagerNow, requireManager } from "./auth.js";
-import { S } from "./config.js";
-import { $ } from "./util.js";
+import { S, can } from "./config.js";
+import { $, toast } from "./util.js";
 import { renderAudit } from "./views/audit.js";
 import { renderCart } from "./views/cart.js";
 import { renderCats, renderProducts } from "./views/cashier.js";
 import { renderInventory } from "./views/inventory.js";
 import { renderReports } from "./views/reports.js";
 import { renderSettings } from "./views/settings.js";
+import { renderUsersView } from "./views/users.js";
+import { renderRolesView } from "./views/roles.js";
 import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.js";
 
 
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", inventory:"المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", settings:"الإعدادات" };
 
 
 function switchView(v){
   var btn = document.querySelector('#mainNav .nav-btn[data-view="'+v+'"]');
-  var needsMgr = btn && btn.getAttribute("data-manager")==="1";
+  var perm = btn && btn.getAttribute("data-perm");
+  if(perm && !can(perm)){ toast("مالكش صلاحية الصفحة دي"); return; }
+  var needsMgr = btn && btn.getAttribute("data-manager")==="1" && !perm;
   if(needsMgr && !isManagerNow()){
     requireManager("الصفحة دي للمدير — ادخل رقم سر المدير", function(){ switchView(v); });
     return;
   }
   S.view = v;
-  ["pos","inventory","reports","shift","audit","settings"].forEach(function(name){
+  ["pos","inventory","reports","shift","audit","users","roles","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
@@ -34,6 +38,8 @@ function switchView(v){
   if(v==="inventory") renderInventory();
   if(v==="shift") renderShift();
   if(v==="audit") renderAudit();
+  if(v==="users") renderUsersView();
+  if(v==="roles") renderRolesView();
   if(v==="settings") renderSettings();
 }
 
