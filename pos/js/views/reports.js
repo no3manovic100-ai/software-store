@@ -58,6 +58,23 @@ async function renderReports(){
     +'<div class="row"><span>مبيعات محفظة (صافي)</span><b>'+fmtP(wallet)+'</b></div>'
     +'<div class="row"><span>مبيعات آجل (صافي)</span><b>'+fmtP(creditNet)+'</b></div>'
     +'<div class="row grand"><span>الصافي</span><span>'+fmtP(net)+'</span></div></div>';
+  /* نظرة مجمعة على الفروع — من السيرفر: مبيعات اليوم وقيمة المخزون والآجل لكل فرع */
+  if(isCloud()){
+    try {
+      var cons = await sbRpc("pos_consolidated", { p_token:S.sbToken });
+      if(cons && cons.branches && cons.branches.length){
+        var brows = cons.branches.map(function(b){
+          return '<tr><td>'+esc(b.name)+(b.is_current?' <b>(الحالي)</b>':'')+'</td><td>'+fmtP(b.today_total)+'</td><td>'+fmtN(b.today_count)+'</td><td>'+fmtP(b.stock_value)+'</td><td>'+fmtP(b.credit_issued)+'</td></tr>';
+        }).join("");
+        var bt = cons.totals || {};
+        $("todayReport").innerHTML += '<div style="margin-top:18px"><h3 style="margin:0 0 8px">الفروع — نظرة مجمعة</h3>'
+          +'<div class="table-wrap"><table><thead><tr><th>الفرع</th><th>مبيعات اليوم</th><th>فواتير</th><th>قيمة المخزون</th><th>آجل صادر</th></tr></thead><tbody>'+brows
+          +'<tr><td><b>الإجمالي</b></td><td><b>'+fmtP(bt.today_total||0)+'</b></td><td><b>'+fmtN(bt.today_count||0)+'</b></td><td><b>'+fmtP(bt.stock_value||0)+'</b></td><td><b>'+fmtP(bt.credit_issued||0)+'</b></td></tr></tbody></table></div>'
+          +'<div class="totals" style="border:none;padding:0;margin-top:8px"><div class="row"><span>إجمالي المستحق على العملاء (المحل كله)</span><b>'+fmtP(cons.credit_outstanding||0)+'</b></div></div></div>';
+      }
+    } catch(e){}
+  }
+
   /* ---- العملاء والآجل: أرصدة العملاء + آجل اليوم ---- */
   var custAll = [];
   try{ custAll = (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id && c.active!==false; }); }catch(e){}
