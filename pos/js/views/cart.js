@@ -532,7 +532,7 @@ async function commitSale(tot, plan, sid){
   sale.points_earned = (_cu && S.store.loyalty_earn_per > 0) ? Math.floor(tot.total / S.store.loyalty_earn_per) : 0;
   sale.customer_balance = _cu ? (Number(_cu.balance||0) + sale.credit_amount) : null;
   try {
-    await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
+    await idbTx(["products","sales","sale_items","counters","audit","outbox","customers"], "readwrite", async function(t){
       for(var i=0;i<lines.length;i++){
         var ln = lines[i];
         var p = await idbReq(t.objectStore("products").get(ln.product_id));
@@ -542,6 +542,22 @@ async function commitSale(tot, plan, sid){
         p.stock_milli = (p.stock_milli||0) - need;
         p.updated_at = now;
         t.objectStore("products").put(p);
+      }
+      // الآجل والنقاط على الفاتورة الأصلية: المرتجع بيتخصم من الآجل الأول، والنقاط بتترجع بنسبة قيمة المرتجع
+      var _oc = orig.customer_id ? custById(orig.customer_id) : null;
+      if(_oc){
+        var _priorRev = 0;
+        salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; })
+          .forEach(function(s){ _priorRev += (s.credit_rev||0); });
+        var _creditRev = Math.min(Math.max((orig.credit_amount||0) - _priorRev, 0), tot.total);
+        var _earnRev = (orig.total>0) ? Math.floor((orig.points_earned||0) * tot.total / orig.total) : 0;
+        var _useBack = (orig.total>0) ? Math.floor((orig.points_used||0) * tot.total / orig.total) : 0;
+        var _delta = _useBack - _earnRev;
+        sale.customer_id = _oc.id; sale.customer_name = _oc.name; sale.credit_rev = _creditRev;
+        sale.credit_amount = _creditRev;
+        sale.customer_balance = Math.max((_oc.balance||0) - _creditRev, 0);
+        t.objectStore("customers").put(Object.assign({}, _oc, {
+          balance: sale.customer_balance, points: Math.max((_oc.points||0) + _delta, 0), updated_at: now }));
       }
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
@@ -606,7 +622,10 @@ $("loadInvoiceBtn").addEventListener("click", async function(){
   });
   S.ret = { sale:orig, items:items, returned:returnedByProduct, sel:{} };
   $("retInvoiceInfo").innerHTML = '<div class="notice ok">فاتورة رقم <b>'+fmtN(orig.invoice_no)+'</b> — '+dateTimeStr(orig.created_at)
-    +' · الكاشير: '+esc(orig.cashier_name)+' · الإجمالي: <b>'+fmtP(orig.total)+'</b></div>';
+    +' · الكاشير: '+esc(orig.cashier_name)+' · الإجمالي: <b>'+fmtP(orig.total)+'</b>'
+    + (orig.customer_name ? '<br>العميل: <b>'+esc(orig.customer_name)+'</b>'
+        + (orig.credit_amount>0 ? ' · آجل على الفاتورة: <b>'+fmtP(orig.credit_amount)+'</b>' : '') : '')
+    + '</div>';
   renderRetLines();
 });
 
@@ -720,12 +739,14 @@ async function commitReturn(lines, reason, forcedId){
     return;
   }
   await loadProducts();
+  if(sale.customer_id){ try{ await loadCustomersLocal(); }catch(e){} }
   S.ret=null; $("retInvoiceInfo").innerHTML=""; $("retLines").innerHTML=""; $("retForm").classList.add("hidden");
   $("retInvoiceNo").value=""; $("retNote").value="";
   renderProducts(); renderCart(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
   openPrintPreview("إيصال مرتجع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
-  toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total));
+  toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total)
+    + (sale.credit_amount>0 ? " · اتخصم من الآجل "+fmtP(sale.credit_amount) : ""));
   autoPrint(receiptHTML(sale, lines), "receipt").catch(function(){});
 }
 
