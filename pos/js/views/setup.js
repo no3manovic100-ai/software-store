@@ -1,7 +1,7 @@
 import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
+import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -190,6 +190,10 @@ $("storeForm").addEventListener("submit", async function(e){
         if(S.sbToken){ S.cfg.sb_token = S.sbToken; await metaSet("cfg", S.cfg); }
         // خزّن نسخة محلية من بيانات المحل والمستخدمين
         // نخزّن hash كلمة السر اللي اتكتبت دلوقتي، عشان دخول المحل يشتغل من غير نت بعد كده
+        // نسخة قديمة بنفس كود المحل على الجهاز (محل اتشال واتعمل تاني): تتشال الأول
+        // عشان فهرس الكود الفريد مايرفضش الحفظ ويدّي «خطأ في قاعدة البيانات»
+        var _dups = (await dbAll("stores")).filter(function(s){ return s.code===r.store.code && s.id!==r.store.id; });
+        for(var _d=0;_d<_dups.length;_d++){ await dbDel("stores", _dups[_d].id); }
         await dbPut("stores", Object.assign({}, r.store, { pass: await makeHash(pass), cached_at:new Date().toISOString() }));
         for(var i=0;i<S.users.length;i++){
           var oldU = await dbGet("users", S.users[i].id);
