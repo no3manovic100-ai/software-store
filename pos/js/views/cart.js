@@ -543,22 +543,6 @@ async function commitSale(tot, plan, sid){
         p.updated_at = now;
         t.objectStore("products").put(p);
       }
-      // الآجل والنقاط على الفاتورة الأصلية: المرتجع بيتخصم من الآجل الأول، والنقاط بتترجع بنسبة قيمة المرتجع
-      var _oc = orig.customer_id ? custById(orig.customer_id) : null;
-      if(_oc){
-        var _priorRev = 0;
-        salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; })
-          .forEach(function(s){ _priorRev += (s.credit_rev||0); });
-        var _creditRev = Math.min(Math.max((orig.credit_amount||0) - _priorRev, 0), tot.total);
-        var _earnRev = (orig.total>0) ? Math.floor((orig.points_earned||0) * tot.total / orig.total) : 0;
-        var _useBack = (orig.total>0) ? Math.floor((orig.points_used||0) * tot.total / orig.total) : 0;
-        var _delta = _useBack - _earnRev;
-        sale.customer_id = _oc.id; sale.customer_name = _oc.name; sale.credit_rev = _creditRev;
-        sale.credit_amount = _creditRev;
-        sale.customer_balance = Math.max((_oc.balance||0) - _creditRev, 0);
-        t.objectStore("customers").put(Object.assign({}, _oc, {
-          balance: sale.customer_balance, points: Math.max((_oc.points||0) + _delta, 0), updated_at: now }));
-      }
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
       var no = c ? c.next : (S.store.invoice_start||1001);
@@ -726,7 +710,27 @@ async function commitReturn(lines, reason, forcedId){
       var no = c ? c.next : (S.store.invoice_start||1001);
       t.objectStore("counters").put({ key:cKey, next:no+1 });
       sale.invoice_no = no;
-      t.objectStore("sales").put(sale);
+      // الآجل والنقاط على الفاتورة الأصلية: المرتجع بيتخصم من الآجل الأول، والنقاط بتترجع بنسبة قيمة المرتجع
+      var _oc = orig.customer_id ? custById(orig.customer_id) : null;
+      if(_oc){
+        var _priorRev = 0;
+        salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; })
+          .forEach(function(s){ _priorRev += (s.credit_rev||0); });
+        var _creditRev = Math.min(Math.max((orig.credit_amount||0) - _priorRev, 0), tot.total);
+        var _earnRev = (orig.total>0) ? Math.floor((orig.points_earned||0) * tot.total / orig.total) : 0;
+        var _useBack = (orig.total>0) ? Math.floor((orig.points_used||0) * tot.total / orig.total) : 0;
+        var _delta = _useBack - _earnRev;
+        sale.customer_id = _oc.id; sale.customer_name = _oc.name; sale.credit_rev = _creditRev;
+        sale.credit_amount = _creditRev;
+        sale.customer_balance = Math.max((_oc.balance||0) - _creditRev, 0);
+        t.objectStore("customers").put(Object.assign({}, _oc, {
+          balance: sale.customer_balance, points: Math.max((_oc.points||0) + _delta, 0), updated_at: now }));
+      }
+      var cKey = S.store.id+":"+reg;
+      var c = await idbReq(t.objectStore("counters").get(cKey));
+      var no = c ? c.next : (S.store.invoice_start||1001);
+      t.objectStore("counters").put({ key:cKey, next:no+1 });
+      sale.invoice_no = no;
       lines.forEach(function(l){
         t.objectStore("sale_items").put({ id:uid(), sale_id:retId, store_id:S.store.id, product_id:l.product_id,
           name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:lineTotal(l) });
