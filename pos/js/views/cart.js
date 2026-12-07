@@ -758,7 +758,7 @@ async function commitReturn(lines, reason, forcedId){
   S.ret=null; $("retInvoiceInfo").innerHTML=""; $("retLines").innerHTML=""; $("retForm").classList.add("hidden");
   $("retInvoiceNo").value=""; $("retNote").value="";
   renderProducts(); renderCart(); renderShiftChip();
-  await refreshPending(); flushOutbox(true);
+  await refreshPending(); await flushOutbox(true);
   /* بعد المرتجع: الرصيد والنقاط بتتقرأ من السيرفر (هو اللي بيحسب رجوع النقاط) */
   if(sale.customer_id && isCloud()){ try{ await loadCustomers(); await loadCustomersLocal(); renderCustPicker(); }catch(e){} }
   openPrintPreview("إيصال مرتجع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
