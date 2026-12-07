@@ -685,7 +685,7 @@ async function commitReturn(lines, reason, forcedId){
     subtotal:tot.subtotal, discount:0, vat:tot.vat, vat_bp:vatBp(), vat_mode:vatMode(), total:tot.total, paid:tot.total,
     change:0, created_at:now, void:false, reason:reason, ref_no:orig.invoice_no, synced:!isCloud() };
   try {
-    await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
+    await idbTx(["products","sales","sale_items","counters","audit","outbox","customers"], "readwrite", async function(t){
       // تحقق نهائي من الكميات المرتجعة داخل نفس المعاملة
       var allItems = await idbReq(t.objectStore("sale_items").getAll());
       var salesAll = await idbReq(t.objectStore("sales").getAll());
