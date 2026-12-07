@@ -717,9 +717,14 @@ async function commitReturn(lines, reason, forcedId){
         salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; })
           .forEach(function(s){ _priorRev += (s.credit_rev||0); });
         var _creditRev = Math.min(Math.max((orig.credit_amount||0) - _priorRev, 0), tot.total);
-        var _earnRev = (orig.total>0) ? Math.floor((orig.points_earned||0) * tot.total / orig.total) : 0;
-        var _useBack = (orig.total>0) ? Math.floor((orig.points_used||0) * tot.total / orig.total) : 0;
-        var _delta = _useBack - _earnRev;
+        /* في وضع السحابة السيرفر هو اللي بيحسب رجوع النقاط، والجهاز بيقرأها منه بعد المرتجع.
+           في الوضع المحلي (من غير سيرفر) بنحسبها هنا. */
+        var _earnRev = 0, _useBack = 0, _delta = 0;
+        if(!isCloud() && orig.total>0){
+          _earnRev = Math.floor((orig.points_earned||0) * tot.total / orig.total);
+          _useBack = Math.floor((orig.points_used||0) * tot.total / orig.total);
+          _delta = _useBack - _earnRev;
+        }
         sale.customer_id = _oc.id; sale.customer_name = _oc.name; sale.credit_rev = _creditRev;
         sale.credit_amount = _creditRev;
         sale.customer_balance = Math.max((_oc.balance||0) - _creditRev, 0);
@@ -754,6 +759,8 @@ async function commitReturn(lines, reason, forcedId){
   $("retInvoiceNo").value=""; $("retNote").value="";
   renderProducts(); renderCart(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
+  /* بعد المرتجع: الرصيد والنقاط بتتقرأ من السيرفر (هو اللي بيحسب رجوع النقاط) */
+  if(sale.customer_id && isCloud()){ try{ await loadCustomers(); await loadCustomersLocal(); renderCustPicker(); }catch(e){} }
   openPrintPreview("إيصال مرتجع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total)
     + (sale.credit_amount>0 ? " · اتخصم من الآجل "+fmtP(sale.credit_amount) : ""));
