@@ -77,7 +77,7 @@ async function renderReports(){
 
   /* ---- العملاء والآجل: أرصدة العملاء + آجل اليوم ---- */
   var custAll = [];
-  try{ custAll = (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id && c.active!==false; }); }catch(e){}
+  try{ custAll = (await dbAll("customers")).filter(function(c){ return c.active!==false; }); }catch(e){}
   var recv = 0, pts = 0, overLimit = 0;
   custAll.forEach(function(c){ recv += (c.balance||0); pts += (c.points||0); if(c.credit_limit>0 && (c.balance||0) >= c.credit_limit) overLimit++; });
   var creditToday = 0, creditCount = 0;
