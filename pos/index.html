@@ -376,6 +376,14 @@
     <!-- ===== التقارير ===== -->
     <section id="view-reports" class="hidden">
       <div class="grid kpis" id="reportKpis" style="margin-bottom:16px"></div>
+      <div class="card" id="custRepCard" style="margin-bottom:16px">
+        <div class="toolbar"><h3 style="margin:0;font-size:18px">العملاء والآجل</h3><div class="spacer"></div></div>
+        <div id="custRepSummary" style="margin-bottom:10px"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>العميل</th><th>المستحق عليه</th><th>الحد الائتماني</th><th>المتاح</th><th>النقاط</th></tr></thead>
+          <tbody id="custRepBody"></tbody>
+        </table></div>
+      </div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px">
         <div class="card">
           <div class="toolbar"><h3 style="margin:0;font-size:17px">تقرير مبيعات اليوم</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="today">🖨 طباعة</button></div>
