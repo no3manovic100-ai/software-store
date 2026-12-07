@@ -30,12 +30,12 @@ async function renderReports(){
   var returns = live.filter(function(s){ return s.type==="return"; });
   var sum = function(arr){ return arr.reduce(function(a,s){ return a+s.total; },0); };
   /* كل طريقة دفع صافيها = مبيعاتها ناقص مرتجعاتها، ومجموع الأربعة = صافي اليوم */
-  var byMethod = { cash:0, card:0, visa:0, wallet:0 };
+  var byMethod = {}; PAY_METHODS.forEach(function(m){ byMethod[m] = 0; });
   live.forEach(function(s){
     var p = salePayments(s), sign = (s.type==="return" ? -1 : 1);
     PAY_METHODS.forEach(function(m){ byMethod[m] += sign * (p[m]||0); });
   });
-  var cash = byMethod.cash, card = byMethod.card, visa = byMethod.visa, wallet = byMethod.wallet;
+  var cash = byMethod.cash, card = byMethod.card, visa = byMethod.visa, wallet = byMethod.wallet, creditNet = byMethod.credit || 0;
   var net = sum(live.filter(function(s){ return s.type==="sale"; })) - sum(returns);
   var vatTotal = live.reduce(function(a,s){ return a + (s.type==="return" ? -s.vat : s.vat); },0);
   $("reportKpis").innerHTML =
@@ -45,6 +45,7 @@ async function renderReports(){
     +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة (بعد المرتجعات)</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(visa)+'</div><div class="lbl">فيزا (بعد المرتجعات)</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(wallet)+'</div><div class="lbl">محفظة (بعد المرتجعات)</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(creditNet)+'</div><div class="lbl">آجل (بعد المرتجعات)</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>';
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
     +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(salesOnly.length)+'</b></div>'
@@ -55,6 +56,7 @@ async function renderReports(){
     +'<div class="row"><span>مبيعات شبكة (صافي)</span><b>'+fmtP(card)+'</b></div>'
     +'<div class="row"><span>مبيعات فيزا (صافي)</span><b>'+fmtP(visa)+'</b></div>'
     +'<div class="row"><span>مبيعات محفظة (صافي)</span><b>'+fmtP(wallet)+'</b></div>'
+    +'<div class="row"><span>مبيعات آجل (صافي)</span><b>'+fmtP(creditNet)+'</b></div>'
     +'<div class="row grand"><span>الصافي</span><span>'+fmtP(net)+'</span></div></div>';
   /* ---- العملاء والآجل: أرصدة العملاء + آجل اليوم ---- */
   var custAll = [];
