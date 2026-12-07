@@ -37,8 +37,8 @@ function shiftTotals(list){
   var sum = function(arr){ return arr.reduce(function(a,s){ return a+s.total; },0); };
   var sales = list.filter(function(s){ return s.type==="sale"; });
   var rets = list.filter(function(s){ return s.type==="return"; });
-  var gross = { cash:0, card:0, visa:0, wallet:0 };
-  var back  = { cash:0, card:0, visa:0, wallet:0 };
+  var gross = {}, back = {};
+  PAY_METHODS.forEach(function(m){ gross[m] = 0; back[m] = 0; });
   sales.forEach(function(s){
     var p = salePayments(s);
     PAY_METHODS.forEach(function(m){ gross[m] += (p[m]||0); });
