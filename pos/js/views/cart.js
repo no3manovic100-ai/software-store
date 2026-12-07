@@ -2,7 +2,7 @@ import { auditRecord, flushOutbox, isCloud, loadCustomers, loadProducts, outboxP
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
-import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
+import { PAY_METHODS, calcTotals, lineTotal, payLabel, vatBp, vatMode, vatPctLabel } from "../money.js";
 import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { autoPrint } from "../print.js";
@@ -771,7 +771,7 @@ async function commitReturn(lines, reason, forcedId){
 /* ===================== الاستبدال ===================== */
 
 function exState(){
-  if(!S.ex) S.ex = { sale:null, items:[], returned:{}, retSel:{}, newLines:[] };
+  if(!S.ex) S.ex = { sale:null, items:[], returned:{}, retSel:{}, newLines:[], pay:"cash" };
   return S.ex;
 }
 
@@ -940,6 +940,23 @@ function renderExSummary(){
     + '<div class="row"><span>قيمة الراجع</span><b>'+fmtP(rt.total)+'</b></div>'
     + '<div class="row"><span>قيمة الجديد</span><b>'+fmtP(nt.total)+'</b></div>'
     + '<div class="row grand"><span>الفرق</span><span>'+who+'</span></div></div>';
+  renderExPay(diff, ex);
+}
+
+/* طريقة دفع الفرق: نقدي / شبكة / فيزا / محفظة / آجل — زي أي بيع */
+function renderExPay(diff, ex){
+  var box = $("exPayBox");
+  if(!box) return;
+  if(!(diff > 0)){ box.classList.add("hidden"); $("exPayBtns").innerHTML=""; return; }
+  box.classList.remove("hidden");
+  if(!ex.pay) ex.pay = "cash";
+  $("exPayBtns").innerHTML = PAY_METHODS.map(function(m){
+    return '<button type="button" class="btn-'+(ex.pay===m?"primary":"ghost")+' btn-sm" data-expay="'+m+'" style="margin:0 6px 6px 0">'+esc(payLabel(m))+'</button>';
+  }).join("");
+  var bs = $("exPayBtns").querySelectorAll("[data-expay]");
+  for(var i=0;i<bs.length;i++){
+    bs[i].addEventListener("click", function(){ ex.pay = this.getAttribute("data-expay"); renderExSummary(); });
+  }
 }
 
 
@@ -1023,10 +1040,13 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
         if(_creditRev > 0) ret.payments.push({ method:"credit", amount:_creditRev });
         if(rt.total - _creditRev > 0) ret.payments.push({ method:"cash", amount: rt.total - _creditRev });
         nw.customer_id = orig.customer_id; nw.customer_name = ret.customer_name;
-        if((orig.credit_amount||0) > 0 && nt.total > 0){
-          nw.credit_amount = nt.total; nw.pay_method = "credit";
-          nw.payments = [{ method:"credit", amount: nt.total }];
-        }
+        /* دفعات الجديد: الجزء المكافئ للراجع بنفس طريقة تسويته، والفرق بالطريقة اللي اختارها الكاشير */
+        var _rem = nt.total, _pays = [];
+        (ret.payments||[]).forEach(function(p){ if(_rem<=0) return; var take = Math.min(p.amount,_rem); if(take>0){ _pays.push({ method:p.method, amount:take }); _rem -= take; } });
+        if(_rem>0){ _pays.push({ method:(ex.pay||"cash"), amount:_rem }); _rem = 0; }
+        nw.payments = _pays;
+        nw.credit_amount = _pays.reduce(function(a,p){ return a + (p.method==="credit" ? p.amount : 0); },0);
+        nw.pay_method = _pays.length>1 ? "split" : (_pays[0] ? _pays[0].method : "cash");
       }
       t.objectStore("sales").put(ret);
       t.objectStore("sales").put(nw);
@@ -1042,7 +1062,7 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
       if(isCloud()){
         outboxPut(t, "exchange", {
           ref_invoice_id:orig.id, ret_id:retId, ret_no:no, sale_id:saleId, sale_no:no+1,
-          register_id:reg, shift_id:S.shift?S.shift.id:null, cashier_name:S.user.name, pay_method:"cash",
+          register_id:reg, shift_id:S.shift?S.shift.id:null, cashier_name:S.user.name, pay_method:(ex.pay||"cash"),
           reason:"استبدال — "+reason, created_at:now,
           lines:lines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli }; }),
           new_lines:newLines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price }; }),
