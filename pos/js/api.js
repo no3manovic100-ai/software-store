@@ -401,11 +401,14 @@ async function loadCustomers(){
       var rows = await sbRpc("pos_customers", { p_token:S.sbToken });
       if(Array.isArray(rows)){
         await idbTx(["customers"],"readwrite", function(t){
+          /* العملاء على مستوى المحل: بنستبدل القايمة المحلية كل مرة */
+          t.objectStore("customers").clear();
           rows.forEach(function(c){ t.objectStore("customers").put(c); });
         });
       }
     } catch(e){}
   }
+  if(isCloud() && Array.isArray(rows)) return rows;
   return (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id; });
 }
 
@@ -538,5 +541,25 @@ function wireSyncPanel(){
 }
 try{ wireSyncPanel(); }catch(e){}
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel };
+/* ---- الفروع ---- */
+
+async function loadBranches(){
+  if(!isCloud()) return [];
+  try { var r = await sbRpc("pos_branches", { p_token:S.sbToken }); return (r && r.branches) || []; }
+  catch(e){ return []; }
+}
+
+async function switchBranch(p_store_id){
+  var r = await sbRpc("pos_branch_switch", { p_token:S.sbToken, p_store_id:p_store_id });
+  if(!r || !r.ok) throw new Error("تبديل الفرع فشل");
+  S.sbToken = r.token;
+  S.cfg.sb_token = r.token;
+  await metaSet("cfg", S.cfg);
+  if(r.store) S.store = r.store;
+  await loadProducts(); await loadCustomers(); await loadPromos(); await loadShift(); await loadPerms();
+  renderAll();
+  return true;
+}
+
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch };
 
