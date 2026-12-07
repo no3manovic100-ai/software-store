@@ -51,9 +51,10 @@ function shiftTotals(list){
   PAY_METHODS.forEach(function(m){ netBy[m] = gross[m] - back[m]; sumNet += netBy[m]; });
   return { count:list.length, salesCount:sales.length, retCount:rets.length,
     salesTotal:sum(sales), retTotal:sum(rets), net:sum(sales)-sum(rets),
-    cash:netBy.cash, card:netBy.card, visa:netBy.visa, wallet:netBy.wallet,
+    cash:netBy.cash, card:netBy.card, visa:netBy.visa, wallet:netBy.wallet, credit:netBy.credit,
     cashGross:gross.cash, cardGross:gross.card, visaGross:gross.visa, walletGross:gross.wallet,
     cashReturns:back.cash, cardReturns:back.card, visaReturns:back.visa, walletReturns:back.wallet,
+    creditGross:gross.credit, creditReturns:back.credit,
     byMethodTotal:sumNet,
     discount:list.reduce(function(a,s){ return a+(s.discount||0); },0),
     vat:list.reduce(function(a,s){ return a+(s.type==="return"?-s.vat:s.vat); },0) };
@@ -66,7 +67,7 @@ async function renderShift(){
   var t = shiftTotals(list);
   $("shiftInvoices").textContent = fmtN(t.count);
   $("shiftTotal").textContent = fmtP(t.net);
-  $("shiftCashCard").textContent = fmtP(t.cash)+" · "+fmtP(t.card)+" · "+fmtP(t.visa)+" · "+fmtP(t.wallet);
+  $("shiftCashCard").textContent = fmtP(t.cash)+" · "+fmtP(t.card)+" · "+fmtP(t.visa)+" · "+fmtP(t.wallet)+" · آجل "+fmtP(t.credit);
   $("shiftFloat").textContent = open ? fmtP(S.shift.opening_float||0) : "—";
   var shifts = (await dbAll("shifts")).filter(function(sh){ return sh.store_id===S.store.id && sh.status==="closed"; });
   shifts.sort(function(a,b){ return a.closed_at<b.closed_at?1:-1; });
@@ -164,6 +165,8 @@ async function shiftReportHTML(kind, extra){
     +'<div class="r"><span>صافي شبكة</span><span>'+fmtP(t.card)+'</span></div>'
     +'<div class="r"><span>صافي فيزا</span><span>'+fmtP(t.visa)+'</span></div>'
     +'<div class="r"><span>صافي محفظة</span><span>'+fmtP(t.wallet)+'</span></div>'
+    +'<div class="r"><span>مبيعات آجل</span><span>'+fmtP(t.creditGross)+'</span></div>'
+    +'<div class="r"><span>مرتجعات آجل</span><span>'+fmtP(t.creditReturns)+'</span></div>'
     +'<div class="tot r"><span>صافي الوردية</span><span>'+fmtP(t.net)+'</span></div>';
   if(kind==="Z"){
     body += '<div class="r"><span>العُهدة الافتتاحية</span><span>'+fmtP(sh.opening_float||0)+'</span></div>'
@@ -196,6 +199,7 @@ $("printZBtn").addEventListener("click", async function(){
     +'<div class="stat-line"><span>صافي شبكة</span><b>'+fmtP(t.card)+'</b></div>'
     +'<div class="stat-line"><span>صافي فيزا</span><b>'+fmtP(t.visa)+'</b></div>'
     +'<div class="stat-line"><span>صافي محفظة</span><b>'+fmtP(t.wallet)+'</b></div>'
+    +'<div class="stat-line"><span>آجل على العملاء</span><b>'+fmtP(t.credit)+'</b></div>'
     +'<div class="stat-line"><span>مرتجعات نقدي</span><b>'+fmtP(t.cashReturns)+'</b></div>'
     +'<div class="stat-line"><span>العُهدة الافتتاحية</span><b>'+fmtP(S.shift.opening_float||0)+'</b></div>'
     +'<div class="stat-line"><span>النقدية المتوقعة في الدرج</span><b>'+fmtP(expected)+'</b></div>';
@@ -231,7 +235,7 @@ $("zConfirmBtn").addEventListener("click", async function(){
   var sh = Object.assign({}, S.shift, {
     status:"closed", closed_at:new Date().toISOString(), counted_cash:counted, expected_cash:expected,
     over_short:diff, invoice_count:t.count, net_total:t.net, sales_total:t.salesTotal, ret_total:t.retTotal,
-    cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, closed_by:S.user.name
+    cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name
   });
   await idbTx(["shifts","audit","outbox"],"readwrite", function(tr){
     tr.objectStore("shifts").put(sh);
