@@ -1,4 +1,5 @@
 import { S } from "./config.js";
+import { isCloud, sbRpc } from "./api.js";
 import { metaGet, metaSet } from "./db.js";
 import { $, esc, genModal, toast } from "./util.js";
 
@@ -22,8 +23,16 @@ async function loadPrintCfg(){
   var k = cfgKey();
   if(cfgCache && cfgKeyUsed === k) return cfgCache;
   var v = null;
-  try { v = await metaGet(k); } catch(e){ return Object.assign({}, DEF); }
-  cfgCache = Object.assign({}, DEF, v || {});
+  try { v = await metaGet(k); } catch(e){ v = null; }
+  /* إعدادات الفرع بقت في السيرفر؛ قيم الجهاز هي الاحتياطي لو الفرع مالوش إعدادات */
+  var merged = Object.assign({}, DEF, v || {});
+  if(isCloud() && S.sbToken){
+    try {
+      var srv = await sbRpc("pos_printer_get", { p_token:S.sbToken });
+      if(srv && typeof srv === "object" && Object.keys(srv).length) merged = Object.assign({}, merged, srv);
+    } catch(e){}
+  }
+  cfgCache = merged;
   cfgKeyUsed = k;
   return cfgCache;
 }
@@ -34,6 +43,9 @@ async function savePrintCfg(next){
   cfgCache = Object.assign({}, printCfgNow(), next || {});
   cfgKeyUsed = cfgKey();
   await metaSet(cfgKeyUsed, cfgCache);
+  if(isCloud() && S.sbToken){
+    try { await sbRpc("pos_printer_save", { p_token:S.sbToken, p_payload:cfgCache }); } catch(e){}
+  }
   return cfgCache;
 }
 
@@ -334,7 +346,7 @@ async function renderPrintPanel(){
   card.id = "printPanel";
   card.style.marginBottom = "16px";
   card.innerHTML = '<h3 style="margin-top:0">الطباعة</h3>'
-    + '<p class="hint-line">إعدادات الطابعة بتتخزن على الجهاز ده لكل محل على حدة.</p>'
+    + '<p class="hint-line">إعدادات الطابعة بتتخزن لكل فرع على حدة وبتتزامن مع السيرفر، وقيم الجهاز احتياطي لو الفرع مالوش إعدادات.</p>'
     + '<div class="form-grid">'
     + '<div><label for="prMode">نوع الطباعة</label><select id="prMode">'
     + '<option value="browser">طباعة المتصفح</option>'
