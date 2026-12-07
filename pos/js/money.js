@@ -48,7 +48,7 @@ function payLabel(m){
 
 /* تفصيل دفع الفاتورة: من payments لو موجودة، وإلا من pay_method القديم (فواتير قبل .36) */
 function salePayments(sale){
-  var out = { cash:0, card:0, visa:0, wallet:0, list:[] };
+  var out = { cash:0, card:0, visa:0, wallet:0, credit:0, list:[] };
   var total = (sale && sale.total) || 0;
   if(sale && sale.payments && sale.payments.length){
     sale.payments.forEach(function(p){
