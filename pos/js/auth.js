@@ -1,8 +1,8 @@
-import { flushOutbox, isCloud, isNetworkError, loadPerms, loadProducts, loadShift, refreshPending, sbRpc } from "./api.js";
+import { flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
-import { $, focusBarcode, toast, verifyHash } from "./util.js";
+import { $, esc, focusBarcode, toast, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
 
@@ -39,9 +39,41 @@ async function startSession(){
   renderAll();
   switchView("pos");
   focusBarcode();
+  await refreshBranchUI();
+  wireBranchSwitch();
   await refreshPending();
   if(cloudDown || (isCloud() && S.online === false)) toast("مش قادر أوصل للسيرفر — شغال بالبيانات المحفوظة");
   flushOutbox(true);
+}
+
+
+/* ---- الفروع: اختيار الفرع من الشريط العلوي ---- */
+
+async function refreshBranchUI(){
+  var sel = $("branchSel"); if(!sel) return;
+  if(!isCloud()){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+  var bs = await loadBranches();
+  if(!bs.length || bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+  sel.innerHTML = bs.map(function(b){ return '<option value="'+b.id+'"'+(b.is_current?" selected":"")+'>'+esc(b.name)+'</option>'; }).join("");
+  sel.classList.remove("hidden");
+}
+
+function wireBranchSwitch(){
+  var sel = $("branchSel"); if(!sel || sel._wired) return; sel._wired = true;
+  sel.addEventListener("change", async function(){
+    var id = sel.value;
+    if(!id || (S.store && id === S.store.id)) return;
+    sel.disabled = true;
+    try {
+      S.cart = []; S.ret = null; S.retSel = {}; S.ex = null;
+      await switchBranch(id);
+      $("sideStoreName").textContent = S.store.name;
+      switchView("pos");
+      focusBarcode();
+      toast("اتحوّل للفرع: " + S.store.name);
+    } catch(e){ toast(e.message || "تبديل الفرع فشل"); }
+    finally { sel.disabled = false; await refreshBranchUI(); }
+  });
 }
 
 
