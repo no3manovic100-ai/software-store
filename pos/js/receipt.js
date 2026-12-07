@@ -45,6 +45,11 @@ function receiptHTML(sale, items){
     +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
     +'<div class="r"><span>طريقة الدفع</span><span>'+payLabel(sale.pay_method)+'</span></div>'
+    +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
+    +(sale.credit_amount>0 ? '<div class="r"><span>آجل على العميل</span><span>'+fmtPnum(sale.credit_amount)+'</span></div>' : '')
+    +(sale.customer_balance!=null ? '<div class="r"><span>المستحق بعد الفاتورة</span><span>'+fmtPnum(sale.customer_balance)+'</span></div>' : '')
+    +(sale.points_used>0 ? '<div class="r"><span>نقاط مستخدمة</span><span>'+fmtN(sale.points_used)+'</span></div>' : '')
+    +(sale.points_earned>0 ? '<div class="r"><span>نقاط مكتسبة</span><span>'+fmtN(sale.points_earned)+'</span></div>' : '')
     +(pays.list.length>1 ? pays.list.map(function(x){
         return '<div class="r"><span>'+payLabel(x.method)+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
       }).join("") : '')
