@@ -1,7 +1,7 @@
 import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, idbReq, idbTx, metaGet, metaSet } from "../db.js";
+import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
 import { calcTotals, lineTotal, vatBp, vatMode, vatPctLabel } from "../money.js";
 import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
@@ -11,6 +11,7 @@ import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabe
 import { prodById, renderProducts } from "./cashier.js";
 import { renderReports } from "./reports.js";
 import { renderShiftBanner, renderShiftChip } from "./shift.js";
+import { CUST, custById, loadCustomersLocal } from "./customers.js";
 
 function currentDiscount(subtotal){
   var dt = $("discType").value, dv = parseFloat($("discValue").value)||0;
@@ -29,7 +30,7 @@ var cartsSaveTimer = null;
 
 function newCartObj(){
   return { id: uid(), lines: [], discType:"percent", discValue:"", pay:"cash", paid:"", split:false,
-    pays:{ cash:"", card:"", visa:"", wallet:"" }, created_at:new Date().toISOString() };
+    pays:{ cash:"", card:"", visa:"", wallet:"", credit:"" }, cust:"", pts:"", created_at:new Date().toISOString() };
 }
 
 function cartsKey(){
@@ -74,6 +75,8 @@ function syncActiveFromView(){
   c.pay = S.pay || c.pay || "cash";
   c.split = !!S.split;
   if(c.split) c.pays = readSplitInputs();
+  if($("saleCustomer")) c.cust = $("saleCustomer").value;
+  if($("pointsUse")) c.pts = $("pointsUse").value;
   return c;
 }
 
@@ -101,6 +104,9 @@ function applyActiveToView(){
     }
   }
   if($("cashFields")) $("cashFields").style.opacity = (!S.split && S.pay==="cash") ? "1" : ".45";
+  if($("saleCustomer")) $("saleCustomer").value = c.cust || "";
+  if($("pointsUse")) $("pointsUse").value = c.pts || "";
+  renderCustPicker();
   updateChange();
 }
 
@@ -112,8 +118,8 @@ function saveCarts(){
       var payload = { active: S.activeCartId, at: new Date().toISOString(), carts: (S.carts||[]).map(function(c){
         return { id:c.id,
           lines:(c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
-          discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid,
-          split:!!c.split, pays:(c.pays||{cash:"",card:"",visa:"",wallet:""}), created_at:c.created_at };
+          discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid, cust:c.cust||"", pts:c.pts||"",
+          split:!!c.split, pays:(c.pays||{cash:"",card:"",visa:"",wallet:"",credit:""}), created_at:c.created_at };
       })};
       metaSet(cartsKey(), payload);
     }catch(e){}
@@ -203,7 +209,7 @@ async function restoreCarts(){
           lines: (c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
           discType: c.discType || "percent", discValue: (c.discValue==null?"":c.discValue),
           pay: c.pay || "cash", paid: (c.paid==null?"":c.paid),
-          split: !!c.split, pays: c.pays || { cash:"", card:"", visa:"", wallet:"" },
+          split: !!c.split, pays: c.pays || { cash:"", card:"", visa:"", wallet:"", credit:"" }, cust: c.cust || "", pts: (c.pts==null?"":c.pts),
           created_at: c.created_at || new Date().toISOString() };
       });
       S.activeCartId = saved.active || S.carts[0].id;
@@ -282,16 +288,64 @@ function renderCart(){
   var sub = 0;
   S.cart.forEach(function(l){ sub += lineTotal(l); });
   var disc = currentDiscount(sub);
-  var tot = calcTotals(S.cart, disc);
+  var tot = calcTotals(S.cart, disc, 0, pointsPi());
   S.lastTotals = tot;
   $("tSub").textContent = fmtP(tot.subtotal);
   $("tDisc").textContent = "− " + fmtP(tot.disc);
   $("tVatLbl").textContent = "ضريبة القيمة المضافة ("+vatPctLabel()+(vatMode()==="included"?" — مشمولة":"")+")";
   $("tVat").textContent = fmtP(tot.vat);
   $("tGrand").textContent = fmtP(tot.total);
+  renderCustPicker();
   updateChange();
   renderCartTabs();
   saveCarts();
+}
+
+/* العميل المختار في الفاتورة الحالية */
+function selectedCustomer(){
+  var id = $("saleCustomer") ? $("saleCustomer").value : "";
+  return id ? custById(id) : null;
+}
+
+/* قيمة النقطة بالقرش من إعدادات المحل */
+function pointValue(){
+  var v = Number((S.store && S.store.loyalty_point_value) || 0);
+  return v > 0 ? v : 0;
+}
+
+/* عدد النقاط المستخدمة بعد الحد بالمتاح للعميل */
+function pointsUsed(){
+  var c = selectedCustomer(); if(!c) return 0;
+  if(pointValue() <= 0) return 0;
+  var n = parseInt(($("pointsUse") ? $("pointsUse").value : "0"), 10) || 0;
+  if(n <= 0) return 0;
+  var maxPts = Number(c.points||0);
+  return n > maxPts ? maxPts : n;
+}
+
+function pointsPi(){ return pointsUsed() * pointValue(); }
+
+/* قائمة العملاء في السلة + بيانات المستحق والحد والنقاط */
+function renderCustPicker(){
+  var sel = $("saleCustomer"); if(!sel) return;
+  var c = ensureCarts();
+  var opts = '<option value="">— بدون عميل —</option>' + CUST.map(function(x){
+    return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.balance>0?' — مستحق '+fmtP(x.balance):'')+'</option>';
+  }).join("");
+  if(sel.innerHTML !== opts) sel.innerHTML = opts;
+  sel.value = c.cust || "";
+  var cu = c.cust ? custById(c.cust) : null;
+  var info = $("saleCustInfo");
+  if(info){
+    info.innerHTML = cu
+      ? ('المستحق: <b>'+fmtP(cu.balance||0)+'</b> · الحد: '+(cu.credit_limit>0?fmtP(cu.credit_limit):'مفتوح')+' · النقاط: <b>'+fmtN(cu.points||0)+'</b>')
+      : 'اختار عميل لو البيع آجل أو لو هيدفع بنقاط.';
+  }
+  var pf = $("pointsFields");
+  if(pf) pf.classList.toggle("hidden", !cu);
+  var pv = $("pointsVal");
+  if(pv) pv.value = fmtP(pointsPi());
+  if(!CUST.length) loadCustomersLocal().then(function(){ renderCustPicker(); });
 }
 
 /* خطة الدفع: المبلغ على كل طريقة + المستلم نقدًا + الباقي للعميل.
@@ -307,10 +361,14 @@ function payPlan(tot){
       return { list:[{method:"cash", amount:total}], method:"cash", paid:tendered,
                change:tendered-total, assigned:total };
     }
-    return { list:[{method:m, amount:total}], method:m, paid:total, change:0, assigned:total };
+    if(m === "credit"){
+      if(!selectedCustomer()) return { error:"البيع بالآجل محتاج اختيار عميل." };
+      return { list:[{method:"credit", amount:total}], method:"credit", paid:0, change:0, assigned:total, credit:total };
+    }
+    return { list:[{method:m, amount:total}], method:m, paid:total, change:0, assigned:total, credit:0 };
   }
   var raw = readSplitInputs(), sum = 0;
-  ["cash","card","visa","wallet"].forEach(function(k){
+  ["cash","card","visa","wallet","credit"].forEach(function(k){
     var v = parseMoney(raw[k]); if(v < 0) v = 0;
     raw[k] = v; sum += v;
   });
@@ -321,16 +379,18 @@ function payPlan(tot){
     if(cashIn < over) return { error:"الزيادة "+fmtP(over)+" لازم تكون داخل الجزء النقدي." };
     cashApplied = cashIn - over;
   }
-  var nonCash = (raw.card||0) + (raw.visa||0) + (raw.wallet||0);
-  if(nonCash > total) return { error:"مبالغ الشبكة والفيزا والمحفظة أكبر من الإجمالي." };
+  var creditIn = raw.credit || 0;
+  if(creditIn > 0 && !selectedCustomer()) return { error:"البيع بالآجل محتاج اختيار عميل." };
+  var nonCash = (raw.card||0) + (raw.visa||0) + (raw.wallet||0) + creditIn;
+  if(nonCash > total) return { error:"مبالغ الشبكة والفيزا والمحفظة والآجل أكبر من الإجمالي." };
   var list = [];
-  ["cash","card","visa","wallet"].forEach(function(k){
+  ["cash","card","visa","wallet","credit"].forEach(function(k){
     var amt = (k==="cash") ? cashApplied : (raw[k]||0);
     if(amt > 0) list.push({ method:k, amount:amt });
   });
   if(!list.length) return { error:"حدّد مبلغ على طريقة دفع واحدة على الأقل." };
   var method = list.length > 1 ? "split" : list[0].method;
-  return { list:list, method:method, paid:(cashIn>0?cashIn:total), change:Math.max(sum-total,0), assigned:total };
+  return { list:list, method:method, paid:(cashIn>0?cashIn:total-creditIn), change:Math.max(sum-total,0), assigned:total, credit:creditIn };
 }
 
 function updateChange(){
@@ -384,6 +444,12 @@ $("discValue").addEventListener("input", renderCart);
 
 $("paidInput").addEventListener("input", updateChange);
 
+$("saleCustomer").addEventListener("change", function(){ renderCart(); });
+
+$("pointsUse").addEventListener("input", function(){ renderCart(); });
+
+$("saleCustNew").addEventListener("click", function(){ switchView("customers"); });
+
 $("clearCartBtn").addEventListener("click", function(){
   var c = ensureCarts();
   c.lines.length = 0; c.discValue = ""; c.paid = "";
@@ -407,7 +473,7 @@ $("checkoutBtn").addEventListener("click", function(){
   if(!S.cart.length){ toast("السلة فاضية — ضيف صنف الأول."); return; }
   var sub=0; S.cart.forEach(function(l){ sub += lineTotal(l); });
   var disc = currentDiscount(sub);
-  var tot = calcTotals(S.cart, disc, promoTotal(S.cart));
+  var tot = calcTotals(S.cart, disc, promoTotal(S.cart), pointsPi());
   var plan = payPlan(tot);
   if(plan.error){ toast(plan.error); return; }
   var sid = uid();
@@ -433,6 +499,7 @@ function salePayload(sale, lines){
     total: sale.total, paid: sale.paid, change: sale.change, created_at: sale.created_at, type: sale.type,
     ref_invoice_id: sale.ref_invoice_id||null, reason: sale.reason||null,
     approval: sale.approval || null, price_notes: sale.price_notes || null,
+    customer_id: sale.customer_id || null, points_used: sale.points_used || 0,
     lines: lines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
       milli:l.milli, unit_price:l.unit_price, line_total:l.line_total }; })
   };
@@ -456,6 +523,13 @@ async function commitSale(tot, plan, sid){
       var pr = prodById(l.pid) || {};
       return { name:l.name, paid:l.unit_price, current:(pr.sell_price||0) };
     })) };
+  var _cu = selectedCustomer();
+  sale.customer_id = _cu ? _cu.id : null;
+  sale.customer_name = _cu ? _cu.name : "";
+  sale.credit_amount = plan.credit || 0;
+  sale.points_used = pointsUsed();
+  sale.points_earned = (_cu && S.store.loyalty_earn_per > 0) ? Math.floor(tot.total / S.store.loyalty_earn_per) : 0;
+  sale.customer_balance = _cu ? (Number(_cu.balance||0) + sale.credit_amount) : null;
   try {
     await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
       for(var i=0;i<lines.length;i++){
@@ -485,6 +559,17 @@ async function commitSale(tot, plan, sid){
   } catch(err){
     toast(err.message || "فشلت عملية البيع");
     return;
+  }
+  if(sale.customer_id){
+    try{
+      var _c2 = custById(sale.customer_id);
+      if(_c2){
+        var _crec = Object.assign({}, _c2, { balance:(Number(_c2.balance||0) + sale.credit_amount),
+          points:(Number(_c2.points||0) + sale.points_earned - sale.points_used), updated_at:now });
+        await dbPut("customers", _crec);
+        await loadCustomersLocal();
+      }
+    }catch(e){}
   }
   finishActiveCart();
   focusBarcode();
