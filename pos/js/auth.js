@@ -67,6 +67,7 @@ function wireBranchSwitch(){
     try {
       S.cart = []; S.ret = null; S.retSel = {}; S.ex = null;
       await switchBranch(id);
+      rememberStore();
       $("sideStoreName").textContent = S.store.name;
       switchView("pos");
       focusBarcode();
