@@ -53,7 +53,12 @@ async function refreshBranchUI(){
   var sel = $("branchSel"); if(!sel) return;
   if(!isCloud()){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   var bs = await loadBranches();
-  if(!bs.length || bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+  if(!bs.length){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
+  /* الفرع المحفوظ ممكن يكون اتمسح أو اتغير: نرجع لفرع أول نظيف بدل شاشة فاضية */
+  if(S.store && !bs.some(function(b){ return b.id === S.store.id; })){
+    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; } catch(e){}
+  }
+  if(bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   sel.innerHTML = bs.map(function(b){ return '<option value="'+b.id+'"'+(b.is_current?" selected":"")+'>'+esc(b.name)+'</option>'; }).join("");
   sel.classList.remove("hidden");
 }
