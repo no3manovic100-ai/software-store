@@ -56,6 +56,33 @@ async function renderReports(){
     +'<div class="row"><span>مبيعات فيزا (صافي)</span><b>'+fmtP(visa)+'</b></div>'
     +'<div class="row"><span>مبيعات محفظة (صافي)</span><b>'+fmtP(wallet)+'</b></div>'
     +'<div class="row grand"><span>الصافي</span><span>'+fmtP(net)+'</span></div></div>';
+  /* ---- العملاء والآجل: أرصدة العملاء + آجل اليوم ---- */
+  var custAll = [];
+  try{ custAll = (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id && c.active!==false; }); }catch(e){}
+  var recv = 0, pts = 0, overLimit = 0;
+  custAll.forEach(function(c){ recv += (c.balance||0); pts += (c.points||0); if(c.credit_limit>0 && (c.balance||0) >= c.credit_limit) overLimit++; });
+  var creditToday = 0, creditCount = 0;
+  live.forEach(function(s){
+    var p = salePayments(s), sign = (s.type==="return" ? -1 : 1);
+    creditToday += sign * (p.credit||0);
+    if(s.type==="sale" && (p.credit||0) > 0) creditCount++;
+  });
+  var sumEl = $("custRepSummary");
+  if(sumEl) sumEl.innerHTML = 'إجمالي الآجل على العملاء: <b style="color:var(--red)">'+fmtP(recv)+'</b>'
+    + ' · عدد العملاء: <b>'+fmtN(custAll.length)+'</b>'
+    + ' · عملاء وصلوا للحد الائتماني: <b>'+fmtN(overLimit)+'</b>'
+    + ' · إجمالي النقاط: <b>'+fmtN(pts)+'</b>'
+    + ' · آجل اليوم (صافي): <b>'+fmtP(creditToday)+'</b> من <b>'+fmtN(creditCount)+'</b> فاتورة آجل';
+  var cb = $("custRepBody");
+  if(cb) cb.innerHTML = custAll.slice().sort(function(a,b){ return (b.balance||0)-(a.balance||0); }).map(function(c){
+    var avail = c.credit_limit>0 ? Math.max(c.credit_limit - (c.balance||0), 0) : null;
+    var over = c.credit_limit>0 && (c.balance||0) >= c.credit_limit;
+    return '<tr><td><b>'+esc(c.name)+'</b>'+(c.phone?'<br><span class="mini">'+esc(c.phone)+'</span>':'')+'</td>'
+      + '<td'+(over?' style="color:var(--red);font-weight:900"':'')+'><b>'+fmtP(c.balance||0)+'</b></td>'
+      + '<td>'+(c.credit_limit>0?fmtP(c.credit_limit):'مفتوح')+'</td>'
+      + '<td>'+(avail!=null?fmtP(avail):'—')+'</td>'
+      + '<td>'+fmtN(c.points||0)+'</td></tr>';
+  }).join("") || '<tr><td colspan="5" class="empty-note">مفيش عملاء مسجلين لسه.</td></tr>';
   var agg = {};
   var allItems = await dbAll("sale_items");
   salesOnly.forEach(function(s){
