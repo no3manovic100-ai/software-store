@@ -250,12 +250,25 @@
               <div class="row"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
             </div>
+            <div id="saleCustWrap" style="margin-top:12px">
+              <label for="saleCustomer">العميل (آجل / نقاط)</label>
+              <div class="invoice-pick">
+                <div class="grow"><select id="saleCustomer"><option value="">— بدون عميل —</option></select></div>
+                <button type="button" class="btn-ghost btn-sm" id="saleCustNew">+ عميل</button>
+              </div>
+              <div id="saleCustInfo" class="mini" style="margin-top:4px"></div>
+            </div>
+            <div class="form-grid hidden" id="pointsFields" style="margin-top:8px">
+              <div><label for="pointsUse">نقاط مستخدمة</label><input id="pointsUse" type="number" min="0" step="1" dir="ltr" placeholder="٠" /></div>
+              <div><label>قيمة النقاط</label><input id="pointsVal" readonly value="٠٫٠٠ ج" /></div>
+            </div>
             <label style="margin-top:12px">طريقة الدفع</label>
             <div class="pay-methods" id="payMethods">
               <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
               <button class="pay-btn" data-pay="card">💳 شبكة</button>
               <button class="pay-btn" data-pay="visa">🏦 فيزا</button>
               <button class="pay-btn" data-pay="wallet">📱 محفظة</button>
+              <button class="pay-btn" data-pay="credit">📝 آجل</button>
             </div>
             <button type="button" class="btn-ghost btn-sm" id="splitToggle" style="width:100%;margin-bottom:10px">تقسيم الدفع على أكتر من طريقة</button>
             <div class="form-grid hidden" id="splitFields">
@@ -263,6 +276,7 @@
               <div><label for="splitCard">شبكة</label><input id="splitCard" class="split-in" data-m="card" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
               <div><label for="splitVisa">فيزا</label><input id="splitVisa" class="split-in" data-m="visa" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
               <div><label for="splitWallet">محفظة</label><input id="splitWallet" class="split-in" data-m="wallet" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+              <div><label for="splitCredit">آجل (على العميل)</label><input id="splitCredit" class="split-in" data-m="credit" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
             </div>
             <div id="splitInfo" class="mini hidden" style="margin-bottom:8px"></div>
             <div class="form-grid" id="cashFields">
@@ -754,6 +768,8 @@
           <div><label for="stVatMode">طريقة الضريبة</label><select id="stVatMode"><option value="included">شاملة (مستخرجة من السعر)</option><option value="added">تتحسب فوق السعر</option></select></div>
           <div><label for="stScale">باركود الميزان</label><select id="stScale"><option value="weight">الخمس أرقام = الوزن بالجرام</option><option value="value">الخمس أرقام = القيمة بالقروش</option></select></div>
           <div><label for="stQr">نص الـ QR في الفاتورة</label><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" /></div>
+          <div><label for="stLoyaltyEarn">كل كام جنيه = نقطة</label><input id="stLoyaltyEarn" type="number" min="0" step="0.5" dir="ltr" style="text-align:left" placeholder="10" /></div>
+          <div><label for="stLoyaltyValue">قيمة النقطة بالجنيه</label><input id="stLoyaltyValue" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" placeholder="1" /></div>
         </div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-green btn-sm" id="saveStoreBtn">حفظ بيانات المحل</button></div>
       </div>
