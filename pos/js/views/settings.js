@@ -25,6 +25,8 @@ function renderSettings(){
   $("stTax").value = st.tax_reg_no||""; $("stRegister").value = st.register_id||"1";
   $("stVat").value = (vatBp()/100); $("stVatMode").value = vatMode(); $("stScale").value = st.scale_mode||"weight";
   $("stQr").value = st.qr_payload||"";
+  $("stLoyaltyEarn").value = ((st.loyalty_earn_per||0)/100);
+  $("stLoyaltyValue").value = ((st.loyalty_point_value||0)/100);
   $("pinUserId").innerHTML = S.users.map(function(u){ return '<option value="'+esc(u.id)+'">'+esc(u.name)+' — '+(u.role==="manager"?"مدير":"كاشير")+'</option>'; }).join("");
   if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
   $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
@@ -64,11 +66,13 @@ $("saveStoreBtn").addEventListener("click", async function(){
     name:$("stName").value.trim()||S.store.name, phone:$("stPhone").value.trim(), address:$("stAddress").value.trim(),
     tax_reg_no:$("stTax").value.trim(), register_id:$("stRegister").value.trim()||"1",
     vat_bp: Math.round((parseFloat($("stVat").value)||0)*100), vat_mode:$("stVatMode").value,
-    scale_mode:$("stScale").value, qr_payload:$("stQr").value.trim()
+    scale_mode:$("stScale").value, qr_payload:$("stQr").value.trim(),
+    loyalty_earn_per: Math.round((parseFloat($("stLoyaltyEarn").value)||0)*100),
+    loyalty_point_value: Math.round((parseFloat($("stLoyaltyValue").value)||0)*100)
   });
   await dbPut("stores", rec);
   S.store = rec;
-  if(isCloud()) await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"store",rec,rec.id); });
+  if(isCloud()) await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"store",Object.assign({},rec,{user_name:S.user?S.user.name:""}),rec.id); });
   $("sideStoreName").textContent = rec.name;
   renderCart(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
