@@ -1,4 +1,4 @@
-import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending } from "../api.js";
+import { auditRecord, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
@@ -333,8 +333,9 @@ function renderCustPicker(){
     return '<option value="'+esc(x.id)+'">'+esc(x.name)+(x.balance>0?' — مستحق '+fmtP(x.balance):'')+'</option>';
   }).join("");
   if(sel.innerHTML !== opts) sel.innerHTML = opts;
-  sel.value = c.cust || "";
-  var cu = c.cust ? custById(c.cust) : null;
+  var live = sel.value || c.cust || "";
+  sel.value = live;
+  var cu = live ? custById(live) : null;
   var info = $("saleCustInfo");
   if(info){
     info.innerHTML = cu
@@ -345,7 +346,7 @@ function renderCustPicker(){
   if(pf) pf.classList.toggle("hidden", !cu);
   var pv = $("pointsVal");
   if(pv) pv.value = fmtP(pointsPi());
-  if(!CUST.length) loadCustomersLocal().then(function(){ renderCustPicker(); });
+  if(!CUST.length){ loadCustomers().then(function(){ return loadCustomersLocal(); }).then(function(){ renderCustPicker(); }).catch(function(){}); }
 }
 
 /* خطة الدفع: المبلغ على كل طريقة + المستلم نقدًا + الباقي للعميل.
@@ -412,7 +413,7 @@ function updateChange(){
 /* اختيار طريقة دفع واحدة بيلغي التقسيم */
 function setPayMethod(m){
   var c = ensureCarts();
-  c.split = false; c.pays = { cash:"", card:"", visa:"", wallet:"" };
+  c.split = false; c.pay = m || "cash"; c.pays = { cash:"", card:"", visa:"", wallet:"", credit:"" };
   S.split = false; S.pay = m || "cash";
   applyActiveToView();
   renderCart();
