@@ -1009,6 +1009,25 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
       var no = c ? c.next : (S.store.invoice_start||1001);
       t.objectStore("counters").put({ key:cKey, next:no+2 });
       ret.invoice_no = no; nw.invoice_no = no+1;
+      /* حساب العميل: الجزء الراجع بيتخصم من الآجل، والجديد بيتضاف لو الأصل كان آجل.
+         الحساب النهائي للرصيد والنقاط بيعمله السيرفر، والجهاز بيقرأه بعده. */
+      if(orig.customer_id){
+        var _priorRev = 0;
+        salesAll.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id && s.id!==retId; })
+          .forEach(function(s){ _priorRev += (s.credit_rev||0); });
+        var _creditRev = Math.min(Math.max((orig.credit_amount||0) - _priorRev, 0), rt.total);
+        ret.customer_id = orig.customer_id; ret.customer_name = orig.customer_name || "";
+        ret.credit_rev = _creditRev; ret.credit_amount = _creditRev;
+        ret.pay_method = (_creditRev >= rt.total && rt.total > 0) ? "credit" : (_creditRev > 0 ? "split" : "cash");
+        ret.payments = [];
+        if(_creditRev > 0) ret.payments.push({ method:"credit", amount:_creditRev });
+        if(rt.total - _creditRev > 0) ret.payments.push({ method:"cash", amount: rt.total - _creditRev });
+        nw.customer_id = orig.customer_id; nw.customer_name = ret.customer_name;
+        if((orig.credit_amount||0) > 0 && nt.total > 0){
+          nw.credit_amount = nt.total; nw.pay_method = "credit";
+          nw.payments = [{ method:"credit", amount: nt.total }];
+        }
+      }
       t.objectStore("sales").put(ret);
       t.objectStore("sales").put(nw);
       lines.forEach(function(l){
@@ -1041,7 +1060,9 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
   $("exNewLines").innerHTML=""; $("exSummary").innerHTML=""; $("exPick").innerHTML=""; $("exSearch").value="";
   $("exNewBox").classList.add("hidden");
   renderProducts(); renderCart(); renderShiftChip();
-  await refreshPending(); flushOutbox(true);
+  await refreshPending(); await flushOutbox(true);
+  /* بعد الاستبدال: الرصيد والنقاط بتتقرأ من السيرفر (هو اللي بيحسبهم) */
+  if(orig.customer_id && isCloud()){ try{ await loadCustomers(); await loadCustomersLocal(); renderCustPicker(); }catch(e){} }
   var diff = nt.total - rt.total;
   toast("اتسجل الاستبدال — راجع "+fmtN(ret.invoice_no)+" وجديد "+fmtN(nw.invoice_no)
     + (diff>0 ? (" · على العميل "+fmtP(diff)) : diff<0 ? (" · يرجعه للعميل "+fmtP(-diff)) : ""));
