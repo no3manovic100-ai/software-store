@@ -723,6 +723,11 @@ async function commitReturn(lines, reason, forcedId){
         sale.customer_id = _oc.id; sale.customer_name = _oc.name; sale.credit_rev = _creditRev;
         sale.credit_amount = _creditRev;
         sale.customer_balance = Math.max((_oc.balance||0) - _creditRev, 0);
+        /* طريقة رد المبلغ: اللي اتخصم من الآجل مش كاش */
+        sale.pay_method = (_creditRev >= tot.total && tot.total > 0) ? "credit" : (_creditRev > 0 ? "split" : "cash");
+        sale.payments = [];
+        if(_creditRev > 0) sale.payments.push({ method:"credit", amount:_creditRev });
+        if(tot.total - _creditRev > 0) sale.payments.push({ method:"cash", amount: tot.total - _creditRev });
         t.objectStore("customers").put(Object.assign({}, _oc, {
           balance: sale.customer_balance, points: Math.max((_oc.points||0) + _delta, 0), updated_at: now }));
       }
@@ -731,6 +736,7 @@ async function commitReturn(lines, reason, forcedId){
       var no = c ? c.next : (S.store.invoice_start||1001);
       t.objectStore("counters").put({ key:cKey, next:no+1 });
       sale.invoice_no = no;
+      t.objectStore("sales").put(sale);
       lines.forEach(function(l){
         t.objectStore("sale_items").put({ id:uid(), sale_id:retId, store_id:S.store.id, product_id:l.product_id,
           name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:lineTotal(l) });
