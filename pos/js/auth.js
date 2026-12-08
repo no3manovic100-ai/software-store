@@ -35,6 +35,14 @@ async function startSession(){
   try { await withTimeout(loadProducts(), 6000); } catch(e){ cloudDown = true; S.online = false; }
   try { await withTimeout(loadPerms(), 6000); } catch(e){ cloudDown = true; }
   try { await withTimeout(loadShift(), 3000); } catch(e){}
+  /* جلسة مستعادة من «تذكرني»: S.store بيكون نسخة مختصرة — بنجيب صف المحل كامل من السيرفر
+     عشان الضريبة والنقاط وإعدادات الطباعة تفضل صح بعد أي تحديث للصفحة */
+  if(isCloud() && S.sbToken && S.store && S.store.vat_bp === undefined){
+    try {
+      var _st = await withTimeout(sbRpc("pos_store_get", { p_token:S.sbToken }), 5000);
+      if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; }
+    } catch(e){}
+  }
   applyPermUI();
   renderAll();
   switchView("pos");
@@ -105,6 +113,7 @@ function rememberStore(){
   r.storeId = S.store && S.store.id;
   r.storeName = S.store && S.store.name;
   r.storeCode = S.store && S.store.code;
+  r.storeFull = S.store || null;
   r.token = S.sbToken || null;
   r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
   writeRemember(r);
@@ -134,7 +143,7 @@ function rememberView(v){
 async function restoreRemember(){
   var r = readRemember();
   if(!r || !r.storeId || !r.userId) return false;
-  S.store = { id:r.storeId, name:r.storeName || "المحل", code:r.storeCode || "" };
+  S.store = r.storeFull || { id:r.storeId, name:r.storeName || "المحل", code:r.storeCode || "" };
   S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.storeId, name:u.name, role:u.role, active:true }; });
   S.user = { id:r.userId, store_id:r.storeId, name:r.userName || "", role:r.userRole || "cashier", active:true };
   S.sbToken = r.token || null;
