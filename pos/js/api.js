@@ -320,7 +320,7 @@ async function flushOutbox(silent){
         else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_impl", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null});
         else if(row.kind==="sale"){ var sres = await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload}); try{ await adoptInvoiceNo(row, sres); }catch(e){} }
         else if(row.kind==="return"){ var rres = await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await adoptInvoiceNo(row, rres); }catch(e){} }
-        else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
+        else if(row.kind==="exchange") await sbRpc("pos_exchange_v2", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="shift_close") await sbRpc("pos_shift_close", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
