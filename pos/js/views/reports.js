@@ -86,12 +86,19 @@ async function renderReports(){
     creditToday += sign * (p.credit||0);
     if(s.type==="sale" && (p.credit||0) > 0) creditCount++;
   });
+  var _pays = (await dbAll("customer_ledger")).filter(function(r){
+    return r.store_id===S.store.id && r.kind==="payment" && new Date(r.created_at).toDateString()===new Date().toDateString();
+  });
+  var _payBy = { cash:0, card:0, wallet:0 };
+  _pays.forEach(function(r){ var m=r.method||"cash"; _payBy[m]=(_payBy[m]||0)+Math.abs(r.amount||0); });
+  var _payTotal = _payBy.cash + _payBy.card + _payBy.wallet;
   var sumEl = $("custRepSummary");
   if(sumEl) sumEl.innerHTML = 'إجمالي الآجل على العملاء: <b style="color:var(--red)">'+fmtP(recv)+'</b>'
     + ' · عدد العملاء: <b>'+fmtN(custAll.length)+'</b>'
     + ' · عملاء وصلوا للحد الائتماني: <b>'+fmtN(overLimit)+'</b>'
     + ' · إجمالي النقاط: <b>'+fmtN(pts)+'</b>'
-    + ' · آجل اليوم (صافي): <b>'+fmtP(creditToday)+'</b> من <b>'+fmtN(creditCount)+'</b> فاتورة آجل';
+    + ' · آجل اليوم (صافي): <b>'+fmtP(creditToday)+'</b> من <b>'+fmtN(creditCount)+'</b> فاتورة آجل'
+    + ' · تحصيلات اليوم: <b>'+fmtP(_payTotal)+'</b> (نقدي '+fmtP(_payBy.cash)+' · شبكة '+fmtP(_payBy.card)+' · محفظة '+fmtP(_payBy.wallet)+')';
   var cb = $("custRepBody");
   if(cb) cb.innerHTML = custAll.slice().sort(function(a,b){ return (b.balance||0)-(a.balance||0); }).map(function(c){
     var avail = c.credit_limit>0 ? Math.max(c.credit_limit - (c.balance||0), 0) : null;
