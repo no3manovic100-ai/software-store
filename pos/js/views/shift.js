@@ -31,6 +31,17 @@ async function shiftSales(){
   return sales;
 }
 
+/* تحصيلات العملاء المسجلة على الوردية دي — النقدي بس هو اللي بيزوّد الدرج */
+async function shiftCollections(){
+  if(!S.shift) return { cash:0, card:0, wallet:0, total:0, count:0 };
+  var rows = (await dbAll("customer_ledger")).filter(function(r){
+    return r.store_id===S.store.id && r.shift_id===S.shift.id && r.kind==="payment";
+  });
+  var out = { cash:0, card:0, wallet:0, total:0, count:rows.length };
+  rows.forEach(function(r){ var m = r.method||"cash"; var amt = Math.abs(r.amount||0); out[m] = (out[m]||0) + amt; out.total += amt; });
+  return out;
+}
+
 /* الوردية بتتحسب لكل طريقة دفع على حدة: نقدي / شبكة / فيزا / محفظة.
    صافي كل طريقة = مبيعاتها ناقص مرتجعاتها، ومجموعهم = صافي الوردية. */
 function shiftTotals(list){
@@ -132,6 +143,7 @@ $("openShiftBtn").addEventListener("click", async function(){
 async function shiftReportHTML(kind, extra){
   var list = await shiftSales();
   var t = shiftTotals(list);
+  var col = await shiftCollections();
   var store = S.store, sh = S.shift || {};
   var _allSales = await dbAll("sales"); var _byId = {}; _allSales.forEach(function(x){ _byId[x.id] = x; });
   var _cross = list.filter(function(s){ if(s.type!=="return") return false; var o = s.ref_invoice_id ? _byId[s.ref_invoice_id] : null; return !o || o.shift_id !== sh.id; });
@@ -170,7 +182,11 @@ async function shiftReportHTML(kind, extra){
     +'<div class="r"><span>صافي محفظة</span><span>'+fmtP(t.wallet)+'</span></div>'
     +'<div class="r"><span>مبيعات آجل</span><span>'+fmtP(t.creditGross)+'</span></div>'
     +'<div class="r"><span>مرتجعات آجل</span><span>'+fmtP(t.creditReturns)+'</span></div>'
-    +'<div class="tot r"><span>صافي الوردية</span><span>'+fmtP(t.net)+'</span></div>';
+    +'<div class="tot r"><span>صافي الوردية</span><span>'+fmtP(t.net)+'</span></div>'
+    +'<div class="sep"></div>'
+    +'<div class="r"><span>تحصيلات نقدية من العملاء</span><span>'+fmtP(col.cash)+'</span></div>'
+    +'<div class="r"><span>تحصيلات شبكة من العملاء</span><span>'+fmtP(col.card)+'</span></div>'
+    +'<div class="r"><span>تحصيلات محفظة من العملاء</span><span>'+fmtP(col.wallet)+'</span></div>';
   if(kind==="Z"){
     body += '<div class="r"><span>العُهدة الافتتاحية</span><span>'+fmtP(sh.opening_float||0)+'</span></div>'
       +'<div class="r"><span>النقدية المتوقعة</span><span>'+fmtP(extra.expected)+'</span></div>'
@@ -179,7 +195,7 @@ async function shiftReportHTML(kind, extra){
       + (crossLine || '')
       +'<div class="c small">تم إغلاق الوردية — التقرير نهائي</div>';
   } else {
-    body += '<div class="r"><span>النقدية المتوقعة حتى الآن</span><span>'+fmtP((sh.opening_float||0)+t.cash)+'</span></div>'
+    body += '<div class="r"><span>النقدية المتوقعة حتى الآن</span><span>'+fmtP((sh.opening_float||0)+t.cash+col.cash)+'</span></div>'
       +'<div class="c small">تقرير X — الوردية لسه مفتوحة</div>';
   }
   body += '<div class="sep"></div><div class="c small">'+esc(store.name)+' — '+dateStr(new Date())+'</div></div>';
@@ -197,7 +213,8 @@ $("printZBtn").addEventListener("click", async function(){
   if(!S.shift){ toast("مفيش وردية مفتوحة."); return; }
   var list = await shiftSales();
   var t = shiftTotals(list);
-  var expected = (S.shift.opening_float||0) + t.cash;
+  var col = await shiftCollections();
+  var expected = (S.shift.opening_float||0) + t.cash + col.cash;
   $("zSummary").innerHTML = '<div class="stat-line"><span>صافي مبيعات الوردية</span><b>'+fmtP(t.net)+'</b></div>'
     +'<div class="stat-line"><span>صافي نقدي</span><b>'+fmtP(t.cash)+'</b></div>'
     +'<div class="stat-line"><span>صافي شبكة</span><b>'+fmtP(t.card)+'</b></div>'
@@ -205,6 +222,7 @@ $("printZBtn").addEventListener("click", async function(){
     +'<div class="stat-line"><span>صافي محفظة</span><b>'+fmtP(t.wallet)+'</b></div>'
     +'<div class="stat-line"><span>آجل على العملاء</span><b>'+fmtP(t.credit)+'</b></div>'
     +'<div class="stat-line"><span>مرتجعات نقدي</span><b>'+fmtP(t.cashReturns)+'</b></div>'
+    +'<div class="stat-line"><span>تحصيلات نقدية من العملاء</span><b>'+fmtP(col.cash)+'</b></div>'
     +'<div class="stat-line"><span>العُهدة الافتتاحية</span><b>'+fmtP(S.shift.opening_float||0)+'</b></div>'
     +'<div class="stat-line"><span>النقدية المتوقعة في الدرج</span><b>'+fmtP(expected)+'</b></div>';
   $("zCounted").value = "";
@@ -217,7 +235,8 @@ $("printZBtn").addEventListener("click", async function(){
 $("zCounted").addEventListener("input", async function(){
   var list = await shiftSales();
   var t = shiftTotals(list);
-  var expected = (S.shift?S.shift.opening_float||0:0) + t.cash;
+  var col = await shiftCollections();
+  var expected = (S.shift?S.shift.opening_float||0:0) + t.cash + col.cash;
   var counted = parseMoney(this.value);
   if(!this.value){ $("zCalc").innerHTML=""; return; }
   var diff = counted - expected;
@@ -238,13 +257,14 @@ $("zConfirmBtn").addEventListener("click", async function(){
   if(!$("zCounted").value){ toast("ادخل النقدية المعدودة."); return; }
   var list = await shiftSales();
   var t = shiftTotals(list);
-  var expected = (S.shift.opening_float||0) + t.cash;
+  var col = await shiftCollections();
+  var expected = (S.shift.opening_float||0) + t.cash + col.cash;
   var counted = parseMoney($("zCounted").value);
   var diff = counted - expected;
   var sh = Object.assign({}, S.shift, {
     status:"closed", closed_at:new Date().toISOString(), counted_cash:counted, expected_cash:expected,
     over_short:diff, invoice_count:t.count, net_total:t.net, sales_total:t.salesTotal, ret_total:t.retTotal,
-    cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name
+    collections_cash:col.cash, collections_card:col.card, collections_wallet:col.wallet, cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name
   });
   await idbTx(["shifts","audit","outbox"],"readwrite", function(tr){
     tr.objectStore("shifts").put(sh);
