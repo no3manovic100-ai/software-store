@@ -335,7 +335,7 @@ async function flushOutbox(silent){
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
         if(row.kind==="customer_save") await sbRpc("pos_customer_save_impl", {p_token:S.sbToken, p_payload:row.payload});
-        else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_impl", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null});
+        else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_v2", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null, p_method:row.payload.method||"cash", p_op_id:row.payload.op_id||row.id||null});
         else if(row.kind==="sale"){ var sres = await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload}); try{ await adoptInvoiceNo(row, sres); }catch(e){} }
         else if(row.kind==="return"){ var rres = await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await adoptInvoiceNo(row, rres); }catch(e){} }
         else if(row.kind==="exchange"){ var xres = await sbRpc("pos_exchange_v2", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await applyExchangePays(row.payload, xres); }catch(e){} }
