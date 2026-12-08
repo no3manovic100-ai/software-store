@@ -173,12 +173,13 @@ $("recCancel").addEventListener("click", function(){ $("recPanel").classList.add
 $("recConfirm").addEventListener("click", async function(){
   if(!recPO) return;
   try{
-    var r = await sbRpc("pos_receive", { p_token:S.sbToken, p_payload:{
+    var r = await sbRpc("pos_receive_v2", { p_token:S.sbToken, p_payload:{
+      pay_mode: ($("recPay") ? $("recPay").value : "credit"),
       supplier_id: recPO.supplier_id, po_id: recPO.id,
       lines: recLines.filter(function(l){ return l.milli>0; }).map(function(l){
         return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
                  milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
-    toast("اتسجل الاستلام رقم "+fmtPnum(r.receipt_no)+" — تكلفة "+fmtP(r.total_cost));
+    toast("اتسجل الاستلام رقم "+fmtPnum(r.receipt_no)+" — تكلفة "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
     $("recPanel").classList.add("hidden"); recPO=null; recLines=[];
     await loadProducts();
     await loadPOs();
@@ -234,11 +235,12 @@ $("dirConfirm").addEventListener("click", async function(){
   if(!$("recSupplier").value) return toast("اختار المورد");
   if(!dirLines.length) return toast("ضيف صنف واحد على الأقل");
   try{
-    var r = await sbRpc("pos_receive", { p_token:S.sbToken, p_payload:{
+    var r = await sbRpc("pos_receive_v2", { p_token:S.sbToken, p_payload:{
+      pay_mode: ($("recDirPay") ? $("recDirPay").value : "credit"),
       supplier_id: $("recSupplier").value,
       lines: dirLines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit,
         factor:l.factor, milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
-    toast("اتسجل استلام مباشر رقم "+fmtPnum(r.receipt_no)+" — "+fmtP(r.total_cost));
+    toast("اتسجل استلام مباشر رقم "+fmtPnum(r.receipt_no)+" — "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
     dirLines = []; renderDirLines();
     await loadProducts();
     await loadPOs();
