@@ -1,4 +1,4 @@
-import { auditRecord, claimRegister, deviceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending } from "../api.js";
+import { auditRecord, claimRegister, deviceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
@@ -594,16 +594,23 @@ $("loadInvoiceBtn").addEventListener("click", async function(){
   if(!no){ $("retInvoiceInfo").innerHTML='<div class="notice bad">ادخل رقم فاتورة صحيح.</div>'; return; }
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
   var orig = sales.filter(function(s){ return s.invoice_no===no && s.type==="sale" && !s.void; })[0];
+  var srv = null;
+  if(!orig && isCloud()){
+    try{ srv = await sbRpc("pos_sale_by_no", {p_token:S.sbToken, p_invoice_no:no}); }catch(e){ srv = null; }
+    if(srv && srv.sale) orig = srv.sale;
+  }
   if(!orig){
     $("retInvoiceInfo").innerHTML = '<div class="notice bad">مفيش فاتورة بيع بالرقم '+fmtN(no)+' في المحل ده.</div>';
     $("retLines").innerHTML=""; $("retForm").classList.add("hidden"); S.ret=null; return;
   }
   var allItems = await dbAll("sale_items");
-  var items = allItems.filter(function(i){ return i.sale_id===orig.id; });
+  var items = srv ? (srv.items||[]) : allItems.filter(function(i){ return i.sale_id===orig.id; });
   var retSales = sales.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; });
   var retIds = retSales.map(function(r){ return r.id; });
   var returnedByProduct = {};
-  allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){
+  if(srv && srv.returned){
+    (srv.returned||[]).forEach(function(r){ returnedByProduct[r.product_id] = (returnedByProduct[r.product_id]||0) + Number(r.milli||0); });
+  } else allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){
     returnedByProduct[i.product_id] = (returnedByProduct[i.product_id]||0) + i.milli;
   });
   S.ret = { sale:orig, items:items, returned:returnedByProduct, sel:{} };
