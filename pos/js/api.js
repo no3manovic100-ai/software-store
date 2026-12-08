@@ -140,6 +140,17 @@ var approvalPrompt = null;
 function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"
   || (row.kind==="sale" && /موافقة/i.test(row.error||"")); }
 
+/* الرقم اللي على الإيصال = الرقم اللي السيرفر خزّنه: بناخد رقم السيرفر ونكتبه على الفاتورة المحلية ونظبط العدّاد */
+async function adoptInvoiceNo(row, res){
+  var no = res && res.invoice_no;
+  if(!no || !row || !row.payload || !row.payload.id) return;
+  var s = await dbGet("sales", row.payload.id);
+  if(s && Number(s.invoice_no)!==Number(no)){ s.invoice_no = Number(no); s.server_no = true; await dbPut("sales", s); }
+  var key = S.store.id+":"+(row.payload.register_id || "1");
+  var c = await dbGet("counters", key);
+  if(!c || Number(c.next) <= Number(no)) await dbPut("counters", {key:key, next:Number(no)+1});
+}
+
 /* شاشة الرقم السري بتتسجّل من auth.js — عشان ملفات الـ js تفضل مستقلة عن بعضها */
 function setApprovalPrompt(fn){ approvalPrompt = fn; }
 try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){}
@@ -281,7 +292,7 @@ async function flushOutbox(silent){
       try {
         if(row.kind==="customer_save") await sbRpc("pos_customer_save_impl", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_impl", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null});
-        else if(row.kind==="sale") await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="sale"){ var sres = await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload}); try{ await adoptInvoiceNo(row, sres); }catch(e){} }
         else if(row.kind==="return") await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="exchange") await sbRpc("pos_exchange", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
