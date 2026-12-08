@@ -230,6 +230,11 @@ $("zCancelBtn").addEventListener("click", function(){ $("zModal").classList.add(
 
 $("zConfirmBtn").addEventListener("click", async function(){
   if(!S.shift){ return; }
+  /* تقرير Z نهائي: مينفعش يتقفل وفيه استبدال لسه ما اتزامنش — الصفوف المحلية وقتها تقديرية */
+  if(isCloud()){
+    var pendEx = (await dbAll("outbox")).filter(function(r){ return r.kind==="exchange"; });
+    if(pendEx.length){ toast("فيه استبدال لسه ما اتزامنش مع السيرفر. خلّي النت يرجع واستنى المزامنة تخلص، وبعدها اقفل الوردية — عشان تقرير Z يطلع بأرقامه الصح."); return; }
+  }
   if(!$("zCounted").value){ toast("ادخل النقدية المعدودة."); return; }
   var list = await shiftSales();
   var t = shiftTotals(list);
