@@ -761,7 +761,7 @@ async function commitReturn(lines, reason, forcedId){
           name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:lineTotal(l) });
       });
       auditRecord(t, "return", "مرتجع "+fmtPnum(tot.total)+" على فاتورة "+orig.invoice_no+" — "+reason, "invoice:"+no);
-      if(isCloud()){ var rp = salePayload(sale, lines); rp.approval = S.approval || null; outboxPut(t, "return", rp, retId); }
+      if(isCloud()){ var rp = salePayload(sale, lines); rp.approval = S.approval || null; delete rp.invoice_no; outboxPut(t, "return", rp, retId); }
     });
   } catch(err){
     toast(err.message||"فشل تسجيل المرتجع");
