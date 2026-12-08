@@ -68,7 +68,7 @@ async function renderReports(){
         }).join("");
         var bt = cons.totals || {};
         $("todayReport").innerHTML += '<div style="margin-top:18px"><h3 style="margin:0 0 8px">الفروع — نظرة مجمعة</h3>'
-          +'<div class="table-wrap"><table><thead><tr><th>الفرع</th><th>مبيعات اليوم</th><th>فواتير</th><th>قيمة المخزون</th><th>آجل صادر</th></tr></thead><tbody>'+brows
+          +'<div class="table-wrap"><table><thead><tr><th>الفرع</th><th>مبيعات اليوم قبل المرتجعات</th><th>فواتير</th><th>قيمة المخزون</th><th>آجل صادر</th></tr></thead><tbody>'+brows
           +'<tr><td><b>الإجمالي</b></td><td><b>'+fmtP(bt.today_total||0)+'</b></td><td><b>'+fmtN(bt.today_count||0)+'</b></td><td><b>'+fmtP(bt.stock_value||0)+'</b></td><td><b>'+fmtP(bt.credit_issued||0)+'</b></td></tr></tbody></table></div>'
           +'<div class="totals" style="border:none;padding:0;margin-top:8px"><div class="row"><span>إجمالي المستحق على العملاء (المحل كله)</span><b>'+fmtP(cons.credit_outstanding||0)+'</b></div></div></div>';
       }
