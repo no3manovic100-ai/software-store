@@ -703,6 +703,11 @@ async function commitReturn(lines, reason, forcedId){
       allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){ returned[i.product_id]=(returned[i.product_id]||0)+i.milli; });
       var sold = {};
       allItems.filter(function(i){ return i.sale_id===orig.id; }).forEach(function(i){ sold[i.product_id]=(sold[i.product_id]||0)+i.milli; });
+      /* فاتورة جاية من السيرفر (مرتجع من جهاز تاني): الكميات المباعة والمرتجعة بناخدها من رد السيرفر مش من الجداول المحلية */
+      if(!Object.keys(sold).length && S.ret && S.ret.items && S.ret.items.length){
+        S.ret.items.forEach(function(i){ sold[i.product_id] = (sold[i.product_id]||0) + Number(i.milli||0); });
+        Object.keys(S.ret.returned||{}).forEach(function(k){ returned[k] = (returned[k]||0) + Number(S.ret.returned[k]||0); });
+      }
       for(var i=0;i<lines.length;i++){
         var ln = lines[i];
         var remaining = (sold[ln.product_id]||0) - (returned[ln.product_id]||0);
