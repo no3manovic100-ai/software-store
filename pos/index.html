@@ -661,6 +661,7 @@
         <h3 id="recTitle" style="margin:0 0 10px;font-size:16px"></h3>
         <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية المستلمة</th><th>التكلفة الفعلية (ج)</th><th>الإجمالي</th></tr></thead><tbody id="recLines"></tbody></table>
         <div class="totals" style="margin-top:10px"><div class="row grand"><span>تكلفة الاستلام</span><span id="recTotal">٠٫٠٠ ج</span></div></div>
+        <div class="field" style="margin-top:10px"><label for="recPay">الدفع</label><select id="recPay"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
         <div style="display:flex;gap:10px;margin-top:10px">
           <button class="btn-green" id="recConfirm" style="flex:1">تأكيد الاستلام وزيادة المخزون</button>
           <button class="btn-ghost" id="recCancel">إلغاء</button>
@@ -677,6 +678,7 @@
         <div style="overflow:auto;margin-top:8px">
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة (ج)</th><th></th></tr></thead><tbody id="dirLines"></tbody></table>
         </div>
+        <div class="field" style="margin-top:10px"><label for="recDirPay">الدفع</label><select id="recDirPay"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
         <button class="btn-green" id="dirConfirm" style="width:100%;margin-top:10px">تسجيل الاستلام</button>
       </div>
     </section>
