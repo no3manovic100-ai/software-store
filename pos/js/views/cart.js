@@ -775,6 +775,7 @@ async function commitReturn(lines, reason, forcedId){
   await refreshPending(); await flushOutbox(true);
   /* بعد المرتجع: الرصيد والنقاط بتتقرأ من السيرفر (هو اللي بيحسب رجوع النقاط) */
   if(sale.customer_id && isCloud()){ try{ await loadCustomers(); await loadCustomersLocal(); renderCustPicker(); }catch(e){} }
+  try{ var _rs = (await dbAll("sales")).filter(function(x){ return x.id===retId; })[0]; if(_rs && Number(_rs.invoice_no)>0) sale.invoice_no = Number(_rs.invoice_no); }catch(e){}
   openPrintPreview("إيصال مرتجع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجل المرتجع رقم "+fmtN(sale.invoice_no)+" — المبلغ المسترد "+fmtP(tot.total)
     + (sale.credit_amount>0 ? " · اتخصم من الآجل "+fmtP(sale.credit_amount) : ""));
