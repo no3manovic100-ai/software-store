@@ -133,6 +133,9 @@ async function shiftReportHTML(kind, extra){
   var list = await shiftSales();
   var t = shiftTotals(list);
   var store = S.store, sh = S.shift || {};
+  var _allSales = await dbAll("sales"); var _byId = {}; _allSales.forEach(function(x){ _byId[x.id] = x; });
+  var _cross = list.filter(function(s){ if(s.type!=="return") return false; var o = s.ref_invoice_id ? _byId[s.ref_invoice_id] : null; return !o || o.shift_id !== sh.id; });
+  var crossLine = _cross.length ? '<div class="sep"></div><div class="r"><span>مرتجع فاتورة من جهاز أو وردية تانية</span><span>'+fmtP(_cross.reduce(function(a,s){ return a + s.total; },0))+'</span></div><div class="mini">المرتجع ده اتصرف من الدرج وفاتورته الأصلية اتعملت على جهاز أو وردية تانية، فالنقدية المتوقعة أقل بالمبلغ ده. مش خطأ من الكاشير.</div>' : '';
   var body = '<div class="receipt-v2"><h4>'+esc(store.name)+'</h4>'
     +'<div class="c small">'+esc(store.address||"")+'</div>'
     +'<div class="c small">'+(store.tax_reg_no?('الرقم الضريبي: '+esc(store.tax_reg_no)):'')+'</div>'
@@ -173,6 +176,7 @@ async function shiftReportHTML(kind, extra){
       +'<div class="r"><span>النقدية المتوقعة</span><span>'+fmtP(extra.expected)+'</span></div>'
       +'<div class="r"><span>النقدية المعدودة</span><span>'+fmtP(extra.counted)+'</span></div>'
       +'<div class="tot r"><span>'+(extra.diff>=0?"زيادة":"عجز")+'</span><span>'+(extra.diff>=0?"+":"")+fmtP(extra.diff)+'</span></div>'
+      + (crossLine || '')
       +'<div class="c small">تم إغلاق الوردية — التقرير نهائي</div>';
   } else {
     body += '<div class="r"><span>النقدية المتوقعة حتى الآن</span><span>'+fmtP((sh.opening_float||0)+t.cash)+'</span></div>'
