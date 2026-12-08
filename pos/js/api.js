@@ -149,11 +149,20 @@ function deviceId(){
   }catch(e){ return "d-unknown"; }
 }
 
+/* معرّف النافذة (التاب) — بيعيش مع النافذة وبيفضل بعد الريفريش، وبيمنع تاب تاني على نفس المتصفح */
+function instanceId(){
+  try{
+    var k = "pos_instance_id", v = sessionStorage.getItem(k);
+    if(!v){ v = "t" + Math.random().toString(36).slice(2,8) + Date.now().toString(36); sessionStorage.setItem(k, v); }
+    return v;
+  }catch(e){ return "t-unknown"; }
+}
+
 /* بنسجّل إن الجهاز ده هو اللي شغّال على الماكينة — السيرفر بيرفض لو جهاز تاني شغّال عليها */
 async function claimRegister(){
   try{
     if(!isCloud() || !S.sbToken || !S.store) return null;
-    return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId()});
+    return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId(), p_instance_id:instanceId()});
   }catch(e){ return {error:String((e&&e.message)||e)}; }
 }
 
@@ -589,5 +598,5 @@ async function switchBranch(p_store_id){
   return true;
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, claimRegister };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, claimRegister };
 
