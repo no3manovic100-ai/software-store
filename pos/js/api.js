@@ -140,6 +140,23 @@ var approvalPrompt = null;
 function needsApproval(row){ return row.kind==="return" || row.kind==="exchange" || row.kind==="void"
   || (row.kind==="sale" && /موافقة/i.test(row.error||"")); }
 
+/* معرّف ثابت للجهاز — بيمنع جهازين يبيعوا على نفس الماكينة في نفس الوقت */
+export function deviceId(){
+  try{
+    var k = "pos_device_id", v = localStorage.getItem(k);
+    if(!v){ v = "d" + Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem(k, v); }
+    return v;
+  }catch(e){ return "d-unknown"; }
+}
+
+/* بنسجّل إن الجهاز ده هو اللي شغّال على الماكينة — السيرفر بيرفض لو جهاز تاني شغّال عليها */
+export async function claimRegister(){
+  try{
+    if(!isCloud() || !S.sbToken || !S.store) return null;
+    return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId()});
+  }catch(e){ return {error:String((e&&e.message)||e)}; }
+}
+
 /* الرقم اللي على الإيصال = الرقم اللي السيرفر خزّنه: بناخد رقم السيرفر ونكتبه على الفاتورة المحلية ونظبط العدّاد */
 async function adoptInvoiceNo(row, res){
   var no = res && res.invoice_no;
@@ -572,5 +589,5 @@ async function switchBranch(p_store_id){
   return true;
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, claimRegister };
 
