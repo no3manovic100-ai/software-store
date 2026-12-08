@@ -1,4 +1,4 @@
-import { auditRecord, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending } from "../api.js";
+import { auditRecord, claimRegister, deviceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
@@ -492,7 +492,7 @@ $("checkoutBtn").addEventListener("click", function(){
 
 function salePayload(sale, lines){
   return {
-    id: sale.id, invoice_no: sale.invoice_no, register_id: sale.register_id, shift_id: sale.shift_id,
+    id: sale.id, invoice_no: sale.invoice_no, register_id: sale.register_id, device_id: deviceId(), shift_id: sale.shift_id,
     cashier_id: sale.cashier_id, cashier_name: sale.cashier_name, pay_method: sale.pay_method,
     payments: sale.payments || null,
     subtotal: sale.subtotal, discount: (sale.inv_disc!=null ? sale.inv_disc : sale.discount), vat: sale.vat,
@@ -508,6 +508,8 @@ function salePayload(sale, lines){
 
 
 async function commitSale(tot, plan, sid){
+  var cl = await claimRegister();
+  if(cl && cl.error){ toast(cl.error); return; }
   var saleId = sid || uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
   var lines = S.cart.map(function(l){
     var lp = linePromo(l);
