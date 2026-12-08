@@ -288,7 +288,8 @@ function renderCart(){
   var sub = 0;
   S.cart.forEach(function(l){ sub += lineTotal(l); });
   var disc = currentDiscount(sub);
-  var tot = calcTotals(S.cart, disc, 0, pointsPi());
+  /* خصم العروض لازم يظهر في الإجمالي على الشاشة زي ما بيتطبق على الفاتورة */
+  var tot = calcTotals(S.cart, disc, promoTotal(S.cart), pointsPi());
   S.lastTotals = tot;
   $("tSub").textContent = fmtP(tot.subtotal);
   $("tDisc").textContent = "− " + fmtP(tot.disc);
