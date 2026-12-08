@@ -1,6 +1,6 @@
 import { flushOutbox, isCloud, loadProducts, sbRpc } from "../api.js";
 import { S, can } from "../config.js";
-import { $, esc, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast } from "../util.js";
+import { $, esc, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
 import { prodById } from "./cashier.js";
 
 
@@ -10,6 +10,7 @@ var SUP = [], POS = [];
 var poLines = [];
 var recLines = [];
 var recPO = null;
+var recOp = null;
 
 function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
 function note(m){ $("purNote").innerHTML = m ? '<div class="notice">'+esc(m)+'</div>' : ""; }
@@ -120,6 +121,7 @@ async function startReceive(poId){
   var po = POS.filter(function(o){ return o.id===poId; })[0];
   if(!po) return;
   recPO = po;
+  recOp = uid();
   recLines = await fetchPoLines(poId);
   $("recPanel").classList.remove("hidden");
   $("recTitle").textContent = "استلام أمر شراء رقم " + fmtPnum(po.po_no) + " — " + po.supplier_name;
@@ -172,18 +174,20 @@ $("recCancel").addEventListener("click", function(){ $("recPanel").classList.add
 
 $("recConfirm").addEventListener("click", async function(){
   if(!recPO) return;
+  var _b = this; if(_b.disabled) return; _b.disabled = true;
   try{
     var r = await sbRpc("pos_receive_v2", { p_token:S.sbToken, p_payload:{
-      pay_mode: ($("recPay") ? $("recPay").value : "credit"),
+      pay_mode: ($("recPay") ? $("recPay").value : "credit"), op_id: recOp || uid(),
       supplier_id: recPO.supplier_id, po_id: recPO.id,
       lines: recLines.filter(function(l){ return l.milli>0; }).map(function(l){
         return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
                  milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
-    toast("اتسجل الاستلام رقم "+fmtPnum(r.receipt_no)+" — تكلفة "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
+    toast(r.duplicate ? "الاستلام ده اتسجل قبل كده — مفيش استلام مكرر." : "اتسجل الاستلام رقم "+fmtPnum(r.receipt_no)+" — تكلفة "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
     $("recPanel").classList.add("hidden"); recPO=null; recLines=[];
     await loadProducts();
     await loadPOs();
   } catch(e){ toast("مقدرناش نستلم: "+(e.message||e)); }
+  finally{ _b.disabled = false; }
 });
 
 
@@ -234,17 +238,20 @@ $("dirConfirm").addEventListener("click", async function(){
   if(!online()) return toast("الاستلام بيحتاج اتصال.");
   if(!$("recSupplier").value) return toast("اختار المورد");
   if(!dirLines.length) return toast("ضيف صنف واحد على الأقل");
+  var _d = this; if(_d.disabled) return; _d.disabled = true;
+  var dirOp = uid();
   try{
     var r = await sbRpc("pos_receive_v2", { p_token:S.sbToken, p_payload:{
-      pay_mode: ($("recDirPay") ? $("recDirPay").value : "credit"),
+      pay_mode: ($("recDirPay") ? $("recDirPay").value : "credit"), op_id: dirOp,
       supplier_id: $("recSupplier").value,
       lines: dirLines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit,
         factor:l.factor, milli:l.milli, unit_cost:l.unit_cost, expiry:l.expiry||null }; }) } });
-    toast("اتسجل استلام مباشر رقم "+fmtPnum(r.receipt_no)+" — "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
+    toast(r.duplicate ? "الاستلام ده اتسجل قبل كده — مفيش استلام مكرر." : "اتسجل استلام مباشر رقم "+fmtPnum(r.receipt_no)+" — "+fmtP(r.total_cost)+(r.supplier_balance!=null?" · رصيد المورد "+fmtP(r.supplier_balance):""));
     dirLines = []; renderDirLines();
     await loadProducts();
     await loadPOs();
   } catch(e){ toast("مقدرناش: "+(e.message||e)); }
+  finally{ _d.disabled = false; }
 });
 
 
