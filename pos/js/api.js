@@ -141,7 +141,7 @@ function needsApproval(row){ return row.kind==="return" || row.kind==="exchange"
   || (row.kind==="sale" && /موافقة/i.test(row.error||"")); }
 
 /* معرّف ثابت للجهاز — بيمنع جهازين يبيعوا على نفس الماكينة في نفس الوقت */
-export function deviceId(){
+function deviceId(){
   try{
     var k = "pos_device_id", v = localStorage.getItem(k);
     if(!v){ v = "d" + Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem(k, v); }
@@ -150,7 +150,7 @@ export function deviceId(){
 }
 
 /* بنسجّل إن الجهاز ده هو اللي شغّال على الماكينة — السيرفر بيرفض لو جهاز تاني شغّال عليها */
-export async function claimRegister(){
+async function claimRegister(){
   try{
     if(!isCloud() || !S.sbToken || !S.store) return null;
     return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId()});
