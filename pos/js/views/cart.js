@@ -1010,6 +1010,18 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
     pay_method:"cash", subtotal:nt.subtotal, discount:0, vat:nt.vat, vat_bp:vatBp(), vat_mode:vatMode(),
     total:nt.total, paid:nt.total, change:0, created_at:now, void:false,
     reason:"استبدال على فاتورة "+orig.invoice_no, synced:!isCloud() };
+  /* نفس تقسيم السيرفر: قيمة الراجع بنفس طريقة دفع الفاتورة الأصلية، والفرق بالطريقة اللي اختارها الكاشير */
+  var _origPays = (orig.payments||[]).filter(function(p){ return p.method!=="credit" && p.amount>0; });
+  if(!_origPays.length && orig.pay_method && orig.total>0) _origPays = [{ method:orig.pay_method, amount:orig.total }];
+  var _rleft = rt.total, _rp = [];
+  _origPays.slice().sort(function(a,b){ return b.amount-a.amount; }).forEach(function(p){
+    if(_rleft<=0) return; var take = Math.min(p.amount,_rleft); if(take>0){ _rp.push({ method:p.method, amount:take }); _rleft -= take; } });
+  if(_rleft>0){ _rp.push({ method:"cash", amount:_rleft }); _rleft = 0; }
+  ret.payments = _rp; ret.pay_method = _rp.length>1 ? "split" : (_rp[0] ? _rp[0].method : "cash");
+  var _nleft = nt.total, _np = [];
+  _rp.forEach(function(p){ if(_nleft<=0) return; var take = Math.min(p.amount,_nleft); if(take>0){ _np.push({ method:p.method, amount:take }); _nleft -= take; } });
+  if(_nleft>0){ _np.push({ method:(ex.pay||"cash"), amount:_nleft }); _nleft = 0; }
+  nw.payments = _np; nw.pay_method = _np.length>1 ? "split" : (_np[0] ? _np[0].method : "cash");
   try {
     await idbTx(["products","sales","sale_items","counters","audit","outbox"], "readwrite", async function(t){
       var allItems = await idbReq(t.objectStore("sale_items").getAll());
