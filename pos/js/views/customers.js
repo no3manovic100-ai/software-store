@@ -61,24 +61,33 @@ function openPayModal(id){
   var c = custById(id);
   if(!c) return;
   if((c.balance||0) <= 0){ toast("مفيش مستحق على "+c.name); return; }
+  var opId = uid();
   genModal("تحصيل من "+c.name,
     '<p class="hint-line">المستحق على العميل دلوقتي <b>'+fmtP(c.balance)+'</b>.</p>'
     +'<div class="form-grid"><div><label for="cuPay">المبلغ المحصّل (ج)</label><input id="cuPay" type="number" step="0.01" /></div>'
-    +'<div><label for="cuPayNote">ملاحظة</label><input id="cuPayNote" placeholder="دفعة نقدية" /></div></div>',
+    +'<div><label for="cuPayMethod">طريقة التحصيل</label><select id="cuPayMethod"><option value="cash" selected>نقدي (يدخل الدرج)</option><option value="card">شبكة</option><option value="wallet">محفظة</option></select></div>'
+    +'<div><label for="cuPayNote">ملاحظة</label><input id="cuPayNote" placeholder="تحصيل من العميل" /></div></div>',
     [{ label:"تحصيل", cls:"btn-green", cb: async function(){
       var amount = Math.round((parseFloat($("cuPay").value)||0)*100);
+      var method = ($("cuPayMethod")||{}).value || "cash";
       if(amount <= 0){ toast("اكتب مبلغ صحيح."); return false; }
       if(amount > c.balance){ toast("المبلغ أكبر من المستحق ("+fmtP(c.balance)+")."); return false; }
+      var note = $("cuPayNote").value.trim() || "تحصيل من العميل";
       var rec = Object.assign({}, c, { balance: c.balance - amount });
       await dbPut("customers", rec);
+      await idbTx(["customer_ledger"],"readwrite", function(t){
+        t.objectStore("customer_ledger").put({ id:opId, store_id:c.store_id, customer_id:c.id, kind:"payment",
+          amount:-amount, method:method, note:note, user_name:S.user?S.user.name:"",
+          shift_id:S.shift?S.shift.id:null, created_at:new Date().toISOString() });
+      });
       if(isCloud()){
         await idbTx(["outbox"],"readwrite", function(t){
-          outboxPut(t, "customer_payment", { customer_id:c.id, amount:amount, note:($("cuPayNote").value.trim()||"تحصيل من العميل"), user_name:S.user?S.user.name:"" }, c.id+":"+Date.now());
+          outboxPut(t, "customer_payment", { customer_id:c.id, amount:amount, method:method, op_id:opId, note:note, user_name:S.user?S.user.name:"" }, opId);
         });
       }
       await refreshPending(); flushOutbox(true);
       await loadCustomersLocal(); renderCustomers();
-      toast("اتحصل "+fmtP(amount)+" من "+c.name);
+      toast("اتحصل "+fmtP(amount)+" من "+c.name+(method==="cash"?" — نقدي في الدرج":""));
       return true;
     }}]);
 }
