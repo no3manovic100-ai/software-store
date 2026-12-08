@@ -90,7 +90,7 @@ async function loadMoves(){
 
 function kindName(k){
   return {adjust_in:"إضافة", adjust_out:"خصم", waste:"هالك", count:"جرد", transfer_out:"تحويل خارج",
-          transfer_in:"تحويل داخل", expiry:"انتهاء صلاحية"}[k] || k;
+          transfer_in:"تحويل داخل", expiry:"انتهاء صلاحية", sale:"بيع", return:"مرتجع"}[k] || k;
 }
 
 function renderMoves(){
