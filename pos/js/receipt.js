@@ -40,7 +40,7 @@ function receiptHTML(sale, items){
     + rows
     +'<div class="sep"></div>'
     +'<div class="r"><span>الإجمالي الفرعي</span><span>'+fmtPnum(sale.subtotal)+'</span></div>'
-    +(sale.discount ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount)+'</span></div>' : '')
+    +(sale.discount - (sale.promo_disc||0) > 0 ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount - (sale.promo_disc||0))+'</span></div>' : '')
     +(sale.promo_disc ? '<div class="r"><span>خصم العروض</span><span>-'+fmtPnum(sale.promo_disc)+'</span></div>' : '')
     +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
