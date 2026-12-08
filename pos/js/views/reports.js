@@ -38,19 +38,37 @@ async function renderReports(){
   var cash = byMethod.cash, card = byMethod.card, visa = byMethod.visa, wallet = byMethod.wallet, creditNet = byMethod.credit || 0;
   var net = sum(live.filter(function(s){ return s.type==="sale"; })) - sum(returns);
   var vatTotal = live.reduce(function(a,s){ return a + (s.type==="return" ? -s.vat : s.vat); },0);
+  var invCount = salesOnly.length, retCount = returns.length;
+  var discTotal = live.reduce(function(a,s){ return a+(s.discount||0); },0);
+  /* التقارير شاشة للمحل كله: الأرقام بتيجي من السيرفر لما فيه اتصال، والجهاز ده بديل وقت انقطاع النت */
+  var shop = null;
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var _d0 = new Date(); _d0.setHours(0,0,0,0);
+      var _d1 = new Date(_d0.getTime() + 86400000);
+      shop = await sbRpc("pos_report_day", { p_token:S.sbToken, p_from:_d0.toISOString(), p_to:_d1.toISOString() });
+    } catch(e){ shop = null; }
+  }
+  if(shop){
+    var _bm = shop.by_method || {};
+    net = shop.net||0; cash = _bm.cash||0; card = _bm.card||0; visa = _bm.visa||0; wallet = _bm.wallet||0; creditNet = _bm.credit||0;
+    invCount = shop.invoice_count||0; retCount = shop.return_count||0;
+    discTotal = shop.discount_total||0; vatTotal = shop.vat_total||0;
+  }
   $("reportKpis").innerHTML =
     '<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي مبيعات اليوم</div></div>'
-    +'<div class="card kpi"><div class="num">'+fmtN(salesOnly.length)+'</div><div class="lbl">فواتير بيع اليوم</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtN(invCount)+'</div><div class="lbl">فواتير بيع اليوم</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(cash)+'</div><div class="lbl">نقدي (بعد المرتجعات)</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(card)+'</div><div class="lbl">شبكة (بعد المرتجعات)</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(visa)+'</div><div class="lbl">فيزا (بعد المرتجعات)</div></div>'
     +'<div class="card kpi orange"><div class="num">'+fmtP(wallet)+'</div><div class="lbl">محفظة (بعد المرتجعات)</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP(creditNet)+'</div><div class="lbl">آجل (بعد المرتجعات)</div></div>'
-    +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>';
+    +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>'
+    +(shop ? '' : '<div class="card kpi" style="border:1px dashed var(--red)"><div class="num" style="font-size:14px">من الجهاز ده</div><div class="lbl">مفيش اتصال — مش أرقام المحل</div></div>');
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
-    +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(salesOnly.length)+'</b></div>'
-    +'<div class="row"><span>عدد المرتجعات</span><b>'+fmtN(returns.length)+'</b></div>'
-    +'<div class="row"><span>إجمالي الخصومات</span><b>'+fmtP(live.reduce(function(a,s){ return a+(s.discount||0); },0))+'</b></div>'
+    +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(invCount)+'</b></div>'
+    +'<div class="row"><span>عدد المرتجعات</span><b>'+fmtN(retCount)+'</b></div>'
+    +'<div class="row"><span>إجمالي الخصومات</span><b>'+fmtP(discTotal)+'</b></div>'
     +'<div class="row"><span>الضريبة المحتسبة</span><b>'+fmtP(vatTotal)+'</b></div>'
     +'<div class="row"><span>مبيعات نقدي (صافي)</span><b>'+fmtP(cash)+'</b></div>'
     +'<div class="row"><span>مبيعات شبكة (صافي)</span><b>'+fmtP(card)+'</b></div>'
@@ -80,6 +98,7 @@ async function renderReports(){
   try{ custAll = (await dbAll("customers")).filter(function(c){ return c.active!==false; }); }catch(e){}
   var recv = 0, pts = 0, overLimit = 0;
   custAll.forEach(function(c){ recv += (c.balance||0); pts += (c.points||0); if(c.credit_limit>0 && (c.balance||0) >= c.credit_limit) overLimit++; });
+  var custCount = custAll.length;
   var creditToday = 0, creditCount = 0;
   live.forEach(function(s){
     var p = salePayments(s), sign = (s.type==="return" ? -1 : 1);
@@ -92,9 +111,16 @@ async function renderReports(){
   var _payBy = { cash:0, card:0, wallet:0 };
   _pays.forEach(function(r){ var m=r.method||"cash"; _payBy[m]=(_payBy[m]||0)+Math.abs(r.amount||0); });
   var _payTotal = _payBy.cash + _payBy.card + _payBy.wallet;
+  if(shop){
+    var _sc = shop.customers || {}, _scol = shop.collections || {};
+    recv = _sc.receivable||0; pts = _sc.points||0; overLimit = _sc.over_limit||0; custCount = _sc.count||0;
+    creditToday = shop.credit_issued||0; creditCount = shop.credit_count||0;
+    _payBy = { cash:_scol.cash||0, card:_scol.card||0, wallet:_scol.wallet||0 };
+    _payTotal = _scol.total||0;
+  }
   var sumEl = $("custRepSummary");
   if(sumEl) sumEl.innerHTML = 'إجمالي الآجل على العملاء: <b style="color:var(--red)">'+fmtP(recv)+'</b>'
-    + ' · عدد العملاء: <b>'+fmtN(custAll.length)+'</b>'
+    + ' · عدد العملاء: <b>'+fmtN(custCount)+'</b>'
     + ' · عملاء وصلوا للحد الائتماني: <b>'+fmtN(overLimit)+'</b>'
     + ' · إجمالي النقاط: <b>'+fmtN(pts)+'</b>'
     + ' · آجل اليوم (صافي): <b>'+fmtP(creditToday)+'</b> من <b>'+fmtN(creditCount)+'</b> فاتورة آجل'
