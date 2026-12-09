@@ -44,6 +44,53 @@ async function renderBackupPanel(){
   var n = $("bkNowBtn"); if(n) n.addEventListener("click", async function(){ await snapshotNow(); await fill(); toast("اتعملت نسخة على الجهاز"); });
 }
 
+/* ------------------- لوحة الماكينات ------------------- */
+
+async function renderRegistersPanel(){
+  var host = $("view-settings");
+  if(!host) return;
+  var old = $("regPanel");
+  if(old) old.remove();
+  var card = document.createElement("div");
+  card.className = "card";
+  card.id = "regPanel";
+  card.style.marginBottom = "16px";
+  card.innerHTML = '<h3 style="margin-top:0">الماكينات</h3>'
+    + '<p class="hint-line">كل جهاز بيسجّل دخول بياخد ماكينة برقمها، ورقم الفواتير لكل ماكينة في نطاقها (ماكينة 1 من ١٠٠١، ماكينة 2 من ٢٠٠١). الاسم بيظهر في تقرير Z وعلى الإيصال — سمّيها بالاسم اللي بتعرف بيه الكاشير.</p>'
+    + '<div id="regList" class="mini">—</div>';
+  host.appendChild(card);
+  var el = $("regList");
+  if(!el) return;
+  if(!isCloud()){ el.textContent = "الماكينات بتتسجل في وضع Supabase بس."; return; }
+  var r;
+  try{ r = await sbRpc("pos_registers_list", { p_token:S.sbToken }); }
+  catch(e){ el.textContent = "مش قادر أجيب الماكينات: " + String((e&&e.message)||e); return; }
+  var rows = (r && r.registers) || [];
+  if(!rows.length){ el.textContent = "مفيش ماكينات مسجلة لسه — أول جهاز بيسجّل دخول بيتعمل له ماكينة."; return; }
+  el.innerHTML = rows.map(function(x){
+    return '<div class="toolbar" style="margin:6px 0" data-reg="'+esc(x.id)+'">'
+      + '<b style="min-width:90px">ماكينة '+fmtN(x.number)+'</b>'
+      + '<input type="text" class="regName" value="'+esc(x.name||"")+'" maxlength="40" style="flex:1" />'
+      + '<button class="btn-ghost btn-sm regSave">حفظ الاسم</button>'
+      + '</div>';
+  }).join("");
+  el.querySelectorAll(".regSave").forEach(function(b){
+    b.addEventListener("click", async function(){
+      var wrap = b.closest("[data-reg]");
+      if(!wrap) return;
+      var nm = wrap.querySelector(".regName").value.trim();
+      if(!nm){ toast("اكتب اسم الماكينة"); return; }
+      b.disabled = true;
+      try{
+        await sbRpc("pos_register_rename", { p_token:S.sbToken, p_register_id:wrap.getAttribute("data-reg"), p_name:nm });
+        toast("اتحفظ اسم الماكينة");
+        await renderRegistersPanel();
+      }catch(e){ toast("مش قادر أحفظ: " + String((e&&e.message)||e)); }
+      b.disabled = false;
+    });
+  });
+}
+
 /* ===================== الإعدادات ===================== */
 
 function renderSettings(){
@@ -66,6 +113,7 @@ function renderSettings(){
   $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
   renderPrintPanel();
   renderBackupPanel();
+  renderRegistersPanel().catch(function(){});
 }
 
 document.querySelectorAll(".tab[data-mode]").forEach(function(b){
