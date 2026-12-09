@@ -79,12 +79,16 @@ async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
-  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){} return; }
+  /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
+  var bl = null; try{ bl = await blockLeft(); }catch(e){}
+  var lowTxt = (bl !== null && bl <= 50) ? " · فاضل "+fmtN(bl)+" رقم فاتورة" : "";
+  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){} return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
     else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
   }
   else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
+  if(lowTxt){ chip.textContent += lowTxt; chip.className += " bad"; }
   try{ await renderSyncBanner(); }catch(e){}
 }
 
@@ -245,7 +249,7 @@ async function adoptInvoiceNo(row, res){
   if(s && Number(s.invoice_no)!==Number(no)){ s.invoice_no = Number(no); s.server_no = true; await dbPut("sales", s); }
   var key = S.store.id+":"+(row.payload.register_id || "1");
   var c = await dbGet("counters", key);
-  if(!c || Number(c.next) <= Number(no)) await dbPut("counters", {key:key, next:Number(no)+1});
+  if(!c || Number(c.next) <= Number(no)) await dbPut("counters", Object.assign({}, c||{}, {key:key, next:Number(no)+1}));
 }
 
 /* الاستبدال: صفوف الدفع المحلية بتتاخد من رد السيرفر زي ما هي — مفيش إعادة حساب على الجهاز */
