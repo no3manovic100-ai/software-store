@@ -293,7 +293,7 @@ function impToMoney(v){
   return Math.round(n * 100);
 }
 
-var IMP_UNITS = { "قطعة":"piece", "piece":"piece", "كرتونة":"carton", "carton":"carton", "كيلو":"kg", "kg":"kg", "كجم":"kg", "لتر":"liter", "liter":"liter", "علبة":"pack", "pack":"pack" };
+var IMP_UNITS = { "قطعة":"piece", "piece":"piece", "كرتونة":"carton", "carton":"carton", "كيلو":"kg", "kg":"kg", "كجم":"kg", "لتر":"piece", "liter":"piece", "علبة":"piece", "pack":"piece", "pcs":"piece", "حبة":"piece" };
 
 function impToQty(v){
   var s = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[,\s]/g, "").replace(/[^\d.\-]/g, "");
