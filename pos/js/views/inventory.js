@@ -295,6 +295,14 @@ function impToMoney(v){
 
 var IMP_UNITS = { "قطعة":"piece", "piece":"piece", "كرتونة":"carton", "carton":"carton", "كيلو":"kg", "kg":"kg", "كجم":"kg", "لتر":"liter", "liter":"liter", "علبة":"pack", "pack":"pack" };
 
+function impToQty(v){
+  var s = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace(/[,\s]/g, "").replace(/[^\d.\-]/g, "");
+  if(s === "" || s === "." || s === "-") return null;
+  var n = Number(s);
+  if(!isFinite(n)) return null;
+  return Math.round(n * 1000);
+}
+
 function impValidate(rows, opts){
   opts = opts || {};
   var existingBarcodes = opts.existingBarcodes || {};
@@ -309,7 +317,7 @@ function impValidate(rows, opts){
     var unitRaw = cell("unit").toLowerCase(), unit = IMP_UNITS[unitRaw] || "piece";
     var buy = cell("buy") === "" ? 0 : impToMoney(cell("buy"));
     var sell = impToMoney(cell("sell"));
-    var stock = cell("stock") === "" ? 0 : impToMoney(cell("stock"));
+    var stock = cell("stock") === "" ? 0 : impToQty(cell("stock"));
     var errs = [];
     if(!name) errs.push("الاسم فاضي");
     if(name.length > 120) errs.push("الاسم أطول من ١٢٠ حرف");
