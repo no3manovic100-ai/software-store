@@ -1,14 +1,48 @@
-import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { auditRecord, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, outboxPut, refreshPending, sbRpc, snapshotNow } from "../api.js";
 import { requireManager } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { renderPrintPanel } from "../print.js";
-import { $, esc, genModal, isoDay, makeHash, toast, uid } from "../util.js";
+import { $, esc, fmtN, genModal, isoDay, makeHash, toast, uid } from "../util.js";
 import { renderCart } from "./cart.js";
 import { renderShiftChip } from "./shift.js";
 
 
+
+/* ------------------- لوحة النسخة الاحتياطية ------------------- */
+
+async function renderBackupPanel(){
+  var host = $("view-settings");
+  if(!host) return;
+  var old = $("backupPanel");
+  if(old) old.remove();
+  var card = document.createElement("div");
+  card.className = "card";
+  card.id = "backupPanel";
+  card.style.marginBottom = "16px";
+  card.innerHTML = '<h3 style="margin-top:0">نسخة احتياطية</h3>'
+    + '<p class="hint-line">الجهاز بيعمل نسخة تلقائية بعد كل فاتورة. النسخة اللي جوه المتصفح بترجع بعد إعادة التحميل، والتصدير بيطلع ملف تحفظه أو تبعته — ده اللي بيفضل لو الجهاز باظ أو بيانات المتصفح اتمسحت.</p>'
+    + '<div class="mini" id="bkInfo">—</div>'
+    + '<div class="toolbar" style="margin-top:10px">'
+    + '<button class="btn-green btn-sm" id="bkDayBtn">تصدير فواتير اليوم (CSV)</button>'
+    + '<button class="btn-ghost btn-sm" id="bkAllBtn">تصدير نسخة كاملة (JSON)</button>'
+    + '<button class="btn-ghost btn-sm" id="bkNowBtn">نسخة دلوقتي</button>'
+    + '</div>';
+  host.appendChild(card);
+  async function fill(){
+    var snap = await lastSnapshot();
+    var el = $("bkInfo");
+    if(!el) return;
+    el.textContent = snap
+      ? ("آخر نسخة: "+new Date(snap.at).toLocaleString("ar-EG")+" · فواتير الجهاز: "+fmtN(snap.counts.sales)+" · مستنية: "+fmtN(snap.counts.pending)+" · آخر رقم: "+fmtN(snap.max_invoice_no))
+      : "مفيش نسخة محفوظة على الجهاز لحد دلوقتي.";
+  }
+  await fill();
+  var d = $("bkDayBtn"); if(d) d.addEventListener("click", async function(){ var ok = await exportDayCsv(); toast(ok ? "اتصدّر ملف فواتير اليوم" : "التصدير مش متاح في المتصفح ده"); });
+  var f = $("bkAllBtn"); if(f) f.addEventListener("click", async function(){ var ok = await exportFullJson(); toast(ok ? "اتصدّرت نسخة كاملة" : "التصدير مش متاح في المتصفح ده"); });
+  var n = $("bkNowBtn"); if(n) n.addEventListener("click", async function(){ await snapshotNow(); await fill(); toast("اتعملت نسخة على الجهاز"); });
+}
 
 /* ===================== الإعدادات ===================== */
 
@@ -31,6 +65,7 @@ function renderSettings(){
   if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
   $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
   renderPrintPanel();
+  renderBackupPanel();
 }
 
 document.querySelectorAll(".tab[data-mode]").forEach(function(b){
