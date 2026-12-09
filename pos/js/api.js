@@ -183,7 +183,13 @@ async function claimRegister(){
   try{
     if(!isCloud() || !S.sbToken || !S.store) return null;
     return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId(), p_instance_id:instanceId()});
-  }catch(e){ return {error:String((e&&e.message)||e)}; }
+  }catch(e){
+    var _m = String((e&&e.message)||e);
+    /* الشبكة قطعت أو السيرفر ما ردّش: البيع بيكمل على الجهاز والصف بيتطاب في الطابور،
+       والسيرفر هيقول رأيه وقت المزامنة. الرفض الحقيقي من السيرفر هو اللي بيوقف البيع. */
+    if(isNetworkError(e) || /انتهت مهلة الاتصال/.test(_m)){ S.online = false; return null; }
+    return {error:_m};
+  }
 }
 
 /* الرقم اللي على الإيصال = الرقم اللي السيرفر خزّنه: بناخد رقم السيرفر ونكتبه على الفاتورة المحلية ونظبط العدّاد */
@@ -414,6 +420,8 @@ async function flushOutbox(silent){
         }
         row.tries = (row.tries||0)+1;
         row.error = emsg;
+        /* فاتورة اتسجلت والنت قاطع والسيرفر رفض الماكينة: السبب لازم يبان واضح في الشريط */
+        if(/ماكينة|جهاز تاني/i.test(emsg)) row.error = "فاتورة اتسجلت وقت ما النت كان قاطع، والسيرفر رفضها: " + emsg;
         row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|مقفولة|مرتجع أو استبدال|permission|42501|P0001/i.test(row.error);
         await dbPut("outbox", row);
         if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
