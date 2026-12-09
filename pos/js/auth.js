@@ -1,4 +1,4 @@
-import { ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, switchBranch } from "./api.js";
+import { deviceRegister, ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, scopeLocalStore, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
@@ -35,6 +35,9 @@ async function startSession(){
   try { await withTimeout(loadProducts(), 6000); } catch(e){ cloudDown = true; S.online = false; }
   try { await withTimeout(loadPerms(), 6000); } catch(e){ cloudDown = true; }
   try { await withTimeout(loadShift(), 3000); } catch(e){}
+  /* الماكينة: كل جهاز بياخد رقمه واسمه من السيرفر، وبعدها بنمسح أي صف محلي لمحل تاني */
+  try { await withTimeout(deviceRegister().then(function(r){ if(r && S.store){ S.store.register_id = String(r.number); } }), 6000); } catch(e){}
+  try { await withTimeout(scopeLocalStore(), 4000); } catch(e){}
   /* جلسة مستعادة من «تذكرني»: S.store بيكون نسخة مختصرة — بنجيب صف المحل كامل من السيرفر
      عشان الضريبة والنقاط وإعدادات الطباعة تفضل صح بعد أي تحديث للصفحة */
   if(isCloud() && S.sbToken && S.store && S.store.vat_bp === undefined){
