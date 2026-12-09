@@ -92,17 +92,29 @@ async function refreshPending(){
 async function renderSyncBanner(){
   var box = $("syncBanner"); if(!box) return;
   var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
-  if(!rows.length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  var warn = "";
+  try{
+    var left = await blockLeft();
+    if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
+  }catch(e){}
+  if(!rows.length && !warn){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   box.classList.remove("hidden");
-  box.innerHTML = '<div class="notice" style="border-color:var(--red)">'
-    + '<b style="color:var(--red)">'+fmtN(rows.length)+' عملية ما وصلتش للسيرفر</b>'
-    + rows.slice(0,5).map(function(r){
-        var amt = (r.payload && r.payload.total) ? (r.payload.total/100).toFixed(2)+" ج" : "";
-        var inv = (r.payload && r.payload.invoice_no) ? 'فاتورة رقم '+r.payload.invoice_no+' — ' : '';
-        return '<div class="mini" style="margin-top:6px">'+esc(inv)+(amt?esc(amt)+' · ':'')+esc((r.error||"").slice(0,100))+'</div>';
-      }).join("")
-    + '<div class="mini" style="margin-top:6px">الفاتورة دي مش على السيرفر — متلاقيهاش في تقارير المحل لحد ما تتحل.</div>'
-    + '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div></div>';
+  var btn = '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div>';
+  var html = "";
+  if(rows.length){
+    html = '<div class="notice" style="border-color:var(--red)">'
+      + '<b style="color:var(--red)">'+fmtN(rows.length)+' عملية ما وصلتش للسيرفر</b>'
+      + rows.slice(0,5).map(function(r){
+          var amt = (r.payload && r.payload.total) ? (r.payload.total/100).toFixed(2)+" ج" : "";
+          var inv = (r.payload && r.payload.invoice_no) ? 'فاتورة رقم '+r.payload.invoice_no+' — ' : '';
+          return '<div class="mini" style="margin-top:6px">'+esc(inv)+(amt?esc(amt)+' · ':'')+esc((r.error||"").slice(0,100))+'</div>';
+        }).join("")
+      + '<div class="mini" style="margin-top:6px">الفاتورة دي مش على السيرفر — متلاقيهاش في تقارير المحل لحد ما تتحل.</div>'
+      + warn + btn + '</div>';
+  } else {
+    html = '<div class="notice" style="border-color:var(--red)">'+warn+btn+'</div>';
+  }
+  box.innerHTML = html;
   var b = $("syncBannerOpen");
   if(b) b.addEventListener("click", function(){ var c = $("syncChip"); if(c) c.click(); });
 }
@@ -190,6 +202,39 @@ async function claimRegister(){
     if(isNetworkError(e) || /انتهت مهلة الاتصال/.test(_m)){ S.online = false; return null; }
     return {error:_m};
   }
+}
+
+/* أرقام الفواتير: بلوك لكل جهاز من السيرفر — جهازين أوفلاين ما يطلعوش نفس الرقم */
+async function ensureInvoiceBlock(force){
+  try{
+    if(!isCloud() || !S.sbToken || !S.store) return null;
+    var reg = String(S.store.register_id || "1");
+    var key = S.store.id + ":" + reg;
+    var c = await dbGet("counters", key);
+    var left = (c && c.block_end) ? (Number(c.block_end) - Number(c.next) + 1) : null;
+    var need = !c || !c.block_end || Number(c.next) > Number(c.block_end);
+    var low = (left !== null && left <= 200);
+    if(!need && !(force && low)) return c;
+    if(!S.online) return c || null;
+    var b = await sbRpc("pos_invoice_block", {p_token:S.sbToken, p_register_id:reg, p_device_id:deviceId(), p_force: !!(force && low)});
+    if(!b || !b.block_start) return c || null;
+    var next = Number(b.next_no || b.block_start);
+    if(c && Number(c.next) >= Number(b.block_start) && Number(c.next) <= Number(b.block_end)) next = Math.max(Number(c.next), next);
+    var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end };
+    await dbPut("counters", row);
+    return row;
+  }catch(e){ return null; }
+}
+
+/* كام رقم فاتورة فاضل في بلوك الماكينة دي */
+async function blockLeft(){
+  try{
+    if(!S.store) return null;
+    var reg = String(S.store.register_id || "1");
+    var c = await dbGet("counters", S.store.id + ":" + reg);
+    if(!c || !c.block_end) return null;
+    return Number(c.block_end) - Number(c.next) + 1;
+  }catch(e){ return null; }
 }
 
 /* الرقم اللي على الإيصال = الرقم اللي السيرفر خزّنه: بناخد رقم السيرفر ونكتبه على الفاتورة المحلية ونظبط العدّاد */
@@ -425,6 +470,7 @@ async function flushOutbox(silent){
         row.blocked = !isNetworkError(err) && /صلاحي|مطلوب|موافق|مسموح|مقفولة|مرتجع أو استبدال|permission|42501|P0001/i.test(row.error);
         await dbPut("outbox", row);
         if(isNetworkError(err)){ S.online=false; break; }   // الشبكة راحت: نوقف ونحاول تاني بعدين
+        S.online = true;   // السيرفر رد (رفض) — يعني الاتصال شغال، والشريط يقول مستنية بالسبب
         // عملية واحدة فشلت (مثلاً مخزون مش كافي): منقفلش الطابور كله، نكمل الباقي
         continue;
       }
