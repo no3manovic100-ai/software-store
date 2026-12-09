@@ -4,6 +4,7 @@ import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { renderPrintPanel } from "../print.js";
+import { renderAll } from "../router.js";
 import { $, esc, fmtN, genModal, isoDay, makeHash, toast, uid } from "../util.js";
 import { renderCart } from "./cart.js";
 import { renderShiftChip } from "./shift.js";
@@ -91,14 +92,13 @@ async function renderBackupPanel(){
               var word = (($("bkConfirm")||{}).value || "").trim();
               if(!pin){ toast("اكتب رقم المدير"); return false; }
               if(word !== "استرجاع"){ toast("اكتب كلمة «استرجاع» زي ما هي للتأكيد"); return false; }
-              try{
-                var r = await serverBackupRestore(id, pin.trim());
-                toast("اترجعت نسخة " + day);
-                try{ await loadProducts(); }catch(e){}
-                try{ await loadCustomers(); }catch(e){}
-                renderAll();
-                await fillServer();
-              }catch(e){ toast("الاسترجاع فشل: " + String((e&&e.message)||e)); return false; }
+              try{ await serverBackupRestore(id, pin.trim()); }
+              catch(e){ toast("الاسترجاع فشل: " + String((e&&e.message)||e)); return false; }
+              toast("اترجعت نسخة " + day);
+              try{ await loadProducts(); }catch(e){}
+              try{ await loadCustomers(); }catch(e){}
+              try{ renderAll(); }catch(e){}
+              try{ await fillServer(); }catch(e){}
               return true;
             } }]);
       });
