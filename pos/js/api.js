@@ -841,4 +841,75 @@ async function exportFullJson(){
   return downloadText("pos-backup-"+snap.at.slice(0,10)+".json", JSON.stringify(snap,null,1), "application/json");
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson };
+/* ================= النسخ الاحتياطية ================= */
+
+async function serverBackups(){
+  if(!isCloud()) return [];
+  var r = await sbRpc("pos_backup_list", { p_token:S.sbToken });
+  return (r && r.backups) || [];
+}
+async function serverBackupGet(id){
+  var r = await sbRpc("pos_backup_get", { p_token:S.sbToken, p_id:id });
+  return (r && r.payload) || null;
+}
+async function serverBackupRestore(id, pin){
+  return await sbRpc("pos_backup_restore", { p_token:S.sbToken, p_id:id, p_pin:pin });
+}
+
+function _devBkDay(d){ var x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+function _devBkPrefix(){ return "devbk:" + (S.store ? S.store.id : "none") + ":"; }
+
+async function deviceSnapshotTake(){
+  try{
+    var now = new Date(), day = _devBkDay(now), sid = S.store ? S.store.id : null;
+    var data = { at:now.toISOString(), day:day, store:S.store?{id:S.store.id,name:S.store.name}:null, counts:{} };
+    var tables = ["products","customers","customer_ledger","sales","sale_items","shifts","outbox","audit"];
+    for(var i=0;i<tables.length;i++){
+      var rows = await dbAll(tables[i]);
+      if(sid) rows = rows.filter(function(r){ return !r.store_id || r.store_id === sid; });
+      data[tables[i]] = rows; data.counts[tables[i]] = rows.length;
+    }
+    var txt = JSON.stringify(data);
+    await metaSet(_devBkPrefix()+day, txt);
+    await metaSet("devbk:last:"+(sid||"none"), day);
+    try{ await _devBkPrune(); }catch(e){}
+    return { day:day, bytes:txt.length };
+  }catch(e){ return null; }
+}
+async function _devBkPrune(){
+  var cutoff = _devBkDay(Date.now() - 30*86400000);
+  var all = await dbAll("meta"), pre = _devBkPrefix();
+  for(var i=0;i<all.length;i++){
+    var k = all[i] && all[i].key;
+    if(!k || k.indexOf(pre) !== 0) continue;
+    if(k.slice(pre.length) < cutoff) await dbDel("meta", k);
+  }
+}
+async function deviceSnapshots(){
+  var out = [], all = await dbAll("meta"), pre = _devBkPrefix();
+  for(var i=0;i<all.length;i++){
+    var k = all[i] && all[i].key;
+    if(!k || k.indexOf(pre) !== 0) continue;
+    var v = all[i].value, txt = typeof v === "string" ? v : JSON.stringify(v);
+    var meta = null; try{ meta = JSON.parse(txt); }catch(e){}
+    out.push({ day:k.slice(pre.length), bytes:txt.length, counts:(meta&&meta.counts)||null, at:(meta&&meta.at)||null });
+  }
+  out.sort(function(a,b){ return a.day < b.day ? 1 : -1; });
+  return out;
+}
+async function deviceSnapshotGet(day){
+  var t = await metaGet(_devBkPrefix()+day);
+  if(!t) return null;
+  try{ return typeof t === "string" ? JSON.parse(t) : t; }catch(e){ return null; }
+}
+async function deviceBackupDaily(){
+  try{
+    var sid = S.store ? S.store.id : "none";
+    var day = _devBkDay(new Date());
+    var last = await metaGet("devbk:last:"+sid);
+    if(last === day) return;
+    await deviceSnapshotTake();
+  }catch(e){}
+}
+
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
