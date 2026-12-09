@@ -212,6 +212,33 @@ async function claimRegister(){
   }
 }
 
+/* ماكينة الجهاز: كل جهاز بياخد ماكينة برقمها واسمها من السيرفر */
+async function deviceRegister(){
+  try{
+    if(!isCloud() || !S.sbToken || !S.store) return null;
+    var r = await sbRpc("pos_device_register", { p_token:S.sbToken, p_device_id:deviceId() });
+    if(r && r.number){ S.register = { id:r.id, number:r.number, name:r.name }; return S.register; }
+    return null;
+  }catch(e){ return null; }
+}
+
+/* مسح أي صف محلي مش تابع للمحل الحالي — بيانات محل تاني ما تفضلش معروضة أو قابلة للاختيار */
+async function scopeLocalStore(){
+  var keep = S.store && S.store.id; if(!keep) return 0;
+  var names = ["users","products","sales","sale_items","shifts","audit","customers","customer_ledger"];
+  var removed = 0;
+  for(var i=0;i<names.length;i++){
+    try{
+      var rows = await dbAll(names[i]);
+      for(var j=0;j<rows.length;j++){
+        var row = rows[j];
+        if(row && row.store_id && row.store_id !== keep){ try{ await dbDel(names[i], row.id); removed++; }catch(e){} }
+      }
+    }catch(e){}
+  }
+  return removed;
+}
+
 /* أرقام الفواتير: بلوك لكل جهاز من السيرفر — جهازين أوفلاين ما يطلعوش نفس الرقم */
 async function ensureInvoiceBlock(force){
   try{
@@ -814,5 +841,4 @@ async function exportFullJson(){
   return downloadText("pos-backup-"+snap.at.slice(0,10)+".json", JSON.stringify(snap,null,1), "application/json");
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson };
-
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson };
