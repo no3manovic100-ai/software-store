@@ -96,6 +96,7 @@ function expiryState(p){
 }
 
 function renderInventory(){
+  renderImportPanel().catch(function(){});
   var card = $("catCard");
   if(card) card.classList.toggle("hidden", !isCloud());
   if(online()){
@@ -235,4 +236,241 @@ $("prodForm").addEventListener("submit", async function(e){
   toast(id ? "اتعدل الصنف: "+rec.name : "اتضاف الصنف: "+rec.name);
 });
 
-export { expiryState, renderInventory, openProdModal, loadCategories, renderCatTable };
+
+/* ===================== استيراد الأصناف من ملف ===================== */
+/* محلل ومتحقق الملف — دوال صافية */
+
+function stripBom(s){ return s && s.charCodeAt(0) === 0xfeff ? s.slice(1) : s; }
+
+function parseCsv(text){
+  var t = stripBom(String(text == null ? "" : text)).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  var rows = [], row = [], field = "", q = false;
+  for(var i = 0; i < t.length; i++){
+    var ch = t[i];
+    if(q){
+      if(ch === '"'){
+        if(t[i+1] === '"'){ field += '"'; i++; }
+        else q = false;
+      } else field += ch;
+    } else {
+      if(ch === '"') q = true;
+      else if(ch === ",") { row.push(field); field = ""; }
+      else if(ch === "\n"){ row.push(field); rows.push(row); row = []; field = ""; }
+      else field += ch;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ""; }); });
+}
+
+var IMP_COLS = [
+  { key:"name",     names:["name","اسم","الاسم","اسم الصنف","صنف"] },
+  { key:"barcode",  names:["barcode","باركود","الباركود","كود"] },
+  { key:"category", names:["category","تصنيف","التصنيف","قسم","القسم"] },
+  { key:"unit",     names:["unit","وحدة","الوحدة"] },
+  { key:"buy",      names:["buy","buy_price","سعر الشراء","شراء","التكلفة"] },
+  { key:"sell",     names:["sell","sell_price","price","سعر البيع","بيع","السعر"] },
+  { key:"stock",    names:["stock","opening_stock","رصيد","الرصيد","مخزون","الكمية"] }
+];
+
+function impMapHeader(headerRow){
+  var map = {}, missing = [];
+  var norm = headerRow.map(function(h){ return String(h||"").trim().toLowerCase(); });
+  IMP_COLS.forEach(function(c){
+    var idx = -1;
+    for(var i = 0; i < norm.length; i++){ if(c.names.indexOf(norm[i]) >= 0){ idx = i; break; } }
+    if(idx >= 0) map[c.key] = idx; else missing.push(c.key);
+  });
+  return { map:map, missing:missing };
+}
+
+function impToMoney(v){
+  var s = String(v == null ? "" : v).replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+    .replace(/[,\s]/g, "").replace(/[^\d.\-]/g, "");
+  if(s === "" || s === "." || s === "-") return null;
+  var n = Number(s);
+  if(!isFinite(n)) return null;
+  return Math.round(n * 100);
+}
+
+var IMP_UNITS = { "قطعة":"piece", "piece":"piece", "كرتونة":"carton", "carton":"carton", "كيلو":"kg", "kg":"kg", "كجم":"kg", "لتر":"liter", "liter":"liter", "علبة":"pack", "pack":"pack" };
+
+function impValidate(rows, opts){
+  opts = opts || {};
+  var existingBarcodes = opts.existingBarcodes || {};
+  var hdr = impMapHeader(rows[0] || []);
+  if(hdr.missing.indexOf("name") >= 0) return { fatal:"مفيش عمود الاسم في الملف", map:hdr.map };
+  if(hdr.missing.indexOf("sell") >= 0) return { fatal:"مفيش عمود سعر البيع في الملف", map:hdr.map };
+  var ok = [], bad = [], seen = {};
+  for(var r = 1; r < rows.length; r++){
+    var raw = rows[r];
+    var cell = function(k){ var i = hdr.map[k]; return i === undefined ? "" : String(raw[i] == null ? "" : raw[i]).trim(); };
+    var line = r + 1, name = cell("name"), bc = cell("barcode").replace(/\s/g,"");
+    var unitRaw = cell("unit").toLowerCase(), unit = IMP_UNITS[unitRaw] || "piece";
+    var buy = cell("buy") === "" ? 0 : impToMoney(cell("buy"));
+    var sell = impToMoney(cell("sell"));
+    var stock = cell("stock") === "" ? 0 : impToMoney(cell("stock"));
+    var errs = [];
+    if(!name) errs.push("الاسم فاضي");
+    if(name.length > 120) errs.push("الاسم أطول من ١٢٠ حرف");
+    if(sell === null || sell <= 0) errs.push("سعر البيع مش رقم صحيح");
+    if(buy === null || buy < 0) errs.push("سعر الشراء مش رقم صحيح");
+    if(stock === null || stock < 0) errs.push("الرصيد مش رقم صحيح");
+    if(cell("unit") !== "" && !IMP_UNITS[unitRaw]) errs.push("وحدة غير معروفة: " + cell("unit"));
+    if(bc){
+      if(!/^\d{6,20}$/.test(bc)) errs.push("الباركود لازم أرقام من ٦ لـ ٢٠");
+      else if(seen[bc]) errs.push("باركود مكرر في الملف (سطر " + seen[bc] + ")");
+      else if(existingBarcodes[bc]) errs.push("الباركود موجود في المحل بالفعل");
+      if(!seen[bc]) seen[bc] = line;
+    }
+    var rec = { line:line, name:name, barcode:bc || null, category:cell("category") || "عام", unit:unit,
+      buy_price:buy === null ? 0 : buy, sell_price:sell === null ? 0 : sell, stock_milli:stock === null ? 0 : stock };
+    if(errs.length) bad.push({ line:line, name:name, errors:errs, raw:raw });
+    else ok.push(rec);
+  }
+  return { map:hdr.map, missing:hdr.missing, ok:ok, bad:bad, total:rows.length - 1 };
+}
+
+/* توحيد اسم القسم للمقارنة فقط — الاسم المخزّن بيفضل زي ما هو */
+function impNormName(s){
+  var t = String(s == null ? "" : s);
+  try{ t = t.normalize("NFC"); }catch(e){}
+  return t
+    .replace(/[\u0640]/g, "")
+    .replace(/[\u064B-\u0652\u0670]/g, "")
+    .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function impResolveCats(recs, existing){
+  var byNorm = {};
+  (existing || []).forEach(function(c){
+    var k = impNormName(c.name);
+    if(k && byNorm[k] === undefined) byNorm[k] = c;
+  });
+  var toCreate = [], created = {}, out = [];
+  recs.forEach(function(r){
+    var k = impNormName(r.category);
+    if(!k) k = impNormName("عام");
+    var hit = byNorm[k];
+    if(hit){ out.push({ rec:r, catId:hit.id, catName:hit.name, create:false }); return; }
+    if(created[k] === undefined){ created[k] = toCreate.length; toCreate.push({ norm:k, name:String(r.category || "عام").trim() || "عام" }); }
+    out.push({ rec:r, catId:null, catName:toCreate[created[k]].name, create:true });
+  });
+  return { rows:out, toCreate:toCreate.map(function(x){ return x.name; }) };
+}
+
+/* ---------------- الشاشة ---------------- */
+
+var IMP = { res:null, name:"" };
+
+function impOut(html){ var o = $("impOut"); if(o) o.innerHTML = html; }
+
+async function renderImportPanel(){
+  var host = $("view-inventory");
+  if(!host) return;
+  if($("importPanel")) return;
+  var card = document.createElement("div");
+  card.className = "card"; card.id = "importPanel"; card.style.marginBottom = "16px";
+  card.innerHTML = '<h3 style="margin-top:0">استيراد الأصناف من ملف</h3>'
+    + '<p class="hint-line">ملف CSV بأعمدة: اسم، باركود، تصنيف، وحدة، سعر الشراء، سعر البيع، رصيد (أو الاسم الإنجليزي). الملف بيتقرأ على الجهاز، ومفيش حاجة بتتكتب قبل ما تدوس استيراد.</p>'
+    + '<div class="toolbar"><input type="file" id="impFile" accept=".csv,text/csv" />'
+    + '<button class="btn-ghost btn-sm" id="impPreviewBtn">معاينة الملف</button>'
+    + '<button class="btn-green btn-sm" id="impRunBtn" disabled>استيراد الصفوف السليمة</button></div>'
+    + '<div id="impOut" style="margin-top:10px"></div>';
+  host.appendChild(card);
+  var pv = $("impPreviewBtn"), run = $("impRunBtn");
+  if(pv) pv.addEventListener("click", impPreview);
+  if(run) run.addEventListener("click", impRun);
+}
+
+async function impPreview(){
+  var f = $("impFile");
+  if(!f || !f.files || !f.files[0]){ toast("اختار ملف الأول."); return; }
+  impOut('<div class="mini">بنقرا الملف…</div>');
+  var text = "";
+  try{ text = await f.files[0].text(); }catch(e){ impOut('<div class="notice bad">مش قادر أقرا الملف.</div>'); return; }
+  IMP.name = f.files[0].name || "";
+  var rows = parseCsv(text);
+  if(rows.length < 2){ impOut('<div class="notice bad">الملف فاضي أو فيه سطر العناوين بس.</div>'); IMP.res = null; return; }
+  var existingBarcodes = {};
+  S.products.forEach(function(p){ if(p.barcode) existingBarcodes[String(p.barcode)] = p.name; });
+  var res = impValidate(rows, { existingBarcodes: existingBarcodes });
+  if(res.fatal){ impOut('<div class="notice bad">'+esc(res.fatal)+'</div>'); IMP.res = null; return; }
+  var rc = impResolveCats(res.ok, CATS);
+  res.catRows = rc.rows; res.toCreate = rc.toCreate;
+  IMP.res = res;
+  var run = $("impRunBtn"); if(run) run.disabled = !res.ok.length;
+  var createHtml = res.toCreate.length
+    ? '<div class="notice" style="margin-top:8px"><b>أقسام هتتعمل جديدة ('+fmtN(res.toCreate.length)+'):</b> '+esc(res.toCreate.join(" · "))+'</div>'
+    : '<div class="mini" style="margin-top:8px">كل الأقسام في الملف موجودة بالفعل.</div>';
+  var badHtml = res.bad.length
+    ? '<div style="margin-top:10px"><b style="color:var(--red)">صفوف مرفوضة ('+fmtN(res.bad.length)+'):</b>'
+      + '<table class="tbl" style="margin-top:6px"><thead><tr><th>سطر</th><th>الاسم</th><th>السبب</th></tr></thead><tbody>'
+      + res.bad.map(function(b){ return '<tr><td>'+fmtN(b.line)+'</td><td>'+esc(b.name||"—")+'</td><td>'+esc(b.errors.join(" · "))+'</td></tr>'; }).join("")
+      + '</tbody></table></div>'
+    : "";
+  var okShown = res.ok.slice(0, 300);
+  impOut('<div class="mini">ملف: '+esc(IMP.name)+' · صفوف: '+fmtN(res.total)+' · سليمة: <b style="color:var(--green)">'+fmtN(res.ok.length)+'</b> · مرفوضة: <b style="color:var(--red)">'+fmtN(res.bad.length)+'</b></div>'
+    + createHtml + badHtml
+    + '<div style="margin-top:10px"><b>الصفوف اللي هتتضاف ('+fmtN(res.ok.length)+'):</b>'
+    + '<table class="tbl" style="margin-top:6px"><thead><tr><th>سطر</th><th>الاسم</th><th>باركود</th><th>قسم</th><th>بيع</th><th>رصيد</th></tr></thead><tbody>'
+    + okShown.map(function(r){ return '<tr><td>'+fmtN(r.line)+'</td><td>'+esc(r.name)+'</td><td dir="ltr">'+esc(r.barcode||"—")+'</td><td>'+esc(r.category)+'</td><td>'+fmtPnum(r.sell_price)+'</td><td>'+fmtN(Math.round(r.stock_milli/1000))+'</td></tr>'; }).join("")
+    + '</tbody></table>' + (res.ok.length > okShown.length ? '<div class="mini">… و'+fmtN(res.ok.length - okShown.length)+' صف كمان</div>' : '') + '</div>');
+}
+
+async function impRun(){
+  var res = IMP.res;
+  if(!res || !res.ok.length){ toast("اعمل معاينة الأول."); return; }
+  var run = $("impRunBtn"); if(run) run.disabled = true;
+  var createdCats = [], made = {}, added = 0, failed = [];
+  try{
+    if(isCloud() && S.sbToken){
+      for(var i = 0; i < res.toCreate.length; i++){
+        var nm = res.toCreate[i];
+        try{
+          var out = await sbRpc("pos_category_save", { p_token:S.sbToken, p_payload:{ name:nm } });
+          var nid = (out && (out.id || (out.category && out.category.id))) || null;
+          createdCats.push(nm);
+          made[impNormName(nm)] = nid;
+        }catch(e){ failed.push("قسم «"+nm+"»: "+(e.message||e)); }
+      }
+      await loadCategories();
+    }
+    for(var j = 0; j < res.ok.length; j++){
+      var r = res.ok[j];
+      var catId = null;
+      if(isCloud()){
+        var hit = CATS.filter(function(c){ return impNormName(c.name) === impNormName(r.category); })[0];
+        catId = hit ? hit.id : (made[impNormName(r.category)] || null);
+        if(!catId){ failed.push("سطر "+r.line+" ("+r.name+"): القسم «"+r.category+"» ما اتعملش"); continue; }
+      }
+      var rec = { id:uid(), store_id:S.store.id, name:r.name, barcode:r.barcode, category:r.category, category_id:catId,
+        item_code:"", unit:r.unit, carton_factor:1, buy_price:r.buy_price, sell_price:r.sell_price,
+        stock_milli:r.stock_milli, min_milli:0, expiry_date:null, active:true, updated_at:new Date().toISOString() };
+      try{
+        await dbPut("products", rec);
+        if(isCloud()){ await idbTx(["outbox"], "readwrite", function(t){ outboxPut(t, "product", rec, rec.id); }); }
+        added++;
+      }catch(e){ failed.push("سطر "+r.line+" ("+r.name+"): "+(e.message||e)); }
+    }
+  }finally{
+    await loadProducts(); renderInventory(); renderCats(); renderProducts();
+    await refreshPending(); flushOutbox(true);
+    IMP.res = null;
+    var r2 = $("impRunBtn"); if(r2) r2.disabled = true;
+  }
+  impOut('<div class="notice" style="margin-top:10px"><b>خلص الاستيراد</b>'
+    + '<div class="mini" style="margin-top:6px">اتضاف: <b style="color:var(--green)">'+fmtN(added)+'</b> صنف · مرفوض من الملف: '+fmtN(res.bad.length)
+    + ' · فشل أثناء الاستيراد: '+fmtN(failed.length)+'</div>'
+    + (createdCats.length ? '<div class="mini">أقسام اتعملت: '+esc(createdCats.join(" · "))+'</div>' : '<div class="mini">مفيش أقسام جديدة.</div>')
+    + (failed.length ? '<div class="mini" style="color:var(--red)">'+esc(failed.slice(0,10).join(" | "))+'</div>' : '')
+    + '</div>');
+  toast("اتضاف "+fmtN(added)+" صنف من الملف");
+}
+
+export { expiryState, renderInventory, openProdModal, loadCategories, renderCatTable, renderImportPanel };
