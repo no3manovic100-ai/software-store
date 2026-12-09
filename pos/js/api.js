@@ -79,7 +79,7 @@ async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
-  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"; chip.className="chip pending bad"; return; }
+  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){} return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
     else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
