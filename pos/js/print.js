@@ -215,6 +215,44 @@ async function sendRaw(bytes){
 }
 
 
+/* ---------- الطباعة التجريبية المباشرة: تلات أسطر بتخلي الطابعة تجاوب بنفسها ----------
+   ١) سطر لاتيني وأرقام — يثبت إن الوصلة شغالة والمحاذاة مظبوطة
+   ٢) نفس الكلام بالعربي كـ UTF-8 خام — لو طلع صح يبقى الطابعة بتفهم العربي من غير صورة
+   ٣) نفس السطر العربي كصورة نقطية — دي الطريقة اللي بتشتغل على أي طابعة */
+function strBytes(s){
+  var out = [];
+  var enc = new TextEncoder().encode(s);
+  for(var i = 0; i < enc.length; i++) out.push(enc[i]);
+  return out;
+}
+
+function arabicSampleCanvas(txt){
+  var w = dotsWide();
+  var cv = document.createElement("canvas");
+  cv.width = w; cv.height = 96;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, w, cv.height);
+  g.fillStyle = "#000";
+  g.font = "26px Tahoma, Arial, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  try{ g.direction = "rtl"; }catch(e){}
+  g.fillText(txt, w / 2, 48);
+  return cv;
+}
+
+async function testPrintEscpos(){
+  var bytes = ESC_INIT.slice();
+  bytes = bytes.concat([0x1b, 0x61, 0x01]);              // توسيط
+  bytes = bytes.concat(strBytes("TEST 1234 ABCD"));
+  bytes = bytes.concat([0x0a]);
+  bytes = bytes.concat([0x1b, 0x61, 0x00]);              // شمال
+  bytes = bytes.concat(strBytes("AR-UTF8: فاتورة تجريبية ١٢٣٤"));
+  bytes = bytes.concat([0x0a]);
+  bytes = bytes.concat(rasterFromCanvas(arabicSampleCanvas("فاتورة تجريبية ١٢٣٤")));
+  bytes = bytes.concat(escFeed(3)).concat(ESC_CUT);
+  await sendRaw(bytes);
+}
+
 /* ===================== الطباعة الفعلية ===================== */
 
 async function printDirect(html){
@@ -389,9 +427,15 @@ async function renderPrintPanel(){
   $("prTestBtn").addEventListener("click", async function(){
     $("prStatus").textContent = "جاري الطباعة…";
     try {
-      var html = testReceiptHTML();
-      var how = await printDoc(html, "receipt");
-      $("prStatus").textContent = how === "direct" ? "اتبعتت للطابعة مباشرة ✓" : "اتفتحت نافذة الطباعة ✓";
+      var _m = printCfgNow().mode;
+      if(_m === "usb" || _m === "bt"){
+        await testPrintEscpos();
+        $("prStatus").textContent = "اتبعتت الطباعة التجريبية (تلات أسطر) للطابعة ✓";
+      } else {
+        var html = testReceiptHTML();
+        var how = await printDoc(html, "receipt");
+        $("prStatus").textContent = how === "direct" ? "اتبعتت للطابعة مباشرة ✓" : "اتفتحت نافذة الطباعة ✓";
+      }
     } catch(err){
       $("prStatus").textContent = "فشلت الطباعة: " + (err.message || err);
     }
