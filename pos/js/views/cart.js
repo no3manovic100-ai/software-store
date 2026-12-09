@@ -340,7 +340,7 @@ function creditBlocked(cu, creditPi, pendingPi){
   if(lim <= 0) return null;
   if(bal + Number(creditPi||0) <= lim) return null;
   var avail = Math.max(lim - bal, 0);
-  return "الآجل أكبر من الحد الائتماني — المتاح للعميل ده " + fmtP(avail) + " ج، والفاتورة محتاجة " + fmtP(creditPi) + " ج آجل. خليه يدفع نقدي أو قلل الآجل.";
+  return "الآجل أكبر من الحد الائتماني — المتاح للعميل ده " + fmtPnum(avail) + " ج، والفاتورة محتاجة " + fmtPnum(creditPi) + " ج آجل. خليه يدفع نقدي أو قلل الآجل.";
 }
 
 /* قيمة النقطة بالقرش من إعدادات المحل */
