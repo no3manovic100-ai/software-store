@@ -1,4 +1,4 @@
-import { auditRecord, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, outboxPut, refreshPending, sbRpc, snapshotNow } from "../api.js";
+import { auditRecord, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { requireManager } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
@@ -10,7 +10,24 @@ import { renderShiftChip } from "./shift.js";
 
 
 
-/* ------------------- لوحة النسخة الاحتياطية ------------------- */
+/* ------------------- لوحة النسخ الاحتياطية ------------------- */
+
+function _bkSize(n){
+  n = Number(n||0);
+  if(n >= 1048576) return (n/1048576).toFixed(1)+" م.ب";
+  if(n >= 1024) return Math.round(n/1024)+" ك.ب";
+  return n+" بايت";
+}
+function _bkDownload(name, text, mime){
+  try{
+    var b = new Blob([text], {type:(mime||"application/json")+";charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000);
+    return true;
+  }catch(e){ return false; }
+}
 
 async function renderBackupPanel(){
   var host = $("view-settings");
@@ -21,27 +38,112 @@ async function renderBackupPanel(){
   card.className = "card";
   card.id = "backupPanel";
   card.style.marginBottom = "16px";
-  card.innerHTML = '<h3 style="margin-top:0">نسخة احتياطية</h3>'
-    + '<p class="hint-line">الجهاز بيعمل نسخة تلقائية بعد كل فاتورة. النسخة اللي جوه المتصفح بترجع بعد إعادة التحميل، والتصدير بيطلع ملف تحفظه أو تبعته — ده اللي بيفضل لو الجهاز باظ أو بيانات المتصفح اتمسحت.</p>'
-    + '<div class="mini" id="bkInfo">—</div>'
+  card.innerHTML = '<h3 style="margin-top:0">النسخ الاحتياطية</h3>'
+    + '<p class="hint-line">السيرفر بيعمل نسخة لكل محل مرة كل يوم بعد منتصف الليل من غير ما يكون فيه جهاز مفتوح، وبتفضل ٣٠ يوم. الجهاز كمان بيعمل نسخة كاملة أول ما تفتح المحل في يوم جديد. الاسترجاع بيرجّع بيانات المحل لحالة يوم النسخة، وبيحتاج رقم المدير.</p>'
+    + '<div class="mini"><b>نسخ السيرفر</b><div id="bkSrv">…</div></div>'
+    + '<div class="mini" style="margin-top:10px"><b>نسخ الجهاز</b><div id="bkDev">…</div></div>'
     + '<div class="toolbar" style="margin-top:10px">'
-    + '<button class="btn-green btn-sm" id="bkDayBtn">تصدير فواتير اليوم (CSV)</button>'
-    + '<button class="btn-ghost btn-sm" id="bkAllBtn">تصدير نسخة كاملة (JSON)</button>'
-    + '<button class="btn-ghost btn-sm" id="bkNowBtn">نسخة دلوقتي</button>'
+    + '<button class="btn-ghost btn-sm" id="bkDayBtn">تصدير فواتير اليوم (CSV)</button>'
+    + '<button class="btn-ghost btn-sm" id="bkNowBtn">نسخة على الجهاز دلوقتي</button>'
     + '</div>';
   host.appendChild(card);
-  async function fill(){
-    var snap = await lastSnapshot();
-    var el = $("bkInfo");
-    if(!el) return;
-    el.textContent = snap
-      ? ("آخر نسخة: "+new Date(snap.at).toLocaleString("ar-EG")+" · فواتير الجهاز: "+fmtN(snap.counts.sales)+" · مستنية: "+fmtN(snap.counts.pending)+" · آخر رقم: "+fmtN(snap.max_invoice_no))
-      : "مفيش نسخة محفوظة على الجهاز لحد دلوقتي.";
+
+  var srvEl = $("bkSrv");
+  async function fillServer(){
+    if(!srvEl) return;
+    if(!isCloud()){ srvEl.textContent = "نسخ السيرفر بتشتغل في وضع Supabase بس."; return; }
+    var rows;
+    try{ rows = await serverBackups(); }
+    catch(e){ srvEl.textContent = "مش قادر أجيب نسخ السيرفر: " + String((e&&e.message)||e); return; }
+    if(!rows.length){ srvEl.textContent = "مفيش نسخ على السيرفر لسه."; return; }
+    srvEl.innerHTML = rows.map(function(b){
+      var c = b.row_counts || {};
+      return '<div class="toolbar" style="margin:6px 0" data-bk="'+esc(b.id)+'" data-day="'+esc(b.day)+'">'
+        + '<b style="min-width:110px">'+esc(b.day)+'</b>'
+        + '<span style="flex:1;font-size:12px;opacity:.85">'+_bkSize(b.bytes)+' · فواتير '+fmtN(c.sales||0)+' · أصناف '+fmtN(c.products||0)+' · عملاء '+fmtN(c.customers||0)+'</span>'
+        + '<button class="btn-ghost btn-sm bkDl">تنزيل</button>'
+        + '<button class="btn-ghost btn-sm bkRs">استرجاع</button>'
+        + '</div>';
+    }).join("");
+    srvEl.querySelectorAll(".bkDl").forEach(function(btn){
+      btn.addEventListener("click", async function(){
+        var wrap = btn.closest("[data-bk]"); if(!wrap) return;
+        btn.disabled = true;
+        try{
+          var payload = await serverBackupGet(wrap.getAttribute("data-bk"));
+          if(!payload) throw new Error("النسخة مش موجودة");
+          _bkDownload("pos-server-backup-"+wrap.getAttribute("data-day")+".json", JSON.stringify(payload,null,1));
+          toast("اتنزلت النسخة");
+        }catch(e){ toast("مش قادر أنزّل: " + String((e&&e.message)||e)); }
+        btn.disabled = false;
+      });
+    });
+    srvEl.querySelectorAll(".bkRs").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var wrap = btn.closest("[data-bk]"); if(!wrap) return;
+        var id = wrap.getAttribute("data-bk"), day = wrap.getAttribute("data-day");
+        genModal("استرجاع نسخة " + day,
+          '<p>الاسترجاع بيرجّع بيانات المحل لحالة يوم <b>'+esc(day)+'</b>. أي فواتير أو تعديلات اتعملت بعده بتتشال.</p>'
+          + '<label class="fld">رقم المدير السري<input type="password" id="bkPin" inputmode="numeric" autocomplete="off" /></label>'
+          + '<label class="fld">اكتب كلمة «استرجاع» للتأكيد<input type="text" id="bkConfirm" autocomplete="off" /></label>',
+          [{ label:"استرجع", cls:"btn-green", cb: async function(){
+              var pin = ($("bkPin")||{}).value || "";
+              var word = (($("bkConfirm")||{}).value || "").trim();
+              if(!pin){ toast("اكتب رقم المدير"); return false; }
+              if(word !== "استرجاع"){ toast("اكتب كلمة «استرجاع» زي ما هي للتأكيد"); return false; }
+              try{
+                var r = await serverBackupRestore(id, pin.trim());
+                toast("اترجعت نسخة " + day);
+                try{ await loadProducts(); }catch(e){}
+                try{ await loadCustomers(); }catch(e){}
+                renderAll();
+                await fillServer();
+              }catch(e){ toast("الاسترجاع فشل: " + String((e&&e.message)||e)); return false; }
+              return true;
+            } }]);
+      });
+    });
   }
-  await fill();
+
+  var devEl = $("bkDev");
+  async function fillDevice(){
+    if(!devEl) return;
+    var rows;
+    try{ rows = await deviceSnapshots(); }catch(e){ devEl.textContent = "مش قادر أقرأ نسخ الجهاز."; return; }
+    if(!rows.length){ devEl.textContent = "مفيش نسخة على الجهاز لسه — بتتعمل أول ما تفتح المحل في يوم جديد."; return; }
+    devEl.innerHTML = rows.map(function(b){
+      var c = b.counts || {};
+      return '<div class="toolbar" style="margin:6px 0" data-dev="'+esc(b.day)+'">'
+        + '<b style="min-width:110px">'+esc(b.day)+'</b>'
+        + '<span style="flex:1;font-size:12px;opacity:.85">'+_bkSize(b.bytes)+' · فواتير '+fmtN(c.sales||0)+' · أصناف '+fmtN(c.products||0)+'</span>'
+        + '<button class="btn-ghost btn-sm devDl">تنزيل</button>'
+        + '</div>';
+    }).join("");
+    devEl.querySelectorAll(".devDl").forEach(function(btn){
+      btn.addEventListener("click", async function(){
+        var wrap = btn.closest("[data-dev]"); if(!wrap) return;
+        btn.disabled = true;
+        try{
+          var d = await deviceSnapshotGet(wrap.getAttribute("data-dev"));
+          if(!d) throw new Error("النسخة مش موجودة");
+          _bkDownload("pos-device-backup-"+wrap.getAttribute("data-dev")+".json", JSON.stringify(d,null,1));
+          toast("اتنزلت نسخة الجهاز");
+        }catch(e){ toast("مش قادر أنزّل: " + String((e&&e.message)||e)); }
+        btn.disabled = false;
+      });
+    });
+  }
+
+  await fillServer();
+  await fillDevice();
   var d = $("bkDayBtn"); if(d) d.addEventListener("click", async function(){ var ok = await exportDayCsv(); toast(ok ? "اتصدّر ملف فواتير اليوم" : "التصدير مش متاح في المتصفح ده"); });
-  var f = $("bkAllBtn"); if(f) f.addEventListener("click", async function(){ var ok = await exportFullJson(); toast(ok ? "اتصدّرت نسخة كاملة" : "التصدير مش متاح في المتصفح ده"); });
-  var n = $("bkNowBtn"); if(n) n.addEventListener("click", async function(){ await snapshotNow(); await fill(); toast("اتعملت نسخة على الجهاز"); });
+  var n = $("bkNowBtn"); if(n) n.addEventListener("click", async function(){
+    n.disabled = true;
+    var r = await deviceSnapshotTake();
+    n.disabled = false;
+    toast(r ? "اتعملت نسخة على الجهاز" : "مش قادر أعمل نسخة على الجهاز");
+    await fillDevice();
+  });
 }
 
 /* ------------------- لوحة الماكينات ------------------- */
