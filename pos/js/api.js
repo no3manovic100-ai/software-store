@@ -97,11 +97,13 @@ async function renderSyncBanner(){
   var box = $("syncBanner"); if(!box) return;
   var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
   var warn = "";
+  var wipeHtml = "";
+  try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){}
   try{
     var left = await blockLeft();
     if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
   }catch(e){}
-  if(!rows.length && !warn){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if(!rows.length && !warn && !wipeHtml){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   box.classList.remove("hidden");
   var btn = '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div>';
   var html = "";
@@ -118,7 +120,9 @@ async function renderSyncBanner(){
   } else {
     html = '<div class="notice" style="border-color:var(--red)">'+warn+btn+'</div>';
   }
-  box.innerHTML = html;
+  box.innerHTML = wipeHtml + html;
+  var _be = $("bkExportBtn");
+  if(_be) _be.addEventListener("click", function(){ exportDayCsv(); });
   var b = $("syncBannerOpen");
   if(b) b.addEventListener("click", function(){ var c = $("syncChip"); if(c) c.click(); });
 }
@@ -720,5 +724,95 @@ async function switchBranch(p_store_id){
   return true;
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, claimRegister, ensureInvoiceBlock, blockLeft };
+/* ------------------- نسخة احتياطية على الجهاز ------------------- */
+/* النسخة اللي جوه المتصفح بترجع بعد إعادة التحميل، والتصدير بيطلع ملف بره المتصفح
+   — ده اللي بيفضل لو الجهاز باظ أو بيانات المتصفح اتمسحت */
+
+function _bkKey(){ return "auto:" + (S.store ? S.store.id : "none"); }
+
+async function _bkBuild(){
+  var outbox = (await dbAll("outbox")).filter(function(r){ return !r.discarded_at; });
+  var sales = (await dbAll("sales")).filter(function(s){ return S.store && s.store_id === S.store.id; });
+  var today = new Date().toISOString().slice(0,10);
+  var todaySales = sales.filter(function(s){ return String(s.created_at||"").slice(0,10) === today; });
+  var maxNo = 0;
+  sales.forEach(function(s){ var n = Number(s.invoice_no||0); if(n > maxNo) maxNo = n; });
+  return { at:new Date().toISOString(),
+    store: S.store ? { id:S.store.id, name:S.store.name, register_id:S.store.register_id||"1" } : null,
+    shift: S.shift ? { id:S.shift.id, opened_at:S.shift.opened_at } : null,
+    counts: { pending:outbox.length, sales:sales.length, today:todaySales.length },
+    max_invoice_no: maxNo, pending: outbox, today_sales: todaySales };
+}
+
+async function snapshotNow(){
+  try{
+    var snap = await _bkBuild();
+    var txt = JSON.stringify(snap);
+    await metaSet(_bkKey(), txt);
+    try{
+      if(navigator.storage && navigator.storage.getDirectory){
+        var root = await navigator.storage.getDirectory();
+        var dir = await root.getDirectoryHandle("pos-backup", {create:true});
+        var fh = await dir.getFileHandle("auto-"+snap.at.slice(0,10)+".json", {create:true});
+        var w = await fh.createWritable();
+        await w.write(txt); await w.close();
+      }
+    }catch(e){}
+    return snap;
+  }catch(e){ return null; }
+}
+
+async function lastSnapshot(){
+  try{ var t = await metaGet(_bkKey()); return t ? JSON.parse(t) : null; }catch(e){ return null; }
+}
+
+/* ثلاث علامات مع بعض: طابور فاضي، فواتير أقل من آخر نسخة، وآخر رقم فاتورة اتخزن أكبر من اللي على الجهاز */
+async function wipedCheck(){
+  var snap = await lastSnapshot();
+  if(!snap || !snap.counts) return {wiped:false, reason:"no_snapshot"};
+  var outbox = (await dbAll("outbox")).filter(function(r){ return !r.discarded_at; });
+  var sales = (await dbAll("sales")).filter(function(s){ return S.store && s.store_id === S.store.id; });
+  var maxNo = 0;
+  sales.forEach(function(s){ var n = Number(s.invoice_no||0); if(n > maxNo) maxNo = n; });
+  var s1 = outbox.length === 0;
+  var s2 = sales.length < Number(snap.counts.sales||0);
+  var s3 = Number(snap.max_invoice_no||0) > maxNo;
+  return { wiped: s1 && s2 && s3, signals:{ queue_empty:s1, fewer_sales:s2, invoice_gap:s3 },
+    snap_at: snap.at, snap_sales: Number(snap.counts.sales||0), local_sales: sales.length,
+    snap_max: Number(snap.max_invoice_no||0), local_max: maxNo };
+}
+
+function _bkCsv(snap){
+  var head = ["invoice_no","type","created_at","total","pay_method","cashier","customer","synced"];
+  var lines = [head.join(",")];
+  (snap.today_sales||[]).forEach(function(s){
+    var cells = [ s.invoice_no, s.type||"sale", s.created_at||"", (Number(s.total||0)/100).toFixed(2),
+      s.pay_method||"", s.cashier_name||"", s.customer_name||"", s.synced ? "yes" : "no" ];
+    lines.push(cells.map(function(c){ var t = String(c==null?"":c); return '"'+t.replace(/"/g,'""')+'"'; }).join(","));
+  });
+  return lines.join("\r\n");
+}
+
+function downloadText(name, text, mime){
+  try{
+    var b = new Blob(["\ufeff"+text], {type:(mime||"text/csv")+";charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000);
+    return true;
+  }catch(e){ return false; }
+}
+
+async function exportDayCsv(){
+  var snap = await _bkBuild();
+  return downloadText("pos-day-"+snap.at.slice(0,10)+".csv", _bkCsv(snap), "text/csv");
+}
+
+async function exportFullJson(){
+  var snap = await _bkBuild();
+  return downloadText("pos-backup-"+snap.at.slice(0,10)+".json", JSON.stringify(snap,null,1), "application/json");
+}
+
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson };
 
