@@ -318,6 +318,31 @@ function selectedCustomer(){
   return customerInStore(c) ? c : null;
 }
 
+/* الآجل المسجّل في الطابور ولسه ما وصلش السيرفر — السيرفر هيحسبه مع الرصيد لما ينزل */
+async function pendingCreditFor(custId){
+  var sum = 0;
+  try{
+    var rows = await dbAll("outbox");
+    rows.forEach(function(r){
+      if(r.discarded_at) return;
+      var p = r.payload || {};
+      if(!p.customer_id || p.customer_id !== custId) return;
+      (p.payments||[]).forEach(function(x){ if(x && x.method === "credit") sum += Number(x.amount||0); });
+    });
+  }catch(e){}
+  return sum;
+}
+
+/* نفس قاعدة السيرفر: الحد صفر = مفتوح، والرفض لما (الرصيد + الآجل) يعدّي الحد */
+function creditBlocked(cu, creditPi, pendingPi){
+  if(!cu) return "البيع بالآجل محتاج اختيار عميل.";
+  var lim = Number(cu.credit_limit||0), bal = Number(cu.balance||0) + Number(pendingPi||0);
+  if(lim <= 0) return null;
+  if(bal + Number(creditPi||0) <= lim) return null;
+  var avail = Math.max(lim - bal, 0);
+  return "الآجل أكبر من الحد الائتماني — المتاح للعميل ده " + fmtP(avail) + " ج، والفاتورة محتاجة " + fmtP(creditPi) + " ج آجل. خليه يدفع نقدي أو قلل الآجل.";
+}
+
 /* قيمة النقطة بالقرش من إعدادات المحل */
 function pointValue(){
   var v = Number((S.store && S.store.loyalty_point_value) || 0);
@@ -480,7 +505,7 @@ $("modeReturn").addEventListener("click", function(){ document.body.classList.ad
 
 /* ---- إتمام البيع ---- */
 
-$("checkoutBtn").addEventListener("click", function(){
+$("checkoutBtn").addEventListener("click", async function(){
   if(!S.shift){ toast("افتح وردية الأول من صفحة الوردية."); switchView("shift"); return; }
   if(!S.cart.length){ toast("السلة فاضية — ضيف صنف الأول."); return; }
   var sub=0; S.cart.forEach(function(l){ sub += lineTotal(l); });
@@ -488,6 +513,19 @@ $("checkoutBtn").addEventListener("click", function(){
   var tot = calcTotals(S.cart, disc, promoTotal(S.cart), pointsPi());
   var plan = payPlan(tot);
   if(plan.error){ toast(plan.error); return; }
+  if((plan.credit||0) > 0){
+    var _cu0 = selectedCustomer();
+    if(!_cu0){ toast("البيع بالآجل محتاج اختيار عميل."); return; }
+    /* الرصيد بيتحدّث من السيرفر قبل البيع بالآجل لو فيه نت — عشان ما نسمحش ببيع السيرفر هيرفضه */
+    if(isCloud() && S.online){
+      try{ await loadCustomers(); await loadCustomersLocal(); }catch(e){}
+      _cu0 = custById(_cu0.id);
+      if(!_cu0 || !customerInStore(_cu0)){ toast("العميل اللي مختاره مش تابع للمحل ده — اختار عميل تاني."); return; }
+    }
+    var _pend = await pendingCreditFor(_cu0.id);
+    var _block = creditBlocked(_cu0, plan.credit, _pend);
+    if(_block){ toast(_block); return; }
+  }
   var sid = uid();
   var hasOverride = S.cart.some(function(l){ return !!l.override; });
   var go = function(){ commitSale(tot, plan, sid); };
