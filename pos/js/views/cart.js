@@ -215,6 +215,23 @@ async function restoreCarts(){
       S.activeCartId = saved.active || S.carts[0].id;
     }
   }catch(e){}
+  /* سطور السلة اللي مش من أصناف المحل الحالي بتتشال، والسليم بيفضل — بسطر واحد بيقول كده */
+  try{
+    var prods = await dbAll("products");
+    var known = {};
+    for(var i=0;i<prods.length;i++){ if(prods[i] && prods[i].id && prods[i].store_id===S.store.id) known[prods[i].id] = true; }
+    var dropped = 0;
+    for(var c=0;c<S.carts.length;c++){
+      var lines = S.carts[c].lines || [];
+      var keep = lines.filter(function(l){ return l && known[l.pid]; });
+      dropped += lines.length - keep.length;
+      S.carts[c].lines = keep;
+    }
+    if(dropped){
+      try{ saveCarts(); }catch(e){}
+      toast("اتشال " + dropped + " صنف من السلة لأنهم مش من المحل ده");
+    }
+  }catch(e){}
   applyActiveToView();
   renderCart();
 }
