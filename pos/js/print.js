@@ -351,7 +351,7 @@ function labelsHTML(products, opts){
 
 async function printLabels(products, opts){
   var html = labelsHTML(products, opts);
-  return printDoc(html, "receipt", { forceBrowser:true });
+  return printDoc(html, "receipt");
 }
 
 
