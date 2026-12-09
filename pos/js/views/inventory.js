@@ -388,13 +388,34 @@ async function renderImportPanel(){
   card.innerHTML = '<h3 style="margin-top:0">استيراد الأصناف من ملف</h3>'
     + '<p class="hint-line">ملف CSV بأعمدة: اسم، باركود، تصنيف، وحدة، سعر الشراء، سعر البيع، رصيد (أو الاسم الإنجليزي). الملف بيتقرأ على الجهاز، ومفيش حاجة بتتكتب قبل ما تدوس استيراد.</p>'
     + '<div class="toolbar"><input type="file" id="impFile" accept=".csv,text/csv" />'
+    + '<button class="btn-ghost btn-sm" id="impTplBtn">تحميل نموذج CSV</button>'
     + '<button class="btn-ghost btn-sm" id="impPreviewBtn">معاينة الملف</button>'
     + '<button class="btn-green btn-sm" id="impRunBtn" disabled>استيراد الصفوف السليمة</button></div>'
     + '<div id="impOut" style="margin-top:10px"></div>';
   host.appendChild(card);
-  var pv = $("impPreviewBtn"), run = $("impRunBtn");
+  var pv = $("impPreviewBtn"), run = $("impRunBtn"), tpl = $("impTplBtn");
+  if(tpl) tpl.addEventListener("click", impTemplate);
   if(pv) pv.addEventListener("click", impPreview);
   if(run) run.addEventListener("click", impRun);
+}
+
+function impTemplate(){
+  var head = ["اسم","باركود","تصنيف","وحدة","سعر الشراء","سعر البيع","رصيد"];
+  var rows = [
+    ["لبن جهينة ١ لتر","6221031001234","ألبان","علبة","18.50","22.00","24"],
+    ["شيبسي كبير","6223001234567","سناكس","قطعة","5.00","7.50","60"]
+  ];
+  var lines = [head.join(",")].concat(rows.map(function(r){
+    return r.map(function(c){ var s = String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(",");
+  }));
+  var csv = "\ufeff" + lines.join("\r\n") + "\r\n";
+  var blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "نموذج-استيراد-الأصناف.csv";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  impOut('<div class="notice" style="margin-top:10px">اتنزل النموذج — املأه في Excel واحفظه CSV وارجع ارفعه هنا.</div>');
 }
 
 async function impPreview(){
