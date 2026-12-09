@@ -303,9 +303,19 @@ function renderCart(){
 }
 
 /* العميل المختار في الفاتورة الحالية */
+function customerInStore(c){
+  if(!c) return false;
+  var sid = S.store ? S.store.id : null;
+  if(!sid) return true;
+  if(!c.store_id && !c.branch_group_id) return true;
+  return c.store_id===sid || c.branch_group_id===sid;
+}
+
 function selectedCustomer(){
   var id = $("saleCustomer") ? $("saleCustomer").value : "";
-  return id ? custById(id) : null;
+  if(!id) return null;
+  var c = custById(id);
+  return customerInStore(c) ? c : null;
 }
 
 /* قيمة النقطة بالقرش من إعدادات المحل */
@@ -364,7 +374,7 @@ function payPlan(tot){
                change:tendered-total, assigned:total };
     }
     if(m === "credit"){
-      if(!selectedCustomer()) return { error:"البيع بالآجل محتاج اختيار عميل." };
+      if(!selectedCustomer()) return { error: ($("saleCustomer") && $("saleCustomer").value) ? "العميل اللي مختاره مش تابع للمحل ده — اختار عميل تاني." : "البيع بالآجل محتاج اختيار عميل." };
       return { list:[{method:"credit", amount:total}], method:"credit", paid:0, change:0, assigned:total, credit:total };
     }
     return { list:[{method:m, amount:total}], method:m, paid:total, change:0, assigned:total, credit:0 };
@@ -382,7 +392,7 @@ function payPlan(tot){
     cashApplied = cashIn - over;
   }
   var creditIn = raw.credit || 0;
-  if(creditIn > 0 && !selectedCustomer()) return { error:"البيع بالآجل محتاج اختيار عميل." };
+  if(creditIn > 0 && !selectedCustomer()) return { error: ($("saleCustomer") && $("saleCustomer").value) ? "العميل اللي مختاره مش تابع للمحل ده — اختار عميل تاني." : "البيع بالآجل محتاج اختيار عميل." };
   var nonCash = (raw.card||0) + (raw.visa||0) + (raw.wallet||0) + creditIn;
   if(nonCash > total) return { error:"مبالغ الشبكة والفيزا والمحفظة والآجل أكبر من الإجمالي." };
   var list = [];
