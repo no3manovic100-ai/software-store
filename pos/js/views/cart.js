@@ -1,4 +1,4 @@
-import { auditRecord, claimRegister, deviceId, instanceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { auditRecord, claimRegister, deviceId, ensureInvoiceBlock, instanceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
@@ -559,6 +559,11 @@ function salePayload(sale, lines){
 async function commitSale(tot, plan, sid){
   var cl = await claimRegister();
   if(cl && cl.error){ toast(cl.error); return; }
+  if(isCloud()){
+    var blk = await ensureInvoiceBlock(false);
+    if(!blk){ toast("الماكينة لسه ما خدتش أرقام فواتير من السيرفر — وصّل النت مرة واحدة عشان تاخد أرقام."); return; }
+    if(Number(blk.next) > Number(blk.block_end)){ toast("الماكينة خلصت أرقام الفواتير بتاعتها — وصّل النت مرة واحدة عشان تاخد أرقام جديدة."); return; }
+  }
   var saleId = sid || uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
   var lines = S.cart.map(function(l){
     var lp = linePromo(l);
@@ -632,6 +637,7 @@ async function commitSale(tot, plan, sid){
   flushOutbox(true);
   openPrintPreview("فاتورة بيع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجلت الفاتورة رقم "+fmtN(sale.invoice_no)+" باسم "+S.user.name);
+  if(isCloud() && S.online){ ensureInvoiceBlock(true).catch(function(){}); }
   autoPrint(receiptHTML(sale, lines), "receipt").catch(function(){});
 }
 
