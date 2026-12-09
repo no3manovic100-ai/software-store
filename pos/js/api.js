@@ -73,7 +73,7 @@ function outboxPut(t, kind, payload, refId){
   });
 }
 
-async function pendingCount(){ var rows = await dbAll("outbox"); return rows.length; }
+async function pendingCount(){ var rows = await dbAll("outbox"); return rows.filter(function(r){ return !r.discarded_at; }).length; }
 
 async function refreshPending(){
   S.pending = await pendingCount();
@@ -81,10 +81,30 @@ async function refreshPending(){
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
   if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"; chip.className="chip pending bad"; return; }
   if(S.pending>0){
-    if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; return; }
-    chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending";
+    if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
+    else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
   }
   else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
+  try{ await renderSyncBanner(); }catch(e){}
+}
+
+/* شريط ظاهر دايمًا لما تبقى فيه فاتورة ما وصلتش للسيرفر — عشان تظهر للكاشير مش تتخبى */
+async function renderSyncBanner(){
+  var box = $("syncBanner"); if(!box) return;
+  var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
+  if(!rows.length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  box.classList.remove("hidden");
+  box.innerHTML = '<div class="notice" style="border-color:var(--red)">'
+    + '<b style="color:var(--red)">'+fmtN(rows.length)+' عملية ما وصلتش للسيرفر</b>'
+    + rows.slice(0,5).map(function(r){
+        var amt = (r.payload && r.payload.total) ? (r.payload.total/100).toFixed(2)+" ج" : "";
+        var inv = (r.payload && r.payload.invoice_no) ? 'فاتورة رقم '+r.payload.invoice_no+' — ' : '';
+        return '<div class="mini" style="margin-top:6px">'+esc(inv)+(amt?esc(amt)+' · ':'')+esc((r.error||"").slice(0,100))+'</div>';
+      }).join("")
+    + '<div class="mini" style="margin-top:6px">الفاتورة دي مش على السيرفر — متلاقيهاش في تقارير المحل لحد ما تتحل.</div>'
+    + '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div></div>';
+  var b = $("syncBannerOpen");
+  if(b) b.addEventListener("click", function(){ var c = $("syncChip"); if(c) c.click(); });
 }
 
 var syncing = false;
@@ -321,6 +341,7 @@ async function flushOutbox(silent){
     for(var i=0;i<rows.length;i++){
       var row = rows[i];
       if(row.blocked) continue;           // مرفوضة بسبب صلاحية: مش بنلف عليها، بانتظار قرار المستخدم
+      if(row.discarded_at) continue;
       if((row.tries||0) >= 8) continue;   // عملية بتفشل باستمرار: منلفش عليها كل مرة
       /* الاعتماديات: مستني فتح الوردية أو الفاتورة الأصلية تنزل الأول */
       if(row.kind==="sale" && row.payload && row.payload.shift_id && pendShift[row.payload.shift_id]){
@@ -463,6 +484,15 @@ async function loadCustomers(){
       }
     } catch(e){}
   }
+  /* تنضيف: أي عميل مش تابع للمحل الحالي بيتشال من الجهاز — عميل محل قديم أو محل اتشال */
+  try{
+    var all = await dbAll("customers");
+    var sid = S.store ? S.store.id : null;
+    var stale = sid ? all.filter(function(c){ return c.store_id!==sid && c.branch_group_id!==sid; }) : [];
+    if(stale.length){
+      await idbTx(["customers"],"readwrite", function(t){ stale.forEach(function(c){ t.objectStore("customers").delete(c.id); }); });
+    }
+  }catch(e){}
   if(isCloud() && Array.isArray(rows)) return rows;
   return (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id; });
 }
@@ -529,6 +559,7 @@ function syncRowHtml(row){
         : '')
     + (needsApproval(row) && (row.blocked || /موافقة/i.test(row.error||"")) ? '<div class="mini" style="color:var(--orange);margin-top:4px;font-weight:800">محتاج موافقة مدير</div>' : '')
     + (row.error?'<div class="mini" style="color:var(--red);margin-top:4px">آخر سبب: '+esc(row.error)+'</div>':'')
+    + (row.discarded_at?'<div class="mini" style="color:var(--ink2);margin-top:4px">اتلغت بواسطة '+esc(row.discarded_by||"—")+' — السبب: '+esc(row.discard_reason||"—")+'</div>':'')
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-shrink:0">'
     + '<button type="button" class="btn-ghost btn-sm" data-sync-retry="'+esc(row.id)+'">إعادة المحاولة</button>'
@@ -571,8 +602,23 @@ async function renderSyncPanel(){
   var ds = box.querySelectorAll("[data-sync-drop]");
   for(var k=0;k<ds.length;k++) ds[k].addEventListener("click", async function(){
     var id = this.getAttribute("data-sync-drop");
-    if(!confirm("تلغي العملية دي من الطابور؟ مش هتوصل للسيرفر.")) return;
-    await dbDel("outbox", id);
+    var why = window.prompt("سبب إلغاء العملية دي من الطابور؟ (مش هتوصل للسيرفر، والسبب هيتسجل)", "");
+    if(why===null) return;
+    why = String(why).trim();
+    if(!why) return toast("اكتب سبب الإلغاء الأول.");
+    var row = await dbGet("outbox", id);
+    if(row){
+      row.discarded_at = new Date().toISOString();
+      row.discard_reason = why;
+      row.discarded_by = S.user ? S.user.name : "";
+      await dbPut("outbox", row);
+      await idbTx(["audit"],"readwrite", function(t){
+        auditRecord(t, "outbox_drop", "إلغاء عملية "+(KIND_LABEL[row.kind]||row.kind)+" من الطابور — "+why, "outbox:"+id);
+      });
+    }
+    toast("اتلغت العملية — السبب اتسجل في السجل");
+    await renderSyncPanel();
+    await refreshPending();
     toast("اتلغت العملية من الطابور");
     await refreshPending(); await renderSyncPanel();
   });
