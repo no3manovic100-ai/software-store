@@ -1,4 +1,4 @@
-import { auditRecord, claimRegister, deviceId, ensureInvoiceBlock, instanceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { auditRecord, claimRegister, deviceId, ensureInvoiceBlock, instanceId, flushOutbox, isCloud, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc, snapshotNow } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbPut, idbReq, idbTx, metaGet, metaSet } from "../db.js";
@@ -637,6 +637,7 @@ async function commitSale(tot, plan, sid){
   flushOutbox(true);
   openPrintPreview("فاتورة بيع رقم "+fmtN(sale.invoice_no), receiptHTML(sale, lines), "receipt");
   toast("اتسجلت الفاتورة رقم "+fmtN(sale.invoice_no)+" باسم "+S.user.name);
+  snapshotNow().catch(function(){});
   if(isCloud() && S.online){ ensureInvoiceBlock(true).catch(function(){}); }
   autoPrint(receiptHTML(sale, lines), "receipt").catch(function(){});
 }
