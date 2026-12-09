@@ -1,4 +1,4 @@
-import { flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, switchBranch } from "./api.js";
+import { ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
@@ -49,6 +49,8 @@ async function startSession(){
   focusBarcode();
   await refreshBranchUI();
   wireBranchSwitch();
+  /* أرقام الفواتير: بناخد بلوك للجهاز من السيرفر أول ما ندخل والنت شغال — عشان لو النت قطع بعد كده يفضل يبيع */
+  if(isCloud() && S.sbToken && S.store){ try{ await withTimeout(ensureInvoiceBlock(false), 5000); }catch(e){} }
   await refreshPending();
   if(cloudDown || (isCloud() && S.online === false)) toast("مش قادر أوصل للسيرفر — شغال بالبيانات المحفوظة");
   flushOutbox(true);
