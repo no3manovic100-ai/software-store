@@ -602,7 +602,7 @@ async function commitSale(tot, plan, sid){
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
       var no = c ? c.next : (S.store.invoice_start||1001);
-      t.objectStore("counters").put({ key:cKey, next:no+1 });
+      t.objectStore("counters").put(Object.assign({}, c||{}, { key:cKey, next:no+1 }));
       sale.invoice_no = no;
       t.objectStore("sales").put(sale);
       lines.forEach(function(l){
@@ -778,7 +778,7 @@ async function commitReturn(lines, reason, forcedId){
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
       var no = c ? c.next : (S.store.invoice_start||1001);
-      t.objectStore("counters").put({ key:cKey, next:no+1 });
+      t.objectStore("counters").put(Object.assign({}, c||{}, { key:cKey, next:no+1 }));
       sale.invoice_no = no;
       // الآجل والنقاط على الفاتورة الأصلية: المرتجع بيتخصم من الآجل الأول، والنقاط بتترجع بنسبة قيمة المرتجع
       var _oc = orig.customer_id ? custById(orig.customer_id) : null;
@@ -809,7 +809,7 @@ async function commitReturn(lines, reason, forcedId){
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
       var no = c ? c.next : (S.store.invoice_start||1001);
-      t.objectStore("counters").put({ key:cKey, next:no+1 });
+      t.objectStore("counters").put(Object.assign({}, c||{}, { key:cKey, next:no+1 }));
       sale.invoice_no = no;
       t.objectStore("sales").put(sale);
       lines.forEach(function(l){
@@ -1107,7 +1107,7 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
       var cKey = S.store.id+":"+reg;
       var c = await idbReq(t.objectStore("counters").get(cKey));
       var no = c ? c.next : (S.store.invoice_start||1001);
-      t.objectStore("counters").put({ key:cKey, next:no+2 });
+      t.objectStore("counters").put(Object.assign({}, c||{}, { key:cKey, next:no+2 }));
       ret.invoice_no = no; nw.invoice_no = no+1;
       /* حساب العميل: الجزء الراجع بيتخصم من الآجل، والجديد بيتضاف لو الأصل كان آجل.
          الحساب النهائي للرصيد والنقاط بيعمله السيرفر، والجهاز بيقرأه بعده. */
