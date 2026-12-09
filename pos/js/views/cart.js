@@ -644,7 +644,8 @@ $("loadInvoiceBtn").addEventListener("click", async function(){
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
   var orig = sales.filter(function(s){ return s.invoice_no===no && s.type==="sale" && !s.void; })[0];
   var srv = null;
-  if(!orig && isCloud()){
+  /* السيرفر الأول لو فيه نت: الرقم على الجهاز ممكن يكون لفاتورة تانية من جهاز تاني */
+  if(isCloud()){
     try{ srv = await sbRpc("pos_sale_by_no", {p_token:S.sbToken, p_invoice_no:no}); }catch(e){ srv = null; }
     if(srv && srv.sale) orig = srv.sale;
   }
