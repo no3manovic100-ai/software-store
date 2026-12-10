@@ -884,17 +884,27 @@ $("exLoadInvoiceBtn").addEventListener("click", async function(){
   }
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
   var orig = sales.filter(function(s){ return s.invoice_no===no && s.type==="sale" && !s.void; })[0];
+  var srv = null;
+  /* السيرفر الأول لو فيه نت: الفاتورة ممكن تكون اتعملت على جهاز تاني في نفس المحل */
+  if(isCloud()){
+    try{ srv = await sbRpc("pos_sale_by_no", {p_token:S.sbToken, p_invoice_no:no}); }catch(e){ srv = null; }
+    if(srv && srv.sale) orig = srv.sale;
+  }
   if(!orig){
-    $("exInvoiceInfo").innerHTML = '<div class="notice bad">مفيش فاتورة بيع بالرقم '+fmtN(no)+' على الجهاز ده.</div>';
+    $("exInvoiceInfo").innerHTML = '<div class="notice bad">مفيش فاتورة بيع بالرقم '+fmtN(no)+' في المحل ده.</div>';
     renderEx(); return;
   }
   var allItems = await dbAll("sale_items");
-  ex.items = allItems.filter(function(i){ return i.sale_id===orig.id; });
-  var retSales = sales.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; });
-  var retIds = retSales.map(function(r){ return r.id; });
-  allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){
-    ex.returned[i.product_id] = (ex.returned[i.product_id]||0) + i.milli;
-  });
+  ex.items = srv ? (srv.items||[]) : allItems.filter(function(i){ return i.sale_id===orig.id; });
+  if(srv && srv.returned){
+    (srv.returned||[]).forEach(function(r){ ex.returned[r.product_id] = (ex.returned[r.product_id]||0) + Number(r.milli||0); });
+  } else {
+    var retSales = sales.filter(function(s){ return s.type==="return" && s.ref_invoice_id===orig.id; });
+    var retIds = retSales.map(function(r){ return r.id; });
+    allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){
+      ex.returned[i.product_id] = (ex.returned[i.product_id]||0) + i.milli;
+    });
+  }
   ex.sale = orig;
   $("exInvoiceInfo").innerHTML = '<div class="notice ok">فاتورة رقم <b>'+fmtN(orig.invoice_no)+'</b> — '+dateTimeStr(orig.created_at)
     +' · الكاشير: '+esc(orig.cashier_name)+' · الإجمالي: <b>'+fmtP(orig.total)+'</b></div>';
