@@ -1114,6 +1114,11 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
       var returned = {}, sold = {};
       allItems.filter(function(i){ return retIds.indexOf(i.sale_id)>=0; }).forEach(function(i){ returned[i.product_id]=(returned[i.product_id]||0)+i.milli; });
       allItems.filter(function(i){ return i.sale_id===orig.id; }).forEach(function(i){ sold[i.product_id]=(sold[i.product_id]||0)+i.milli; });
+      /* فاتورة جاية من السيرفر (استبدال من جهاز تاني): الكميات المباعة والمرتجعة بناخدها من رد السيرفر */
+      if(!Object.keys(sold).length && ex.items && ex.items.length){
+        ex.items.forEach(function(i){ sold[i.product_id] = (sold[i.product_id]||0) + Number(i.milli||0); });
+        Object.keys(ex.returned||{}).forEach(function(k){ returned[k] = (returned[k]||0) + Number(ex.returned[k]||0); });
+      }
       // 1) الراجع يرجع للمخزون
       for(var i=0;i<lines.length;i++){
         var ln = lines[i];
