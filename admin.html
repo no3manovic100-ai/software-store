@@ -503,8 +503,8 @@
         <!-- ============ SYSTEMS ============ -->
         <section class="panel" id="panel-systems">
           <div class="panel-head">
-            <h2>الأنظمة</h2>
-            <p>عدّل الأسعار والمميزات، أضف سيستم جديد، أو اخفِ أي سيستم من المتجر أو احذفه.</p>
+            <h2>كروت الأنظمة</h2>
+            <p>دي الكروت اللي بتظهر في متجر «شغال». عدّل أي كارت، أضف كارت جديد، انسخ كارت، أو اخفيه/احذفه — والتعديل بيتحفظ في Supabase وبيظهر في المتجر على طول.</p>
           </div>
           <div class="toolbar">
             <div class="grow search-wrap">
@@ -748,12 +748,17 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <datalist id="catList"></datalist>
             </div>
             <div>
+              <label class="f-label" for="sysIcon">أيقونة الكارت (إيموجي أو حرف)</label>
+              <input class="field-input" id="sysIcon" type="text" maxlength="4" placeholder="مثال: 🛒" />
+              <p class="f-help">سيبها فاضية وهنستخدم أول حرف من الاسم.</p>
+            </div>
+            <div>
               <label class="f-label" for="sysMonthly">السعر الشهري (<span class="curLabel">ج.م</span>)</label>
               <input class="field-input" id="sysMonthly" type="number" min="0" step="1" required />
             </div>
             <div>
               <label class="f-label" for="sysYearly">السعر السنوي (شهرين مجاناً) (<span class="curLabel">ج.م</span>)</label>
-              <input class="field-input" id="sysYearly" type="number" min="0" step="1" required />
+              <input class="field-input" id="sysYearly" type="number" min="0" step="1" placeholder="فاضي = 10 أضعاف الشهري" />
             </div>
             <div class="full">
               <label class="f-label" for="sysDesc">وصف قصير</label>
@@ -884,8 +889,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
       function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
       function slugForAdminId(id){ if (!id) return null; if (SLUG_FOR_ADMIN_ID[id]) return SLUG_FOR_ADMIN_ID[id]; var s = sysById(id); return s ? (s.slug || null) : null; }
-      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible }; }
-      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; return r; }
+      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "" }; }
+      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
       async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
       async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("متصل بـ Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
@@ -944,7 +949,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: fb.desc || ("نظام جاهز لـ " + row.name), features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("نظام جاهز لـ " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -1241,7 +1246,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           var tileLetter = s.name.indexOf("مكتبة") === 0 ? "م" : (s.name.replace(/^.*? /, "").charAt(0) || s.name.charAt(0));
           return '<article class="sys-card' + (s.visible ? "" : " hidden-sys") + '">' +
             '<div class="sys-top">' +
-              '<span class="sys-tile" style="background:' + color + '">' + esc(tileLetter) + "</span>" +
+               '<span class="sys-tile" style="background:' + color + '">' + esc(s.icon || tileLetter) + "</span>" +
               "<div style=\"flex:1;min-width:0;\"><h3>" + esc(s.name) + '</h3><span class="sys-cat">' + esc(s.cat) + "</span></div>" +
               '<span class="badge ' + (s.visible ? "badge-on" : "badge-off") + '">' + (s.visible ? "ظاهر" : "مخفي") + "</span>" +
             "</div>" +
@@ -1252,7 +1257,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
             "</div>" +
             '<ul class="sys-features">' + feats + more + "</ul>" +
             '<div class="sys-actions">' +
-              '<button class="btn btn-sm" type="button" data-edit-sys="' + esc(s.id) + '">تعديل</button>' +
+               '<button class="btn btn-sm" type="button" data-edit-sys="' + esc(s.id) + '">تعديل</button>' +
+              '<button class="btn btn-sm" type="button" data-dup-sys="' + esc(s.id) + '">نسخ</button>' +
               '<label class="switch"><input type="checkbox" data-toggle-sys="' + esc(s.id) + '"' + (s.visible ? " checked" : "") + '><span class="track"></span>ظاهر</label>' +
               '<button class="btn btn-sm btn-danger" type="button" data-del-sys="' + esc(s.id) + '" style="margin-inline-start:auto;">حذف</button>' +
             "</div></article>";
@@ -1264,6 +1270,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("sysId").value = sys ? sys.id : "";
         $("sysName").value = sys ? sys.name : "";
         $("sysCatInput").value = sys ? sys.cat : "";
+        $("sysIcon").value = sys ? (sys.icon || "") : "";
         $("sysMonthly").value = sys ? sys.monthly : "";
         $("sysYearly").value = sys ? sys.yearly : "";
         $("sysDesc").value = sys ? sys.desc : "";
@@ -1282,7 +1289,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
           name: $("sysName").value.trim(),
           cat: $("sysCatInput").value.trim() || "عام",
           monthly: Math.max(0, Number($("sysMonthly").value) || 0),
-          yearly: Math.max(0, Number($("sysYearly").value) || 0),
+          yearly: Math.max(0, Number($("sysYearly").value) || 0) || Math.max(0, Number($("sysMonthly").value) || 0) * 10,
+          icon: $("sysIcon").value.trim(),
           desc: $("sysDesc").value.trim(),
           features: $("sysFeatures").value.split("\n").map(function (f) { return f.trim(); }).filter(Boolean),
           visible: $("sysVisible").checked
@@ -1310,6 +1318,19 @@ create policy "auth manage settings" on settings for all to authenticated using 
 
       $("sysGrid").addEventListener("click", function (e) {
         var editBtn = e.target.closest("[data-edit-sys]");
+        var dupBtn = e.target.closest("[data-dup-sys]");
+        if (dupBtn) {
+          var src = sysById(dupBtn.getAttribute("data-dup-sys"));
+          if (src) {
+            var copy = JSON.parse(JSON.stringify(src));
+            copy.id = "sys-" + Date.now(); copy.slug = null; copy._db = false;
+            copy.name = src.name + " (نسخة)"; copy.visible = false;
+            state.systems.push(copy); sbInsertSystem(copy);
+            addLog("تم نسخ كارت «" + src.name + "»");
+            toast("اتنسخ الكارت وهو مخفي — عدّله وبعدين اظهره");
+            refresh();
+          }
+        }
         var delBtn = e.target.closest("[data-del-sys]");
         if (editBtn) openSysModal(sysById(editBtn.getAttribute("data-edit-sys")));
         if (delBtn) {

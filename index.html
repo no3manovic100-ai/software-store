@@ -896,6 +896,7 @@ function slugForSystemName(name){
   var map = {"سوبر ماركت وميني ماركت":"supermarket","كافيه ومطعم":"cafe","صيدلية":"pharmacy","محل ملابس":"clothes","محل موبايلات وإكسسوارات":"mobile","جيم ونادي رياضي":"gym","كوافير وبيوتي سنتر":"beauty","مغسلة ملابس":"laundry","عيادة ومركز طبي":"clinic","سنتر دروس تعليمي":"center","ورشة ومركز صيانة سيارات":"workshop","مكتبة وأدوات مدرسية":"library"};
   return map[name] || null;
 }
+function escHtml(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
 function sbCardHtml(row){
@@ -903,16 +904,17 @@ function sbCardHtml(row){
   var det = DETAILS[key] || {};
   var feats = (Array.isArray(row.features) && row.features.length) ? row.features : (det.feats || []).slice(0, 4);
   var catFilter = ({"محلات وبيع":"retail","أكل وشرب":"food","خدمات":"services"})[row.category || ""] || "services";
-  var desc = det.desc || ("نظام جاهز لـ " + row.name + " — بالعربي وبيشتغل من غير نت.");
+  var desc = row.description || det.desc || ("نظام جاهز لـ " + row.name + " — بالعربي وبيشتغل من غير نت.");
   var badge = det.badge || (row.category || "نظام جاهز");
-  return '<article class="card" data-id="' + row.slug + '" data-cat="' + catFilter + '" data-name="' + row.name + '" data-dynamic="1">'
-    + '<div class="card-top"><span class="icon-box">◈</span><span class="badge">' + badge + '</span></div>'
-    + '<h3>' + row.name + '</h3><p class="desc">' + desc + '</p>'
-    + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + f + '</span></li>'; }).join('') + '</ul>'
+  DETAILS[row.slug] = { badge: badge, title: row.name, desc: desc, monthly: fmtNum(row.monthly_price) + " ج.م / شهرياً", yearly: fmtNum(yearlyOf(row)) + " ج.م / سنوياً", for: row.category || "", feats: feats };
+  return '<article class="card" data-id="' + escHtml(row.slug) + '" data-cat="' + catFilter + '" data-name="' + escHtml(row.name) + '" data-dynamic="1">'
+    + '<div class="card-top"><span class="icon-box" style="font-size:28px">' + escHtml(row.icon || "◈") + '</span><span class="badge">' + escHtml(badge) + '</span></div>'
+    + '<h3>' + escHtml(row.name) + '</h3><p class="desc">' + escHtml(desc) + '</p>'
+    + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('') + '</ul>'
     + '<div class="card-foot"><div class="price-row"><span class="price-num" data-monthly="' + row.monthly_price + '" data-yearly="' + fmtNum(yearlyOf(row)) + '">' + fmtNum(row.monthly_price) + '</span><span class="price-unit">ج.م / شهرياً</span></div>'
-    + '<p class="price-alt">أو <b>' + fmtNum(row.one_time_price) + ' ج.م سنوياً</b> — شهرين مجاناً</p>'
-    + '<div class="card-actions"><button class="btn btn-ghost btn-sm" data-details="' + key + '">كل المميزات</button>'
-    + '<button class="btn btn-primary btn-sm" data-trial="' + row.name + '">جرّب مجاناً</button></div></div></article>';
+    + '<p class="price-alt">أو <b>' + fmtNum(yearlyOf(row)) + ' ج.م سنوياً</b> — شهرين مجاناً</p>'
+    + '<div class="card-actions"><button class="btn btn-ghost btn-sm" data-details="' + escHtml(row.slug) + '">كل المميزات</button>'
+    + '<button class="btn btn-primary btn-sm" data-trial="' + escHtml(row.name) + '">جرّب مجاناً</button></div></div></article>';
 }
 async function loadSystemsFromSupabase(){
   if (!sb) return;
@@ -931,11 +933,20 @@ async function loadSystemsFromSupabase(){
       var num = card.querySelector(".price-num");
       if (num){ num.setAttribute("data-monthly", row.monthly_price); num.setAttribute("data-yearly", fmtNum(yearlyOf(row))); num.textContent = fmtNum(row.monthly_price); }
       var alt = card.querySelector(".price-alt");
-      if (alt){ alt.innerHTML = 'أو <b>' + fmtNum(row.one_time_price) + ' ج.م سنوياً</b> — شهرين مجاناً'; }
+      if (alt){ alt.innerHTML = 'أو <b>' + fmtNum(yearlyOf(row)) + ' ج.م سنوياً</b> — شهرين مجاناً'; }
       var h3 = card.querySelector("h3");
       if (h3 && row.name) h3.textContent = row.name;
+      card.setAttribute("data-name", row.name || "");
+      var descEl = card.querySelector(".desc");
+      if (descEl && row.description) descEl.textContent = row.description;
+      var iconEl = card.querySelector(".icon-box");
+      if (iconEl && row.icon){ iconEl.textContent = row.icon; iconEl.style.fontSize = "28px"; }
+      if (Array.isArray(row.features) && row.features.length){
+        var featsEl = card.querySelector(".feats");
+        if (featsEl) featsEl.innerHTML = row.features.slice(0, 4).map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('');
+      }
       var det = DETAILS[key];
-      if (det){ det.monthly = fmtNum(row.monthly_price) + " ج.م / شهرياً"; det.yearly = fmtNum(yearlyOf(row)) + " ج.م / سنوياً"; if (Array.isArray(row.features) && row.features.length) det.feats = row.features; }
+      if (det){ if (row.description) det.desc = row.description; if (row.name) det.title = row.name; det.monthly = fmtNum(row.monthly_price) + " ج.م / شهرياً"; det.yearly = fmtNum(yearlyOf(row)) + " ج.م / سنوياً"; if (Array.isArray(row.features) && row.features.length) det.feats = row.features; }
     });
     var grid = document.getElementById("grid");
     rows.forEach(function(row){
@@ -944,9 +955,15 @@ async function loadSystemsFromSupabase(){
       if (document.querySelector('.card[data-id="' + key + '"]') || document.querySelector('.card[data-id="' + row.slug + '"]')) return;
       grid.insertAdjacentHTML("beforeend", sbCardHtml(row));
     });
+    var dbKeys = {};
+    rows.forEach(function(row){ dbKeys[row.slug] = true; dbKeys[storeKeyForSlug(row.slug)] = true; });
+    document.querySelectorAll('.card:not([data-dynamic="1"])').forEach(function(card){
+      if (!dbKeys[card.getAttribute("data-id")]) card.classList.add("hidden");
+    });
     cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+    var visibleCount = rows.filter(function(r){ return r.visible !== false; }).length;
     var allBtn = document.querySelector('.fbtn[data-filter="all"]');
-    if (allBtn) allBtn.textContent = "الكل (" + cards.length + ")";
+    if (allBtn) allBtn.textContent = "الكل (" + visibleCount + ")";
     var sel = document.getElementById("fSystem");
     if (sel){
       var cur = sel.value;
