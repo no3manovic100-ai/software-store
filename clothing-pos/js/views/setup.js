@@ -48,12 +48,12 @@ $("setupForm").addEventListener("submit", async function(e){
   if(pass.length<4) return fail("كلمة سر المحل لازم ٤ حروف أو أكتر.");
   if(pass!==pass2) return fail("كلمة السر والتأكيد مش متطابقين.");
   if(!act) return fail("كود التفعيل مطلوب — اطلبه من صاحب البرنامج.");
-  if(!validActivation(act)) return fail("كود التفعيل غير صحيح. اتأكد من الكود اللي وصلك من صاحب البرنامج (بالشكل 1111-2222) وجرّب تاني.");
+  if(!validActivation(act)) return fail("كود التفعيل غير صحيح — اتأكد من الكود اللي وصلك من صاحب البرنامج وجرّب تاني.");
   /* تحقق تاني من السيرفر قبل أي كتابة: كود غلط ما بيتخطاش بتعديل على الجهاز */
   if(cloudOn()){
     var _actOk = null;
     try{ _actOk = await activationCheck(act); }catch(_ae){ _actOk = null; }
-    if(_actOk === false) return fail("كود التفعيل مرفوض من السيرفر — اتأكد من الكود وجرّب تاني.");
+    if(_actOk === false) return fail("كود التفعيل غير صحيح — اتأكد من الكود اللي وصلك من صاحب البرنامج وجرّب تاني.");
   }
   if(!mgrName) return fail("اسم المدير مطلوب.");
   if(mgrPin.length<4) return fail("رقم سر المدير لازم ٤ أرقام أو أكتر.");
