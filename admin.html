@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>لوحة تحكم متجر البرامج</title>
+    <title>لوحة تحكم شغال</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -389,7 +389,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M7 21h10"/></svg>
           </span>
           <div>
-            <h1>لوحة تحكم متجر البرامج</h1>
+            <h1>لوحة تحكم شغال</h1>
             <p id="storeTagline">أنظمة جاهزة لإدارة نشاطك التجاري</p>
           </div>
         </div>
@@ -727,7 +727,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
     </div>
 
     <footer>
-      <span id="footerStore">متجر البرامج — لوحة تحكم المدير</span>
+      <span id="footerStore">شغال — لوحة تحكم المدير</span>
       <span>التعديلات سارية فورًا داخل اللوحة، وتصدير البيانات يحفظها في ملف تقدر ترفعه مع الموقع.</span>
     </footer>
 
@@ -752,8 +752,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <input class="field-input" id="sysMonthly" type="number" min="0" step="1" required />
             </div>
             <div>
-              <label class="f-label" for="sysOnce">سعر الشراء مرة واحدة (<span class="curLabel">ج.م</span>)</label>
-              <input class="field-input" id="sysOnce" type="number" min="0" step="1" required />
+              <label class="f-label" for="sysYearly">السعر السنوي (شهرين مجاناً) (<span class="curLabel">ج.م</span>)</label>
+              <input class="field-input" id="sysYearly" type="number" min="0" step="1" required />
             </div>
             <div class="full">
               <label class="f-label" for="sysDesc">وصف قصير</label>
@@ -813,7 +813,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <label class="f-label" for="reqPlan">خطة الاشتراك المهتم بها</label>
               <select class="field-input" id="reqPlan" style="width:100%;">
                 <option>شهري</option>
-                <option>شراء مرة واحدة</option>
+                <option>سنوي</option>
                 <option>لسه بيقرر</option>
               </select>
             </div>
@@ -884,14 +884,15 @@ create policy "auth manage settings" on settings for all to authenticated using 
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
       function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
       function slugForAdminId(id){ if (!id) return null; if (SLUG_FOR_ADMIN_ID[id]) return SLUG_FOR_ADMIN_ID[id]; var s = sysById(id); return s ? (s.slug || null) : null; }
-      function sbRowFromSys(s){ return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, one_time_price: Number(s.once) || 0, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible }; }
+      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible }; }
+      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
-      async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").update(sbRowFromSys(s)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
-      async function sbInsertSystem(s){ if (!sb) return; try { var r = await sb.from("systems").insert(sbRowFromSys(s)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("متصل بـ Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
+      async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
+      async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("متصل بـ Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
       async function sbDeleteSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").delete().eq("id", s.id); if (r.error) throw r.error; } catch (err) { sbToastErr(); } }
       function reqExtras(){ try { return JSON.parse(localStorage.getItem("sb_req_extras") || "{}"); } catch (e) { return {}; } }
       function saveReqExtras(m){ try { localStorage.setItem("sb_req_extras", JSON.stringify(m)); } catch (e) {} }
-      async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new" }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("تعذّر حفظ الطلب في Supabase — محفوظ محلياً بس"); } }
+      async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new", preferred_plan: r.plan || null }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error){ var legacy = Object.assign({}, row); delete legacy.preferred_plan; res = await sb.from("trial_requests").insert(legacy).select().single(); } if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("تعذّر حفظ الطلب في Supabase — محفوظ محلياً بس"); } }
       async function sbUpdateRequestStatus(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").update({ status: r.status }).eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
       async function sbDeleteRequest(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").delete().eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
       async function sbSaveSettings(){ if (!sb) return; try { var rows = Object.keys(state.settings).map(function(k){ return { key: k, value: String(state.settings[k]) }; }); var res = await sb.from("settings").upsert(rows); if (res.error) throw res.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
@@ -943,7 +944,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, once: Number(row.one_time_price) || 0, desc: fb.desc || ("نظام جاهز لـ " + row.name), features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: fb.desc || ("نظام جاهز لـ " + row.name), features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -951,13 +952,13 @@ create policy "auth manage settings" on settings for all to authenticated using 
             var ex = reqExtras();
             state.requests = reqRes.data.map(function(row){
               var extra = ex[row.id] || {};
-              return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "الموقع", plan: extra.plan || "لسه بيقرر", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
+              return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "الموقع", plan: row.preferred_plan || extra.plan || "لسه بيقرر", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
             });
           }
           var setRes = await sb.from("settings").select("*");
           if (!setRes.error && setRes.data && setRes.data.length){
             var s = Object.assign({}, defaultSettings());
-            setRes.data.forEach(function(r){ if (r.key === "trialDays") s.trialDays = Number(r.value) || 14; else if (r.key in s) s[r.key] = r.value; });
+            setRes.data.forEach(function(r){ if (r.key === "trialDays") s.trialDays = Number(r.value) || 14; else if (r.key in s) s[r.key] = (r.key === "storeName" && r.value === "متجر البرامج") ? "شغال" : r.value; });
             state.settings = s;
             fillSettings();
           }
@@ -1043,40 +1044,40 @@ create policy "auth manage settings" on settings for all to authenticated using 
 
       function defaultSystems() {
         return [
-          { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 299, once: 4500, visible: true,
+          { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 299, yearly: 2990, visible: true,
             desc: "نقطة بيع سريعة وإدارة مخزون وفواتير لمحلات السوبر ماركت والبقالة.",
             features: ["نقطة بيع بالباركود", "إدارة مخزون وتنبيهات النواقص", "حسابات موردين وآجل", "تقارير مبيعات وأرباح يومية", "دعم أكثر من فرع ومخزن"] },
-          { id: "cafe", name: "كاشير كافيه ومطعم", cat: "أغذية ومشروبات", monthly: 349, once: 5200, visible: true,
+          { id: "cafe", name: "كاشير كافيه ومطعم", cat: "أغذية ومشروبات", monthly: 349, yearly: 3490, visible: true,
             desc: "إدارة طاولات وطلبات ومطبخ، من استلام الأوردر لحد قفل الشيفت.",
             features: ["إدارة طاولات وطلبات صالة وتيك أواي", "شاشة مطبخ وطباعة طلبات التحضير", "منيو بأصناف وإضافات وأحجام", "حساب شيفتات الكاشير", "تقارير الأصناف الأكثر مبيعًا"] },
-          { id: "pharmacy", name: "إدارة صيدلية", cat: "صحة", monthly: 399, once: 6000, visible: true,
+          { id: "pharmacy", name: "إدارة صيدلية", cat: "صحة", monthly: 399, yearly: 3990, visible: true,
             desc: "مخزون أدوية بتواريخ صلاحية وبدائل، وبيع سريع وآمن للصيدليات.",
             features: ["تنبيهات انتهاء الصلاحية", "البحث بالاسم التجاري والعلمي والبدائل", "إدارة شركات التأمين والروشتات", "جرد سريع بالباركود", "تقارير حركة الأصناف والشراء"] },
-          { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 279, once: 4200, visible: true,
+          { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 279, yearly: 2790, visible: true,
             desc: "مقاسات وألوان وموديلات، وبيع ومرتجعات من غير لخبطة في المخزون.",
             features: ["أصناف بمقاسات وألوان", "طباعة باركود وملصقات أسعار", "مرتجعات واستبدالات", "خصومات ومواسم وعروض", "تقارير مبيعات كل فرع"] },
-          { id: "mobiles", name: "محلات موبايلات", cat: "تجزئة", monthly: 329, once: 4900, visible: true,
+          { id: "mobiles", name: "محلات موبايلات", cat: "تجزئة", monthly: 329, yearly: 3290, visible: true,
             desc: "بيع أجهزة بالسيريال، وإكسسوارات، وصيانة وأقساط في سيستم واحد.",
             features: ["بيع بالرقم التسلسلي والسيريال", "إدارة صيانة واستلام أجهزة", "أقساط ومتابعة تحصيل", "كروت شحن وخطوط", "كشف حساب عميل كامل"] },
-          { id: "gym", name: "إدارة جيم", cat: "رياضة وخدمات", monthly: 299, once: 4500, visible: true,
+          { id: "gym", name: "إدارة جيم", cat: "رياضة وخدمات", monthly: 299, yearly: 2990, visible: true,
             desc: "اشتراكات وحضور الأعضاء وتجديدات، مع متابعة المدربين والحصص.",
             features: ["اشتراكات وباقات وتجميد", "تسجيل حضور بالكارت أو البصمة", "تنبيهات قرب انتهاء الاشتراك", "حصص ومدربون وجداول", "تقارير إيرادات واشتراكات جديدة"] },
-          { id: "salon", name: "كوافير وصالون", cat: "رياضة وخدمات", monthly: 249, once: 3800, visible: true,
+          { id: "salon", name: "كوافير وصالون", cat: "رياضة وخدمات", monthly: 249, yearly: 2490, visible: true,
             desc: "حجوزات ومواعيد وخدمات، وحساب عمولات فريق العمل بسهولة.",
             features: ["حجوزات ومواعيد يومية", "خدمات وباقات عروض", "عمولات ونسب فريق العمل", "سجل زيارات وملاحظات كل عميلة", "تقارير دخل اليوم والشهر"] },
-          { id: "laundry", name: "مغسلة ملابس", cat: "رياضة وخدمات", monthly: 229, once: 3500, visible: true,
+          { id: "laundry", name: "مغسلة ملابس", cat: "رياضة وخدمات", monthly: 229, yearly: 2290, visible: true,
             desc: "استلام وتسليم طلبات الغسيل والكي، ومتابعة حالة كل طلب.",
             features: ["إيصالات استلام برقم الطلب", "متابعة حالة الطلب خطوة بخطوة", "أسعار حسب نوع القطعة والخدمة", "تنبيهات الطلبات الجاهزة للتسليم", "حسابات عملاء الآجل"] },
-          { id: "clinic", name: "إدارة عيادة", cat: "صحة", monthly: 449, once: 6800, visible: true,
+          { id: "clinic", name: "إدارة عيادة", cat: "صحة", monthly: 449, yearly: 4490, visible: true,
             desc: "حجوزات مرضى وملفات طبية وكشوفات، وتنظيم مواعيد العيادة.",
             features: ["حجوزات وقائمة انتظار", "ملف طبي وزيارات كل مريض", "روشتات جاهزة للطباعة", "متابعة كشوفات وإعادة", "تقارير إيرادات العيادة"] },
-          { id: "center", name: "سنتر دروس", cat: "تعليم", monthly: 279, once: 4200, visible: true,
+          { id: "center", name: "سنتر دروس", cat: "تعليم", monthly: 279, yearly: 2790, visible: true,
             desc: "مجموعات وطلاب وحضور واشتراكات شهرية لمراكز الدروس والكورسات.",
             features: ["مجموعات ومواد ومدرسون", "حضور وغياب بالباركود", "اشتراكات شهرية ومتأخرات", "رسائل تذكير لأولياء الأمور", "تقارير دخل كل مجموعة"] },
-          { id: "workshop", name: "ورشة سيارات", cat: "رياضة وخدمات", monthly: 329, once: 4900, visible: true,
+          { id: "workshop", name: "ورشة سيارات", cat: "رياضة وخدمات", monthly: 329, yearly: 3290, visible: true,
             desc: "أوامر شغل وصيانة وقطع غيار، وكشف حساب لكل عربية وعميل.",
             features: ["أوامر شغل ومتابعة الصيانة", "قطع غيار ومخزون الورشة", "سجل صيانة كل سيارة", "فواتير أجور وقطع", "حسابات عملاء وفنيين"] },
-          { id: "bookstore", name: "مكتبة وأدوات مكتبية", cat: "تجزئة", monthly: 199, once: 3000, visible: true,
+          { id: "bookstore", name: "مكتبة وأدوات مكتبية", cat: "تجزئة", monthly: 199, yearly: 1990, visible: true,
             desc: "بيع كتب وأدوات وتصوير وطباعة، ومخزون بسيط وسريع للمكتبات.",
             features: ["نقطة بيع سريعة", "خدمات تصوير وطباعة بأسعارها", "مخزون كتب وأدوات", "طلبات المدارس والحجز", "تقارير مبيعات يومية"] }
         ];
@@ -1084,7 +1085,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
 
       function defaultSettings() {
         return {
-          storeName: "متجر البرامج",
+          storeName: "شغال",
           tagline: "أنظمة جاهزة لإدارة نشاطك التجاري",
           currency: "ج.م",
           whatsapp: "",
@@ -1247,7 +1248,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
             '<p class="sys-desc">' + esc(s.desc) + "</p>" +
             '<div class="sys-prices">' +
               '<div class="price-box"><div class="p-label">شهري</div><div class="p-value">' + fmt(s.monthly) + " " + esc(cur()) + "</div></div>" +
-              '<div class="price-box"><div class="p-label">مرة واحدة</div><div class="p-value">' + fmt(s.once) + " " + esc(cur()) + "</div></div>" +
+              '<div class="price-box"><div class="p-label">سنوي</div><div class="p-value">' + fmt(s.yearly) + " " + esc(cur()) + "</div></div>" +
             "</div>" +
             '<ul class="sys-features">' + feats + more + "</ul>" +
             '<div class="sys-actions">' +
@@ -1264,7 +1265,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("sysName").value = sys ? sys.name : "";
         $("sysCatInput").value = sys ? sys.cat : "";
         $("sysMonthly").value = sys ? sys.monthly : "";
-        $("sysOnce").value = sys ? sys.once : "";
+        $("sysYearly").value = sys ? sys.yearly : "";
         $("sysDesc").value = sys ? sys.desc : "";
         $("sysFeatures").value = sys ? sys.features.join("\n") : "";
         $("sysVisible").checked = sys ? !!sys.visible : true;
@@ -1281,7 +1282,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           name: $("sysName").value.trim(),
           cat: $("sysCatInput").value.trim() || "عام",
           monthly: Math.max(0, Number($("sysMonthly").value) || 0),
-          once: Math.max(0, Number($("sysOnce").value) || 0),
+          yearly: Math.max(0, Number($("sysYearly").value) || 0),
           desc: $("sysDesc").value.trim(),
           features: $("sysFeatures").value.split("\n").map(function (f) { return f.trim(); }).filter(Boolean),
           visible: $("sysVisible").checked
@@ -1589,7 +1590,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       $("settingsForm").addEventListener("submit", function (e) {
         e.preventDefault();
         state.settings = {
-          storeName: $("setStoreName").value.trim() || "متجر البرامج",
+          storeName: $("setStoreName").value.trim() || "شغال",
           tagline: $("setTagline").value.trim(),
           currency: $("setCurrency").value.trim() || "ج.م",
           whatsapp: $("setWhatsapp").value.trim(),
@@ -1680,14 +1681,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
 
       $("printBtn").addEventListener("click", function () {
         var rows = state.systems.map(function (s, i) {
-          return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.cat) + "</td><td>" + fmt(s.monthly) + " " + esc(cur()) + "</td><td>" + fmt(s.once) + " " + esc(cur()) + "</td><td>" + (s.visible ? "ظاهر" : "مخفي") + "</td></tr>";
+          return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.cat) + "</td><td>" + fmt(s.monthly) + " " + esc(cur()) + "</td><td>" + fmt(s.yearly) + " " + esc(cur()) + "</td><td>" + (s.visible ? "ظاهر" : "مخفي") + "</td></tr>";
         }).join("");
         var w = window.open("", "_blank");
         if (!w) { toast("المتصفح منع فتح نافذة الطباعة"); return; }
         w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الأنظمة والأسعار</title>' +
           "<style>body{font-family:sans-serif;padding:24px;color:#14201b}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:8px 10px;text-align:start;font-size:14px}th{background:#eef2f0}p{color:#555;font-size:13px}</style></head><body>" +
           "<h1>" + esc(state.settings.storeName) + " — الأنظمة والأسعار</h1><p>" + esc(todayStr()) + " · مدة التجربة المجانية: " + fmt(state.settings.trialDays) + " يوم</p>" +
-          "<table><thead><tr><th>#</th><th>السيستم</th><th>التصنيف</th><th>شهري</th><th>مرة واحدة</th><th>الحالة</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>");
+          "<table><thead><tr><th>#</th><th>السيستم</th><th>التصنيف</th><th>شهري</th><th>سنوي</th><th>الحالة</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>");
         w.document.close();
         w.focus();
         setTimeout(function () { w.print(); }, 300);
