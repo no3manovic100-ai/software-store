@@ -87,6 +87,38 @@ a{color:inherit}.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
 .state p{color:var(--muted);max-width:480px;margin:10px auto 24px}
 footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);font-size:14px;margin-top:40px}
 .footer-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+.showcase{position:relative;background:linear-gradient(160deg,var(--brand-dark),#0a2e22 60%,#123);border-radius:28px;padding:26px;box-shadow:0 30px 70px rgba(7,63,46,.35);overflow:hidden}
+.showcase::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 85% -10%,rgba(47,191,143,.35),transparent 60%),radial-gradient(500px 260px at 0% 110%,rgba(242,181,68,.18),transparent 60%);pointer-events:none}
+.frame{position:relative;background:#0d1512;border:1px solid rgba(255,255,255,.18);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.frame-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.1)}
+.dot{width:11px;height:11px;border-radius:50%}
+.frame-url{flex:1;max-width:420px;margin-inline:auto;background:rgba(255,255,255,.09);color:#cfe8da;border-radius:999px;padding:3px 14px;font-size:12.5px;text-align:center;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{position:relative;aspect-ratio:16/10;background:#08110d;cursor:zoom-in;touch-action:pan-y}
+@media(max-width:640px){.stage{aspect-ratio:4/3}.showcase{padding:14px;border-radius:20px}}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
+.stage img.on{opacity:1;transform:scale(1)}
+.shot-cap{position:absolute;bottom:0;inset-inline:0;padding:34px 18px 14px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-family:"Cairo";font-weight:800;font-size:17px;pointer-events:none}
+.shot-count{position:absolute;top:12px;inset-inline-start:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;direction:ltr}
+.nav-arrow{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center;z-index:3;transition:.2s}
+.nav-arrow:hover{background:var(--brand);transform:translateY(-50%) scale(1.08)}
+#shotPrev{inset-inline-start:12px}#shotNext{inset-inline-end:12px}
+.thumbs{position:relative;display:flex;gap:10px;margin-top:16px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.thumb{flex:0 0 118px;height:74px;border-radius:12px;overflow:hidden;border:2px solid transparent;opacity:.55;cursor:pointer;padding:0;background:#000;transition:.25s}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb:hover{opacity:.9;transform:translateY(-2px)}
+.thumb.on{border-color:var(--accent);opacity:1;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.progress{position:relative;height:4px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:6px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(4,10,7,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:20px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:96vw;max-height:82vh;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);cursor:zoom-in;transition:transform .3s}
+.lightbox img.zoomed{transform:scale(1.9);cursor:zoom-out}
+.lb-cap{color:#fff;font-family:"Cairo";font-weight:800;font-size:18px;text-align:center}
+.lb-btn{position:absolute;top:18px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:22px;cursor:pointer}
+#lbClose{inset-inline-end:18px}
+.lb-nav{top:50%;transform:translateY(-50%)}
+#lbPrev{inset-inline-start:14px}#lbNext{inset-inline-end:14px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -131,6 +163,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
             <p class="desc" id="sysDesc"></p>
             <div class="hero-cta">
               <a class="btn btn-accent" href="#trial" id="ctaTrial">جرّب مجاناً</a>
+              <a class="btn btn-ghost hidden" href="#screens" id="ctaScreens">شوف الشاشات</a>
               <a class="btn btn-ghost" href="#features">شوف المميزات</a>
             </div>
             <div class="chips">
@@ -156,6 +189,25 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
             <a class="btn btn-primary" href="#trial" style="width:100%" id="ctaTrial2">ابدأ التجربة المجانية</a>
           </aside>
         </div>
+      </div>
+    </section>
+
+
+    <section class="section wrap hidden" id="screens">
+      <h2>شاشات من النظام</h2>
+      <p class="sub">شوف شكل النظام من جوه قبل ما تجربه — دوس على أي صورة عشان تكبرها.</p>
+      <div class="showcase" id="showcase">
+        <div class="frame">
+          <div class="frame-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="frame-url" id="frameUrl">shaghal</span><span style="width:45px"></span></div>
+          <div class="stage" id="stage">
+            <span class="shot-count" id="shotCount"></span>
+            <div class="shot-cap hidden" id="shotCaption"></div>
+            <button class="nav-arrow" id="shotPrev" type="button" aria-label="الصورة اللي قبلها">›</button>
+            <button class="nav-arrow" id="shotNext" type="button" aria-label="الصورة اللي بعدها">‹</button>
+          </div>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="progress"><i id="shotProgress"></i></div>
       </div>
     </section>
 
@@ -213,6 +265,13 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
     </section>
   </div>
 </main>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="صورة مكبرة">
+  <button class="lb-btn" id="lbClose" type="button" aria-label="إغلاق">✕</button>
+  <button class="lb-btn lb-nav" id="lbPrev" type="button" aria-label="اللي قبلها">›</button>
+  <img id="lbImg" alt="">
+  <div class="lb-cap" id="lbCaption"></div>
+  <button class="lb-btn lb-nav" id="lbNext" type="button" aria-label="اللي بعدها">‹</button>
+</div>
 
 <footer>
   <div class="wrap footer-in">
@@ -255,6 +314,104 @@ function setMode(m){
     : "السنوي = 10 شهور بس، شهرين مجاناً";
 }
 
+
+var shots = [], shotIdx = 0, shotTimer = null, shotStart = 0, shotPaused = false;
+function normShots(v){ if (!Array.isArray(v)) return []; return v.map(function(x){ return (typeof x === "string") ? { url: x, caption: "" } : { url: (x && x.url) || "", caption: (x && x.caption) || "" }; }).filter(function(x){ return /^(https?:|data:image)/.test(x.url); }); }
+function showShot(i){
+  if (!shots.length) return;
+  shotIdx = (i + shots.length) % shots.length;
+  var imgs = document.querySelectorAll("#stage img.shot-img");
+  imgs.forEach(function(im, j){ im.classList.toggle("on", j === shotIdx); });
+  document.querySelectorAll("#thumbs .thumb").forEach(function(t, j){
+    t.classList.toggle("on", j === shotIdx);
+    if (j === shotIdx) t.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  });
+  var cap = document.getElementById("shotCaption");
+  cap.textContent = shots[shotIdx].caption || "";
+  cap.classList.toggle("hidden", !shots[shotIdx].caption);
+  document.getElementById("shotCount").textContent = (shotIdx + 1) + " / " + shots.length;
+  var lb = document.getElementById("lightbox");
+  if (lb.classList.contains("open")) syncLightbox();
+  restartShotTimer();
+}
+function restartShotTimer(){
+  clearInterval(shotTimer);
+  var bar = document.getElementById("shotProgress");
+  if (shots.length < 2 || shotPaused){ if (bar) bar.style.width = "0"; return; }
+  shotStart = Date.now();
+  shotTimer = setInterval(function(){
+    var pct = Math.min(100, (Date.now() - shotStart) / 50);
+    if (bar) bar.style.width = pct + "%";
+    if (pct >= 100) showShot(shotIdx + 1);
+  }, 50);
+}
+function renderShots(row){
+  shots = normShots(row.screenshots);
+  var sec = document.getElementById("screens");
+  sec.classList.toggle("hidden", !shots.length);
+  document.getElementById("ctaScreens").classList.toggle("hidden", !shots.length);
+  if (!shots.length) return;
+  document.getElementById("frameUrl").textContent = "shaghal / " + (row.slug || row.name || "");
+  var stage = document.getElementById("stage");
+  stage.querySelectorAll("img.shot-img").forEach(function(im){ im.remove(); });
+  shots.forEach(function(sh, i){
+    var im = document.createElement("img");
+    im.className = "shot-img"; im.src = sh.url; im.alt = sh.caption || ("شاشة من " + row.name);
+    im.loading = i === 0 ? "eager" : "lazy";
+    stage.insertBefore(im, stage.firstChild);
+  });
+  document.getElementById("thumbs").innerHTML = shots.map(function(sh, i){
+    return '<button type="button" class="thumb" data-shot="' + i + '" aria-label="صورة ' + (i + 1) + '"><img src="' + esc(sh.url) + '" alt="" loading="lazy"></button>';
+  }).join("");
+  var single = shots.length < 2;
+  document.getElementById("shotPrev").style.display = single ? "none" : "";
+  document.getElementById("shotNext").style.display = single ? "none" : "";
+  document.getElementById("thumbs").style.display = single ? "none" : "";
+  showShot(0);
+}
+function syncLightbox(){
+  var im = document.getElementById("lbImg");
+  im.src = shots[shotIdx].url; im.alt = shots[shotIdx].caption || "";
+  im.classList.remove("zoomed");
+  document.getElementById("lbCaption").textContent =
+    (shots[shotIdx].caption ? shots[shotIdx].caption + "  ·  " : "") + (shotIdx + 1) + " / " + shots.length;
+}
+document.getElementById("shotPrev").addEventListener("click", function(e){ e.stopPropagation(); showShot(shotIdx - 1); });
+document.getElementById("shotNext").addEventListener("click", function(e){ e.stopPropagation(); showShot(shotIdx + 1); });
+document.getElementById("thumbs").addEventListener("click", function(e){
+  var t = e.target.closest("[data-shot]"); if (t) showShot(Number(t.getAttribute("data-shot")));
+});
+(function(){
+  var stage = document.getElementById("stage"), box = document.getElementById("showcase"), x0 = null;
+  stage.addEventListener("click", function(){
+    if (!shots.length) return;
+    syncLightbox();
+    document.getElementById("lightbox").classList.add("open");
+    document.body.style.overflow = "hidden";
+  });
+  stage.addEventListener("pointerdown", function(e){ x0 = e.clientX; });
+  stage.addEventListener("pointerup", function(e){
+    if (x0 === null) return;
+    var dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 45){ showShot(shotIdx + (dx > 0 ? -1 : 1)); }
+  });
+  ["mouseenter","focusin","touchstart"].forEach(function(ev){ box.addEventListener(ev, function(){ shotPaused = true; restartShotTimer(); }, { passive: true }); });
+  ["mouseleave","focusout"].forEach(function(ev){ box.addEventListener(ev, function(){ shotPaused = false; restartShotTimer(); }); });
+  function closeLb(){ document.getElementById("lightbox").classList.remove("open"); document.body.style.overflow = ""; }
+  document.getElementById("lbClose").addEventListener("click", closeLb);
+  document.getElementById("lbPrev").addEventListener("click", function(){ showShot(shotIdx - 1); });
+  document.getElementById("lbNext").addEventListener("click", function(){ showShot(shotIdx + 1); });
+  document.getElementById("lbImg").addEventListener("click", function(){ this.classList.toggle("zoomed"); });
+  document.getElementById("lightbox").addEventListener("click", function(e){ if (e.target === this) closeLb(); });
+  document.addEventListener("keydown", function(e){
+    var open = document.getElementById("lightbox").classList.contains("open");
+    if (e.key === "Escape" && open) closeLb();
+    if (!shots.length) return;
+    if (e.key === "ArrowLeft") showShot(shotIdx + 1);
+    if (e.key === "ArrowRight") showShot(shotIdx - 1);
+  });
+})();
+
 function render(row, others){
   current = row;
   var fb = FALLBACK[row.slug] || FALLBACK[ALIAS[row.slug]] || {};
@@ -282,6 +439,7 @@ function render(row, others){
   document.getElementById("stepTrial").textContent = "استخدم النظام " + trialDays + " يوم مجاناً على شغلك الحقيقي وشوف الفرق بنفسك.";
   document.getElementById("trialTitle").textContent = "جرّب " + row.name + " مجاناً " + trialDays + " يوم";
   setMode("monthly");
+  renderShots(row);
 
   var rel = (others || []).filter(function(r){ return r.slug !== row.slug && r.visible !== false; }).slice(0, 3);
   document.getElementById("relatedSection").classList.toggle("hidden", !rel.length);

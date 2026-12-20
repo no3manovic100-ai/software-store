@@ -134,6 +134,7 @@ img,svg{display:block}
 @media(max-width:620px){.grid{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;box-shadow:var(--shadow);position:relative}
 .card.hidden{display:none}
+.card-cover{display:block;margin:-22px -22px 16px;height:170px;overflow:hidden;border-radius:var(--radius) var(--radius) 0 0;background:#0b1f17}.card-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}.card:hover .card-cover img{transform:scale(1.05)}
 .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .icon-box{width:56px;height:56px;border-radius:16px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex-shrink:0}
 .badge{font-size:12px;font-weight:800;background:var(--accent-soft);color:var(--accent-ink);padding:5px 10px;border-radius:999px;white-space:nowrap}
@@ -901,6 +902,7 @@ function slugForSystemName(name){
 function escHtml(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
+function firstShot(row){ var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image)/.test(u)) return u; } return ""; }
 function sbCardHtml(row){
   var key = storeKeyForSlug(row.slug);
   var det = DETAILS[key] || {};
@@ -909,7 +911,9 @@ function sbCardHtml(row){
   var desc = row.description || det.desc || ("نظام جاهز لـ " + row.name + " — بالعربي وبيشتغل من غير نت.");
   var badge = det.badge || (row.category || "نظام جاهز");
   DETAILS[row.slug] = { badge: badge, title: row.name, desc: desc, monthly: fmtNum(row.monthly_price) + " ج.م / شهرياً", yearly: fmtNum(yearlyOf(row)) + " ج.م / سنوياً", for: row.category || "", feats: feats };
+  var cover = firstShot(row);
   return '<article class="card" data-id="' + escHtml(row.slug) + '" data-cat="' + catFilter + '" data-name="' + escHtml(row.name) + '" data-dynamic="1">'
+    + (cover ? '<a class="card-cover" href="system.html?s=' + encodeURIComponent(row.slug) + '#screens"><img src="' + escHtml(cover) + '" alt="' + escHtml(row.name) + '" loading="lazy"></a>' : '')
     + '<div class="card-top"><span class="icon-box" style="font-size:28px">' + escHtml(row.icon || "◈") + '</span><span class="badge">' + escHtml(badge) + '</span></div>'
     + '<h3><a href="system.html?s=' + encodeURIComponent(row.slug) + '">' + escHtml(row.name) + '</a></h3><p class="desc">' + escHtml(desc) + '</p>'
     + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('') + '</ul>'
@@ -938,6 +942,11 @@ async function loadSystemsFromSupabase(){
       var h3 = card.querySelector("h3");
       if (h3 && row.name) h3.innerHTML = '<a href="system.html?s=' + encodeURIComponent(row.slug) + '">' + escHtml(row.name) + '</a>';
       card.setAttribute("data-name", row.name || "");
+      var coverUrl = firstShot(row);
+      var coverEl = card.querySelector(".card-cover");
+      if (coverUrl && !coverEl){ card.insertAdjacentHTML("afterbegin", '<a class="card-cover" href="system.html?s=' + encodeURIComponent(row.slug) + '#screens"><img src="' + escHtml(coverUrl) + '" alt="' + escHtml(row.name) + '" loading="lazy"></a>'); }
+      else if (coverUrl && coverEl){ coverEl.querySelector("img").src = coverUrl; }
+      else if (!coverUrl && coverEl){ coverEl.remove(); }
       var descEl = card.querySelector(".desc");
       if (descEl && row.description) descEl.textContent = row.description;
       var iconEl = card.querySelector(".icon-box");

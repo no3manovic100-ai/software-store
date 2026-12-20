@@ -359,6 +359,16 @@
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; scroll-behavior: auto !important; }
       }
+
+      .shots-box{border:1.5px dashed var(--line);border-radius:14px;padding:14px;background:var(--surface-2)}
+      .shots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+      .shot-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+      .shot-item img{width:100%;height:96px;object-fit:cover;display:block;background:#0b1f17}
+      .shot-item .shot-cap{width:100%;border:0;border-top:1px solid var(--line);padding:8px;font:inherit;font-size:13px;background:transparent;color:var(--ink)}
+      .shot-tools{display:flex;gap:4px;padding:6px}
+      .shot-tools button{flex:1;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;cursor:pointer;font-weight:700}
+      .shot-tools button:disabled{opacity:.35;cursor:default}
+      .shot-main{font-size:11px;font-weight:800;color:var(--brand)}
     </style>
   </head>
   <body class="locked">
@@ -812,6 +822,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <p class="f-help">Write each feature on its own line.</p>
             </div>
             <div class="full">
+              <label class="f-label" for="sysShots">System screenshots (شاشات النظام)</label>
+              <div class="shots-box">
+                <input class="field-input" id="sysShots" type="file" accept="image/*" multiple />
+                <p class="f-help" id="sysShotsHelp">Upload app screens — they appear as a premium showcase on the system page. First image is the main cover. Add a caption under each, reorder with ← →.</p>
+                <div class="shots-grid" id="sysShotsGrid"></div>
+              </div>
+            </div>
+            <div class="full">
               <label class="switch">
                 <input type="checkbox" id="sysVisible" />
                 <span class="track"></span>
@@ -931,12 +949,16 @@ create policy "auth manage settings" on settings for all to authenticated using 
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
       function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
       function slugForAdminId(id){ if (!id) return null; if (SLUG_FOR_ADMIN_ID[id]) return SLUG_FOR_ADMIN_ID[id]; var s = sysById(id); return s ? (s.slug || null) : null; }
-      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "", sort_order: Number(s.sort) || 0, trial_days: Number(s.trialDays) || 14 }; }
-      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; delete r.sort_order; delete r.trial_days; return r; }
+
+      function normShots(v){ if (!Array.isArray(v)) return []; return v.map(function(x){ return (typeof x === "string") ? { url: x, caption: "" } : { url: (x && x.url) || "", caption: (x && x.caption) || "" }; }).filter(function(x){ return x.url; }); }
+      function shotStoragePath(url){ var m = String(url || "").match(/\/system-screenshots\/(.+)$/); return m ? decodeURIComponent(m[1].split("?")[0]) : null; }
+      async function deleteShotObjects(list){ if (!sb) return; var paths = normShots(list).map(function(x){ return shotStoragePath(x.url); }).filter(Boolean); if (paths.length){ try { await sb.storage.from("system-screenshots").remove(paths); } catch (e) {} } }
+      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "", sort_order: Number(s.sort) || 0, trial_days: Number(s.trialDays) || 14, screenshots: normShots(s.screenshots) }; }
+      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; delete r.sort_order; delete r.trial_days; delete r.screenshots; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
       async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("Connected to Supabase ✓", true); } catch (err) { sbToastErr(); } }
       async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("Connected to Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
-      async function sbDeleteSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").delete().eq("id", s.id); if (r.error) throw r.error; } catch (err) { sbToastErr(); } }
+      async function sbDeleteSystem(s){ if (!sb || !s._db) return; await deleteShotObjects(s.screenshots); try { var r = await sb.from("systems").delete().eq("id", s.id); if (r.error) throw r.error; } catch (err) { sbToastErr(); } }
       function reqExtras(){ try { return JSON.parse(localStorage.getItem("sb_req_extras") || "{}"); } catch (e) { return {}; } }
       function saveReqExtras(m){ try { localStorage.setItem("sb_req_extras", JSON.stringify(m)); } catch (e) {} }
       async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new", preferred_plan: r.plan || null }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error){ var legacy = Object.assign({}, row); delete legacy.preferred_plan; res = await sb.from("trial_requests").insert(legacy).select().single(); } if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("Could not save request to Supabase — saved locally only"); } }
@@ -991,7 +1013,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, screenshots: normShots(row.screenshots), _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -1404,6 +1426,47 @@ create policy "auth manage settings" on settings for all to authenticated using 
         }).join("");
       }
 
+
+      var sysShots = [], removedShots = [];
+      function renderSysShots(){
+        var g = $("sysShotsGrid"); if (!g) return;
+        g.innerHTML = sysShots.map(function(sh, i){
+          return '<div class="shot-item"><img src="' + esc(sh.url) + '" alt="">'
+            + '<input class="shot-cap" data-shot-cap="' + i + '" type="text" placeholder="Caption (optional)" value="' + esc(sh.caption || "") + '">'
+            + '<div class="shot-tools"><button type="button" data-shot-move="' + i + ':-1"' + (i === 0 ? " disabled" : "") + '>←</button>'
+            + '<button type="button" data-shot-move="' + i + ':1"' + (i === sysShots.length - 1 ? " disabled" : "") + '>→</button>'
+            + '<button type="button" data-shot-del="' + i + '">Delete</button></div>'
+            + (i === 0 ? '<div class="shot-main" style="padding:0 8px 8px">★ Main cover</div>' : '') + '</div>';
+        }).join("") || '<p class="f-help" style="margin:0">No screenshots yet.</p>';
+      }
+      function compressImage(file){
+        return new Promise(function(resolve, reject){
+          var img = new Image(), url = URL.createObjectURL(file);
+          img.onload = function(){
+            var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            c.toBlob(function(b){ b ? resolve(b) : reject(new Error("compress")); }, "image/jpeg", 0.82);
+          };
+          img.onerror = reject; img.src = url;
+        });
+      }
+      async function uploadShot(file){
+        var blob = await compressImage(file);
+        if (sb){
+          var path = "sys/" + Date.now() + "-" + Math.random().toString(36).slice(2, 9) + ".jpg";
+          var up = await sb.storage.from("system-screenshots").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+          if (!up.error){
+            var pub = sb.storage.from("system-screenshots").getPublicUrl(path);
+            if (pub && pub.data && pub.data.publicUrl) return pub.data.publicUrl;
+          }
+          toast("Storage upload failed — run the screenshots SQL, image kept embedded for now");
+        }
+        return await new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); });
+      }
       function openSysModal(sys) {
         $("sysModalTitle").textContent = sys ? "Edit: " + sys.name : "Add new system";
         $("sysId").value = sys ? sys.id : "";
@@ -1417,6 +1480,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("sysVisible").checked = sys ? !!sys.visible : true;
         $("sysOrder").value = sys ? (sys.sort || 0) : state.systems.length + 1;
         $("sysTrial").value = sys ? (sys.trialDays || 14) : 14;
+        sysShots = normShots(sys ? sys.screenshots : []); removedShots = []; renderSysShots();
         document.querySelectorAll(".curLabel").forEach(function (el) { el.textContent = cur(); });
         $("sysModalBackdrop").classList.add("open");
         setTimeout(function () { $("sysName").focus(); }, 50);
@@ -1436,9 +1500,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
           features: $("sysFeatures").value.split("\n").map(function (f) { return f.trim(); }).filter(Boolean),
           visible: $("sysVisible").checked,
           sort: Number($("sysOrder").value) || 0,
-          trialDays: Math.max(0, Number($("sysTrial").value) || 14)
+          trialDays: Math.max(0, Number($("sysTrial").value) || 14),
+          screenshots: sysShots.slice()
         };
         if (!data.name) return;
+        if (removedShots.length) deleteShotObjects(removedShots);
         if (id) {
           var s = sysById(id);
           if (s) { for (var k in data) s[k] = data[k]; sbUpsertSystem(s); }
@@ -1455,6 +1521,28 @@ create policy "auth manage settings" on settings for all to authenticated using 
         refresh();
       });
       $("sysCancel").addEventListener("click", closeSysModal);
+      $("sysShots").addEventListener("change", async function(e){
+        var files = Array.prototype.slice.call(e.target.files || []);
+        e.target.value = "";
+        if (!files.length) return;
+        $("sysShotsHelp").textContent = "Uploading " + files.length + " screenshot(s)…";
+        for (var i = 0; i < files.length; i++){
+          try { var url = await uploadShot(files[i]); sysShots.push({ url: url, caption: "" }); renderSysShots(); }
+          catch (err) { toast("Could not read one image"); }
+        }
+        $("sysShotsHelp").textContent = "First image is the main cover. Add a caption under each, reorder with ← →.";
+      });
+      $("sysShotsGrid").addEventListener("click", function(e){
+        var del = e.target.closest("[data-shot-del]"), mv = e.target.closest("[data-shot-move]");
+        if (del){ var i = Number(del.getAttribute("data-shot-del")); removedShots.push(sysShots[i]); sysShots.splice(i, 1); renderSysShots(); }
+        if (mv){ var p = mv.getAttribute("data-shot-move").split(":"); var j = Number(p[0]), d = Number(p[1]);
+          var t = sysShots[j]; sysShots[j] = sysShots[j + d]; sysShots[j + d] = t; renderSysShots(); }
+      });
+      $("sysShotsGrid").addEventListener("input", function(e){
+        var cap = e.target.closest("[data-shot-cap]");
+        if (cap) sysShots[Number(cap.getAttribute("data-shot-cap"))].caption = cap.value;
+      });
+
       $("sysModalBackdrop").addEventListener("click", function (e) { if (e.target === this) closeSysModal(); });
       $("addSystemBtn").addEventListener("click", function () { openSysModal(null); });
       $("addSystemBtnTop").addEventListener("click", function () { openSysModal(null); });
