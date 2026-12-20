@@ -467,6 +467,7 @@
           System clients
           <span class="nav-count" id="navClientCount">0</span>
         </button>
+        <button class="nav-btn" type="button" data-nav="platform" aria-pressed="false">Platform customers</button>
         <button class="nav-btn" type="button" data-nav="settings" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           Store settings
@@ -657,7 +658,19 @@
           <p class="hint" style="margin-top:12px">Each client's login (code and password), contact details, and suspension status are stored in the <span dir="ltr">stores</span> table in Supabase and shown here from the database.</p>
         </section>
 
-        <!-- ============ SETTINGS ============ -->
+        <section class="panel" id="panel-platform"><div class="panel-head"><h2>Platform customers & subscriptions</h2><p>Central Jahiz registry: one customer can subscribe to multiple independent products.</p></div>
+<div class="card"><h3>Add customer subscription</h3><form id="platformForm"><div class="form-grid">
+<div><label class="f-label">Customer name *</label><input class="field-input" id="pfName" required></div>
+<div><label class="f-label">Mobile</label><input class="field-input" id="pfPhone" dir="ltr"></div>
+<div><label class="f-label">Product</label><select class="field-input" id="pfProduct"></select></div>
+<div><label class="f-label">Tenant / store code</label><input class="field-input" id="pfTenant" dir="ltr"></div>
+<div><label class="f-label">Plan</label><select class="field-input" id="pfPlan"><option value="trial">Trial</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+<div><label class="f-label">Status</label><select class="field-input" id="pfStatus"><option value="trial">Trial</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option></select></div>
+<div><label class="f-label">Starts</label><input class="field-input" id="pfStart" type="date"></div>
+<div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
+</div><div style="margin-top:14px"><button class="btn btn-primary" type="submit">Save subscription</button> <button class="btn" type="button" id="pfReload">Reload</button></div></form></div>
+<div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
+<!-- ============ SETTINGS ============ -->
         <section class="panel" id="panel-settings">
           <div class="panel-head">
             <h2>Store settings</h2>
@@ -1994,6 +2007,23 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       });
 
       /* ---------- Init ---------- */
+
+      async function loadPlatform(){
+        var list=$("platformList"); if(!list||!sb) return;
+        var sel=$("pfProduct"); sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join("");
+        var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
+        if(r.error){list.textContent="Could not load: "+r.error.message;return;}
+        list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+(x.ends_at?' · ends '+x.ends_at:'')+'</div>'}).join(""):"No subscriptions yet.";
+      }
+      document.addEventListener("click",function(e){if(e.target.closest('[data-nav="platform"]')||e.target.id==="pfReload")setTimeout(loadPlatform,50);});
+      document.addEventListener("submit",async function(e){
+        if(e.target.id!=="platformForm")return; e.preventDefault();
+        var c=await sb.from("platform_customers").insert({name:$("pfName").value.trim(),phone:$("pfPhone").value.trim()||null}).select().single();
+        if(c.error){toast(c.error.message);return;}
+        var slug=$("pfProduct").value, sys=state.systems.find(function(x){return (x.slug||x.id)===slug});
+        var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null});
+        if(r.error){toast(r.error.message);return;} toast("Subscription saved"); e.target.reset(); loadPlatform();
+      });
       function refresh() {
         renderStats();
         renderChart();
