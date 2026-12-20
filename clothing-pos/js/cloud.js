@@ -775,7 +775,7 @@ function tick(force){
 
 export function startAutoSync(){
   if(timer || !cloudOn()) return;
-  timer = setInterval(function(){ tick(false); }, 25000);
+  timer = setInterval(function(){ if(!document.hidden) tick(false); }, 60000);
   window.addEventListener("online", function(){ tick(true); });
   window.addEventListener("focus", function(){ tick(false); });
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) tick(false); });
