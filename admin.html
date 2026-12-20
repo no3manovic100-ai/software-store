@@ -829,6 +829,10 @@ create policy "auth manage settings" on settings for all to authenticated using 
                 <div class="shots-grid" id="sysShotsGrid"></div>
               </div>
             </div>
+            <div><label class="f-label" for="sysAppUrl">Application URL</label><input class="field-input" id="sysAppUrl" type="url" dir="ltr" placeholder="https://…" /></div>
+            <div><label class="f-label" for="sysBackend">Backend / Supabase ref</label><input class="field-input" id="sysBackend" type="text" dir="ltr" /></div>
+            <div><label class="f-label" for="sysVersion">Current version</label><input class="field-input" id="sysVersion" type="text" dir="ltr" /></div>
+            <div><label class="f-label" for="sysProductStatus">Product status</label><select class="field-input" id="sysProductStatus"><option value="active">Active</option><option value="beta">Beta</option><option value="soon">Coming soon</option><option value="archived">Archived</option></select></div>
             <div class="full">
               <label class="switch">
                 <input type="checkbox" id="sysVisible" />
@@ -957,8 +961,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
 function autoIcon(slug,name,cat){ var t=((slug||"")+" "+(name||"")+" "+(cat||"")).toLowerCase();
   var rules=[[/(supermarket|market|سوبر|ماركت|بقالة|ميني)/,"🛒"],[/(cloth|ملابس|هدوم|أحذية|احذية|بوتيك|موضة)/,"👕"],[/(cafe|coffee|كافيه|مطعم|قهوة)/,"☕"],[/(pharm|صيدلية|دواء)/,"💊"],[/(mobile|phone|موبايل|هاتف)/,"📱"],[/(gym|جيم|نادي|رياض)/,"🏋️"],[/(beauty|salon|كوافير|بيوتي|حلاق)/,"💇"],[/(laundry|مغسلة|غسيل)/,"🧺"],[/(clinic|عيادة|طبي|دكتور|أسنان)/,"🩺"],[/(center|school|سنتر|دروس|تعليم|أكاديم)/,"🎓"],[/(workshop|ورشة|صيانة|سيارات)/,"🔧"],[/(book|library|مكتبة|كتب|قرطاسية)/,"📚"],[/(restaurant|أكل|طعام)/,"🍽️"],[/(hotel|فندق)/,"🏨"],[/(bakery|مخبز|حلويات)/,"🥐"],[/(flower|ورد|زهور)/,"💐"],[/(jewel|دهب|مجوهرات)/,"💎"],[/(pet|حيوان)/,"🐾"],[/(real|عقار)/,"🏠"],[/(تجزئة|محلات|بيع|متجر)/,"🏪"],[/(خدمات)/,"🧰"]];
   for(var i=0;i<rules.length;i++) if(rules[i][0].test(t)) return rules[i][1]; return "◈"; }
-function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "", sort_order: Number(s.sort) || 0, trial_days: Number(s.trialDays) || 14, screenshots: normShots(s.screenshots) }; }
-      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; delete r.sort_order; delete r.trial_days; delete r.screenshots; return r; }
+function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "", sort_order: Number(s.sort) || 0, trial_days: Number(s.trialDays) || 14, screenshots: normShots(s.screenshots), app_url: s.appUrl || null, backend_ref: s.backendRef || null, current_version: s.version || null, product_status: s.productStatus || 'active' }; }
+      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; delete r.sort_order; delete r.trial_days; delete r.screenshots; delete r.app_url; delete r.backend_ref; delete r.current_version; delete r.product_status; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
       async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("Connected to Supabase ✓", true); } catch (err) { sbToastErr(); } }
       async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("Connected to Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
@@ -1018,7 +1022,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, screenshots: normShots(row.screenshots), _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, screenshots: normShots(row.screenshots), appUrl: row.app_url || '', backendRef: row.backend_ref || '', version: row.current_version || '', productStatus: row.product_status || 'active', _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -1486,7 +1490,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         $("sysFeatures").value = sys ? sys.features.join("\n") : "";
         $("sysVisible").checked = sys ? !!sys.visible : true;
         $("sysOrder").value = sys ? (sys.sort || 0) : state.systems.length + 1;
-        $("sysTrial").value = sys ? (sys.trialDays || 14) : 14;
+        $("sysTrial").value = sys ? (sys.trialDays || 14) : 14; $("sysAppUrl").value=sys?sys.appUrl||"":""; $("sysBackend").value=sys?sys.backendRef||"":""; $("sysVersion").value=sys?sys.version||"":""; $("sysProductStatus").value=sys?sys.productStatus||"active":"active";
         sysShots = normShots(sys ? sys.screenshots : []); removedShots = []; renderSysShots();
         document.querySelectorAll(".curLabel").forEach(function (el) { el.textContent = cur(); });
         $("sysModalBackdrop").classList.add("open");
@@ -1508,7 +1512,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           visible: $("sysVisible").checked,
           sort: Number($("sysOrder").value) || 0,
           trialDays: Math.max(0, Number($("sysTrial").value) || 14),
-          screenshots: sysShots.slice()
+          screenshots: sysShots.slice(), appUrl: $("sysAppUrl").value.trim(), backendRef: $("sysBackend").value.trim(), version: $("sysVersion").value.trim(), productStatus: $("sysProductStatus").value
         };
         if (!data.name) return;
         if (removedShots.length) deleteShotObjects(removedShots);
