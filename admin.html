@@ -363,8 +363,8 @@
       <div class="auth-card">
         <h2>Admin sign in</h2>
         <form id="authForm">
-          <label class="f-label" for="authEmail">Email</label>
-          <input class="field-input" id="authEmail" type="email" required dir="ltr" style="text-align:end;" />
+          <label class="f-label" for="authUsername">Username</label>
+          <input class="field-input" id="authUsername" type="text" required dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin" />
           <div style="height:10px"></div>
           <label class="f-label" for="authPassword">Password</label>
           <div class="pw-wrap">
@@ -387,6 +387,17 @@
           <input class="field-input" id="newPassword2" type="password" required minlength="6" dir="ltr" autocomplete="new-password" />
           <div class="auth-err" id="recoveryError"></div>
           <button class="btn btn-primary" type="submit" style="width:100%;">Save new password</button>
+        </form>
+        <form id="forgotForm" hidden>
+          <p style="margin:14px 0 8px;font-weight:700">Reset your password</p>
+          <label class="f-label" for="forgotUsername">Username</label>
+          <input class="field-input" id="forgotUsername" type="text" required dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" />
+          <div style="height:10px"></div>
+          <label class="f-label" for="forgotEmail">Recovery email</label>
+          <input class="field-input" id="forgotEmail" type="email" required dir="ltr" autocomplete="email" />
+          <div class="auth-err" id="forgotError"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;">Send reset link</button>
+          <button class="auth-link" id="forgotBack" type="button">Back to sign in</button>
         </form>
         <button class="auth-link" id="authForgot" type="button">Forgot password?</button>
       </div>
@@ -664,6 +675,16 @@
                 <div>
                   <label class="f-label" for="setEmail">Email address</label>
                   <input class="field-input" id="setEmail" type="email" dir="ltr" style="text-align:end;" />
+                </div>
+                <div>
+                  <label class="f-label" for="setAdminUsername">Admin username</label>
+                  <input class="field-input" id="setAdminUsername" type="text" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="admin" />
+                  <p class="f-help">Username used to sign in to this admin panel.</p>
+                </div>
+                <div>
+                  <label class="f-label" for="setAdminRecoveryEmail">Admin recovery email</label>
+                  <input class="field-input" id="setAdminRecoveryEmail" type="email" dir="ltr" autocomplete="email" placeholder="Leave blank to keep the saved one" />
+                  <p class="f-help">Used only to verify forgot-password requests. Stored as a hash, not shown again.</p>
                 </div>
               </div>
             </div>
@@ -992,6 +1013,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       (function initAuthControls(){
         var rememberBox = document.getElementById("authRemember");
         if (rememberBox) rememberBox.checked = getRememberPref();
+        try { var savedUser = localStorage.getItem("shaghal_admin_username"); if (savedUser) document.getElementById("authUsername").value = savedUser; } catch (err) {}
         var toggleBtn = document.getElementById("togglePassword");
         var pwInput = document.getElementById("authPassword");
         var eyeOpen = document.getElementById("eyeOpen");
@@ -1013,35 +1035,74 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); }
         else { document.body.classList.add("locked"); }
       }
+      function normalizeUsername(v){
+        var u = String(v || "").trim().toLowerCase();
+        if (u.slice(-14) === "@shaghal.local") u = u.slice(0, -14);
+        return u;
+      }
+      function validUsername(u){ return /^[a-z0-9][a-z0-9._-]{2,31}$/.test(u); }
+      function usernameToAuthEmail(u){ return normalizeUsername(u) + "@shaghal.local"; }
+      async function sha256Hex(text){
+        var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, "0"); }).join("");
+      }
+      async function recoveryHash(username, email){
+        return sha256Hex(normalizeUsername(username) + ":" + String(email || "").trim().toLowerCase());
+      }
       document.getElementById("authForm").addEventListener("submit", async function(e){
         e.preventDefault();
         var rememberBox = document.getElementById("authRemember");
         var remember = rememberBox ? rememberBox.checked : true;
         setRememberPref(remember);
-        /* التخزين بيتحدد عند إنشاء العميل، فبنعيد إنشاءه حسب اختيار "تذكرني" قبل الدخول */
         var fresh = createSbClient(remember);
         if (fresh){ sb = fresh; clearStaleSbToken(remember); }
         if (!sb) return;
-        var email = document.getElementById("authEmail").value.trim();
+        var username = normalizeUsername(document.getElementById("authUsername").value);
         var pass = document.getElementById("authPassword").value;
         var errEl = document.getElementById("authError");
         errEl.style.color = "";
         errEl.textContent = "";
-        var res = await sb.auth.signInWithPassword({ email: email, password: pass });
-        if (res.error){ errEl.textContent = "Sign-in failed: " + (res.error.message || "invalid credentials"); return; }
+        if (!validUsername(username)){ errEl.textContent = "Enter a valid username (3-32 letters, numbers, dots, dashes or underscores)."; return; }
+        var res = await sb.auth.signInWithPassword({ email: usernameToAuthEmail(username), password: pass });
+        if (res.error){ errEl.textContent = "Sign-in failed: invalid username or password."; return; }
+        try { localStorage.setItem("shaghal_admin_username", username); } catch (err) {}
         document.body.classList.remove("locked");
         await loadFromSupabase();
       });
-      document.getElementById("authForgot").addEventListener("click", async function(e){
+      document.getElementById("authForgot").addEventListener("click", function(e){
         e.preventDefault();
-        var errEl = document.getElementById("authError");
-        if (!sb){ errEl.textContent = "Supabase library failed to load. Check your internet connection."; return; }
-        var email = document.getElementById("authEmail").value.trim();
-        if (!email){ errEl.textContent = "Enter your email above first, then tap Forgot password."; return; }
-        var res = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
-        if (res.error){ errEl.textContent = "Could not send reset email: " + res.error.message; return; }
-        errEl.style.color = "var(--brand-strong)";
-        errEl.textContent = "Password-reset email sent to " + email + " — open it and tap the reset link.";
+        document.getElementById("authForm").hidden = true;
+        document.getElementById("authForgot").hidden = true;
+        var f = document.getElementById("forgotForm");
+        f.hidden = false;
+        var u = normalizeUsername(document.getElementById("authUsername").value);
+        if (u) document.getElementById("forgotUsername").value = u;
+        document.getElementById("forgotUsername").focus();
+      });
+      document.getElementById("forgotBack").addEventListener("click", function(){
+        document.getElementById("forgotForm").hidden = true;
+        document.getElementById("authForm").hidden = false;
+        document.getElementById("authForgot").hidden = false;
+      });
+      document.getElementById("forgotForm").addEventListener("submit", async function(e){
+        e.preventDefault();
+        var msg = document.getElementById("forgotError");
+        var generic = "If the username and recovery email match our records, a password-reset link will be sent to that email.";
+        msg.style.color = "var(--brand-strong)";
+        msg.textContent = generic;
+        if (!sb) return;
+        var username = normalizeUsername(document.getElementById("forgotUsername").value);
+        var email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+        if (!validUsername(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+        try {
+          var res = await sb.from("settings").select("key,value").in("key", ["adminUsername", "adminRecoveryEmailHash"]);
+          if (res.error || !res.data) return;
+          var stored = {};
+          res.data.forEach(function(r){ stored[r.key] = r.value; });
+          if (normalizeUsername(stored.adminUsername) !== username || !stored.adminRecoveryEmailHash) return;
+          if ((await recoveryHash(username, email)) !== stored.adminRecoveryEmailHash) return;
+          await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split("#")[0] });
+        } catch (err) { /* Always show the generic message above. */ }
       });
       document.getElementById("logoutBtn").addEventListener("click", async function(){
         if (sb) await sb.auth.signOut();
@@ -1134,6 +1195,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
           currency: "EGP",
           whatsapp: "",
           email: "",
+          adminUsername: "",
+          adminRecoveryEmailHash: "",
           trialDays: 14,
           supportHours: "Daily 10 AM – 10 PM",
           payments: "فودافون كاش\nتحويل بنكي\nالدفع عند الاستلام"
@@ -1637,6 +1700,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("setCurrency").value = s.currency;
         $("setWhatsapp").value = s.whatsapp;
         $("setEmail").value = s.email;
+        $("setAdminUsername").value = s.adminUsername || "";
+        $("setAdminRecoveryEmail").value = "";
         $("setTrialDays").value = s.trialDays;
         $("setSupportHours").value = s.supportHours;
         $("setPayments").value = s.payments;
@@ -1647,18 +1712,27 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("footerStore").textContent = state.settings.storeName + " — Admin panel";
         document.title = "لوحة تحكم " + state.settings.storeName;
       }
-      $("settingsForm").addEventListener("submit", function (e) {
+      $("settingsForm").addEventListener("submit", async function (e) {
         e.preventDefault();
+        var adminUsername = normalizeUsername($("setAdminUsername").value);
+        var recoveryEmail = $("setAdminRecoveryEmail").value.trim().toLowerCase();
+        if (adminUsername && !validUsername(adminUsername)){ toast("Admin username must be 3-32 letters, numbers, dots, dashes or underscores"); return; }
+        if (recoveryEmail && !adminUsername){ toast("Enter the admin username before saving a recovery email"); return; }
+        var recoveryHashValue = state.settings.adminRecoveryEmailHash || "";
+        if (recoveryEmail) recoveryHashValue = await recoveryHash(adminUsername, recoveryEmail);
         state.settings = {
           storeName: $("setStoreName").value.trim() || "شغال",
           tagline: $("setTagline").value.trim(),
           currency: $("setCurrency").value.trim() || "EGP",
           whatsapp: $("setWhatsapp").value.trim(),
           email: $("setEmail").value.trim(),
+          adminUsername: adminUsername,
+          adminRecoveryEmailHash: recoveryHashValue,
           trialDays: Math.max(0, Number($("setTrialDays").value) || 0),
           supportHours: $("setSupportHours").value.trim(),
           payments: $("setPayments").value
         };
+        if (recoveryEmail && sb && sb.auth) { try { await sb.auth.updateUser({ data: { username: adminUsername, recovery_email: recoveryEmail } }); } catch (err) {} }
         sbSaveSettings();
         addLog("Store settings saved");
         toast("Settings saved");
