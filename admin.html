@@ -667,7 +667,7 @@
 <div><label class="f-label">Plan</label><select class="field-input" id="pfPlan"><option value="trial">Trial</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
 <div><label class="f-label">Status</label><select class="field-input" id="pfStatus"><option value="trial">Trial</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option></select></div>
 <div><label class="f-label">Starts</label><input class="field-input" id="pfStart" type="date"></div>
-<div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
+<div class="full"><label class="f-label">Features JSON</label><input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}'></div><div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
 </div><div style="margin-top:14px"><button class="btn btn-primary" type="submit">Save subscription</button> <button class="btn" type="button" id="pfReload">Reload</button></div></form></div>
 <div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
 <!-- ============ SETTINGS ============ -->
@@ -2021,7 +2021,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var c=await sb.from("platform_customers").insert({name:$("pfName").value.trim(),phone:$("pfPhone").value.trim()||null}).select().single();
         if(c.error){toast(c.error.message);return;}
         var slug=$("pfProduct").value, sys=state.systems.find(function(x){return (x.slug||x.id)===slug});
-        var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null});
+        var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:(()=>{try{return JSON.parse($("pfFeatures").value||'{}')}catch(e){return{}}})()});
         if(r.error){toast(r.error.message);return;} toast("Subscription saved"); e.target.reset(); loadPlatform();
       });
       function refresh() {
