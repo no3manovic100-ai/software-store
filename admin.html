@@ -963,7 +963,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (!window.supabase || !window.supabase.createClient) return null;
         try {
           return window.supabase.createClient(SB_URL, SB_ANON_KEY, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: remember ? window.localStorage : window.sessionStorage }
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.localStorage }
           });
         } catch (e) { return null; }
       }
