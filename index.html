@@ -919,7 +919,7 @@ function sbCardHtml(row){
 async function loadSystemsFromSupabase(){
   if (!sb) return;
   try {
-    var res = await sb.from("systems").select("*").order("created_at", { ascending: true });
+    var res = await sb.from("systems").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) throw res.error;
     var rows = res.data || [];
     if (!rows.length) return;

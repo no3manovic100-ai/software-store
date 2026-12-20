@@ -791,6 +791,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <input class="field-input" id="sysMonthly" type="number" min="0" step="1" required />
             </div>
             <div>
+              <label class="f-label" for="sysOrder">Display order</label>
+              <input class="field-input" id="sysOrder" type="number" step="1" placeholder="Lower shows first" />
+            </div>
+            <div>
+              <label class="f-label" for="sysTrial">Trial days</label>
+              <input class="field-input" id="sysTrial" type="number" min="0" step="1" placeholder="14" />
+            </div>
+            <div>
               <label class="f-label" for="sysYearly">Yearly price (2 months free) (<span class="curLabel">EGP</span>)</label>
               <input class="field-input" id="sysYearly" type="number" min="0" step="1" placeholder="Empty = 10× monthly" />
             </div>
@@ -923,8 +931,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
       function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
       function slugForAdminId(id){ if (!id) return null; if (SLUG_FOR_ADMIN_ID[id]) return SLUG_FOR_ADMIN_ID[id]; var s = sysById(id); return s ? (s.slug || null) : null; }
-      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "" }; }
-      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; return r; }
+      function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "", sort_order: Number(s.sort) || 0, trial_days: Number(s.trialDays) || 14 }; }
+      function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; delete r.sort_order; delete r.trial_days; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
       async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("Connected to Supabase ✓", true); } catch (err) { sbToastErr(); } }
       async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("Connected to Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
@@ -983,7 +991,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -1356,7 +1364,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var q = $("sysSearch").value.trim();
         var cat = $("sysCategory").value;
         var sort = $("sysSort").value;
-        var list = state.systems.filter(function (s) {
+        var list = state.systems.slice().sort(function(x,y){return (x.sort||0)-(y.sort||0);}).filter(function (s) {
           if (cat && s.cat !== cat) return false;
           if (q) {
             var hay = s.name + " " + s.cat + " " + s.desc + " " + s.features.join(" ");
@@ -1407,6 +1415,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         $("sysDesc").value = sys ? sys.desc : "";
         $("sysFeatures").value = sys ? sys.features.join("\n") : "";
         $("sysVisible").checked = sys ? !!sys.visible : true;
+        $("sysOrder").value = sys ? (sys.sort || 0) : state.systems.length + 1;
+        $("sysTrial").value = sys ? (sys.trialDays || 14) : 14;
         document.querySelectorAll(".curLabel").forEach(function (el) { el.textContent = cur(); });
         $("sysModalBackdrop").classList.add("open");
         setTimeout(function () { $("sysName").focus(); }, 50);
@@ -1424,7 +1434,9 @@ create policy "auth manage settings" on settings for all to authenticated using 
           icon: $("sysIcon").value.trim(),
           desc: $("sysDesc").value.trim(),
           features: $("sysFeatures").value.split("\n").map(function (f) { return f.trim(); }).filter(Boolean),
-          visible: $("sysVisible").checked
+          visible: $("sysVisible").checked,
+          sort: Number($("sysOrder").value) || 0,
+          trialDays: Math.max(0, Number($("sysTrial").value) || 14)
         };
         if (!data.name) return;
         if (id) {
