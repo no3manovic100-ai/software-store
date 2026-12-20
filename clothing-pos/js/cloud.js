@@ -188,10 +188,10 @@ export async function pull(){
   if(!d) return null;
   var storeId = S.store.id;
   var sales = d.sales||[], items = d.sale_items||[], variants = d.variants||[], res = d.reservations||[];
-  var styles = d.styles||[], custs = d.customers||[], sups = d.suppliers||[];
+  var styles = d.styles||[], custs = d.customers||[], sups = d.suppliers||[], insts = d.instalments||[];
   var tookVars = dirty ? 0 : variants.length;
-  if(sales.length || items.length || tookVars || res.length || styles.length || custs.length || sups.length){
-    await idbTx(["sales","sale_items","products","reservations","styles","customers","suppliers"], "readwrite", function(tx){
+  if(sales.length || items.length || tookVars || res.length || styles.length || custs.length || sups.length || insts.length){
+    await idbTx(["sales","sale_items","products","reservations","styles","customers","suppliers","instalments"], "readwrite", function(tx){
       styles.forEach(function(st){ if(st.store_id===storeId) tx.objectStore("styles").put(st); });
       if(!dirty) variants.forEach(function(v){
         if(v.store_id!==storeId) return;
@@ -207,6 +207,7 @@ export async function pull(){
       res.forEach(function(r){ if(r.store_id===storeId) tx.objectStore("reservations").put(r); });
       custs.forEach(function(c){ if(c.store_id===storeId) tx.objectStore("customers").put(c); });
       sups.forEach(function(p){ if(p.store_id===storeId) tx.objectStore("suppliers").put(p); });
+      insts.forEach(function(i){ if(i.store_id===storeId) tx.objectStore("instalments").put(i); });
     });
   }
   /* ترقيم الفواتير: فاتورة اتعملت على جهاز تاني ما تاخدش نفس الرقم على الجهاز ده */

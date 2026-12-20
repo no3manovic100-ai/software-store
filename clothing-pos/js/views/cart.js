@@ -637,6 +637,7 @@ async function commitSale(tot, plan, sid){
   sale.points_used = pointsUsed();
   sale.points_earned = (_cu && S.store.loyalty_earn_per > 0) ? Math.floor(tot.total / S.store.loyalty_earn_per) : 0;
   sale.customer_balance = _cu ? (Number(_cu.balance||0) + sale.credit_amount) : null;
+  var _instRows = [];
   try {
     await idbTx(["products","sales","sale_items","counters","audit","outbox","customers","instalments"], "readwrite", async function(t){
       for(var i=0;i<lines.length;i++){
@@ -666,10 +667,12 @@ async function commitSale(tot, plan, sid){
         for(var _q=0; _q<sale.instalment.months; _q++){
           var _amt = _per + (_q === sale.instalment.months-1 ? _rest : 0);
           var _due = new Date(now); _due.setMonth(_due.getMonth() + _q + 1);
-          t.objectStore("instalments").put({ id:uid(), store_id:S.store.id, sale_id:saleId, invoice_no:no,
+          var _irow = { id:uid(), store_id:S.store.id, sale_id:saleId, invoice_no:no,
             customer_id:sale.customer_id || null, customer_name:sale.customer_name || "",
             no:_q+1, of:sale.instalment.months, due_at:_due.toISOString().slice(0,10),
-            amount:_amt, paid_amount:0, paid_at:null, status:"due", created_at:now });
+            amount:_amt, paid_amount:0, paid_at:null, status:"due", created_at:now };
+          _instRows.push(_irow);
+          t.objectStore("instalments").put(_irow);
         }
         auditRecord(t, "instalment", "فاتورة "+no+" — تقسيط "+sale.instalment.months+" قسط، مقدم "+fmtPnum(sale.instalment.down), "invoice:"+no);
       }
@@ -693,6 +696,7 @@ async function commitSale(tot, plan, sid){
   }
   try{
     var _cloud = await import("../cloud.js");
+    for(var _ir=0; _ir<_instRows.length; _ir++){ _cloud.enqueue("instalment", _instRows[_ir]); }
     _cloud.enqueue("sale", salePayload(sale, lines), lines.map(function(l){
       var _p = prodById(l.product_id) || {};
       return { sale_id:saleId, variant_id:l.product_id, name:l.name, size:_p.size||"", color:_p.color||"",

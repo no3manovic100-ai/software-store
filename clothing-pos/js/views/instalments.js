@@ -118,6 +118,11 @@ async function collect(id){
         user_name:S.user ? S.user.name : "", shift_id:S.shift ? S.shift.id : null, created_at:now });
     }
   });
+  try{
+    var _c = await import("../cloud.js");
+    await _c.enqueue("instalment", Object.assign({}, row, { status:"paid", paid_amount:row.amount,
+      paid_at:now, collected_by:S.user ? S.user.name : "" }));
+  }catch(e){}
   toast("اتحصل قسط "+money(left)+" من "+(row.customer_name||"العميل"));
   await renderInstalments();
 }

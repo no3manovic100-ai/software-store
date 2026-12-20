@@ -2,7 +2,7 @@ import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc 
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "../db.js";
-import { cloudOn, pull, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
+import { cloudOn, isPending, pull, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -265,6 +265,7 @@ $("storeForm").addEventListener("submit", async function(e){
         for(var _u=0; _u<freshUsers.length; _u++) await dbPut("users", freshUsers[_u]);
         await setCloudToken(r2.token);
         await setPending(false);
+        S._storePass = pass;
         S.store = localStore; S.users = freshUsers;
         var got = null;
         try { got = await pull(); }
@@ -274,6 +275,7 @@ $("storeForm").addEventListener("submit", async function(e){
         if(!st) return fail("كود المحل غلط — مفيش محل بالكود ده على الجهاز.");
         var ok = await verifyHash(pass, st.pass);
         if(!ok) return fail("كلمة السر غلط.");
+        S._storePass = pass;   /* في الذاكرة بس — بنستخدمها لو المحل لسه مش متسجل على السيرفر */
         S.store = st;
         S.users = (await dbAll("users")).filter(function(u){ return u.store_id===st.id && u.active!==false; });
       }
@@ -427,6 +429,18 @@ $("userForm").addEventListener("submit", async function(e){
     err.textContent = ex.message || "الرقم السري غلط.";
     err.classList.remove("hidden");
     return;
+  }
+  /* محل اتعمل على الجهاز قبل ما المزامنة تشتغل: بيتسجل على السيرفر أول ما المدير يدخل،
+     وبنرفع معاه كل البيانات المحلية بدل ما نعمل محل تاني */
+  if(cloudOn() && S.store && S.user && S.user.role === "manager" && S._storePass){
+    try{
+      if(await isPending()){
+        await registerLocalStore(S._storePass, pin);
+        toast("اتسجل المحل على السيرفر ✓ — البيانات المحلية اترفعت");
+      }
+    }catch(_e){
+      try{ await metaSet("cl_last_err", String(_e && (_e.message || _e))); }catch(__e){}
+    }
   }
   S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
   var rmU = $("rememberUser");

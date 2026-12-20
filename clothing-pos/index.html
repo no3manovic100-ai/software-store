@@ -672,14 +672,30 @@
       </div>
     </section>
 
+    <!-- ===== العملاء ===== -->
+    <section id="view-customers" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;font-size:17px">العملاء والحسابات</h3>
+          <div class="spacer"></div>
+          <button class="btn-green btn-sm" id="custAddBtn">+ عميل جديد</button>
+        </div>
+        <div id="custSummary" class="mini" style="margin-bottom:10px;display:flex;gap:16px;flex-wrap:wrap"></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>العميل</th><th>التليفون</th><th>المستحق</th><th>الحد الائتماني</th><th>النقاط</th><th></th></tr></thead>
+          <tbody id="custBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+
     <!-- ===== الأقساط ===== -->
     <section id="view-instalments" class="hidden">
       <div class="grid kpis" id="instKpis" style="margin-bottom:14px"></div>
       <div class="card">
-        <div class="toolbar">
+        <div class="toolbar" style="flex-wrap:wrap">
           <h3 style="margin:0;font-size:17px">أقساط العملاء</h3>
           <div class="spacer"></div>
-          <input id="instSearch" placeholder="بحث بالاسم أو رقم الفاتورة…" style="max-width:210px" />
+          <input id="instSearch" placeholder="بحث بالاسم أو الفاتورة…" style="max-width:200px;min-width:0" />
           <select id="instFilter" style="max-width:170px">
             <option value="open">المفتوحة</option>
             <option value="late">المتأخرة</option>
