@@ -56,7 +56,10 @@ function bootWatchdog(){
 async function boot(){
   bootWatchdog();
   try {
-    if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
+    if($("buildStamp")){
+      $("buildStamp").textContent = "build " + APP_VERSION;
+      $("buildStamp").title = "إصدار الكاشير " + APP_VERSION;
+    }
     bootMark("فتح قاعدة البيانات");
     await openDB();
     bootMark("قراءة الإعدادات");
