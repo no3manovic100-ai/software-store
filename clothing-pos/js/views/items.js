@@ -263,6 +263,12 @@ async function saveStyle(){
     auditRecord(t, "price_edit", (old? "تعديل صنف " : "إضافة صنف ") + name + " — " + combos.length + " متغيّر", "style:"+styleId);
   });
 
+  try{
+    var _c = await import("../cloud.js");
+    await _c.enqueue("style", st);
+    var _fresh = (await dbAll("products")).filter(function(p){ return (p.style_id||p.id)===styleId; });
+    for(var _k=0; _k<_fresh.length; _k++) await _c.enqueue("variant", _fresh[_k]);
+  }catch(e){}
   $("styleModal").classList.add("hidden");
   await loadProducts();
   renderCats(); renderProducts();

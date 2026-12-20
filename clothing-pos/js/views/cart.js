@@ -646,6 +646,14 @@ async function commitSale(tot, plan, sid){
       }
     }catch(e){}
   }
+  try{
+    var _cloud = await import("../cloud.js");
+    _cloud.enqueue("sale", salePayload(sale, lines), lines.map(function(l){
+      var _p = prodById(l.product_id) || {};
+      return { sale_id:saleId, variant_id:l.product_id, name:l.name, size:_p.size||"", color:_p.color||"",
+               milli:l.milli, unit_price:l.unit_price, line_total:l.line_total, discount:l.discount||0 };
+    }));
+  }catch(e){}
   finishActiveCart();
   focusBarcode();
   await loadProducts();

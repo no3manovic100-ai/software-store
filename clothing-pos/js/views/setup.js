@@ -47,6 +47,7 @@ $("setupForm").addEventListener("submit", async function(e){
   if(pass.length<4) return fail("كلمة سر المحل لازم ٤ حروف أو أكتر.");
   if(pass!==pass2) return fail("كلمة السر والتأكيد مش متطابقين.");
   if(!act) return fail("كود التفعيل مطلوب — اطلبه من صاحب البرنامج.");
+  if(!validActivation(act)) return fail("كود التفعيل غير صحيح. اتأكد من الكود اللي وصلك من صاحب البرنامج (بالشكل 1111-2222) وجرّب تاني.");
   if(!mgrName) return fail("اسم المدير مطلوب.");
   if(mgrPin.length<4) return fail("رقم سر المدير لازم ٤ أرقام أو أكتر.");
   var existing = await dbAll("stores");
@@ -379,5 +380,12 @@ $("userForm").addEventListener("submit", async function(e){
   if(rmU && rmU.checked) rememberUser(); else clearRemember();
   await startSession();
 });
+
+var ACTIVATION_CODE = "1111-2222";
+function normActivation(v){ return String(v||"").replace(/[\s\u200c\u200f]/g,"").trim(); }
+function validActivation(v){
+  var a = normActivation(v);
+  return a === ACTIVATION_CODE || a === ACTIVATION_CODE.replace("-","");
+}
 
 export { showSetup, showStoreLogin, showRecover, demoProducts, selectedUserId, openUserLogin };

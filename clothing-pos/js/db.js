@@ -104,4 +104,19 @@ async function metaGet(k, def){ var r = await dbGet("meta", k); return r && r.va
 
 async function metaSet(k, v){ return dbPut("meta", {key:k, value:v}); }
 
-export { IDB_NAME, _db, openDB, idbReq, idbTx, dbGet, dbAll, dbPut, dbDel, metaGet, metaSet };
+function closeDB(){
+  try{ if(_db){ _db.close(); } }catch(e){}
+  _db = null;
+}
+
+function deleteDB(){
+  return new Promise(function(res,rej){
+    closeDB();
+    var r = indexedDB.deleteDatabase(IDB_NAME);
+    r.onsuccess = function(){ res(true); };
+    r.onerror = function(){ rej(r.error || new Error("مقدرناش نمسح قاعدة البيانات")); };
+    r.onblocked = function(){ res(false); };
+  });
+}
+
+export { closeDB, deleteDB, IDB_NAME, _db, openDB, idbReq, idbTx, dbGet, dbAll, dbPut, dbDel, metaGet, metaSet };

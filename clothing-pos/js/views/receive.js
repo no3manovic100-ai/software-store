@@ -196,6 +196,15 @@ async function saveRec(){
     auditRecord(tx, "purchase", "استلام بضاعة من "+(sup?sup.name:"")+" — "+t.pcs+" قطعة — "+fmtPnum(t.net), "purchase:"+purchaseId);
   });
 
+  try{
+    var _c = await import("../cloud.js");
+    var _pur = (await dbAll("purchases")).filter(function(x){ return x.id===purchaseId; })[0];
+    if(_pur) await _c.enqueue("purchase", _pur);
+    var _sup = (await dbAll("suppliers")).filter(function(x){ return x.id===REC.supplier_id; })[0];
+    if(_sup) await _c.enqueue("supplier", _sup);
+    var _vars = (await dbAll("products")).filter(function(x){ return x.store_id===S.store.id; });
+    for(var _v=0; _v<_vars.length; _v++) await _c.enqueue("variant", _vars[_v]);
+  }catch(e){}
   toast("اتسجل الاستلام — "+t.pcs+" قطعة — "+fmtP(t.net));
   newRec();
   $("rcInvoice").value=""; $("rcSeason").value=""; $("rcNotes").value=""; $("rcDiscount").value="0";

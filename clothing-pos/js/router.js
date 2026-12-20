@@ -8,6 +8,7 @@ import { renderItems } from "./views/items.js";
 import { renderReceive } from "./views/receive.js";
 import { renderLabels } from "./views/labels.js";
 import { renderSeason } from "./views/season.js";
+import { renderReservations } from "./views/reservations.js";
 import { renderReports } from "./views/reports.js";
 import { renderSettings } from "./views/settings.js";
 import { renderUsersView } from "./views/users.js";
@@ -21,7 +22,7 @@ import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.j
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", customers:"العملاء", inventory:"الأصناف والمخزون", suppliers:"الموردين", purchases:"استلام بضاعة", labels:"تيكت الباركود", season:"الموسم والراكد", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", customers:"العملاء", inventory:"الأصناف والمخزون", suppliers:"الموردين", purchases:"استلام بضاعة", labels:"تيكت الباركود", season:"الموسم والراكد", reservations:"الحجوزات والعربون", stock:"حركة المخزون", reports:"التقارير", shift:"الوردية X / Z", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", settings:"الإعدادات" };
 
 
 function switchView(v){
@@ -38,7 +39,7 @@ function switchView(v){
     var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");
     if(_rm && _rm.userId){ _rm.view = v; localStorage.setItem("pos_remember_v1", JSON.stringify(_rm)); }
   }catch(e){}
-  ["pos","inventory","stock","suppliers","purchases","labels","season","reports","shift","audit","users","roles","promotions","customers","settings"].forEach(function(name){
+  ["pos","inventory","stock","suppliers","purchases","labels","reservations","season","reports","shift","audit","users","roles","promotions","customers","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
@@ -49,6 +50,7 @@ function switchView(v){
   if(v==="inventory") renderItems();
   if(v==="labels") renderLabels();
   if(v==="season") renderSeason();
+  if(v==="reservations") renderReservations();
   if(v==="shift") renderShift();
   if(v==="audit") renderAudit();
   if(v==="stock") renderStockView();

@@ -1,7 +1,7 @@
 import { auditRecord, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { requireManager } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
-import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
+import { dbAll, dbGet, dbPut, idbTx, metaSet, deleteDB } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { renderPrintPanel } from "../print.js";
 import { renderAll } from "../router.js";
@@ -227,6 +227,35 @@ document.querySelectorAll(".tab[data-mode]").forEach(function(b){
   });
 });
 
+
+/* حذف المحل وإعادة التهيئة — بيمسح قاعدة البيانات المحلية بالكامل */
+(function(){
+  var btn = document.getElementById("wipeStoreBtn");
+  if(!btn) return;
+  btn.addEventListener("click", async function(){
+    var w = window.prompt("ده هيمسح كل بيانات المحل على الجهاز ده ومفيش رجوع.\nاكتب كلمة: حذف");
+    if(w === null) return;
+    if(String(w).trim() !== "حذف"){ toast("مفيش حذف — الكلمة المكتوبة مش «حذف»."); return; }
+    if(!window.confirm("تأكيد أخير: مسح كل بيانات المحل والرجوع لشاشة التهيئة؟")) return;
+    this.disabled = true; this.textContent = "جاري الحذف…";
+    try{
+      await deleteDB();
+      try{ localStorage.clear(); }catch(e){}
+      try{ sessionStorage.clear(); }catch(e){}
+      try{
+        if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+          var rs = await navigator.serviceWorker.getRegistrations();
+          for(var i=0;i<rs.length;i++){ try{ await rs[i].unregister(); }catch(e){} }
+        }
+      }catch(e){}
+      try{ if(window.caches){ var ks = await caches.keys(); for(var j=0;j<ks.length;j++){ try{ await caches.delete(ks[j]); }catch(e){} } } }catch(e){}
+      location.replace(location.pathname + "?fresh=" + Date.now());
+    }catch(err){
+      this.disabled = false; this.textContent = "حذف المحل وإعادة التهيئة";
+      toast("مقدرناش نمسح البيانات: " + (err.message||err));
+    }
+  });
+})();
 
 $("saveSbBtn").addEventListener("click", async function(){
   S.cfg.sb_url = $("sbUrl").value.trim();

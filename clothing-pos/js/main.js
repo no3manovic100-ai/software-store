@@ -1,4 +1,5 @@
 import { flushOutbox, loadProducts } from "./api.js";
+import { startAutoSync, pull, flush as cloudFlush } from "./cloud.js";
 import { APP_VERSION, DEFAULT_CFG, S } from "./config.js";
 import { dbAll, dbGet, dbPut, metaGet, openDB } from "./db.js";
 import { calcTotals } from "./money.js";
@@ -59,11 +60,11 @@ async function boot(){
     bootMark("فتح قاعدة البيانات");
     await openDB();
     bootMark("قراءة الإعدادات");
-    S.mode = await metaGet("mode", (DEFAULT_CFG.sb_url && DEFAULT_CFG.sb_key) ? "supabase" : "local");
+    S.mode = await metaGet("mode", "local");   /* الكاشير شغال محلي دايماً؛ المزامنة مع cl_ على Supabase بتحصل من cloud.js */
     S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
     bootMark("قراءة المحلات المحفوظة");
     var stores = await dbAll("stores");
-    var cloud = !!(S.cfg.sb_url && S.cfg.sb_key);
+    var cloud = false;   /* وضع السوبر ماركت السحابي مش مستخدم هنا؛ المزامنة في cloud.js */
     if(!stores.length && !cloud){ bootMark("شاشة التهيئة"); bootFinish(); showSetup(); return; }
     bootMark("استرجاع الجلسة");
     // «تذكرني»: بنفتح من البيانات المحفوظة بسقف زمني — أي تعليق في الشبكة مايقفلش الشاشة
@@ -75,7 +76,7 @@ async function boot(){
     }
     bootMark(restored ? "التطبيق جاهز" : "شاشة دخول المحل");
     bootFinish();
-    if(restored) return;
+    if(restored){ bootCloudSync(); return; }
     showStoreLogin();
   } catch(e){
     bootFinish();
@@ -132,6 +133,15 @@ window.__cartFabUpdate = function(){
     if(card) card.scrollIntoView({behavior:"smooth", block:"start"});
   });
 })();
+
+/* مزامنة Supabase: تبدأ بعد الدخول */
+function bootCloudSync(){
+  try{
+    startAutoSync();
+    setTimeout(function(){ cloudFlush().then(function(){ return pull(); }).catch(function(){}); }, 1500);
+  }catch(e){}
+}
+window.addEventListener("online", bootCloudSync);
 
 // خطاف تشخيص: الكود القديم كان كله على window، وده بيخلي أدوات الفحص تقرا الحالة
 window.POS = { S, dbAll, dbGet, dbPut, addToCart, switchView, renderAll, flushOutbox, loadProducts, calcTotals };
