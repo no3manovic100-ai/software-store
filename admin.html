@@ -2013,11 +2013,17 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var sel=$("pfProduct"); sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join("");
         var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
         if(r.error){list.textContent="Could not load: "+r.error.message;return;}
-        list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+(x.ends_at?' · ends '+x.ends_at:'')+'</div>'}).join(""):"No subscriptions yet.";
+        window._platformRows=r.data; list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+(x.ends_at?' · ends '+x.ends_at:'')+' <button class="btn btn-sm" data-pf-edit="'+x.id+'">Edit</button> <button class="btn btn-sm btn-danger" data-pf-del="'+x.id+'">Delete</button></div>'}).join(""):"No subscriptions yet.";
       }
       document.addEventListener("click",function(e){if(e.target.closest('[data-nav="platform"]')||e.target.id==="pfReload")setTimeout(loadPlatform,50);});
+      document.addEventListener("click",async function(e){
+        var ed=e.target.closest("[data-pf-edit]"),del=e.target.closest("[data-pf-del]");
+        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); toast("Editing subscription — save to apply");}
+        if(del&&confirm("Delete this subscription?")){var r=await sb.from("customer_products").delete().eq("id",del.getAttribute("data-pf-del")); if(r.error)toast(r.error.message); else{toast("Deleted");loadPlatform();}}
+      });
       document.addEventListener("submit",async function(e){
         if(e.target.id!=="platformForm")return; e.preventDefault();
+        if(window._pfEditId){var slug2=$("pfProduct").value,sys2=state.systems.find(function(x){return (x.slug||x.id)===slug2});var up=await sb.from("customer_products").update({system_id:sys2&&sys2._db?sys2.id:null,system_slug:slug2,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:(()=>{try{return JSON.parse($("pfFeatures").value||'{}')}catch(err){return{}}})()}).eq("id",window._pfEditId); if(up.error){toast(up.error.message);return;} window._pfEditId=null; toast("Subscription updated"); e.target.reset(); loadPlatform(); return;}
         var c=await sb.from("platform_customers").insert({name:$("pfName").value.trim(),phone:$("pfPhone").value.trim()||null}).select().single();
         if(c.error){toast(c.error.message);return;}
         var slug=$("pfProduct").value, sys=state.systems.find(function(x){return (x.slug||x.id)===slug});
