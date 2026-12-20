@@ -28,7 +28,7 @@ async function checkPlatformLicense(){
  if(!navigator.onLine||!S.store||!S.store.code) return;
  try{ var r=await fetch("https://usvjempuolhcfqokssby.supabase.co/rest/v1/rpc/platform_license_status",{method:"POST",headers:{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ","Content-Type":"application/json"},body:JSON.stringify({p_system_slug:"clothes",p_tenant_ref:S.store.code})});
   if(!r.ok) return; var lic=await r.json(); S.license=lic; S.features=lic.features||{};
-  if(lic.status!=="unknown"&&!lic.active){ toast("اشتراك المحل منتهي أو موقوف — تواصل مع جاهز للتجديد"); doLogout(); }
+  if(lic.status!=="unknown"&&!lic.active){ toast("اشتراك المحل منتهي أو موقوف — جاري التحويل لصفحة التجديد"); doLogout(); setTimeout(function(){location.href="https://no3manovic100-ai.github.io/software-store/system.html?s=clothes&renew=1";},1200); }
  }catch(e){}
 }
 async function startSession(){
