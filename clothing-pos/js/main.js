@@ -112,6 +112,8 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !d
       }catch(e){}
       location.reload();
     });
+    // بنفكّ العلامة بعد شوية عشان تحديث جاي في نفس الجلسة يقدر يعمل reload تاني
+    setTimeout(function(){ try{ sessionStorage.removeItem("pos_sw_reloaded"); }catch(e){} }, 8000);
   });
 }
 

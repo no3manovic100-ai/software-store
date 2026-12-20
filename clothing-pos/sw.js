@@ -1,6 +1,6 @@
 /* عامل الخدمة (service worker) — بيخلي الكاشير يفتح ويشتغل من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD تحت عشان المتصفح ينزّل نسخة جديدة. */
-var BUILD = "2026-12-20.10";
+var BUILD = "2026-12-20.11";
 var CACHE = "style-" + BUILD;
 var SCOPE = self.registration.scope;
 
@@ -92,17 +92,16 @@ self.addEventListener("fetch", function(e){
     return;
   }
 
-  // الملفات: من الكاش فوراً + تحديث في الخلفية
+  // الملفات: الشبكة الأول (عشان أي تحديث يظهر فوراً)، والكاش بديل وقت انقطاع النت
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function(hit){
-      var net = fetch(req).then(function(res){
-        if(res && res.status === 200){
-          var copy = res.clone();
-          caches.open(CACHE).then(function(c){ c.put(req, copy); });
-        }
-        return res;
-      }).catch(function(){ return hit; });
-      return hit || net;
+    fetch(req).then(function(res){
+      if(res && res.status === 200){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put(req, copy); });
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(req, { ignoreSearch: true });
     })
   );
 });
