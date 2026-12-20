@@ -241,9 +241,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
     <div class="wrap hero-in">
       <div>
         <h1>سيستم جاهز لنشاطك، <em>مش سيستم واحد لكل الناس</em></h1>
-        <p>12 نظاماً متخصصاً — كاشير سوبر ماركت، كافيه ومطعم، صيدلية، جيم، عيادة وغيرها. كل نظام معمول على قد شغل نشاطه بالظبط: بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.</p>
+        <p><span id="heroCount">12</span> نظاماً متخصصاً — كاشير سوبر ماركت، كافيه ومطعم، صيدلية، جيم، عيادة وغيرها. كل نظام معمول على قد شغل نشاطه بالظبط: بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.</p>
         <div class="hero-cta">
-          <a class="btn btn-accent" href="#systems">تصفّح الأنظمة الـ 12</a>
+          <a class="btn btn-accent" href="#systems">تصفّح الأنظمة الـ <span id="heroCount2">12</span></a>
           <a class="btn btn-ghost" href="#faq">اعرف الأسعار وطريقة الشراء</a>
         </div>
         <div class="hero-note">
@@ -253,7 +253,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
         </div>
       </div>
       <div class="hero-stats">
-        <div class="stat"><b>12</b><span>نظاماً متخصصاً جاهزاً</span></div>
+        <div class="stat"><b id="statCount">12</b><span>نظاماً متخصصاً جاهزاً</span></div>
         <div class="stat"><b>14 يوم</b><span>تجربة مجانية كاملة</span></div>
         <div class="stat"><b>100%</b><span>عربي وبيشتغل أوفلاين</span></div>
         <div class="stat"><b>من 299 ج.م</b><span>أقل سعر شهري للبداية</span></div>
@@ -922,13 +922,12 @@ async function loadSystemsFromSupabase(){
     var res = await sb.from("systems").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) throw res.error;
     var rows = res.data || [];
-    if (!rows.length) return;
     SB_SYSTEMS = rows;
     rows.forEach(function(row){
       var key = storeKeyForSlug(row.slug);
       var card = document.querySelector('.card[data-id="' + key + '"]') || document.querySelector('.card[data-id="' + row.slug + '"]');
       if (!card) return;
-      if (row.visible === false) { card.classList.add("hidden"); return; }
+      if (row.visible === false) { card.setAttribute("data-db-hidden","1"); card.remove(); return; }
       card.classList.remove("hidden");
       var num = card.querySelector(".price-num");
       if (num){ num.setAttribute("data-monthly", row.monthly_price); num.setAttribute("data-yearly", fmtNum(yearlyOf(row))); num.textContent = fmtNum(row.monthly_price); }
@@ -958,10 +957,11 @@ async function loadSystemsFromSupabase(){
     var dbKeys = {};
     rows.forEach(function(row){ dbKeys[row.slug] = true; dbKeys[storeKeyForSlug(row.slug)] = true; });
     document.querySelectorAll('.card:not([data-dynamic="1"])').forEach(function(card){
-      if (!dbKeys[card.getAttribute("data-id")]) card.classList.add("hidden");
+      if (!dbKeys[card.getAttribute("data-id")]) { card.setAttribute("data-db-hidden","1"); card.remove(); }
     });
     cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
     var visibleCount = rows.filter(function(r){ return r.visible !== false; }).length;
+    ["heroCount","heroCount2","statCount"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=visibleCount; });
     var allBtn = document.querySelector('.fbtn[data-filter="all"]');
     if (allBtn) allBtn.textContent = "الكل (" + visibleCount + ")";
     var sel = document.getElementById("fSystem");
@@ -1005,7 +1005,7 @@ function applyFilter(){
     var okCat = (activeFilter==='all' || card.getAttribute('data-cat')===activeFilter);
     var hay = (card.getAttribute('data-name') + ' ' + card.querySelector('h3').textContent);
     var okQ = (!q || hay.indexOf(q) !== -1);
-    var show = okCat && okQ;
+    var show = okCat && okQ && !card.getAttribute('data-db-hidden');
     card.classList.toggle('hidden', !show);
     if(show) visible++;
   });
