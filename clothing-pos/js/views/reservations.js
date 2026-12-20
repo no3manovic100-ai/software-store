@@ -5,7 +5,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, parseMoney, toast, uid, dateStr, isoDay } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, toast, uid, dateStr, isoDay } from "../util.js";
 import { groupProducts, varSuffix, colorHex } from "../clothing.js";
 import { auditRecord, loadProducts, claimRegister } from "../api.js";
 import { calcTotals } from "../money.js";
@@ -135,8 +135,8 @@ function openNew(){
       '<div class="form-grid">'
     + '<div><label>اسم العميل</label><input id="resCust" placeholder="اسم العميل" /></div>'
     + '<div><label>تليفون العميل</label><input id="resPhone" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" /></div>'
-    + '<div><label>مدة الحجز (أيام)</label><input id="resDays" type="number" min="1" max="90" value="7" /></div>'
-    + '<div><label>العربون (ج)</label><input id="resDep" type="number" min="0" step="0.5" value="0" /></div>'
+    + '<div><label>مدة الحجز (أيام)</label><input id="resDays" type="text" inputmode="numeric" value="7" /></div>'
+    + '<div><label>العربون (ج)</label><input id="resDep" type="text" inputmode="decimal" value="0" /></div>'
     + '<div class="full"><label>ملاحظات</label><input id="resNotes" placeholder="اختياري" /></div>'
     + '</div>'
     + '<div class="setup-section"><h3 style="font-size:14px">الصنف المحجوز</h3>'
@@ -145,7 +145,7 @@ function openNew(){
     + '<div id="resLines" style="margin-top:8px"></div>'
     + '<div class="mini" style="margin-top:8px">المتغيّر المحجوز بيتشال من المتاح للبيع لحد ما يتحصّل أو يتلغي أو تنتهي المدة.</div></div>';
   renderLines(); renderPick();
-  $("resSearch").addEventListener("input", function(){ PICKQ = this.value.trim(); renderPick(); });
+  $("resSearch").addEventListener("input", function(){ PICKQ = normalizeDigits(this.value.trim()); renderPick(); });
   $("resModal").classList.remove("hidden");
 }
 
@@ -175,6 +175,7 @@ function renderPick(){
       var v = S.products.filter(function(p){ return p.id===id; })[0];
       if(!v) return;
       var ex = NEW.lines.filter(function(l){ return l.product_id===id; })[0];
+      if(((ex?ex.qty:0)+1)*1000 > (v.stock_milli||0)){ toast("المخزون مش كافي في المتغيّر ده — المتاح "+pieces(v.stock_milli)); return; }
       if(ex){ ex.qty++; }
       else NEW.lines.push({ product_id:id, style_id:v.style_id||v.id, name:v.name, size:v.size||"", color:v.color||"", qty:1, price:v.sell_price||0 });
       $("resSearch").value=""; PICKQ=""; renderPick(); renderLines();
@@ -190,7 +191,7 @@ function renderLines(){
   $("resLines").innerHTML = '<div class="table-wrap"><table class="matrix"><thead><tr><th class="rh">الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody>'
     + NEW.lines.map(function(l,i){
         return '<tr><td class="rh">'+esc(l.name)+(l.size||l.color?'<div class="mini">'+esc([l.size?"مقاس "+l.size:"",l.color||""].filter(Boolean).join(" • "))+'</div>':'')+'</td>'
-          + '<td><input type="number" min="1" step="1" value="'+l.qty+'" data-lqty="'+i+'" style="width:70px" /></td>'
+          + '<td><input type="text" inputmode="numeric" value="'+l.qty+'" data-lqty="'+i+'" style="width:70px" /></td>'
           + '<td>'+fmtP(l.price)+'</td><td class="tot">'+fmtP(l.price*l.qty)+'</td>'
           + '<td><button type="button" class="btn-ghost btn-sm" data-ldel="'+i+'">حذف</button></td></tr>';
       }).join("")
@@ -198,7 +199,7 @@ function renderLines(){
   document.querySelectorAll("[data-lqty]").forEach(function(inp){
     inp.addEventListener("input", function(){
       var i = Number(this.getAttribute("data-lqty"));
-      NEW.lines[i].qty = Math.max(1, parseInt(this.value,10)||1);
+      NEW.lines[i].qty = Math.max(1, parseIntNum(this.value)||1);
       renderLines();
     });
   });
@@ -207,11 +208,20 @@ function renderLines(){
   });
 }
 
+var _resBusy = {};
 async function saveNew(){
+  if(_resBusy.save) return;
+  _resBusy.save = true;
+  var _btn = $("resSave"); if(_btn){ _btn.disabled = true; _btn.classList.add("busy"); }
+  try{ await saveNewInner(); }
+  catch(e){ toast((e && e.message) || "مقدرناش نحجز"); }
+  finally{ _resBusy.save = false; if(_btn){ _btn.disabled = false; _btn.classList.remove("busy"); } }
+}
+async function saveNewInner(){
   if(!can("sell")) return toast("مالكش صلاحية البيع.");
   NEW.customer_name = ($("resCust").value||"").trim();
   NEW.customer_phone = ($("resPhone").value||"").trim();
-  NEW.days = Math.max(1, parseInt($("resDays").value,10)||7);
+  NEW.days = Math.min(90, Math.max(1, parseIntNum($("resDays").value)||7));
   NEW.deposit = parseMoney($("resDep").value);
   NEW.notes = ($("resNotes").value||"").trim();
   if(!NEW.lines.length) return toast("ضيف صنف واحد على الأقل.");
@@ -272,8 +282,11 @@ function openCollect(id){
   document.body.appendChild(modal);
   modal.querySelector("#colNo").addEventListener("click", function(){ modal.remove(); });
   modal.querySelector("#colOk").addEventListener("click", async function(){
-    this.disabled = true;
-    await collect(r, modal.querySelector("#colPay").value, modal);
+    if(this.disabled || _resBusy["col:"+r.id]) return;
+    this.disabled = true; this.classList.add("busy");
+    _resBusy["col:"+r.id] = true;
+    try{ await collect(r, modal.querySelector("#colPay").value, modal); }
+    finally{ _resBusy["col:"+r.id] = false; }
   });
 }
 
@@ -327,8 +340,14 @@ async function collect(r, payMethod, modal){
 /* ---------------- إلغاء ---------------- */
 
 async function cancelRes(id){
+  if(_resBusy["can:"+id]) return;
   var r = LIST.filter(function(x){ return x.id===id; })[0];
   if(!r) return;
+  _resBusy["can:"+id] = true;
+  try{ await cancelResInner(r); }
+  finally{ _resBusy["can:"+id] = false; }
+}
+async function cancelResInner(r){
   if(!window.confirm("إلغاء الحجز "+r.code+"؟ المخزون هيرجع للمتاح للبيع.")) return;
   var now = new Date().toISOString();
   try{

@@ -1,6 +1,6 @@
 /* عامل الخدمة (service worker) — بيخلي الكاشير يفتح ويشتغل من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD تحت عشان المتصفح ينزّل نسخة جديدة. */
-var BUILD = "2026-12-20.13";
+var BUILD = "2026-12-20.15";
 var CACHE = "style-" + BUILD;
 var SCOPE = self.registration.scope;
 
@@ -9,37 +9,46 @@ var PRECACHE = [
   "./index.html",
   "./manifest.webmanifest",
   "./css/app.css",
-  "./js/config.js",
-  "./js/util.js",
-  "./js/money.js",
-  "./js/db.js",
+  "./fonts/fonts.css",
+  "./fonts/plex-arabic-400.woff2",
+  "./fonts/plex-arabic-500.woff2",
+  "./fonts/plex-arabic-600.woff2",
+  "./fonts/plex-arabic-700.woff2",
+  "./fonts/plex-latin-400.woff2",
+  "./fonts/plex-latin-500.woff2",
+  "./fonts/plex-latin-600.woff2",
+  "./fonts/plex-latin-700.woff2",
   "./js/api.js",
   "./js/auth.js",
-  "./js/router.js",
-  "./js/receipt.js",
-  "./js/print.js",
-  "./js/main.js",
-  "./js/views/setup.js",
-  "./js/views/cashier.js",
-  "./js/views/cart.js",
   "./js/clothing.js",
   "./js/cloud.js",
-  "./js/views/items.js",
-  "./js/views/receive.js",
-  "./js/views/labels.js",
-  "./js/views/season.js",
-  "./js/views/reservations.js",
-  "./fonts/fonts.css",
-  "./js/views/reports.js",
-  "./js/views/shift.js",
+  "./js/config.js",
+  "./js/db.js",
+  "./js/main.js",
+  "./js/money.js",
+  "./js/print.js",
+  "./js/promo.js",
+  "./js/receipt.js",
+  "./js/router.js",
+  "./js/util.js",
   "./js/views/audit.js",
-  "./js/views/users.js",
-  "./js/views/roles.js",
-
+  "./js/views/cart.js",
+  "./js/views/cashier.js",
   "./js/views/customers.js",
-
+  "./js/views/instalments.js",
+  "./js/views/items.js",
+  "./js/views/labels.js",
+  "./js/views/promotions.js",
+  "./js/views/receive.js",
+  "./js/views/reports.js",
+  "./js/views/reservations.js",
+  "./js/views/roles.js",
+  "./js/views/season.js",
+  "./js/views/settings.js",
+  "./js/views/setup.js",
+  "./js/views/shift.js",
   "./js/views/stock.js",
-  "./js/views/settings.js"
+  "./js/views/users.js"
 ];
 
 self.addEventListener("install", function(e){
@@ -75,6 +84,7 @@ self.addEventListener("fetch", function(e){
   var url = new URL(req.url);
   if(url.origin !== location.origin) return;          // Supabase وأي خدمة خارجية: الشبكة مباشرة
   if(url.href.indexOf(SCOPE) !== 0) return;           // برّه نطاق الكاشير
+  if(url.pathname.indexOf(new URL("./trial/", SCOPE).pathname) === 0) return;  // التجربة مش جزء من الكاشير: لا كاش ولا بديل أوفلاين
 
   // التنقل: الشبكة الأول (عشان أي نسخة جديدة تظهر فوراً)، ولو مفيش نت نرجع للكاش
   if(req.mode === "navigate"){

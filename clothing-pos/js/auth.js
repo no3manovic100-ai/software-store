@@ -1,8 +1,9 @@
 import { deviceBackupDaily, deviceRegister, ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, scopeLocalStore, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
-import { dbAll, metaSet } from "./db.js";
+import { dbAll, dbGet, dbPut, metaSet } from "./db.js";
+import { cloudOn, getToken as getCloudToken, setToken as setCloudToken, userLogin } from "./cloud.js";
 import { renderAll, switchView } from "./router.js";
-import { $, esc, focusBarcode, toast, verifyHash } from "./util.js";
+import { $, esc, focusBarcode, makeHash, toast, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
 
@@ -113,28 +114,31 @@ function clearRemember(){
   try{ localStorage.removeItem(RM_KEY); }catch(e){}
 }
 
+/* «تذكرني» بيحفظ معرّفات وتوكن بس — لا دور ولا اسم ولا قايمة مستخدمين ولا نسخة المحل
+   (النسخة الكاملة كان فيها hash كلمة سر المحل). الدور والاسم بيتجابوا وقت الاسترجاع
+   من قاعدة بيانات الجهاز/السيرفر، مش من localStorage القابل للتعديل. */
 function rememberStore(){
   var r = readRemember() || {};
-  delete r.userId; delete r.userName; delete r.userRole; delete r.view;
+  /* تبديل فرع في نفس الجلسة بيحافظ على المستخدم؛ دخول محل جديد بيمسحه */
+  var sameSession = !!(S.user && r.userId && r.userId === S.user.id);
+  var keepUser = sameSession ? r.userId : null, keepView = sameSession ? r.view : null;
+  r = {};
   r.storeId = S.store && S.store.id;
-  r.storeName = S.store && S.store.name;
   r.storeCode = S.store && S.store.code;
-  r.storeFull = S.store || null;
   r.token = S.sbToken || null;
-  r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
+  if(keepUser){ r.userId = keepUser; if(keepView) r.view = keepView; }
   writeRemember(r);
 }
 
 function rememberUser(){
   var r = readRemember() || {};
+  var view = (r.userId && S.user && r.userId === S.user.id) ? r.view : null;
+  r = {};
   r.storeId = S.store && S.store.id;
-  r.storeName = S.store && S.store.name;
   r.storeCode = S.store && S.store.code;
   r.token = S.sbToken || null;
-  r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
   r.userId = S.user && S.user.id;
-  r.userName = S.user && S.user.name;
-  r.userRole = S.user && S.user.role;
+  if(view) r.view = view;
   writeRemember(r);
 }
 
@@ -145,39 +149,72 @@ function rememberView(v){
   writeRemember(r);
 }
 
-/* الرجوع لجلسة محفوظة بعد تحديث الصفحة أو إعادة فتح التطبيق */
+/* الرجوع لجلسة محفوظة بعد تحديث الصفحة أو إعادة فتح التطبيق.
+   التحقق قبل فتح الشاشة: المحل والمستخدم والدور من IndexedDB (مش من localStorage)،
+   وفي وضع Supabase التوكن بيتحقق منه على السيرفر الأول لو النت شغال.
+   تعديل localStorage (دور=مدير مثلاً) ما بيغيّرش أي صلاحية. */
 async function restoreRemember(){
   var r = readRemember();
   if(!r || !r.storeId || !r.userId) return false;
-  S.store = r.storeFull || { id:r.storeId, name:r.storeName || "المحل", code:r.storeCode || "" };
-  S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.storeId, name:u.name, role:u.role, active:true }; });
-  S.user = { id:r.userId, store_id:r.storeId, name:r.userName || "", role:r.userRole || "cashier", active:true };
+  /* جلسة سحابية من غير توكن = مش جلسة موثقة */
+  if(isCloud() && !r.token){ clearRemember(); return false; }
+  var storeRec = null, userRec = null, usersRec = [];
+  try{
+    storeRec = await dbGet("stores", r.storeId);
+    userRec = await dbGet("users", r.userId);
+    usersRec = (await dbAll("users")).filter(function(u){ return u.store_id === r.storeId && u.active !== false; });
+  }catch(e){}
+  var tokenOk = null;   /* null=ماتحققش (أوفلاين/محلي)، true/false=رد السيرفر */
+  if(isCloud() && r.token && navigator.onLine){
+    try{
+      await withTimeout(sbRpc("pos_me_perms", { p_token:r.token }), 8000);
+      tokenOk = true;
+    }catch(e){
+      var m = String((e && e.message) || e);
+      if(isNetworkError(e) || /مهلة/.test(m)) tokenOk = null;   // شبكة: نكمل بالكاش المحلي الموثق
+      else tokenOk = false;
+    }
+    if(tokenOk === false){ clearRemember(); toast("انتهت الجلسة — سجّل الدخول من جديد"); return false; }
+  }
+  if(storeRec && userRec && userRec.store_id === r.storeId && userRec.active !== false){
+    S.store = Object.assign({}, storeRec);   /* hash كلمة السر بيضل في الذاكرة بس — registerLocalStore بيحافظ عليه في IDB */
+    S.users = usersRec.map(function(u){ return { id:u.id, store_id:u.store_id, name:u.name, role:u.role, active:true }; });
+    S.user = { id:userRec.id, store_id:userRec.store_id, name:userRec.name, role:userRec.role, active:true };
+  } else if(isCloud() && tokenOk === true){
+    /* فرع سحابي مش محفوظ محلياً: التوكن اتحقق على السيرفر، والمحل بيتجاب منه،
+       والدور بيبدأ كاشير (أقل صلاحية) لحد ما loadPerms/رقم المدير يثبت غير كده */
+    var srvStore = null;
+    try{ srvStore = await withTimeout(sbRpc("pos_store_get", { p_token:r.token }), 5000); }catch(e){}
+    if(!srvStore || !srvStore.id){ clearRemember(); return false; }
+    S.store = srvStore;
+    S.users = usersRec.map(function(u){ return { id:u.id, store_id:u.store_id, name:u.name, role:u.role, active:true }; });
+    S.user = { id:r.userId, store_id:srvStore.id, name:"", role:"cashier", active:true };
+  } else {
+    /* مفيش سجل موثق على الجهاز ومفيش تحقق سيرفر: ما نفتحش جلسة من localStorage */
+    clearRemember();
+    return false;
+  }
   S.sbToken = r.token || null;
   if(S.sbToken){ S.cfg.sb_token = S.sbToken; try{ await metaSet("cfg", S.cfg); }catch(e){} }
-  S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
-  /* بنفتح على طول من البيانات المحفوظة. فحص التوكن بيحصل في الخلفية بعد ما الشاشة تفتح،
-     عشان شبكة بطيئة أو سيرفر واقع مايخليش شاشة التحميل واقفة للأبد. */
-  try { await startSession(); } catch(e){ clearRemember(); return false; }
-  if(isCloud() && S.sbToken && navigator.onLine){
-    sbRpc("pos_me_perms", { p_token:S.sbToken }, { timeout:8000 }).catch(function(e){
-      var m = String((e && e.message) || e);
-      if(isNetworkError(e) || /مهلة/.test(m)) return;      // شبكة: بنكمل بالكاش
-      clearRemember();
-      toast("انتهت الجلسة — سجّل الدخول من جديد");
-      try{ doLogout(); }catch(_){}
-    });
-  }
+  S.perms = []; S.permSet = {}; S.approval = null; S.approvalsByOp = {};
+  S.managerUntil = 0;   /* الاسترجاع ما بيدّيش صلاحية مدير مفتوحة — رقم المدير بيتطلب من جديد */
+  try { await startSession(); } catch(e){ clearRemember(); S.store=null; S.user=null; S.sbToken=null; return false; }
   var v = r.view || "pos";
   if(v !== "pos"){ try{ switchView(v); }catch(e){} }
   return true;
 }
 
 
-function doLogout(){
-  // قفل الجلسة بالكامل: المستخدم والصلاحيات والكاش والسلة، ومسح «تذكرني»
+async function doLogout(){
+  // قفل الجلسة بالكامل: المستخدم والصلاحيات والسلة و«تذكرني» وكل التوكنات المحفوظة
   clearRemember();
   S.store=null; S.user=null; S.users=[]; S.cart=[]; S.shift=null; S.sbToken=null;
-  S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
+  S.perms=[]; S.permSet=null; S.approval=null; S.approvalsByOp={}; S.managerUntil=0;
+  S.offlineLogin=false; S.offlinePass=null; S.offlinePin=null; S._storePass=null;
+  try{ window.__posApprOps = null; }catch(e){}
+  pinCb=null; pinCancelCb=null;
+  if(S.cfg && S.cfg.sb_token){ delete S.cfg.sb_token; try{ await metaSet("cfg", S.cfg); }catch(e){} }
+  try{ await setCloudToken(null); }catch(e){}   /* توكن cl_ المحفوظ في meta */
   S.ret=null; S.retSel={}; S.ex=null; S.pay="cash"; S.split=false;
   try{ sessionStorage.clear(); }catch(e){}
   try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){}
@@ -191,7 +228,10 @@ var _lt = $("logoutTopBtn"); if(_lt) _lt.addEventListener("click", doLogout);
 
 
 $("switchUserBtn").addEventListener("click", function(){
-  S.user=null; S.cart=[]; S.managerUntil=0; $("app").classList.add("hidden"); openUserLogin();
+  S.user=null; S.cart=[]; S.managerUntil=0; S.approval=null; S.approvalsByOp={};
+  S.perms=[]; S.permSet={}; S.offlinePin=null;
+  try{ window.__posApprOps = null; }catch(e){}
+  $("app").classList.add("hidden"); openUserLogin();
 });
 
 
@@ -241,6 +281,24 @@ $("pinModalForm").addEventListener("submit", async function(e){
       var managers = (await dbAll("users")).filter(function(u){ return u.store_id===S.store.id && u.role==="manager" && u.active!==false; });
       var ok=false;
       for(var i=0;i<managers.length;i++){ if(await verifyHash(pin, managers[i].pin)){ ok=true; break; } }
+      if(!ok && cloudOn() && navigator.onLine){
+        /* جهاز جديد: المدير لسه ما دخلش هنا فمفيش hash محلي — نتحقق على السيرفر
+           بـ cl_user_login، ولو نجح نحفظ الـ hash للمرات الجاية */
+        var _tok = null;
+        try{ _tok = await getCloudToken(); }catch(e){}
+        if(_tok){
+          for(var j=0;j<managers.length && !ok;j++){
+            try{
+              var _r = await userLogin(_tok, managers[j].id, pin);
+              if(_r && _r.ok !== false && (_r.user || _r.token || _r.ok === true)){
+                ok = true;
+                if(_r.token){ try{ await setCloudToken(_r.token); }catch(e){} }
+                try{ var _m = Object.assign({}, managers[j], { pin: await makeHash(pin) }); await dbPut("users", _m); }catch(e){}
+              }
+            }catch(e){ /* رقم غلط للمدير ده: نجرب اللي بعده */ }
+          }
+        }
+      }
       if(!ok) throw new Error("الرقم السري للمدير غلط.");
     }
   } catch(ex){

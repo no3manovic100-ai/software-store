@@ -5,7 +5,7 @@
 
 import { S } from "../config.js";
 import { dbAll, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, dateStr, genModal, toast, uid } from "../util.js";
+import { $, esc, fmtN, fmtP, dateStr, genModal, normalizeDigits, toast, uid } from "../util.js";
 
 var FILTER = "open", SEARCH = "";
 
@@ -36,7 +36,7 @@ export async function renderInstalments(){
     + '<div class="kpi orange"><div class="num">'+fmtN(lateCount)+'</div><div class="lbl">قسط متأخر — '+money(lateAmt)+'</div></div>'
     + '<div class="kpi"><div class="num">'+money(totalLeft)+'</div><div class="lbl">إجمالي المستحق على العملاء</div></div>';
 
-  var q = SEARCH.trim().toLowerCase();
+  var q = normalizeDigits(SEARCH.trim()).toLowerCase();
   var list = rows.filter(function(r){
     var st = statusOf(r);
     if(FILTER === "open" && st === "paid") return false;
@@ -115,7 +115,14 @@ async function collect(id){
     }}]);
 }
 
+var _instBusy = {};
 async function doCollect(row, left, method){
+  if(_instBusy[row.id]) return;
+  _instBusy[row.id] = true;
+  try{ await doCollectInner(row, left, method); }
+  finally{ _instBusy[row.id] = false; }
+}
+async function doCollectInner(row, left, method){
   var now = new Date().toISOString();
   /* معرّف ثابت للحركة: لو التحصيل اتعاد أو اتزامن مرتين مش بيتحسب مرتين */
   var opId = "inst_" + row.id;

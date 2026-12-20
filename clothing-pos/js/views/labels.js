@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { S, can } from "../config.js";
-import { $, esc, fmtN, fmtP, toast } from "../util.js";
+import { $, esc, fmtN, fmtP, normalizeDigits, parseIntNum, toast } from "../util.js";
 import { groupProducts, sortSizes } from "../clothing.js";
 import { barcodeSVG, printDoc } from "../print.js";
 
@@ -27,8 +27,8 @@ function ticketHTML(v, style, small){
 
 function renderPreview(){
   if(!$("lblPreview")) return;
-  if(!SEL){ $("lblPreview").innerHTML = '<p class="empty-note">اختار صنف الأول عشان تشوف التيكت.</p>'; return; }
-  var v = SEL.variants[0];
+  if(!SEL || !SEL.variants.length){ $("lblPreview").innerHTML = '<p class="empty-note">اختار صنف الأول عشان تشوف التيكت.</p>'; return; }
+  var v = SEL.variants.filter(function(x){ return (QTY[(x.size||"موحد")+"|"+(x.color||"")]||0) > 0; })[0] || SEL.variants[0];
   var total = Object.keys(QTY).reduce(function(a,k){ return a + (QTY[k]||0); }, 0);
   var mini = "";
   try{ mini = barcodeSVG(v.barcode||"",14); }catch(e){ mini = ""; }
@@ -54,7 +54,10 @@ function renderMatrix(){
     var tot = 0;
     var cells = colors.map(function(c){
       var k = s+"|"+c, q = QTY[k]||0; tot += q;
-      return '<td><input type="number" min="0" step="1" data-lq="'+esc(k)+'" value="'+(q||"")+'" /></td>';
+      var exists = SEL.variants.some(function(v){ return (v.size||"موحد")===s && (v.color||"")===c; });
+      return exists
+        ? '<td><input type="text" inputmode="numeric" data-lq="'+esc(k)+'" value="'+(q||"")+'" /></td>'
+        : '<td class="mini" title="مفيش متغيّر بالمقاس واللون دول">—</td>';
     }).join("");
     return '<tr><td class="rh">'+esc(s)+'</td>'+cells+'<td class="tot">'+tot+'</td></tr>';
   }).join("");
@@ -62,7 +65,7 @@ function renderMatrix(){
   document.querySelectorAll("[data-lq]").forEach(function(inp){
     inp.addEventListener("input", function(){
       var k = this.getAttribute("data-lq");
-      QTY[k] = Math.max(0, parseInt(this.value,10)||0);
+      QTY[k] = Math.max(0, parseIntNum(this.value));
       renderPreview();
     });
   });
@@ -81,7 +84,7 @@ function selectStyle(key){
 
 function renderStyleList(){
   if(!$("lblStyleList")) return;
-  var q = (($("lblSearch")||{}).value||"").trim();
+  var q = normalizeDigits((($("lblSearch")||{}).value||"").trim());
   var list = GROUPS.filter(function(g){
     if(!q) return true;
     return String(g.name).indexOf(q)>=0 || String(g.brand||"").indexOf(q)>=0
@@ -97,9 +100,11 @@ function renderStyleList(){
 }
 
 function buildSheet(){
-  var items = [];
+  var items = [], seenCombo = {};
   (SEL?SEL.variants:[]).forEach(function(v){
     var k = (v.size||"موحد")+"|"+(v.color||"");
+    if(seenCombo[k]) return;   // متغيّر مكرر بنفس المقاس واللون: الكمية بتتطبع مرة واحدة
+    seenCombo[k] = true;
     var n = QTY[k]||0;
     for(var i=0;i<n;i++) items.push(v);
   });
@@ -131,7 +136,15 @@ function buildSheet(){
       }).join("");
 }
 
+var _lblBusy = false;
 async function doPrint(){
+  if(_lblBusy) return;
+  _lblBusy = true;
+  var _btn = $("lblPrintBtn"); if(_btn){ _btn.disabled = true; _btn.classList.add("busy"); }
+  try{ await doPrintInner(); }
+  finally{ _lblBusy = false; if(_btn){ _btn.disabled = false; _btn.classList.remove("busy"); } }
+}
+async function doPrintInner(){
   if(!SEL) return toast("اختار صنف الأول.");
   var html = buildSheet();
   if(!html) return toast("حدد عدد تيكت واحد على الأقل.");
@@ -141,6 +154,10 @@ async function doPrint(){
 
 export function renderLabels(){
   GROUPS = groupProducts(S.products);
+  if(SEL){
+    var fresh = GROUPS.filter(function(g){ return g.key===SEL.key; })[0];
+    if(fresh) SEL = fresh; else SEL = null;
+  }
   if(!SEL && GROUPS.length){
     var pre = null;
     try{ pre = sessionStorage.getItem("label_style"); sessionStorage.removeItem("label_style"); }catch(e){}
@@ -151,13 +168,15 @@ export function renderLabels(){
 
 function wire(){
   if(!$("lblSearch")) return;
+  var _cp = $("lblCopies");
+  if(_cp){ _cp.type = "text"; _cp.setAttribute("inputmode","numeric"); }
   $("lblSearch").addEventListener("input", renderStyleList);
   $("lblPrintBtn").addEventListener("click", doPrint);
   $("lblSize").addEventListener("change", function(){
     var v = this.value.split("x"); OPT.w = Number(v[0]); OPT.h = Number(v[1]); renderPreview();
   });
   $("lblCopies").addEventListener("change", function(){
-    OPT.copies = Math.max(1, parseInt(this.value,10)||1);
+    OPT.copies = Math.min(20, Math.max(1, parseIntNum(this.value)||1));
     if(SEL) selectStyle(SEL.key);
   });
   ["price","store","barcode","name"].forEach(function(k){

@@ -2,7 +2,7 @@ import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc 
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "../db.js";
-import { activationCheck, cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setPendingCreds, setToken as setCloudToken, startAutoSync, storeLogin, renderSyncChip } from "../cloud.js";
+import { activationCheck, cloudOn, getToken as getCloudToken, isPending, pull, pushEverything, registerLocalStore, setPending, setPendingCreds, setToken as setCloudToken, startAutoSync, storeLogin, userLogin, renderSyncChip } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -48,13 +48,15 @@ $("setupForm").addEventListener("submit", async function(e){
   if(pass.length<4) return fail("كلمة سر المحل لازم ٤ حروف أو أكتر.");
   if(pass!==pass2) return fail("كلمة السر والتأكيد مش متطابقين.");
   if(!act) return fail("كود التفعيل مطلوب — اطلبه من صاحب البرنامج.");
-  if(!validActivation(act)) return fail("كود التفعيل غير صحيح — اتأكد من الكود اللي وصلك من صاحب البرنامج وجرّب تاني.");
-  /* تحقق تاني من السيرفر قبل أي كتابة: كود غلط ما بيتخطاش بتعديل على الجهاز */
-  if(cloudOn()){
-    var _actOk = null;
-    try{ _actOk = await activationCheck(act); }catch(_ae){ _actOk = null; }
-    if(_actOk === false) return fail("كود التفعيل غير صحيح — اتأكد من الكود اللي وصلك من صاحب البرنامج وجرّب تاني.");
-  }
+  /* التفعيل بيتحقق على السيرفر بس (cl_activation_check) وقبل أي كتابة محلية —
+     مفيش كود ثابت في التطبيق، وأي رد غير «صح» صريح (غلط/مفيش نت/السيرفر واقع)
+     بيوقف الإنشاء: fail-closed، مش بنعدّي على أمل إن التسجيل يظبط بعدين. */
+  if(!cloudOn()) return fail("إنشاء محل جديد بيحتاج اتصال بالسيرفر للتحقق من كود التفعيل — وصّل النت وجرّب تاني.");
+  var _actOk = null;
+  try{ _actOk = await activationCheck(act); }catch(_ae){ _actOk = null; }
+  if(_actOk !== true) return fail(_actOk === false
+    ? "كود التفعيل غير صحيح — اتأكد من الكود اللي وصلك من صاحب البرنامج وجرّب تاني."
+    : "مقدرناش نتحقق من كود التفعيل على السيرفر — اتأكد من النت وجرّب تاني. المحل ما اتعملش.");
   if(!mgrName) return fail("اسم المدير مطلوب.");
   if(mgrPin.length<4) return fail("رقم سر المدير لازم ٤ أرقام أو أكتر.");
   var existing = await dbAll("stores");
@@ -301,6 +303,8 @@ $("storeForm").addEventListener("submit", async function(e){
 
 $("backToStore").addEventListener("click", function(){
   S.store=null; S.user=null; S.users=[]; S.sbToken=null;
+  S.approval=null; S.approvalsByOp={}; S.managerUntil=0; S.offlinePass=null; S.offlinePin=null; S._storePass=null;
+  if(S.cfg && S.cfg.sb_token){ delete S.cfg.sb_token; metaSet("cfg", S.cfg).catch(function(){}); }
   $("userLogin").classList.add("hidden"); $("storeLogin").classList.remove("hidden");
 });
 
@@ -376,7 +380,7 @@ function openUserLogin(){
     var noPin = S.users.filter(function(u){ return !u.pin; }).length;
     if(noPin){
       hint.classList.remove("hidden");
-      hint.innerHTML = "أول دخول للمستخدم ده على الجهاز ده — اكتب رقم سر جديد (٤ أرقام أو أكتر)، وهو اللي هيتحفظ على الجهاز ده.";
+      hint.innerHTML = "أول دخول للمستخدم ده على الجهاز ده — اكتب رقمه السري المسجل على السيرفر، وهيتتحقق منه أونلاين قبل ما يتحفظ على الجهاز ده.";
     } else hint.classList.add("hidden");
   }
   $("userPin").value="";
@@ -421,17 +425,42 @@ $("userForm").addEventListener("submit", async function(e){
     } else {
       var rec = await dbGet("users", u.id);
       if(rec && rec.pin){
+        /* جهاز معروف: الرقم اتتحقق منه على السيرفر قبل كده واتحفظ hash محلي */
         var ok = await verifyHash(pin, rec.pin);
         if(!ok) throw new Error("الرقم السري غلط.");
-        S.user = rec;
+        S.user = Object.assign({}, rec); delete S.user.pin;
       } else {
-        /* أول دخول للمستخدم ده على الجهاز ده: هو اللي بيحدد رقمه السري هنا */
-        if(pin.length < 4) throw new Error("اكتب رقم سر جديد للمستخدم ده (٤ أرقام أو أكتر) — ده أول دخول له على الجهاز ده.");
-        var nrec = Object.assign({}, rec || { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true },
-          { pin: await makeHash(pin) });
+        /* جهاز جديد / مستخدم لسه ما دخلش هنا: ممنوع يخترع رقم سري محلي —
+           لازم الرقم المسجل على السيرفر يتحقق منه بـ cl_user_login الأول،
+           وبعد النجاح بس بنحفظ hash على الجهاز للدخول الأوفلاين بعد كده. */
+        if(pin.length < 4) throw new Error("الرقم السري غلط.");
+        if(!cloudOn()) throw new Error("المستخدم ده لسه ما دخلش على الجهاز ده، ومفيش إعدادات سيرفر للتحقق من رقمه السري.");
+        var _tok = null;
+        try{ _tok = await getCloudToken(); }catch(_te){}
+        var _srv = null, _srvErr = null;
+        async function _tryLogin(tok){
+          var r = await userLogin(tok, u.id, pin);
+          if(!r || r.ok === false || !(r === true || r.user || r.token || r.ok === true)) throw new Error("الرقم السري غلط.");
+          return r;
+        }
+        try{ if(_tok) _srv = await _tryLogin(_tok); }catch(_e1){ _srvErr = _e1; }
+        if(!_srv && S._storePass && S.store && S.store.code){
+          /* التوكن المحفوظ ممكن يكون منتهي/مش موجود: نجدّده بكلمة سر المحل اللي لسه مكتوبة */
+          try{
+            var _sl = await storeLogin(S.store.code, S._storePass);
+            if(_sl && _sl.token){ await setCloudToken(_sl.token); _srv = await _tryLogin(_sl.token); _srvErr = null; }
+          }catch(_e2){ _srvErr = _e2; }
+        }
+        if(!_srv) throw new Error(_srvErr && /غلط|invalid|pin/i.test(String(_srvErr.message||_srvErr))
+          ? "الرقم السري غلط."
+          : "مقدرناش نتحقق من الرقم السري على السيرفر — أول دخول على الجهاز ده بيحتاج نت. جرّب والنت شغال.");
+        if(_srv && _srv.token){ try{ await setCloudToken(_srv.token); }catch(_e3){} }
+        var _su = (_srv && _srv.user) || {};
+        var nrec = Object.assign({}, rec || { id:u.id, store_id:S.store.id, active:true },
+          { name:_su.name || u.name, role:_su.role || u.role, pin: await makeHash(pin) });
         await dbPut("users", nrec);
-        S.user = nrec;
-        toast("اتحفظ رقمك السري على الجهاز ده");
+        S.user = Object.assign({}, nrec); delete S.user.pin;
+        toast("اتتحقق من رقمك السري على السيرفر واتحفظ على الجهاز ده");
       }
     }
   } catch(ex){
@@ -464,12 +493,5 @@ $("userForm").addEventListener("submit", async function(e){
   if(rmU && rmU.checked) rememberUser(); else clearRemember();
   await startSession();
 });
-
-var ACTIVATION_CODE = "1111-2222";
-function normActivation(v){ return String(v||"").replace(/[\s\u200c\u200f]/g,"").trim(); }
-function validActivation(v){
-  var a = normActivation(v);
-  return a === ACTIVATION_CODE || a === ACTIVATION_CODE.replace("-","");
-}
 
 export { showSetup, showStoreLogin, showRecover, demoProducts, selectedUserId, openUserLogin };

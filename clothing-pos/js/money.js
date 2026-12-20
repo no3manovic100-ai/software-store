@@ -16,10 +16,11 @@ function lineTotal(line){ return Math.round(line.unit_price * line.milli / 1000)
 function calcTotals(lines, discountPi, promoPi, pointsPi){
   var subtotal = 0;
   lines.forEach(function(l){ subtotal += lineTotal(l); });
-  var invDisc = Math.max(0, discountPi||0);
-  var promoDisc = Math.max(0, promoPi||0);
-  var ptsDisc = Math.max(0, pointsPi||0);
-  var disc = Math.max(0, Math.min(invDisc + promoDisc + ptsDisc, subtotal));
+  /* كل خصم بيتقص على اللي فاضل من الإجمالي الفرعي: مجموع الخصومات عمره ما يعدّيه */
+  var invDisc = Math.min(Math.max(0, discountPi||0), subtotal);
+  var promoDisc = Math.min(Math.max(0, promoPi||0), subtotal - invDisc);
+  var ptsDisc = Math.min(Math.max(0, pointsPi||0), subtotal - invDisc - promoDisc);
+  var disc = invDisc + promoDisc + ptsDisc;
   var net = subtotal - disc;
   var bp = vatBp(), vat, total;
   if(vatMode()==="added"){

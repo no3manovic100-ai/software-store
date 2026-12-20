@@ -5,11 +5,14 @@ var IDB_NAME = "style_store_v1";
 
 
 var _db = null;
+var _opening = null;
 
 
 
 function openDB(){
-  return new Promise(function(res,rej){
+  if(_db) return Promise.resolve(_db);
+  if(_opening) return _opening;
+  _opening = new Promise(function(res,rej){
     var settled = false;
     function ok(db){ if(settled) return; settled = true; _db = db; res(db); }
     function bad(e){ if(settled) return; settled = true; rej(e); }
@@ -35,7 +38,8 @@ function openDB(){
         }catch(e){ bad(e); }
       }, 300);
     };
-    setTimeout(function(){ if(!settled){ bad(new Error("تعذّر فتح قاعدة البيانات")); } }, 6000);
+    /* مفيش مهلة رفض هنا: القاعدة ممكن تفتح بعد المهلة، وساعتها التطبيق
+       كان بيقف على خطأ وهمي والمزامنة ما تشتغلش. onblocked له مساره فوق. */
     r.onupgradeneeded = function(e){
       var db = e.target.result;
       function mk(name, keyPath, idx){
@@ -69,9 +73,15 @@ function openDB(){
       db.onversionchange = function(){ try{ db.close(); }catch(e){} _db = null; };
       ok(db);
     };
-    r.onerror = function(){ rej(r.error); };
+    r.onerror = function(){ bad(r.error); };
   });
+  _opening.then(function(){ _opening = null; }, function(){ _opening = null; });
+  return _opening;
 }
+
+/* بعد onversionchange (تاب تاني حدّث النسخة) الاتصال بيقفل، وأي قراءة/كتابة
+   بعدها كانت بتضرب على _db فاضي — بنعيد الفتح بدل ما العملية تضيع */
+function ensureDB(){ return _db ? Promise.resolve(_db) : openDB(); }
 
 function idbReq(r){ return new Promise(function(res,rej){ r.onsuccess=function(){res(r.result);}; r.onerror=function(){rej(r.error);}; }); }
 
@@ -79,9 +89,10 @@ function idbReq(r){ return new Promise(function(res,rej){ r.onsuccess=function()
 /* معاملة واحدة (atomic): أي خطأ = إلغاء كل حاجة فيها */
 
 function idbTx(names, mode, fn){
+  return ensureDB().then(function(db){
   return new Promise(function(resolve,reject){
     var t, done=false;
-    try { t = _db.transaction(names, mode); }
+    try { t = db.transaction(names, mode); }
     catch(e){ reject(e); return; }
     t.oncomplete = function(){ if(!done){ done=true; resolve(); } };
     t.onerror = function(){ if(!done){ done=true; reject(t.error||new Error("خطأ في قاعدة البيانات")); } };
@@ -91,11 +102,12 @@ function idbTx(names, mode, fn){
       if(!done){ done=true; reject(err); }
     });
   });
+  });
 }
 
-async function dbGet(store, key){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).get(key)); }
+async function dbGet(store, key){ var db=await ensureDB(); var t=db.transaction(store,"readonly"); return idbReq(t.objectStore(store).get(key)); }
 
-async function dbAll(store){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).getAll()); }
+async function dbAll(store){ var db=await ensureDB(); var t=db.transaction(store,"readonly"); return idbReq(t.objectStore(store).getAll()); }
 
 async function dbPut(store, val){ return idbTx([store],"readwrite", function(t){ t.objectStore(store).put(val); }); }
 

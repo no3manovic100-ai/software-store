@@ -4,7 +4,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
 import { COLORS, colorHex, groupProducts, nextBarcode, nextStyleCode, sortSizes, varSuffix } from "../clothing.js";
 import { loadProducts, auditRecord } from "../api.js";
 import { renderCats, renderProducts } from "./cashier.js";
@@ -14,7 +14,27 @@ var STYLES = [];
 var F = null;   // نموذج الصنف المفتوح
 var CATS = [];
 
-var SIZES_DEFAULT = ["XS","S","M","L","XL","2XL","3XL"];
+var SIZES_DEFAULT = ["XS","S","M","L","XL","2XL","3XL","4XL","5XL","36","38","40","42","44","46","48","50","52","54","56"];
+
+/* مفيش أي حد لعدد المقاسات/الألوان: جاهز بالضغط أو مكتوب، واحد أو كذا واحد مرة واحدة */
+function normSize(v){ return normalizeDigits(String(v==null?"":v)).trim().toUpperCase(); }
+function addSizes(raw){
+  var added = 0;
+  String(raw==null?"":raw).split(/[,،;؛\/|\s]+/).forEach(function(tok){
+    var v = normSize(tok); if(!v) return;
+    if(!F.sizes.some(function(x){ return normSize(x)===v; })){ F.sizes.push(v); added++; }
+  });
+  if(added) F.sizes = sortSizes(F.sizes);
+  return added;
+}
+function addColors(raw, hex){
+  var added = 0;
+  String(raw==null?"":raw).split(/[,،;؛\/|]+/).forEach(function(tok){
+    var n = String(tok).trim(); if(!n) return;
+    if(!F.colors.some(function(c){ return c.name===n; })){ F.colors.push({ name:n, hex:hex || colorHex(n) }); added++; }
+  });
+  return added;
+}
 
 function pieces(m){ return Math.round((m||0)/1000); }
 
@@ -29,7 +49,7 @@ async function refresh(){
 export async function renderItems(){
   await refresh();
   var groups = groupProducts(S.products);
-  var q = (($("itemsSearch")||{}).value||"").trim();
+  var q = normalizeDigits((($("itemsSearch")||{}).value||"").trim());
   var cat = (($("itemsCatFilter")||{}).value||"");
 
   if($("itemsCatFilter")){
@@ -127,12 +147,19 @@ async function openStyle(styleId){
   await refresh();
   var st = styleId ? STYLES.filter(function(s){ return s.id===styleId; })[0] : null;
   var vars = styleId ? S.products.filter(function(p){ return (p.style_id||p.id)===styleId; }) : [];
-  F = {
-    id: styleId || "",
-    sizes: st ? sortSizes(vars.map(function(v){ return v.size; }).filter(Boolean)) : ["S","M","L","XL"],
-    colors: st ? vars.map(function(v){ return v.color; }).filter(Boolean).filter(function(c,i,a){ return a.indexOf(c)===i; }).map(function(c){ return { name:c, hex:colorHex(c) }; }) : [{ name:"أسود", hex:"#14181F" }],
-    stock: {}
-  };
+  F = { id: styleId || "", sizes: [], colors: [], stock: {} };
+  if(st){
+    /* اتحاد المحفوظ على الصنف + متغيّراته، من غير تكرار (كان المقاس بيتكرر بعدد الألوان) */
+    ((st.sizes||[]).concat(vars.map(function(v){ return v.size; })).filter(Boolean)).forEach(function(z){
+      var v = normSize(z); if(v && !F.sizes.some(function(x){ return normSize(x)===v; })) F.sizes.push(v);
+    });
+    F.sizes = sortSizes(F.sizes);
+    (st.colors||[]).forEach(function(c){ if(c) addColors(typeof c==="string" ? c : c.name, typeof c==="string" ? null : c.hex); });
+    vars.forEach(function(v){ if(v.color) addColors(v.color, v.color_hex || colorHex(v.color)); });
+  } else {
+    F.sizes = ["S","M","L","XL"];
+    F.colors = [{ name:"أسود", hex:"#14181F" }];
+  }
   vars.forEach(function(v){ F.stock[(v.size||"")+"|"+(v.color||"")] = pieces(v.stock_milli); });
 
   $("stTitle").textContent = st ? ("تعديل صنف — "+st.name) : "صنف جديد";
@@ -145,45 +172,84 @@ async function openStyle(styleId){
     + '<div><label>كود الصنف</label><input id="stCode" value="'+esc(st?(st.code||""):"")+'" placeholder="يتولد تلقائي" /></div>'
     + '<div><label>الموسم</label><input id="stSeason" list="stSeasonList" value="'+esc(st?(st.season||""):"")+'" placeholder="شتاء 2026" />'
       + '<datalist id="stSeasonList"><option value="شتاء 2026"><option value="صيف 2026"><option value="ربيع 2026"><option value="خريف 2026"><option value="طول الموسم"></datalist></div>'
-    + '<div><label>سعر البيع (ج)</label><input id="stPrice" type="number" min="0" step="0.5" value="'+(st?(st.price/100):"")+'" /></div>'
-    + '<div><label>سعر الشراء (ج)</label><input id="stCost" type="number" min="0" step="0.5" value="'+(st&&st.cost?(st.cost/100):"")+'" /></div>'
+    + '<div><label>سعر البيع (ج)</label><input id="stPrice" type="text" inputmode="decimal" value="'+(st?(st.price/100):"")+'" /></div>'
+    + '<div><label>سعر الشراء (ج)</label><input id="stCost" type="text" inputmode="decimal" value="'+(st&&st.cost?(st.cost/100):"")+'" /></div>'
     + '</div>'
-    + '<div class="setup-section"><h3 style="font-size:14px">المقاسات</h3><div class="size-pills" id="stSizes"></div>'
-      + '<div style="display:flex;gap:8px;margin-top:8px"><input id="stNewSize" placeholder="مقاس جديد (مثال 2XL أو 42)" style="max-width:220px" />'
+    + '<div class="setup-section"><h3 style="font-size:14px">المقاسات <span class="mini" id="stSizesCount"></span></h3>'
+      + '<p class="mini" style="margin:0 0 8px">اضغط أي مقاس جاهز عشان تضيفه أو تشيله — تقدر تضيف أي عدد، مفيش حد أقصى.</p>'
+      + '<div class="size-pills" id="stSizePresets" style="margin-bottom:8px"></div>'
+      + '<div class="size-pills" id="stSizes"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="stNewSize" placeholder="مقاس تاني (مثال 6XL أو 58) — أو كذا مقاس بفاصلة" style="max-width:300px;flex:1" />'
       + '<button type="button" class="btn-ghost btn-sm" id="stAddSize">+ ضيف مقاس</button></div></div>'
-    + '<div class="setup-section"><h3 style="font-size:14px">الألوان</h3><div class="color-pills" id="stColors"></div>'
-      + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="stNewColor" placeholder="لون جديد" style="max-width:180px" />'
+    + '<div class="setup-section"><h3 style="font-size:14px">الألوان <span class="mini" id="stColorsCount"></span></h3>'
+      + '<p class="mini" style="margin:0 0 8px">اضغط أي لون جاهز عشان تضيفه أو تشيله — تقدر تضيف أي عدد، مفيش حد أقصى.</p>'
+      + '<div class="color-pills" id="stColorPresets" style="margin-bottom:8px"></div>'
+      + '<div class="color-pills" id="stColors"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="stNewColor" placeholder="لون تاني — أو كذا لون بفاصلة" style="max-width:240px;flex:1" />'
       + '<input id="stNewColorHex" type="color" value="#888888" style="max-width:70px;padding:4px" />'
       + '<button type="button" class="btn-ghost btn-sm" id="stAddColor">+ ضيف لون</button></div></div>'
     + '<div class="setup-section"><h3 style="font-size:14px">الكميات الابتدائية (اختياري)</h3><div id="stMatrix"></div></div>';
 
   renderStyleChips();
-  $("stAddSize").addEventListener("click", function(){
-    var v = $("stNewSize").value.trim(); if(!v) return;
-    if(F.sizes.indexOf(v)<0) F.sizes.push(v);
-    F.sizes = sortSizes(F.sizes); $("stNewSize").value=""; renderStyleChips();
-  });
-  $("stAddColor").addEventListener("click", function(){
-    var n = $("stNewColor").value.trim(); if(!n) return;
-    if(!F.colors.some(function(c){ return c.name===n; })) F.colors.push({ name:n, hex:$("stNewColorHex").value });
-    $("stNewColor").value=""; renderStyleChips();
-  });
+  function doAddSize(){
+    var v = $("stNewSize").value.trim();
+    if(!v){ toast("اكتب المقاس الأول أو اضغط مقاس جاهز من فوق."); $("stNewSize").focus(); return; }
+    if(!addSizes(v)) toast("المقاس ده موجود أصلاً: "+v);
+    $("stNewSize").value=""; renderStyleChips(); $("stNewSize").focus();
+  }
+  function doAddColor(){
+    var n = $("stNewColor").value.trim();
+    if(!n){ toast("اكتب اللون الأول أو اضغط لون جاهز من فوق."); $("stNewColor").focus(); return; }
+    if(!addColors(n, $("stNewColorHex").value)) toast("اللون ده موجود أصلاً: "+n);
+    $("stNewColor").value=""; renderStyleChips(); $("stNewColor").focus();
+  }
+  $("stAddSize").addEventListener("click", doAddSize);
+  $("stAddColor").addEventListener("click", doAddColor);
+  $("stNewSize").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); doAddSize(); } });
+  $("stNewColor").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); doAddColor(); } });
   $("styleModal").classList.remove("hidden");
 }
 
 function renderStyleChips(){
-  if(!F) return;
+  if(!F || !$("stSizes")) return;
+  var modal = $("styleModal");
   $("stSizes").innerHTML = F.sizes.map(function(s){
-    return '<button type="button" class="size-pill sel" data-rmsize="'+esc(s)+'">'+esc(s)+' ✕</button>';
-  }).join("");
+    return '<button type="button" class="size-pill sel" data-rmsize="'+esc(s)+'" title="شيل المقاس">'+esc(s)+' ✕</button>';
+  }).join("") || '<span class="mini">لسه مفيش مقاسات — ضيف من الجاهز أو اكتب مقاس.</span>';
   $("stColors").innerHTML = F.colors.map(function(c){
-    return '<button type="button" class="color-pill sel" data-rmcolor="'+esc(c.name)+'"><span class="dot" style="background:'+esc(c.hex)+'"></span>'+esc(c.name)+' ✕</button>';
+    return '<button type="button" class="color-pill sel" data-rmcolor="'+esc(c.name)+'" title="شيل اللون"><span class="dot" style="background:'+esc(c.hex)+'"></span>'+esc(c.name)+' ✕</button>';
+  }).join("") || '<span class="mini">لسه مفيش ألوان — ضيف من الجاهز أو اكتب لون.</span>';
+  if($("stSizePresets")) $("stSizePresets").innerHTML = SIZES_DEFAULT.map(function(s){
+    var on = F.sizes.some(function(x){ return normSize(x)===s; });
+    return '<button type="button" class="size-pill'+(on?' sel':'')+'" data-presetsize="'+esc(s)+'">'+esc(s)+(on?' ✓':' +')+'</button>';
   }).join("");
-  document.querySelectorAll("[data-rmsize]").forEach(function(b){
+  if($("stColorPresets")) $("stColorPresets").innerHTML = COLORS.map(function(c){
+    var on = F.colors.some(function(x){ return x.name===c.name; });
+    return '<button type="button" class="color-pill'+(on?' sel':'')+'" data-presetcolor="'+esc(c.name)+'"><span class="dot" style="background:'+esc(c.hex)+'"></span>'+esc(c.name)+(on?' ✓':' +')+'</button>';
+  }).join("");
+  if($("stSizesCount")) $("stSizesCount").textContent = "("+F.sizes.length+" مقاس)";
+  if($("stColorsCount")) $("stColorsCount").textContent = "("+F.colors.length+" لون — "+(F.sizes.length*Math.max(1,F.colors.length))+" متغيّر)";
+  modal.querySelectorAll("[data-rmsize]").forEach(function(b){
     b.addEventListener("click", function(){ var s=this.getAttribute("data-rmsize"); F.sizes = F.sizes.filter(function(x){ return x!==s; }); renderStyleChips(); });
   });
-  document.querySelectorAll("[data-rmcolor]").forEach(function(b){
+  modal.querySelectorAll("[data-rmcolor]").forEach(function(b){
     b.addEventListener("click", function(){ var n=this.getAttribute("data-rmcolor"); F.colors = F.colors.filter(function(c){ return c.name!==n; }); renderStyleChips(); });
+  });
+  modal.querySelectorAll("[data-presetsize]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var s=this.getAttribute("data-presetsize");
+      if(F.sizes.some(function(x){ return normSize(x)===s; })) F.sizes = F.sizes.filter(function(x){ return normSize(x)!==s; });
+      else addSizes(s);
+      renderStyleChips();
+    });
+  });
+  modal.querySelectorAll("[data-presetcolor]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var n=this.getAttribute("data-presetcolor");
+      if(F.colors.some(function(c){ return c.name===n; })) F.colors = F.colors.filter(function(c){ return c.name!==n; });
+      else addColors(n, colorHex(n));
+      renderStyleChips();
+    });
   });
   renderMatrix();
 }
@@ -197,25 +263,39 @@ function renderMatrix(){
     var tot = 0;
     var cells = colors.map(function(c){
       var k = s+"|"+c, v = F.stock[k]||0; tot += v;
-      return '<td><input type="number" min="0" step="1" data-cell="'+esc(k)+'" value="'+(v||"")+'" /></td>';
+      return '<td><input type="text" inputmode="numeric" data-cell="'+esc(k)+'" value="'+(v||"")+'" /></td>';
     }).join("");
     return '<tr><td class="rh">'+esc(s)+'</td>'+cells+'<td class="tot">'+tot+'</td></tr>';
   }).join("");
   $("stMatrix").innerHTML = '<div class="table-wrap"><table class="matrix"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
   document.querySelectorAll("[data-cell]").forEach(function(inp){
     inp.addEventListener("input", function(){
-      F.stock[this.getAttribute("data-cell")] = Math.max(0, parseInt(this.value,10)||0);
+      F.stock[this.getAttribute("data-cell")] = Math.max(0, parseIntNum(this.value));
     });
   });
 }
 
+var _styleBusy = false;
 async function saveStyle(){
+  if(_styleBusy) return;
+  _styleBusy = true;
+  var _btn = $("stSave"); if(_btn){ _btn.disabled = true; _btn.classList.add("busy"); }
+  try{ await saveStyleInner(); }
+  catch(e){ toast((e && e.message) || "فشل حفظ الصنف"); }
+  finally{ _styleBusy = false; if(_btn){ _btn.disabled = false; _btn.classList.remove("busy"); } }
+}
+async function saveStyleInner(){
   if(!can("inventory_edit")) return toast("مالكش صلاحية تعديل المخزون.");
   var name = $("stName").value.trim();
   var price = parseMoney($("stPrice").value);
   var cost = parseMoney($("stCost").value);
   if(!name) return toast("اسم الصنف مطلوب.");
   if(price<=0) return toast("سعر البيع لازم يكون أكبر من صفر.");
+  /* مقاس/لون اتكتب ولسه ما اتضغطش «ضيف»: يدخل في الحفظ بدل ما يضيع */
+  if($("stNewSize") && $("stNewSize").value.trim()) addSizes($("stNewSize").value);
+  if($("stNewColor") && $("stNewColor").value.trim()) addColors($("stNewColor").value, $("stNewColorHex") ? $("stNewColorHex").value : null);
+  F.sizes = sortSizes(F.sizes.filter(function(s,i,a){ return a.findIndex(function(x){ return normSize(x)===normSize(s); })===i; }));
+  F.colors = F.colors.filter(function(c,i,a){ return a.findIndex(function(x){ return x.name===c.name; })===i; });
   if(!F.sizes.length) return toast("ضيف مقاس واحد على الأقل.");
   var now = new Date().toISOString();
   var code = $("stCode").value.trim() || (F.id ? "" : await nextStyleCode());
@@ -250,7 +330,7 @@ async function saveStyle(){
         id: (ex && ex.id) || uid(),
         store_id: S.store.id, style_id: styleId, code: st.code,
         name: name, brand: brand, category: cat,
-        size: c.size, color: c.color, color_hex: colorHex(c.color),
+        size: c.size, color: c.color, color_hex: (F.colors.filter(function(x){ return x.name===c.color; })[0]||{}).hex || colorHex(c.color),
         barcode: (ex && ex.barcode) || barcodes[i],
         sell_price: price, buy_price: cost,
         stock_milli: (qtyPieces!=null ? Math.max(0, qtyPieces)*1000 : (ex? ex.stock_milli||0 : 0)),
@@ -260,6 +340,12 @@ async function saveStyle(){
       });
       t.objectStore("products").put(rec);
     }
+    /* متغيّر اتشال مقاسه/لونه من النموذج: بيتعطّل بدل ما يفضل قابل للبيع */
+    existing.forEach(function(p){
+      var kept = combos.some(function(c){ return (p.size||"")===c.size && (p.color||"")===c.color; });
+      if(!kept && p.active!==false)
+        t.objectStore("products").put(Object.assign({}, p, { active:false, updated_at:now }));
+    });
     auditRecord(t, "price_edit", (old? "تعديل صنف " : "إضافة صنف ") + name + " — " + combos.length + " متغيّر", "style:"+styleId);
   });
 
@@ -288,9 +374,9 @@ async function openVariants(styleId){
     return '<tr data-vid="'+esc(v.id)+'">'
       + '<td>'+esc(v.size||"—")+'</td><td>'+esc(v.color||"—")+'</td>'
       + '<td><input data-vf="barcode" value="'+esc(v.barcode||"")+'" style="width:150px;direction:ltr;text-align:left" /></td>'
-      + '<td><input data-vf="sell_price" type="number" step="0.5" value="'+((v.sell_price||0)/100)+'" style="width:90px" /></td>'
-      + '<td><input data-vf="buy_price" type="number" step="0.5" value="'+((v.buy_price||0)/100)+'" style="width:90px" /></td>'
-      + '<td><input data-vf="stock" type="number" step="1" value="'+Math.round((v.stock_milli||0)/1000)+'" style="width:80px" /></td>'
+      + '<td><input data-vf="sell_price" type="text" inputmode="decimal" value="'+((v.sell_price||0)/100)+'" style="width:90px" /></td>'
+      + '<td><input data-vf="buy_price" type="text" inputmode="decimal" value="'+((v.buy_price||0)/100)+'" style="width:90px" /></td>'
+      + '<td><input data-vf="stock" type="text" inputmode="numeric" value="'+Math.round((v.stock_milli||0)/1000)+'" style="width:80px" /></td>'
       + '</tr>';
   }).join("");
 
@@ -306,7 +392,24 @@ async function openVariants(styleId){
 
   modal.querySelector("#vmCancel").addEventListener("click", function(){ modal.remove(); });
   modal.querySelector("#vmSave").addEventListener("click", async function(){
+    if(this.disabled) return;
     var trs = modal.querySelectorAll("tbody tr");
+    /* باركود واحد لمتغيّر واحد: التكرار بيخلي البيع يروح لأول متغيّر */
+    var seenBc = {}, dupBc = null;
+    for(var bi=0; bi<trs.length && !dupBc; bi++){
+      var bc0 = normalizeDigits(trs[bi].querySelector('[data-vf="barcode"]').value).trim();
+      if(!bc0) continue;
+      if(seenBc[bc0]) dupBc = bc0;
+      seenBc[bc0] = trs[bi].getAttribute("data-vid");
+    }
+    if(!dupBc){
+      var clash = S.products.filter(function(p){
+        return p.barcode && seenBc[String(p.barcode)] && seenBc[String(p.barcode)]!==p.id;
+      })[0];
+      if(clash) dupBc = String(clash.barcode);
+    }
+    if(dupBc){ toast("الباركود "+dupBc+" مستخدم على متغيّر تاني — كل متغيّر لازم باركوده لوحده."); return; }
+    this.disabled = true; this.classList.add("busy");
     var now = new Date().toISOString();
     var changes = 0;
     await idbTx(["products","audit"], "readwrite", async function(t){
@@ -315,10 +418,10 @@ async function openVariants(styleId){
         var id = tr.getAttribute("data-vid");
         var p = await new Promise(function(res){ var rq=t.objectStore("products").get(id); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
         if(!p) continue;
-        var bc = tr.querySelector('[data-vf="barcode"]').value.trim();
+        var bc = normalizeDigits(tr.querySelector('[data-vf="barcode"]').value).trim();
         var sp = parseMoney(tr.querySelector('[data-vf="sell_price"]').value);
         var bp = parseMoney(tr.querySelector('[data-vf="buy_price"]').value);
-        var stk = Math.max(0, parseInt(tr.querySelector('[data-vf="stock"]').value,10)||0)*1000;
+        var stk = Math.max(0, parseIntNum(tr.querySelector('[data-vf="stock"]').value))*1000;
         if(p.barcode!==bc || p.sell_price!==sp || p.buy_price!==bp || p.stock_milli!==stk){
           changes++;
           p.barcode = bc || p.barcode;

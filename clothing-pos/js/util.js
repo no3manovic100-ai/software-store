@@ -27,9 +27,37 @@ function fmtPnum(pi){ return ((pi||0)/100).toLocaleString(NUM,{minimumFractionDi
 
 function fmtN(n){ return Number(n||0).toLocaleString(NUM); }
 
-function parseMoney(v){ var s=String(v==null?"":v).replace(/[^\d.\-]/g,""); if(!s) return 0; var f=parseFloat(s); if(!isFinite(f)) return 0; return Math.round(f*100); }
+/* أرقام عربية (١٢٣) وفارسية (۱۲۳) وفاصلة عشرية (12,5 أو ١٢٫٥) -> أرقام لاتينية.
+   فاصلة الآلاف (1,250) بتتشال، والفاصلة العشرية بتتحول لنقطة. */
+function normalizeDigits(v){
+  return String(v==null?"":v)
+    .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0)-0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0)-0x06F0); })
+    .replace(/\u066B/g, ".").replace(/\u066C/g, "").replace(/\u2212/g, "-");
+}
+function parseNum(v){
+  if(typeof v === "number") return isFinite(v) ? v : 0;
+  var s = normalizeDigits(v).replace(/[\s\u00A0%\u066A]/g, "");
+  if(!s) return 0;
+  if(s.indexOf(".") < 0 && s.indexOf(",") >= 0){
+    /* 12,5 و 12,50 عشرية؛ 1,250 و 1,250,000 فواصل آلاف */
+    if(/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, "");
+    else s = s.replace(",", ".").replace(/,/g, "");
+  } else {
+    s = s.replace(/,/g, "");
+  }
+  s = s.replace(/[^\d.\-]/g, "");
+  var parts = s.split(".");
+  if(parts.length > 2) s = parts[0] + "." + parts.slice(1).join("");
+  if(!s || s === "-" || s === "." || s === "-.") return 0;
+  var f = parseFloat(s);
+  return isFinite(f) ? f : 0;
+}
+function parseIntNum(v){ var f = parseNum(v); return f < 0 ? Math.ceil(f) : Math.floor(f); }
 
-function parseQty(v){ var s=String(v==null?"":v).replace(/[^\d.\-]/g,""); if(!s) return 0; var f=parseFloat(s); if(!isFinite(f)) return 0; return Math.round(f*1000); }
+function parseMoney(v){ return Math.round(parseNum(v)*100); }
+
+function parseQty(v){ return Math.round(parseNum(v)*1000); }
 
 function qtyLabel(milli, unit){
   if(unit==="kg") return (milli/1000).toLocaleString(NUM,{minimumFractionDigits:0,maximumFractionDigits:3})+" كجم";
@@ -63,7 +91,7 @@ var toastTimer=null;
 
 
 function toast(msg){
-  var t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+  var t=$("toast"); if(!t) return; t.textContent=msg; t.classList.remove("hidden");
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.add("hidden"); },3200);
 }
 
@@ -109,8 +137,12 @@ function genModal(title, bodyHTML, buttons){
     btn.className = b.cls || "btn-ghost";
     btn.textContent = b.label;
     btn.addEventListener("click", async function(){
-      var ok = b.cb ? await b.cb() : true;
-      if(ok!==false) $("genModal").classList.add("hidden");
+      if(btn.disabled) return;
+      btn.disabled = true;
+      try{
+        var ok = b.cb ? await b.cb() : true;
+        if(ok!==false) $("genModal").classList.add("hidden");
+      } finally { btn.disabled = false; }
     });
     acts.appendChild(btn);
   });
@@ -137,4 +169,4 @@ function focusBarcode(){
   }catch(err){}
 }
 
-export { focusBarcode, $, enc, fmtP, fmtPnum, fmtN, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
+export { focusBarcode, $, enc, fmtP, fmtPnum, fmtN, normalizeDigits, parseNum, parseIntNum, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };

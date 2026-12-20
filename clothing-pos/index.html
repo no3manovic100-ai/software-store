@@ -213,6 +213,7 @@
       <button type="button" class="chip" id="syncChip" style="cursor:pointer;border:none">محلي</button>
       <span class="chip" id="shiftChip">الوردية: مقفولة</span>
       <span class="chip" id="userChip"></span>
+      <button type="button" id="logoutMobileBtn">تسجيل خروج</button>
     </div>
     <div id="subBanner" class="hidden" style="margin-bottom:14px"></div>
 
@@ -938,7 +939,7 @@
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
 
 <script>
@@ -963,6 +964,12 @@
   document.addEventListener("click", function(e){
     var t = e.target;
     if(t && t.id === "bootRetryBtn"){ e.preventDefault(); hardReload(); }
+    /* خروج الموبايل: بينده على زر الخروج الأصلي (المخفي مع الشريط الجانبي) */
+    if(t && t.id === "logoutMobileBtn"){
+      e.preventDefault();
+      var b = document.getElementById("logoutTopBtn");
+      if(b) b.click();
+    }
   }, true);
 })();
 </script>

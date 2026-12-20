@@ -5,7 +5,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, parseMoney, toast, uid, dateStr } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, toast, uid, dateStr } from "../util.js";
 import { COLORS, colorHex, groupProducts, nextBarcode, sortSizes } from "../clothing.js";
 import { auditRecord, loadProducts } from "../api.js";
 import { renderCats, renderProducts } from "./cashier.js";
@@ -50,7 +50,7 @@ function renderRec(){
       var tot = 0;
       var cells = colors.map(function(c){
         var k = s+"|"+c, v = l.qty[k]||0; tot += v;
-        return '<td><input type="number" min="0" step="1" data-rq="'+li+'|'+esc(k)+'" value="'+(v||"")+'" /></td>';
+        return '<td><input type="text" inputmode="numeric" data-rq="'+li+'|'+esc(k)+'" value="'+(v||"")+'" /></td>';
       }).join("");
       return '<tr><td class="rh">'+esc(s)+'</td>'+cells+'<td class="tot">'+tot+'</td></tr>';
     }).join("");
@@ -59,7 +59,7 @@ function renderRec(){
       + '<div class="toolbar" style="margin-bottom:8px"><b>'+esc(l.name)+'</b>'
       + '<span class="mini">'+esc(l.code||"")+'</span><div class="spacer"></div>'
       + '<label style="margin:0">سعر الشراء للقطعة (ج)</label>'
-      + '<input type="number" min="0" step="0.5" value="'+((l.cost||0)/100)+'" data-rcost="'+li+'" style="width:110px" />'
+      + '<input type="text" inputmode="decimal" value="'+((l.cost||0)/100)+'" data-rcost="'+li+'" style="width:110px" />'
       + '<button type="button" class="btn-ghost btn-sm" data-rdel="'+li+'">حذف</button></div>'
       + '<div class="table-wrap"><table class="matrix"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'
       + '<div class="mini" style="margin-top:6px">إجمالي القطع: <b>'+sum+'</b> · التكلفة: <b>'+fmtP(Math.round((l.cost||0)*sum))+'</b></div>'
@@ -70,7 +70,7 @@ function renderRec(){
     inp.addEventListener("input", function(){
       var parts = this.getAttribute("data-rq").split("|");
       var li = Number(parts[0]), k = parts.slice(1).join("|");
-      var v = Math.max(0, parseInt(this.value,10)||0);
+      var v = Math.max(0, parseIntNum(this.value));
       REC.lines[li].qty[k] = v;
       updateTotals();
     });
@@ -94,8 +94,8 @@ function recTotals(){
       var q = l.qty[k]||0; pcs += q; cost += q * (l.cost||0);
     });
   });
-  var disc = REC ? (REC.discount||0) : 0;
-  return { pcs:pcs, cost:cost, disc:disc, net:Math.max(0, cost-disc) };
+  var disc = Math.min(Math.max(0, REC ? (REC.discount||0) : 0), cost);
+  return { pcs:pcs, cost:cost, disc:disc, net:cost-disc };
 }
 
 function updateTotals(){
@@ -108,7 +108,7 @@ function updateTotals(){
 
 /* بحث الأصناف */
 function renderPick(){
-  var q = ($("rcSearch").value||"").trim();
+  var q = normalizeDigits(($("rcSearch").value||"").trim());
   if(!q){ $("rcPick").innerHTML=""; return; }
   var hits = GROUPS.filter(function(g){
     return String(g.name).indexOf(q)>=0 || String(g.brand||"").indexOf(q)>=0
@@ -134,7 +134,17 @@ function renderPick(){
 }
 
 /* الحفظ */
+function storedSize(size){ return size==="موحد" ? "" : (size||""); }
+var _recBusy = false;
 async function saveRec(){
+  if(_recBusy) return;
+  _recBusy = true;
+  var _btn = $("rcSave"); if(_btn){ _btn.disabled = true; _btn.classList.add("busy"); }
+  try{ await saveRecInner(); }
+  catch(e){ toast((e && e.message) || "فشل تسجيل الاستلام"); }
+  finally{ _recBusy = false; if(_btn){ _btn.disabled = false; _btn.classList.remove("busy"); } }
+}
+async function saveRecInner(){
   if(!can("purchase_manage")) return toast("مالكش صلاحية المشتريات.");
   if(!REC.supplier_id) return toast("اختار المورد الأول.");
   var t = recTotals();
@@ -146,7 +156,7 @@ async function saveRec(){
   REC.lines.forEach(function(l){
     Object.keys(l.qty).forEach(function(k){
       var parts = k.split("|"), size = parts[0], color = parts.slice(1).join("|");
-      var exists = S.products.some(function(p){ return (p.style_id||p.id)===l.styleKey && (p.size||"")===size && (p.color||"")===color; });
+      var exists = S.products.some(function(p){ return (p.style_id||p.id)===l.styleKey && (p.size||"")===storedSize(size) && (p.color||"")===color; });
       if(!exists && (l.qty[k]||0)>0) needBarcodes++;
     });
   });
@@ -163,14 +173,15 @@ async function saveRec(){
         var q = l.qty[k]||0;
         if(q<=0) continue;
         var parts = k.split("|"), size = parts[0], color = parts.slice(1).join("|");
-        var p = all.filter(function(x){ return (x.style_id||x.id)===l.styleKey && (x.size||"")===size && (x.color||"")===color; })[0];
+        var p = all.filter(function(x){ return (x.style_id||x.id)===l.styleKey && (x.size||"")===storedSize(size) && (x.color||"")===color; })[0];
         if(!p){
           var styleRec = await new Promise(function(res){ var r=tx.objectStore("styles").get(l.styleKey); r.onsuccess=function(){res(r.result);}; r.onerror=function(){res(null);}; });
           p = { id:uid(), store_id:S.store.id, style_id:l.styleKey, code:(styleRec?styleRec.code:l.code)||"",
                 name:l.name, brand:(styleRec?styleRec.brand:""), category:(styleRec?styleRec.category:""),
-                size:size==="موحد"?"":size, color:color, color_hex:colorHex(color),
+                size:storedSize(size), color:color, color_hex:colorHex(color),
                 barcode:newBarcodes[bi++] || ("2"+String(Date.now()).slice(-12)),
-                sell_price:(styleRec?styleRec.price:0)||0, buy_price:l.cost||0,
+                sell_price:(styleRec?styleRec.price:0) || (all.filter(function(x){ return (x.style_id||x.id)===l.styleKey; })[0]||{}).sell_price || 0,
+                buy_price:l.cost||0,
                 stock_milli:0, min_milli:2000, unit:"piece", carton_factor:1,
                 active:true, created_at:now, updated_at:now };
         }
@@ -237,6 +248,9 @@ export async function renderReceive(){
 /* ربط عناصر الشاشة */
 function wire(){
   if(!$("rcSearch")) return;
+  ["rcDiscount","supBalance"].forEach(function(id){
+    var e = $(id); if(e){ e.type = "text"; e.setAttribute("inputmode","decimal"); }
+  });
   $("rcSearch").addEventListener("input", renderPick);
   $("rcSupplier").addEventListener("change", function(){ REC.supplier_id = this.value; });
   $("rcInvoice").addEventListener("input", function(){ REC.invoice_no = this.value; });

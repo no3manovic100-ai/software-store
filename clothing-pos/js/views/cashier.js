@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { S } from "../config.js";
-import { $, esc, fmtP, qtyLabel, toast } from "../util.js";
+import { $, esc, fmtP, normalizeDigits, qtyLabel, toast } from "../util.js";
 import { renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
 import { groupProducts, varSuffix, sortSizes, variantsOf, styleKey } from "../clothing.js";
 
@@ -26,6 +26,7 @@ export function renderCats(){
 }
 
 function matches(g, q){
+  q = normalizeDigits(q||"");
   if(!q) return true;
   if(String(g.name||"").indexOf(q)>=0) return true;
   if(String(g.brand||"").indexOf(q)>=0) return true;
@@ -65,22 +66,39 @@ $("barcodeInput").addEventListener("input", renderProducts);
 
 /* ---------------- الباركود ---------------- */
 
+/* الباركود بيبيع متغيّر بعينه بس لو بيطابق متغيّر واحد بالظبط.
+   كود الصنف (مشترك بين كل المقاسات/الألوان) أو باركود مكرر على أكتر من
+   متغيّر ما يبيعش أول واحد يقابله — بيفتح اختيار المقاس واللون. */
 function byBarcode(code){
-  return S.products.filter(function(p){
-    return String(p.barcode)===String(code) || (p.code && String(p.code)===String(code) && p.size);
-  })[0];
+  code = normalizeDigits(code).trim();
+  var exact = S.products.filter(function(p){ return p.barcode && String(p.barcode)===code; });
+  if(exact.length===1) return { product:exact[0] };
+  if(exact.length>1) return { ambiguous:exact };
+  var byCode = S.products.filter(function(p){ return p.code && String(p.code)===code; });
+  if(byCode.length===1) return { product:byCode[0] };
+  if(byCode.length>1) return { ambiguous:byCode };
+  return {};
 }
 
 $("barcodeInput").addEventListener("keydown", function(e){
   if(e.key!=="Enter") return;
   e.preventDefault();
-  var code = this.value.trim();
+  var code = normalizeDigits(this.value).trim();
   this.value = ""; this.focus();
   renderProducts();
   if(!code) return;
-  var p = byBarcode(code);
-  if(p){ addToCart(p.id, null); toast("اتضاف: "+p.name+(varSuffix(p)?" — "+varSuffix(p):"")); return; }
-  /* ممكن الباركود يكون باركود صنف قديم (سوبر ماركت) — ندوّر كود الصنف */
+  var hit = byBarcode(code);
+  if(hit.product){
+    var p = hit.product;
+    if(addToCart(p.id, null)!==false) toast("اتضاف: "+p.name+(varSuffix(p)?" — "+varSuffix(p):""));
+    return;
+  }
+  if(hit.ambiguous && hit.ambiguous.length){
+    var st = hit.ambiguous[0].style_id || hit.ambiguous[0].id;
+    toast("الكود ده مشترك بين أكتر من مقاس/لون — اختار المتغيّر.");
+    openPicker(st);
+    return;
+  }
   var g = GROUPS.filter(function(x){ return String(x.key)===code; })[0];
   if(g){ openPicker(g.key); return; }
   toast("الباركود ده مش موجود في أصناف المحل.");
@@ -127,10 +145,18 @@ function stockFor(g, size, color){
   }).reduce(function(a,v){ return a + (v.stock_milli||0); },0);
 }
 
+/* المتغيّر بيتباع بس لو المقاس واللون مختارين فعلاً (لو الصنف متقسم بيهم)
+   وبيطابقوا متغيّر واحد بالظبط. من غير اختيار مفيش «أول متغيّر». */
 function variantFor(g, size, color){
-  return g.variants.filter(function(v){
-    return (!size || v.size===size) && (!color || v.color===color);
-  })[0] || null;
+  if(g.sizes.length && !size) return null;
+  if(g.colors.length && !color) return null;
+  var hits = g.variants.filter(function(v){
+    return (v.size||"") === (size||"") && (v.color||"") === (color||"");
+  });
+  return hits.length===1 ? hits[0] : null;
+}
+function pickIncomplete(g){
+  return (g.sizes.length && !PICK.size) || (g.colors.length && !PICK.color);
 }
 
 function renderPicker(){
@@ -168,7 +194,9 @@ function renderPicker(){
     + '<div class="nm">'+esc(g.name)+'</div>'
     + (v && v.barcode ? '<div class="bc">'+esc(v.barcode)+'</div>' : '')
     + '<div class="pr">'+fmtP(v ? v.sell_price : g.price)+'</div>'
-    + '<div class="avail">'+(v ? 'متاح '+avail+' قطعة' : 'اختار المقاس واللون')+'</div>';
+    + '<div class="avail">'+(v ? 'متاح '+avail+' قطعة'
+        : pickIncomplete(g) ? 'اختار '+(g.sizes.length && !PICK.size ? 'المقاس' : '')+((g.sizes.length && !PICK.size && g.colors.length && !PICK.color) ? ' و' : '')+(g.colors.length && !PICK.color ? 'اللون' : '')+' الأول'
+        : 'المقاس واللون دول مش متاحين مع بعض')+'</div>';
 
   document.querySelectorAll("#vpick [data-size]").forEach(function(b){
     b.addEventListener("click", function(){ PICK.size = this.getAttribute("data-size"); PICK.qty = 1; renderPicker(); });
@@ -178,18 +206,24 @@ function renderPicker(){
   });
   var mi = $("vpMinus"), pl = $("vpPlus");
   if(mi) mi.addEventListener("click", function(){ if(PICK.qty>1){ PICK.qty--; renderPicker(); } });
-  if(pl) pl.addEventListener("click", function(){ PICK.qty++; renderPicker(); });
+  if(pl) pl.addEventListener("click", function(){
+    var vv = variantFor(g, PICK.size, PICK.color);
+    if(!vv){ toast("اختار المقاس واللون الأول."); return; }
+    if(PICK.qty >= pieces(vv.stock_milli)){ toast("وصلت لآخر كمية متاحة من المتغيّر ده."); return; }
+    PICK.qty++; renderPicker();
+  });
 
   var addBtn = $("vpAdd");
   var can = !!(v && avail >= PICK.qty && PICK.qty>0);
   addBtn.disabled = !can;
-  addBtn.textContent = v ? ('أضف للفاتورة — ' + fmtP((v.sell_price||0) * PICK.qty)) : 'اختار المقاس واللون';
+  addBtn.textContent = v ? ('أضف للفاتورة — ' + fmtP((v.sell_price||0) * PICK.qty))
+    : pickIncomplete(g) ? 'اختار المقاس واللون' : 'مش متاح بالمقاس واللون دول';
 }
 
 function addPicked(){
   var g = PICK.group; if(!g) return;
   var v = variantFor(g, PICK.size, PICK.color);
-  if(!v) return toast("اختار المقاس واللون الأول.");
+  if(!v) return toast(pickIncomplete(g) ? "اختار المقاس واللون الأول." : "المقاس واللون دول مش متاحين مع بعض.");
   var ok = addToCart(v.id, PICK.qty * 1000);
   if(ok !== false){ closePicker(); toast("اتضاف: "+v.name+(varSuffix(v)?" — "+varSuffix(v):"")); }
 }
@@ -201,8 +235,9 @@ export function addToCart(pid, milli){
   if(!p) return false;
   var add = milli || 1000;
   var factor = p.unit==="carton" ? (p.carton_factor||1) : 1;
-  var line = S.cart.filter(function(l){ return l.pid===pid && l.unit_price===p.sell_price; })[0];
-  var have = line ? line.milli : 0;
+  var line = S.cart.filter(function(l){ return l.pid===pid && l.unit_price===p.sell_price && !l.override; })[0];
+  var have = S.cart.filter(function(l){ return l.pid===pid; })
+    .reduce(function(a,l){ return a + (l.milli||0); }, 0);
   var needBase = (have + add) * factor;
   if(needBase > (p.stock_milli||0)){
     toast("المخزون مش كافي في "+(p.size||p.color ? (p.name+" — "+varSuffix(p)) : p.name)+" — المتاح "+qtyLabel(p.stock_milli||0,p.unit));

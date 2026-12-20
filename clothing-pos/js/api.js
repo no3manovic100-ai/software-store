@@ -73,7 +73,10 @@ function outboxPut(t, kind, payload, refId){
   });
 }
 
-async function pendingCount(){ var rows = await dbAll("outbox"); return rows.filter(function(r){ return !r.discarded_at; }).length; }
+/* عدّاد الطابور القديم (pos_): عمليات cl_ بتاعة cloud.js مش بتتحسب هنا،
+   وإيصالاتها المرسلة (sent) كانت بتفضل محسوبة «مستنية» للأبد */
+async function pendingCount(){ var rows = await dbAll("outbox"); return rows.filter(function(r){
+  return !r.discarded_at && !r.sent && !(r.kind && r.kind.indexOf("cl_")===0); }).length; }
 
 async function refreshPending(){
   S.pending = await pendingCount();
@@ -98,7 +101,7 @@ async function refreshPending(){
 /* شريط ظاهر دايمًا لما تبقى فيه فاتورة ما وصلتش للسيرفر — عشان تظهر للكاشير مش تتخبى */
 async function renderSyncBanner(){
   var box = $("syncBanner"); if(!box) return;
-  var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
+  var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at && !r.sent; });
   var warn = "";
   var wipeHtml = "";
   try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){}
@@ -362,7 +365,12 @@ function askApproval(note, ops){
 
 
 async function flushOutbox(silent){
-  if(S.mode!=="supabase" || !sbConfigured()) return;
+  if(S.mode!=="supabase" || !sbConfigured()){
+    /* وضع الملابس المحلي: المزامنة الحقيقية في cloud.js — زرار «زامن دلوقتي»
+       وشاشة المزامنة كانوا بيندهوا هنا ويرجعوا من غير ما يعملوا حاجة */
+    try{ window.dispatchEvent(new Event("cl-sync-now")); }catch(e){}
+    return;
+  }
   if(syncing) return;
   if(!navigator.onLine){ S.online=false; refreshPending(); return; }
   if(!S.sbToken && !(await restoreToken())){ refreshPending(); return; }
@@ -378,7 +386,11 @@ async function flushOutbox(silent){
       if(r.kind==="shift_close") return 4;
       return 3;
     }
-    var rows = (await dbAll("outbox")).sort(function(a,b){
+    var rows = (await dbAll("outbox")).filter(function(r){
+      /* عمليات cl_ بتاعة cloud.js: الطابور القديم كان بيعدّي عليها،
+         ونوعها مش معروف هنا فكانت بتتمسح من غير ما تتبعت */
+      return !(r.kind && r.kind.indexOf("cl_")===0) && !r.sent;
+    }).sort(function(a,b){
       var d = orderKey(a) - orderKey(b);
       if(d) return d;
       return a.created_at < b.created_at ? -1 : 1;
@@ -457,6 +469,7 @@ async function flushOutbox(silent){
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="delete_sale") await sbRpc("pos_delete_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="restore_sale") await sbRpc("pos_restore_sale", {p_token:S.sbToken, p_payload:row.payload});
+        else throw new Error("نوع عملية مش معروف: " + row.kind); /* ما نمسحش عملية ما اتبعتتش */
         await dbDel("outbox", row.id);
         if(row.kind==="shift_open"){
           delete pendShift[row.ref_id || (row.payload && row.payload.id)];
@@ -568,10 +581,20 @@ async function loadCustomers(){
     try {
       var rows = await sbRpc("pos_customers", { p_token:S.sbToken });
       if(Array.isArray(rows)){
+        /* ما نمسحش عميل محلي له عملية لسه ما اترفعتش (حفظ/تحصيل) —
+           الاستبدال الكامل كان بيضيّع تعديلات أوفلاين */
+        var _pend = (await dbAll("outbox")).filter(function(r){ return !r.sent && !r.discarded_at; });
+        var _dirty = {};
+        _pend.forEach(function(r){
+          var id = r.ref_id || (r.payload && (r.payload.id || r.payload.customer_id));
+          if(id) _dirty[id] = 1;
+        });
+        var _local = await dbAll("customers");
+        var _keep = _local.filter(function(c){ return _dirty[c.id]; });
         await idbTx(["customers"],"readwrite", function(t){
-          /* العملاء على مستوى المحل: بنستبدل القايمة المحلية كل مرة */
           t.objectStore("customers").clear();
-          rows.forEach(function(c){ t.objectStore("customers").put(c); });
+          rows.forEach(function(c){ if(!_dirty[c.id]) t.objectStore("customers").put(c); });
+          _keep.forEach(function(c){ t.objectStore("customers").put(c); });
         });
       }
     } catch(e){}
@@ -595,8 +618,15 @@ async function loadProducts(){
       var rows = await sbRpc("pos_products", { p_token:S.sbToken });
       S.online = true;
       if(Array.isArray(rows)){
+        /* مخزون صنف في فاتورة/مرتجع لسه ما اترفعش ما يتكتبش فوقه من السيرفر */
+        var _pend2 = (await dbAll("outbox")).filter(function(r){ return !r.sent && !r.discarded_at; });
+        var _dirty2 = {};
+        _pend2.forEach(function(r){
+          var ls = (r.payload && (r.payload.lines || r.payload.new_lines)) || r.lines || [];
+          ls.forEach(function(l){ var id = l.product_id || l.variant_id; if(id) _dirty2[id] = 1; });
+        });
         await idbTx(["products"],"readwrite", function(t){
-          rows.forEach(function(p){ t.objectStore("products").put(p); });
+          rows.forEach(function(p){ if(!_dirty2[p.id]) t.objectStore("products").put(p); });
         });
       }
     } catch(e){ S.online = false; }   /* أوفلاين أو السيرفر مش بيرد: نكمل بالكاش المحلي */
@@ -633,7 +663,11 @@ async function loadShift(){
 
 var KIND_LABEL = { sale:"فاتورة بيع", return:"مرتجع", exchange:"استبدال", shift_open:"فتح وردية", shift_close:"قفل وردية",
   audit:"سجل تعديل", void:"إلغاء فاتورة", product:"صنف", store:"بيانات المحل",
-  delete_sale:"حذف فاتورة", restore_sale:"استرجاع فاتورة" };
+  delete_sale:"حذف فاتورة", restore_sale:"استرجاع فاتورة",
+  customer_save:"عميل", customer_payment:"تحصيل عميل",
+  cl_sale:"فاتورة/مرتجع", cl_shift:"وردية", cl_customer:"عميل", cl_style:"صنف",
+  cl_variant:"متغيّر صنف", cl_supplier:"مورد", cl_purchase:"مشتريات",
+  cl_reservation:"حجز", cl_instalment:"قسط" };
 
 function syncRowHtml(row){
   var when = "";
@@ -663,7 +697,8 @@ function syncRowHtml(row){
 
 async function renderSyncPanel(){
   var box = $("syncList"); if(!box) return;
-  var rows = (await dbAll("outbox")).sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
+  var rows = (await dbAll("outbox")).filter(function(r){ return !r.sent; })
+    .sort(function(a,b){ return a.created_at < b.created_at ? -1 : 1; });
   box.innerHTML = rows.length ? rows.map(syncRowHtml).join("")
     : '<div class="empty-note">مفيش عمليات مستنية — كل حاجة متزامنة.</div>';
   var rs = box.querySelectorAll("[data-sync-retry]");
@@ -672,6 +707,8 @@ async function renderSyncPanel(){
     var r = await dbGet("outbox", id);
     if(r){ r.tries = 0; r.blocked = false; r.error = null; await dbPut("outbox", r); }
     toast("العملية رجعت للطابور وهنحاول تاني");
+    try{ window.dispatchEvent(new Event("cl-sync-now")); }catch(e){}
+    flushOutbox(true);
     await renderSyncPanel();
   });
   var aps = box.querySelectorAll("[data-sync-approve]");

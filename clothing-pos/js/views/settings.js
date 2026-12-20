@@ -67,8 +67,9 @@ async function renderBackupPanel(){
         + '</div>';
     }).join("");
     srvEl.querySelectorAll(".bkDl").forEach(function(btn){
-      btn.addEventListener("click", async function(){
+      btn.addEventListener("click", function(){
         var wrap = btn.closest("[data-bk]"); if(!wrap) return;
+        requireManager("تنزيل نسخة احتياطية من السيرفر — محتاج رقم سر المدير", async function(){
         btn.disabled = true;
         try{
           var payload = await serverBackupGet(wrap.getAttribute("data-bk"));
@@ -77,6 +78,7 @@ async function renderBackupPanel(){
           toast("اتنزلت النسخة");
         }catch(e){ toast("مش قادر أنزّل: " + String((e&&e.message)||e)); }
         btn.disabled = false;
+        }, true);
       });
     });
     srvEl.querySelectorAll(".bkRs").forEach(function(btn){
@@ -120,8 +122,9 @@ async function renderBackupPanel(){
         + '</div>';
     }).join("");
     devEl.querySelectorAll(".devDl").forEach(function(btn){
-      btn.addEventListener("click", async function(){
+      btn.addEventListener("click", function(){
         var wrap = btn.closest("[data-dev]"); if(!wrap) return;
+        requireManager("تنزيل نسخة احتياطية من الجهاز — محتاج رقم سر المدير", async function(){
         btn.disabled = true;
         try{
           var d = await deviceSnapshotGet(wrap.getAttribute("data-dev"));
@@ -130,13 +133,18 @@ async function renderBackupPanel(){
           toast("اتنزلت نسخة الجهاز");
         }catch(e){ toast("مش قادر أنزّل: " + String((e&&e.message)||e)); }
         btn.disabled = false;
+        }, true);
       });
     });
   }
 
   await fillServer();
   await fillDevice();
-  var d = $("bkDayBtn"); if(d) d.addEventListener("click", async function(){ var ok = await exportDayCsv(); toast(ok ? "اتصدّر ملف فواتير اليوم" : "التصدير مش متاح في المتصفح ده"); });
+  var d = $("bkDayBtn"); if(d) d.addEventListener("click", function(){
+    requireManager("تصدير فواتير اليوم — محتاج رقم سر المدير", async function(){
+      var ok = await exportDayCsv(); toast(ok ? "اتصدّر ملف فواتير اليوم" : "التصدير مش متاح في المتصفح ده");
+    }, true);
+  });
   var n = $("bkNowBtn"); if(n) n.addEventListener("click", async function(){
     n.disabled = true;
     var r = await deviceSnapshotTake();
@@ -232,12 +240,13 @@ document.querySelectorAll(".tab[data-mode]").forEach(function(b){
 (function(){
   var btn = document.getElementById("wipeStoreBtn");
   if(!btn) return;
-  btn.addEventListener("click", async function(){
+  btn.addEventListener("click", function(){
+    requireManager("حذف المحل وإعادة التهيئة — محتاج رقم سر المدير", async function(){
     var w = window.prompt("ده هيمسح كل بيانات المحل على الجهاز ده ومفيش رجوع.\nاكتب كلمة: حذف");
     if(w === null) return;
     if(String(w).trim() !== "حذف"){ toast("مفيش حذف — الكلمة المكتوبة مش «حذف»."); return; }
     if(!window.confirm("تأكيد أخير: مسح كل بيانات المحل والرجوع لشاشة التهيئة؟")) return;
-    this.disabled = true; this.textContent = "جاري الحذف…";
+    btn.disabled = true; btn.textContent = "جاري الحذف…";
     try{
       await deleteDB();
       try{ localStorage.clear(); }catch(e){}
@@ -251,9 +260,10 @@ document.querySelectorAll(".tab[data-mode]").forEach(function(b){
       try{ if(window.caches){ var ks = await caches.keys(); for(var j=0;j<ks.length;j++){ try{ await caches.delete(ks[j]); }catch(e){} } } }catch(e){}
       location.replace(location.pathname + "?fresh=" + Date.now());
     }catch(err){
-      this.disabled = false; this.textContent = "حذف المحل وإعادة التهيئة";
+      btn.disabled = false; btn.textContent = "حذف المحل وإعادة التهيئة";
       toast("مقدرناش نمسح البيانات: " + (err.message||err));
     }
+    }, true);
   });
 })();
 
@@ -294,17 +304,24 @@ $("saveStoreBtn").addEventListener("click", async function(){
 });
 
 
-$("setPinBtn").addEventListener("click", async function(){
+$("setPinBtn").addEventListener("click", function(){
   var id = $("pinUserId").value, pin = $("pinNew").value.trim();
   if(!id) return;
   if(pin.length<4){ toast("الرقم السري لازم ٤ أرقام أو أكتر."); return; }
-  var rec = await dbGet("users", id);
-  if(!rec) return;
-  rec.pin = await makeHash(pin);
-  await dbPut("users", rec);
-  await idbTx(["audit"],"readwrite", function(t){ auditRecord(t,"login","تعيين رقم سري جديد للمستخدم "+rec.name,"user:"+rec.id); });
-  $("pinNew").value="";
-  toast("اتغير الرقم السري لـ "+rec.name);
+  requireManager("تعيين رقم سري جديد لمستخدم — محتاج رقم سر المدير", async function(){
+    var rec = await dbGet("users", id);
+    if(!rec){ toast("المستخدم مش موجود على الجهاز ده."); return; }
+    if(isCloud()){
+      /* السيرفر الأول: لو رفض، الرقم المحلي ما يتغيرش ويبقى مختلف عن السيرفر */
+      try{ await sbRpc("pos_user_reset_pin", { p_token:S.sbToken, p_user_id:id, p_pin:pin }); }
+      catch(e){ toast("السيرفر رفض تغيير الرقم السري: " + (e.message||e)); return; }
+    }
+    rec.pin = await makeHash(pin);
+    await dbPut("users", rec);
+    await idbTx(["audit"],"readwrite", function(t){ auditRecord(t,"login","تعيين رقم سري جديد للمستخدم "+rec.name,"user:"+rec.id); });
+    $("pinNew").value="";
+    toast("اتغير الرقم السري لـ "+rec.name);
+  }, true);
 });
 
 
@@ -324,13 +341,16 @@ $("addUserBtn").addEventListener("click", function(){
         toast("اتضاف المستخدم "+name);
         return true;
       }}]);
-  });
+  }, true);
 });
 
 
-$("backupBtn").addEventListener("click", async function(){
-  var data = { store:S.store, exported_at:new Date().toISOString(),
-    stores:await dbAll("stores"), users:await dbAll("users"), products:await dbAll("products"),
+$("backupBtn").addEventListener("click", function(){
+  requireManager("تنزيل نسخة احتياطية كاملة — محتاج رقم سر المدير", async function(){
+  function strip(rows, keys){ return (rows||[]).map(function(r){ var c = Object.assign({}, r); keys.forEach(function(k){ delete c[k]; }); return c; }); }
+  var storeSafe = Object.assign({}, S.store); delete storeSafe.pass;
+  var data = { store:storeSafe, exported_at:new Date().toISOString(),
+    stores:strip(await dbAll("stores"), ["pass"]), users:strip(await dbAll("users"), ["pin"]), products:await dbAll("products"),
     sales:await dbAll("sales"), sale_items:await dbAll("sale_items"), shifts:await dbAll("shifts"),
     audit:await dbAll("audit"), counters:await dbAll("counters") };
   var blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
@@ -339,6 +359,7 @@ $("backupBtn").addEventListener("click", async function(){
   a.download = "pos-backup-"+isoDay(new Date())+".json";
   document.body.appendChild(a); a.click(); a.remove();
   toast("اتنزلت النسخة الاحتياطية.");
+  }, true);
 });
 
 

@@ -537,3 +537,20 @@ html,body{max-width:100%;overflow-x:hidden}
   #lblStyleList{max-height:96px;overflow:auto}
   #lblMatrix{margin-top:4px}
 }
+
+/* ---- إصلاحات: توست + زر مشغول + خروج الموبايل ---- */
+/* التوست كان مزاح في RTL (translateX غلط) وتحت الشريط السفلي/النوافذ على الموبايل */
+.toast{left:50%;right:auto;inset-inline-start:auto;transform:translateX(-50%);
+  z-index:200;pointer-events:none;width:max-content;max-width:min(92vw,560px);
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));line-height:1.6;word-break:break-word}
+[dir="rtl"] .toast{transform:translateX(-50%)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.busy{opacity:.65;pointer-events:none}
+#logoutMobileBtn{display:none}
+@media (max-width:900px){
+  .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px));font-size:13px;padding:10px 16px;max-width:94vw}
+  /* زر الخروج الأصلي جوه .foot المخفية على الموبايل — ده بديله في الشريط العلوي */
+  #logoutMobileBtn{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+    background:#2A2F38;color:#E9E5DE;border:none;border-radius:999px;
+    padding:8px 14px;font-weight:700;font-size:13px;min-height:40px;cursor:pointer}
+}
