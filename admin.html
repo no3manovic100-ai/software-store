@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>لوحة تحكم شغال</title>
+    <title>Shaghal Admin Panel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -361,24 +361,34 @@
   <body class="locked">
     <div id="authGate">
       <div class="auth-card">
-        <h2>تسجيل دخول الأدمن</h2>
+        <h2>Admin sign in</h2>
         <form id="authForm">
-          <label class="f-label" for="authEmail">الإيميل</label>
+          <label class="f-label" for="authEmail">Email</label>
           <input class="field-input" id="authEmail" type="email" required dir="ltr" style="text-align:end;" />
           <div style="height:10px"></div>
-          <label class="f-label" for="authPassword">كلمة السر</label>
+          <label class="f-label" for="authPassword">Password</label>
           <div class="pw-wrap">
             <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:end;" autocomplete="current-password" />
-            <button class="pw-toggle" id="togglePassword" type="button" aria-label="إظهار كلمة السر" aria-pressed="false" title="إظهار كلمة السر">
+            <button class="pw-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
               <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>
             </button>
           </div>
-          <label class="remember-row"><input type="checkbox" id="authRemember" checked /> تذكرني على هذا الجهاز</label>
+          <label class="remember-row"><input type="checkbox" id="authRemember" checked /> Remember me on this device</label>
           <div class="auth-err" id="authError"></div>
-          <button class="btn btn-primary" type="submit" style="width:100%;">دخول لوحة التحكم</button>
+          <button class="btn btn-primary" type="submit" style="width:100%;">Sign in to admin panel</button>
         </form>
-        <button class="auth-link" id="authForgot" type="button">نسيت كلمة السر؟</button>
+        <form id="recoveryForm" hidden>
+          <p style="margin:14px 0 8px;font-weight:700">Set a new password</p>
+          <label class="f-label" for="newPassword">New password</label>
+          <input class="field-input" id="newPassword" type="password" required minlength="6" dir="ltr" autocomplete="new-password" />
+          <div style="height:10px"></div>
+          <label class="f-label" for="newPassword2">Confirm new password</label>
+          <input class="field-input" id="newPassword2" type="password" required minlength="6" dir="ltr" autocomplete="new-password" />
+          <div class="auth-err" id="recoveryError"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;">Save new password</button>
+        </form>
+        <button class="auth-link" id="authForgot" type="button">Forgot password?</button>
       </div>
     </div>
 
@@ -389,57 +399,57 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M7 21h10"/></svg>
           </span>
           <div>
-            <h1>لوحة تحكم شغال</h1>
-            <p id="storeTagline">أنظمة جاهزة لإدارة نشاطك التجاري</p>
+            <h1>Shaghal Admin Panel</h1>
+            <p id="storeTagline">Ready-made systems to run your business</p>
           </div>
         </div>
         <div class="top-actions">
-          <span id="sbStatus" class="badge badge-off" style="align-self:center">جارٍ الاتصال…</span>
-          <button class="btn" id="logoutBtn" type="button">تسجيل الخروج</button>
-          <button class="btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
+          <span id="sbStatus" class="badge badge-off" style="align-self:center">Connecting…</span>
+          <button class="btn" id="logoutBtn" type="button">Sign out</button>
+          <button class="btn" id="themeBtn" type="button" aria-label="Toggle dark mode">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
-            الوضع الليلي
+            Dark mode
           </button>
           <button class="btn" id="exportBtnTop" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            تصدير البيانات
+            Export data
           </button>
           <button class="btn btn-primary" id="addSystemBtnTop" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            إضافة سيستم
+            Add system
           </button>
         </div>
       </div>
     </header>
 
     <div class="layout">
-      <nav class="sidenav" aria-label="أقسام لوحة التحكم">
+      <nav class="sidenav" aria-label="Admin sections">
         <button class="nav-btn" type="button" data-nav="overview" aria-pressed="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          نظرة عامة
+          Overview
         </button>
         <button class="nav-btn" type="button" data-nav="systems" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
-          الأنظمة
+          Systems
           <span class="nav-count" id="navSysCount">12</span>
         </button>
         <button class="nav-btn" type="button" data-nav="requests" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg>
-          طلبات التجربة
+          Trial requests
           <span class="nav-count" id="navReqCount">0</span>
         </button>
         <button class="nav-btn" type="button" data-nav="clients" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          عملاء النظام
+          System clients
           <span class="nav-count" id="navClientCount">0</span>
         </button>
         <button class="nav-btn" type="button" data-nav="settings" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-          إعدادات المتجر
+          Store settings
         </button>
         <button class="nav-btn" type="button" data-nav="backup" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          النسخ والتصدير
+          Backup & export
         </button>
       </nav>
 
@@ -447,53 +457,53 @@
         <!-- ============ OVERVIEW ============ -->
         <section class="panel active" id="panel-overview">
           <div class="panel-head">
-            <h2>نظرة عامة</h2>
-            <p>ملخص المتجر: الأنظمة المعروضة، طلبات التجربة، والاشتراكات المؤكدة.</p>
+            <h2>Overview</h2>
+            <p>Store summary: listed systems, trial requests, and confirmed subscriptions.</p>
           </div>
 
           <div class="stats">
             <div class="stat">
-              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>إجمالي الأنظمة</span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Total systems</span>
               <div class="value" id="statSystems">0</div>
               <div class="sub" id="statSystemsSub"></div>
             </div>
             <div class="stat">
-              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>ظاهرة في المتجر</span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Visible in store</span>
               <div class="value" id="statVisible">0</div>
               <div class="sub" id="statVisibleSub"></div>
             </div>
             <div class="stat">
-              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg>طلبات التجربة</span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg>Trial requests</span>
               <div class="value" id="statRequests">0</div>
               <div class="sub" id="statRequestsSub"></div>
             </div>
             <div class="stat">
-              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.6"/></svg>قيمة الاشتراكات الشهرية</span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.1 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.6"/></svg>Monthly subscription value</span>
               <div class="value" id="statRevenue">0</div>
-              <div class="sub">من الطلبات بحالة «اشترك»</div>
+              <div class="sub">From requests marked Subscribed</div>
             </div>
           </div>
 
           <div class="two-col">
             <div class="card">
-              <h3>الأسعار الشهرية للأنظمة</h3>
-              <p class="hint">مقارنة سريعة بين أسعار الاشتراك الشهري لكل سيستم ظاهر في المتجر.</p>
+              <h3>Monthly system prices</h3>
+              <p class="hint">Quick comparison of monthly prices for every visible system.</p>
               <div id="priceChart"></div>
             </div>
             <div class="stack">
               <div class="card">
-                <h3>إجراءات سريعة</h3>
-                <p class="hint">أكتر الحاجات اللي هتحتاجها كل يوم.</p>
+                <h3>Quick actions</h3>
+                <p class="hint">The things you need most every day.</p>
                 <div style="display:grid; gap:8px;">
-                  <button class="btn" type="button" data-quick="add-system">إضافة سيستم جديد</button>
-                  <button class="btn" type="button" data-quick="add-request">تسجيل طلب تجربة</button>
-                  <button class="btn" type="button" data-quick="goto-requests">متابعة الطلبات الجديدة</button>
-                  <button class="btn" type="button" data-quick="export">تصدير نسخة من البيانات</button>
+                  <button class="btn" type="button" data-quick="add-system">Add new system</button>
+                  <button class="btn" type="button" data-quick="add-request">Add trial request</button>
+                  <button class="btn" type="button" data-quick="goto-requests">Follow up new requests</button>
+                  <button class="btn" type="button" data-quick="export">Export a data copy</button>
                 </div>
               </div>
               <div class="card">
-                <h3>آخر النشاط</h3>
-                <p class="hint">التعديلات اللي عملتها في الجلسة دي.</p>
+                <h3>Recent activity</h3>
+                <p class="hint">Changes you made in this session.</p>
                 <ul class="log-list" id="activityLog"></ul>
               </div>
             </div>
@@ -503,192 +513,192 @@
         <!-- ============ SYSTEMS ============ -->
         <section class="panel" id="panel-systems">
           <div class="panel-head">
-            <h2>كروت الأنظمة</h2>
-            <p>دي الكروت اللي بتظهر في متجر «شغال». عدّل أي كارت، أضف كارت جديد، انسخ كارت، أو اخفيه/احذفه — والتعديل بيتحفظ في Supabase وبيظهر في المتجر على طول.</p>
+            <h2>System cards</h2>
+            <p>These are the cards shown in the Shaghal store. Edit any card, add a new one, duplicate it, or hide/delete it — changes save to Supabase and appear in the store right away.</p>
           </div>
           <div class="toolbar">
             <div class="grow search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input class="field-input" id="sysSearch" type="search" placeholder="ابحث باسم السيستم أو ميزة…" aria-label="بحث في الأنظمة" />
+              <input class="field-input" id="sysSearch" type="search" placeholder="Search by system name or feature…" aria-label="Search systems" />
             </div>
-            <select class="field-input" id="sysCategory" aria-label="تصنيف الأنظمة">
-              <option value="">كل التصنيفات</option>
+            <select class="field-input" id="sysCategory" aria-label="System category">
+              <option value="">All categories</option>
             </select>
-            <select class="field-input" id="sysSort" aria-label="ترتيب الأنظمة">
-              <option value="default">الترتيب الافتراضي</option>
-              <option value="price-asc">السعر الشهري: الأقل أولاً</option>
-              <option value="price-desc">السعر الشهري: الأعلى أولاً</option>
-              <option value="name">الاسم أبجديًا</option>
+            <select class="field-input" id="sysSort" aria-label="Sort systems">
+              <option value="default">Default order</option>
+              <option value="price-asc">Monthly price: lowest first</option>
+              <option value="price-desc">Monthly price: highest first</option>
+              <option value="name">Name A–Z</option>
             </select>
             <button class="btn btn-primary" type="button" id="addSystemBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              إضافة سيستم
+              Add system
             </button>
           </div>
           <div class="sys-grid" id="sysGrid"></div>
           <div class="empty-state" id="sysEmpty" hidden>
-            <h3>لا توجد أنظمة مطابقة</h3>
-            <p>جرّب كلمة بحث مختلفة أو غيّر التصنيف.</p>
+            <h3>No matching systems</h3>
+            <p>Try a different search or category.</p>
           </div>
         </section>
 
         <!-- ============ REQUESTS ============ -->
         <section class="panel" id="panel-requests">
           <div class="panel-head">
-            <h2>طلبات التجربة</h2>
-            <p>سجّل طلبات العملاء وتابع كل طلب من «جديد» لحد «اشترك»، وتواصل مع العميل بضغطة واحدة.</p>
+            <h2>Trial requests</h2>
+            <p>Record customer requests and follow each one from New to Subscribed, and contact the customer in one tap.</p>
           </div>
-          <div class="status-summary" id="statusChips" role="group" aria-label="تصفية الطلبات حسب الحالة"></div>
+          <div class="status-summary" id="statusChips" role="group" aria-label="Filter requests by status"></div>
           <div class="toolbar">
             <div class="grow search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input class="field-input" id="reqSearch" type="search" placeholder="ابحث باسم العميل أو رقم الموبايل…" aria-label="بحث في الطلبات" />
+              <input class="field-input" id="reqSearch" type="search" placeholder="Search by customer name or mobile…" aria-label="Search requests" />
             </div>
             <button class="btn btn-primary" type="button" id="addRequestBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              تسجيل طلب جديد
+              Add new request
             </button>
           </div>
           <div class="req-list" id="reqList"></div>
           <div class="empty-state" id="reqEmpty">
-            <h3>لا توجد طلبات تجربة بعد</h3>
-            <p>لما عميل يطلب تجربة من المتجر أو يكلّمك واتساب، سجّل طلبه هنا عشان تتابعه لحد الاشتراك.</p>
-            <button class="btn btn-primary" type="button" id="addRequestBtn2">تسجيل أول طلب</button>
+            <h3>No trial requests yet</h3>
+            <p>When a customer requests a trial from the store or messages you on WhatsApp, record it here to follow up until they subscribe.</p>
+            <button class="btn btn-primary" type="button" id="addRequestBtn2">Add first request</button>
           </div>
         </section>
 
         <!-- ============ CLIENTS ============ -->
         <section class="panel" id="panel-clients">
           <div class="panel-head">
-            <h2>عملاء النظام</h2>
-            <p>سجّل عميل جديد لنظام السوبر ماركت، وولّد له كود محل وباسورد، وتابع حالة اشتراكه والأيام المتبقية.</p>
+            <h2>System clients</h2>
+            <p>Add a new supermarket-system client, generate their store code and password, and track subscription status and days left.</p>
           </div>
           <div class="card">
-            <h3>إضافة عميل جديد</h3>
-            <p class="hint">بيانات الدخول بتتولد تلقائياً بعد الحفظ — ابعتها للعميل ويدخل بيها على نظام الكاشير.</p>
+            <h3>Add new client</h3>
+            <p class="hint">Login details are generated automatically after saving — send them to the client to sign in to the cashier system.</p>
             <form id="clientForm">
               <div class="form-grid">
                 <div>
-                  <label class="f-label" for="clStoreName">اسم المحل *</label>
+                  <label class="f-label" for="clStoreName">Store name *</label>
                   <input class="field-input" id="clStoreName" type="text" required />
                 </div>
                 <div>
-                  <label class="f-label" for="clOwner">اسم المالك</label>
+                  <label class="f-label" for="clOwner">Owner name</label>
                   <input class="field-input" id="clOwner" type="text" />
                 </div>
                 <div>
-                  <label class="f-label" for="clPhone">موبايل</label>
+                  <label class="f-label" for="clPhone">Mobile</label>
                   <input class="field-input" id="clPhone" type="tel" dir="ltr" style="text-align:end;" />
                 </div>
                 <div>
-                  <label class="f-label" for="clEmail">إيميل</label>
+                  <label class="f-label" for="clEmail">Email</label>
                   <input class="field-input" id="clEmail" type="email" dir="ltr" style="text-align:end;" />
                 </div>
                 <div class="full">
-                  <label class="f-label" for="clPlan">نوع الاشتراك</label>
+                  <label class="f-label" for="clPlan">Subscription type</label>
                   <select class="field-input" id="clPlan">
-                    <option value="trial">تجربة مجانية — 14 يوم</option>
-                    <option value="monthly">اشتراك شهري</option>
-                    <option value="yearly">اشتراك سنوي</option>
+                    <option value="trial">Free trial — 14 days</option>
+                    <option value="monthly">Monthly subscription</option>
+                    <option value="yearly">Yearly subscription</option>
                   </select>
                 </div>
               </div>
-              <div style="margin-top:14px"><button class="btn btn-primary" type="submit">إضافة العميل وتوليد بيانات الدخول</button></div>
+              <div style="margin-top:14px"><button class="btn btn-primary" type="submit">Add client & generate login</button></div>
             </form>
             <div id="clientCreds" hidden style="margin-top:16px;">
               <div class="cred-box">
-                <div><b>بيانات دخول العميل — ابعتها له:</b></div>
-                <div>رابط النظام: <a href="pos-supermarket.html" target="_blank" rel="noopener">pos-supermarket.html</a></div>
-                <div>كود المحل: <code id="credCode"></code> <button class="btn btn-sm" type="button" id="copyCodeBtn">نسخ الكود</button></div>
-                <div>كلمة السر: <code id="credPass"></code> <button class="btn btn-sm" type="button" id="copyPassBtn">نسخ الباسورد</button></div>
-                <div><button class="btn btn-sm" type="button" id="copyAllBtn">نسخ بيانات الدخول كاملة</button></div>
+                <div><b>Client login details — send them to the client:</b></div>
+                <div>System link: <a href="pos-supermarket.html" target="_blank" rel="noopener">pos-supermarket.html</a></div>
+                <div>Store code: <code id="credCode"></code> <button class="btn btn-sm" type="button" id="copyCodeBtn">Copy code</button></div>
+                <div>Password: <code id="credPass"></code> <button class="btn btn-sm" type="button" id="copyPassBtn">Copy password</button></div>
+                <div><button class="btn btn-sm" type="button" id="copyAllBtn">Copy full login details</button></div>
               </div>
             </div>
           </div>
           <div class="card">
-            <h3>قائمة العملاء</h3>
+            <h3>Client list</h3>
             <p class="hint" id="clientSummary"></p>
             <div class="toolbar">
               <div class="grow search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input class="field-input" id="clientSearch" type="search" placeholder="ابحث باسم المحل أو المالك أو الكود…" aria-label="بحث في العملاء" />
+                <input class="field-input" id="clientSearch" type="search" placeholder="Search by store, owner, or code…" aria-label="Search clients" />
               </div>
             </div>
             <div class="client-grid" id="clientList"></div>
             <div class="empty-state" id="clientEmpty">
-              <h3>لا يوجد عملاء بعد</h3>
-              <p>سجّل أول عميل من النموذج فوق، وهيظهر هنا مع حالة اشتراكه والأيام المتبقية.</p>
+              <h3>No clients yet</h3>
+              <p>Add your first client from the form above; they will appear here with subscription status and days left.</p>
             </div>
           </div>
-          <p class="hint" style="margin-top:12px">بيانات دخول كل عميل (الكود والباسورد) وبيانات التواصل وحالة الإيقاف محفوظة في جدول <span dir="ltr">stores</span> نفسه في Supabase، وبتظهر هنا من قاعدة البيانات.</p>
+          <p class="hint" style="margin-top:12px">Each client's login (code and password), contact details, and suspension status are stored in the <span dir="ltr">stores</span> table in Supabase and shown here from the database.</p>
         </section>
 
         <!-- ============ SETTINGS ============ -->
         <section class="panel" id="panel-settings">
           <div class="panel-head">
-            <h2>إعدادات المتجر</h2>
-            <p>بيانات المتجر الأساسية اللي بتظهر للعملاء وبتتستخدم في التواصل والدفع.</p>
+            <h2>Store settings</h2>
+            <p>Basic store details shown to customers and used for contact and payment.</p>
           </div>
           <form id="settingsForm">
             <div class="card">
-              <h3>بيانات المتجر</h3>
-              <p class="hint">اسم المتجر والوصف ورقم التواصل الرسمي.</p>
+              <h3>Store details</h3>
+              <p class="hint">Store name, description, and official contact number.</p>
               <div class="form-grid">
                 <div>
-                  <label class="f-label" for="setStoreName">اسم المتجر</label>
+                  <label class="f-label" for="setStoreName">Store name</label>
                   <input class="field-input" id="setStoreName" type="text" />
                 </div>
                 <div>
-                  <label class="f-label" for="setCurrency">العملة</label>
+                  <label class="f-label" for="setCurrency">Currency</label>
                   <input class="field-input" id="setCurrency" type="text" />
                 </div>
                 <div class="full">
-                  <label class="f-label" for="setTagline">وصف قصير تحت اسم المتجر</label>
+                  <label class="f-label" for="setTagline">Short description under the store name</label>
                   <input class="field-input" id="setTagline" type="text" />
                 </div>
                 <div>
-                  <label class="f-label" for="setWhatsapp">رقم واتساب المبيعات</label>
+                  <label class="f-label" for="setWhatsapp">Sales WhatsApp number</label>
                   <input class="field-input" id="setWhatsapp" type="tel" dir="ltr" style="text-align:end;" />
-                  <p class="f-help">بالصيغة الدولية من غير +، مثال: 2010xxxxxxxx</p>
+                  <p class="f-help">International format without +, e.g. 2010xxxxxxxx</p>
                 </div>
                 <div>
-                  <label class="f-label" for="setEmail">البريد الإلكتروني</label>
+                  <label class="f-label" for="setEmail">Email address</label>
                   <input class="field-input" id="setEmail" type="email" dir="ltr" style="text-align:end;" />
                 </div>
               </div>
             </div>
             <div class="card">
-              <h3>التجربة والدفع</h3>
-              <p class="hint">مدة التجربة المجانية وطرق الدفع المتاحة للعملاء.</p>
+              <h3>Trial & payment</h3>
+              <p class="hint">Free-trial length and payment methods available to customers.</p>
               <div class="form-grid">
                 <div>
-                  <label class="f-label" for="setTrialDays">مدة التجربة المجانية (يوم)</label>
+                  <label class="f-label" for="setTrialDays">Free trial length (days)</label>
                   <input class="field-input" id="setTrialDays" type="number" min="0" max="90" />
                 </div>
                 <div>
-                  <label class="f-label" for="setSupportHours">مواعيد الدعم</label>
+                  <label class="f-label" for="setSupportHours">Support hours</label>
                   <input class="field-input" id="setSupportHours" type="text" />
                 </div>
                 <div class="full">
-                  <label class="f-label" for="setPayments">طرق الدفع المتاحة</label>
+                  <label class="f-label" for="setPayments">Available payment methods</label>
                   <textarea class="field-input" id="setPayments"></textarea>
-                  <p class="f-help">اكتب كل طريقة دفع في سطر لوحدها.</p>
+                  <p class="f-help">Write each payment method on its own line.</p>
                 </div>
               </div>
             </div>
-            <button class="btn btn-primary" type="submit" style="min-width:180px;">حفظ الإعدادات</button>
+            <button class="btn btn-primary" type="submit" style="min-width:180px;">Save settings</button>
           </form>
         </section>
 
         <!-- ============ BACKUP ============ -->
         <section class="panel" id="panel-backup">
           <div class="panel-head">
-            <h2>النسخ والتصدير</h2>
-            <p>خد نسخة كاملة من بيانات المتجر (الأنظمة والطلبات والإعدادات) في ملف واحد، أو استرجع نسخة سابقة.</p>
+            <h2>Backup & export</h2>
+            <p>Download a full copy of store data (systems, requests, settings) in one file, or restore an earlier copy.</p>
           </div>
           <div class="card" style="border-color:var(--accent);margin-bottom:20px;">
-            <h3>صلاحيات Supabase (خطوة واحدة)</h3>
-            <p class="hint">عشان تعديلات الأدمن تتحفظ في Supabase فعلاً، نفّذ الكود ده مرة واحدة في Supabase ← SQL Editor ← New query. من غيره القراءة شغالة، لكن التعديل/الإضافة/الحذف وتغيير حالة الطلبات هيفضلوا محليين بس، واللوحة هتنبهك.</p>
+            <h3>Supabase permissions (one-time step)</h3>
+            <p class="hint">So admin edits actually save to Supabase, run this code once in Supabase → SQL Editor → New query. Without it, reading works but edits/adds/deletes and request status changes stay local only, and the panel will warn you.</p>
             <pre dir="ltr" style="text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:.78rem;">alter table systems enable row level security;
 alter table trial_requests enable row level security;
 alter table settings enable row level security;
@@ -698,27 +708,27 @@ create policy "auth manage settings" on settings for all to authenticated using 
           </div>
           <div class="two-col">
             <div class="card">
-              <h3>تصدير البيانات</h3>
-              <p class="hint">ملف JSON فيه كل الأنظمة بأسعارها ومميزاتها، وطلبات التجربة، وإعدادات المتجر. ارفع الملف ده مع ملفات الموقع عشان البيانات تنتقل مع أي نسخة.</p>
+              <h3>Export data</h3>
+              <p class="hint">A JSON file with all systems, prices and features, trial requests, and store settings.</p>
               <div style="display:grid; gap:8px;">
-                <button class="btn btn-primary" type="button" id="exportBtn">تنزيل ملف البيانات (JSON)</button>
-                <button class="btn" type="button" id="printBtn">طباعة تقرير الأنظمة والأسعار</button>
+                <button class="btn btn-primary" type="button" id="exportBtn">Download data file (JSON)</button>
+                <button class="btn" type="button" id="printBtn">Print systems & prices report</button>
               </div>
             </div>
             <div class="stack">
               <div class="card">
-                <h3>استيراد البيانات</h3>
-                <p class="hint">اختر ملف JSON تم تصديره من هنا قبل كده، وهيتم استبدال البيانات الحالية بمحتواه.</p>
+                <h3>Import data</h3>
+                <p class="hint">Choose a JSON file previously exported from here; current data will be replaced with its contents.</p>
                 <label class="btn" for="importFile" style="width:100%;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                  اختيار ملف للاستيراد
+                  Choose import file
                 </label>
                 <input id="importFile" type="file" accept="application/json,.json" hidden />
               </div>
               <div class="card">
-                <h3>استعادة الافتراضي</h3>
-                <p class="hint">رجوع لقائمة الأنظمة الـ 12 الأصلية بأسعارها الافتتاحية، وحذف كل الطلبات المسجلة.</p>
-                <button class="btn btn-danger" type="button" id="resetBtn">استعادة البيانات الافتراضية</button>
+                <h3>Restore defaults</h3>
+                <p class="hint">Return to the original 12 systems at launch prices and delete all recorded requests.</p>
+                <button class="btn btn-danger" type="button" id="resetBtn">Restore default data</button>
               </div>
             </div>
           </div>
@@ -727,59 +737,59 @@ create policy "auth manage settings" on settings for all to authenticated using 
     </div>
 
     <footer>
-      <span id="footerStore">شغال — لوحة تحكم المدير</span>
-      <span>التعديلات سارية فورًا داخل اللوحة، وتصدير البيانات يحفظها في ملف تقدر ترفعه مع الموقع.</span>
+      <span id="footerStore">Shaghal — Admin panel</span>
+      <span>Changes apply immediately in the panel; exporting saves them to a file.</span>
     </footer>
 
     <!-- ============ SYSTEM MODAL ============ -->
     <div class="modal-backdrop" id="sysModalBackdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sysModalTitle">
-        <h3 id="sysModalTitle">تعديل سيستم</h3>
+        <h3 id="sysModalTitle">Edit system</h3>
         <form id="sysForm">
           <input type="hidden" id="sysId" />
           <div class="form-grid">
             <div>
-              <label class="f-label" for="sysName">اسم السيستم</label>
+              <label class="f-label" for="sysName">System name</label>
               <input class="field-input" id="sysName" type="text" required />
             </div>
             <div>
-              <label class="f-label" for="sysCatInput">التصنيف</label>
+              <label class="f-label" for="sysCatInput">Category</label>
               <input class="field-input" id="sysCatInput" type="text" list="catList" required />
               <datalist id="catList"></datalist>
             </div>
             <div>
-              <label class="f-label" for="sysIcon">أيقونة الكارت (إيموجي أو حرف)</label>
-              <input class="field-input" id="sysIcon" type="text" maxlength="4" placeholder="مثال: 🛒" />
-              <p class="f-help">سيبها فاضية وهنستخدم أول حرف من الاسم.</p>
+              <label class="f-label" for="sysIcon">Card icon (emoji or letter)</label>
+              <input class="field-input" id="sysIcon" type="text" maxlength="4" placeholder="e.g. 🛒" />
+              <p class="f-help">Leave empty to use the first letter of the name.</p>
             </div>
             <div>
-              <label class="f-label" for="sysMonthly">السعر الشهري (<span class="curLabel">ج.م</span>)</label>
+              <label class="f-label" for="sysMonthly">Monthly price (<span class="curLabel">EGP</span>)</label>
               <input class="field-input" id="sysMonthly" type="number" min="0" step="1" required />
             </div>
             <div>
-              <label class="f-label" for="sysYearly">السعر السنوي (شهرين مجاناً) (<span class="curLabel">ج.م</span>)</label>
-              <input class="field-input" id="sysYearly" type="number" min="0" step="1" placeholder="فاضي = 10 أضعاف الشهري" />
+              <label class="f-label" for="sysYearly">Yearly price (2 months free) (<span class="curLabel">EGP</span>)</label>
+              <input class="field-input" id="sysYearly" type="number" min="0" step="1" placeholder="Empty = 10× monthly" />
             </div>
             <div class="full">
-              <label class="f-label" for="sysDesc">وصف قصير</label>
+              <label class="f-label" for="sysDesc">Short description</label>
               <input class="field-input" id="sysDesc" type="text" />
             </div>
             <div class="full">
-              <label class="f-label" for="sysFeatures">المميزات</label>
+              <label class="f-label" for="sysFeatures">Features</label>
               <textarea class="field-input" id="sysFeatures"></textarea>
-              <p class="f-help">اكتب كل ميزة في سطر لوحدها.</p>
+              <p class="f-help">Write each feature on its own line.</p>
             </div>
             <div class="full">
               <label class="switch">
                 <input type="checkbox" id="sysVisible" />
                 <span class="track"></span>
-                ظاهر في المتجر
+                Visible in store
               </label>
             </div>
           </div>
           <div class="modal-actions">
-            <button class="btn" type="button" id="sysCancel">إلغاء</button>
-            <button class="btn btn-primary" type="submit">حفظ السيستم</button>
+            <button class="btn" type="button" id="sysCancel">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save system</button>
           </div>
         </form>
       </div>
@@ -788,58 +798,58 @@ create policy "auth manage settings" on settings for all to authenticated using 
     <!-- ============ REQUEST MODAL ============ -->
     <div class="modal-backdrop" id="reqModalBackdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
-        <h3 id="reqModalTitle">تسجيل طلب تجربة</h3>
+        <h3 id="reqModalTitle">Add trial request</h3>
         <form id="reqForm">
           <div class="form-grid">
             <div>
-              <label class="f-label" for="reqName">اسم العميل</label>
+              <label class="f-label" for="reqName">Customer name</label>
               <input class="field-input" id="reqName" type="text" required />
             </div>
             <div>
-              <label class="f-label" for="reqPhone">رقم الموبايل / واتساب</label>
+              <label class="f-label" for="reqPhone">Mobile / WhatsApp</label>
               <input class="field-input" id="reqPhone" type="tel" dir="ltr" style="text-align:end;" required />
             </div>
             <div>
-              <label class="f-label" for="reqSystem">السيستم المطلوب</label>
+              <label class="f-label" for="reqSystem">Requested system</label>
               <select class="field-input" id="reqSystem" style="width:100%;" required></select>
             </div>
             <div>
-              <label class="f-label" for="reqSource">مصدر الطلب</label>
+              <label class="f-label" for="reqSource">Request source</label>
               <select class="field-input" id="reqSource" style="width:100%;">
-                <option>الموقع</option>
-                <option>واتساب</option>
-                <option>مكالمة</option>
-                <option>فيسبوك</option>
-                <option>إحالة من عميل</option>
-                <option>أخرى</option>
+                <option>Website</option>
+                <option>WhatsApp</option>
+                <option>Phone call</option>
+                <option>Facebook</option>
+                <option>Customer referral</option>
+                <option>Other</option>
               </select>
             </div>
             <div>
-              <label class="f-label" for="reqPlan">خطة الاشتراك المهتم بها</label>
+              <label class="f-label" for="reqPlan">Interested plan</label>
               <select class="field-input" id="reqPlan" style="width:100%;">
-                <option>شهري</option>
-                <option>سنوي</option>
-                <option>لسه بيقرر</option>
+                <option>Monthly</option>
+                <option>Yearly</option>
+                <option>Still deciding</option>
               </select>
             </div>
             <div>
-              <label class="f-label" for="reqStatusInput">الحالة</label>
+              <label class="f-label" for="reqStatusInput">Status</label>
               <select class="field-input" id="reqStatusInput" style="width:100%;">
-                <option value="new">جديد</option>
-                <option value="contacted">تم التواصل</option>
-                <option value="trial">تجربة مفعّلة</option>
-                <option value="subscribed">اشترك</option>
-                <option value="cancelled">ملغي</option>
+                <option value="new">New</option>
+                <option value="contacted">Contacted</option>
+                <option value="trial">Trial active</option>
+                <option value="subscribed">Subscribed</option>
+                <option value="cancelled">Cancelled</option>
               </select>
             </div>
             <div class="full">
-              <label class="f-label" for="reqNotes">ملاحظات</label>
+              <label class="f-label" for="reqNotes">Notes</label>
               <textarea class="field-input" id="reqNotes" style="min-height:4rem;"></textarea>
             </div>
           </div>
           <div class="modal-actions">
-            <button class="btn" type="button" id="reqCancel">إلغاء</button>
-            <button class="btn btn-primary" type="submit">حفظ الطلب</button>
+            <button class="btn" type="button" id="reqCancel">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save request</button>
           </div>
         </form>
       </div>
@@ -848,11 +858,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
     <!-- ============ CONFIRM MODAL ============ -->
     <div class="modal-backdrop" id="confirmBackdrop">
       <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" style="max-width:420px;">
-        <h3 id="confirmTitle">تأكيد</h3>
+        <h3 id="confirmTitle">Confirm</h3>
         <p id="confirmText" style="color:var(--ink-2); margin:0;"></p>
         <div class="modal-actions">
-          <button class="btn" type="button" id="confirmNo">إلغاء</button>
-          <button class="btn btn-danger" type="button" id="confirmYes" style="background:var(--danger); color:#fff; border-color:var(--danger);">تأكيد</button>
+          <button class="btn" type="button" id="confirmNo">Cancel</button>
+          <button class="btn btn-danger" type="button" id="confirmYes" style="background:var(--danger); color:#fff; border-color:var(--danger);">Confirm</button>
         </div>
       </div>
     </div>
@@ -884,7 +894,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       }
       var sb = createSbClient(getRememberPref());
       function setSbStatus(txt, ok){ var el = document.getElementById("sbStatus"); if (!el) return; el.textContent = txt; el.className = "badge " + (ok ? "badge-on" : "badge-off"); }
-      function sbToastErr(){ toast("تعذّر الحفظ في Supabase — نفّذ SQL الصلاحيات من قسم النسخ والتصدير"); setSbStatus("خطأ حفظ — راجع الصلاحيات", false); }
+      function sbToastErr(){ toast("Could not save to Supabase — run the permissions SQL from Backup & export"); setSbStatus("Save error — check permissions", false); }
       var ADMIN_ID_FOR_SLUG = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobile:"mobiles", gym:"gym", beauty:"salon", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", library:"bookstore" };
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
       function fallbackForSlug(slug){ var want = ADMIN_ID_FOR_SLUG[slug] || slug; var all = defaultSystems(); for (var i = 0; i < all.length; i++){ if (all[i].id === want) return all[i]; } return null; }
@@ -892,18 +902,18 @@ create policy "auth manage settings" on settings for all to authenticated using 
       function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) * 10; return { name: s.name, slug: s.slug || ("sys-" + Date.now()), category: s.cat, monthly_price: Number(s.monthly) || 0, yearly_price: y, one_time_price: y, features: Array.isArray(s.features) ? s.features : [], visible: !!s.visible, description: s.desc || "", icon: s.icon || "" }; }
       function sbRowLegacy(row){ var r = Object.assign({}, row); delete r.yearly_price; delete r.description; delete r.icon; return r; }
       function isUuid(v){ return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
-      async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
-      async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("متصل بـ Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
+      async function sbUpsertSystem(s){ if (!sb || !s._db) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").update(row).eq("id", s.id); if (r.error) r = await sb.from("systems").update(sbRowLegacy(row)).eq("id", s.id); if (r.error) throw r.error; setSbStatus("Connected to Supabase ✓", true); } catch (err) { sbToastErr(); } }
+      async function sbInsertSystem(s){ if (!sb) return; try { var row = sbRowFromSys(s); var r = await sb.from("systems").insert(row).select().single(); if (r.error) r = await sb.from("systems").insert(sbRowLegacy(row)).select().single(); if (r.error) throw r.error; if (r.data){ s.id = r.data.id; s.slug = r.data.slug; s._db = true; setSbStatus("Connected to Supabase ✓", true); refresh(); } } catch (err) { sbToastErr(); } }
       async function sbDeleteSystem(s){ if (!sb || !s._db) return; try { var r = await sb.from("systems").delete().eq("id", s.id); if (r.error) throw r.error; } catch (err) { sbToastErr(); } }
       function reqExtras(){ try { return JSON.parse(localStorage.getItem("sb_req_extras") || "{}"); } catch (e) { return {}; } }
       function saveReqExtras(m){ try { localStorage.setItem("sb_req_extras", JSON.stringify(m)); } catch (e) {} }
-      async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new", preferred_plan: r.plan || null }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error){ var legacy = Object.assign({}, row); delete legacy.preferred_plan; res = await sb.from("trial_requests").insert(legacy).select().single(); } if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("تعذّر حفظ الطلب في Supabase — محفوظ محلياً بس"); } }
+      async function sbInsertRequest(r){ if (!sb) return; try { var row = { name: r.name, phone: r.phone, email: r.email || null, system_slug: slugForAdminId(r.systemId), status: r.status || "new", preferred_plan: r.plan || null }; var res = await sb.from("trial_requests").insert(row).select().single(); if (res.error){ var legacy = Object.assign({}, row); delete legacy.preferred_plan; res = await sb.from("trial_requests").insert(legacy).select().single(); } if (res.error) throw res.error; if (res.data){ r.id = res.data.id; r._db = true; var ex = reqExtras(); ex[r.id] = { source: r.source, plan: r.plan, notes: r.notes }; saveReqExtras(ex); } } catch (err) { toast("Could not save request to Supabase — saved locally only"); } }
       async function sbUpdateRequestStatus(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").update({ status: r.status }).eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
       async function sbDeleteRequest(r){ if (!sb || !r._db) return; try { var res = await sb.from("trial_requests").delete().eq("id", r.id); if (res.error) throw res.error; } catch (err) { sbToastErr(); } }
-      async function sbSaveSettings(){ if (!sb) return; try { var rows = Object.keys(state.settings).map(function(k){ return { key: k, value: String(state.settings[k]) }; }); var res = await sb.from("settings").upsert(rows); if (res.error) throw res.error; setSbStatus("متصل بـ Supabase ✓", true); } catch (err) { sbToastErr(); } }
+      async function sbSaveSettings(){ if (!sb) return; try { var rows = Object.keys(state.settings).map(function(k){ return { key: k, value: String(state.settings[k]) }; }); var res = await sb.from("settings").upsert(rows); if (res.error) throw res.error; setSbStatus("Connected to Supabase ✓", true); } catch (err) { sbToastErr(); } }
       /* ---------- System clients (stores) ---------- */
       /* جدول stores في Supabase فيه أعمدة مخصصة لبيانات العميل: store_code, store_password,
-         owner_name, phone, email, is_active — فالكود والباسورد وبيانات التواصل وحالة الإيقاف
+         owner_name, phone, email, is_active — فالكود والباسورد وبيانات التواصل وحالة الSuspend
          بتتحفظ في قاعدة البيانات نفسها، مش في localStorage. */
       function loadLocalClients(){ try { var arr = JSON.parse(localStorage.getItem("sb_store_local") || "[]"); return Array.isArray(arr) ? arr : []; } catch (e) { return []; } }
       function saveLocalClients(){ try { localStorage.setItem("sb_store_local", JSON.stringify(state.clients.filter(function (c) { return !c._db; }))); } catch (e) {} }
@@ -912,12 +922,12 @@ create policy "auth manage settings" on settings for all to authenticated using 
       function genStorePass(){ return String(1000 + Math.floor(Math.random() * 9000)); }
       function clientDaysLeft(c){ if (!c.subscription_ends_at) return 0; return Math.ceil((new Date(c.subscription_ends_at).getTime() - Date.now()) / 86400000); }
       function clientStatus(c){
-        if (!c.active) return { label: "موقوف", cls: "badge-off" };
-        if (clientDaysLeft(c) <= 0) return { label: "منتهي", cls: "badge-off" };
-        if (c.type === "trial") return { label: "تجربة", cls: "badge-on" };
-        return { label: "مشترك", cls: "badge-on" };
+        if (!c.active) return { label: "Suspended", cls: "badge-off" };
+        if (clientDaysLeft(c) <= 0) return { label: "Expired", cls: "badge-off" };
+        if (c.type === "trial") return { label: "Trial", cls: "badge-on" };
+        return { label: "Subscribed", cls: "badge-on" };
       }
-      function clientPlanLabel(t){ return t === "monthly" ? "شهري" : (t === "yearly" ? "سنوي" : "تجربة 14 يوم"); }
+      function clientPlanLabel(t){ return t === "monthly" ? "Monthly" : (t === "yearly" ? "Yearly" : "14-day trial"); }
       async function sbInsertClient(c){
         if (!sb) { saveLocalClients(); return; }
         try {
@@ -926,12 +936,12 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (res.error) throw res.error;
           if (res.data){
             c.id = res.data.id; c._db = true;
-            // كلمة السر بتتحول لهاش على السيرفر — مفيش نص صريح في قاعدة البيانات
+            // Password بتتحول لهاش على السيرفر — مفيش نص صريح في قاعدة البيانات
             var hp = await sb.rpc("admin_set_store_password", { p_store: c.id, p_password: c._newPass });
             if (hp.error) throw hp.error;
-            setSbStatus("متصل بـ Supabase ✓", true);
+            setSbStatus("Connected to Supabase ✓", true);
           }
-        } catch (err) { saveLocalClients(); toast("تعذّر حفظ العميل في Supabase — محفوظ محلياً بس"); }
+        } catch (err) { saveLocalClients(); toast("Could not save client to Supabase — saved locally only"); }
       }
       async function sbUpdateClient(c){
         if (!sb || !c._db) return;
@@ -940,16 +950,16 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (res.error) throw res.error;
         } catch (err) { sbToastErr(); }
       }
-      function fmtDbDate(iso){ if (!iso) return ""; try { return new Date(iso).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
+      function fmtDbDate(iso){ if (!iso) return ""; try { return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
       async function loadFromSupabase(){
-        if (!sb){ setSbStatus("أوفلاين — بيانات محلية", false); return; }
+        if (!sb){ setSbStatus("Offline — local data", false); return; }
         try {
           var sysRes = await sb.from("systems").select("*").order("created_at", { ascending: true });
           if (sysRes.error) throw sysRes.error;
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
-              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "عام", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("نظام جاهز لـ " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
+              return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, _db: true };
             });
           }
           var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
@@ -957,7 +967,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
             var ex = reqExtras();
             state.requests = reqRes.data.map(function(row){
               var extra = ex[row.id] || {};
-              return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "الموقع", plan: row.preferred_plan || extra.plan || "لسه بيقرر", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
+              return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "Website", plan: row.preferred_plan || extra.plan || "Still deciding", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
             });
           }
           var setRes = await sb.from("settings").select("*");
@@ -974,8 +984,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
               return { id: row.id, name: row.name, owner: row.owner_name || "", phone: row.phone || "", email: row.email || "", type: row.subscription_type || "trial", trial_started_at: row.trial_started_at, subscription_ends_at: row.subscription_ends_at, active: row.is_active !== false, code: row.store_code || "", password: "", _db: true };
             }).concat(localOnly);
           }
-          setSbStatus("متصل بـ Supabase ✓", true);
-        } catch (err) { console.warn("Supabase load failed", err); setSbStatus("تعذّر الاتصال — بيانات محلية", false); }
+          setSbStatus("Connected to Supabase ✓", true);
+        } catch (err) { console.warn("Supabase load failed", err); setSbStatus("Connection failed — local data", false); }
         refresh();
       }
       /* ---------- زر العين + تذكرني ---------- */
@@ -990,15 +1000,15 @@ create policy "auth manage settings" on settings for all to authenticated using 
           var show = pwInput.type === "password";
           pwInput.type = show ? "text" : "password";
           toggleBtn.setAttribute("aria-pressed", show ? "true" : "false");
-          toggleBtn.setAttribute("aria-label", show ? "إخفاء كلمة السر" : "إظهار كلمة السر");
-          toggleBtn.title = show ? "إخفاء كلمة السر" : "إظهار كلمة السر";
+          toggleBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+          toggleBtn.title = show ? "Hide password" : "Show password";
           if (eyeOpen) eyeOpen.style.display = show ? "none" : "";
           if (eyeClosed) eyeClosed.style.display = show ? "" : "none";
           pwInput.focus();
         });
       })();
       async function checkAuth(){
-        if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "تعذّر تحميل مكتبة Supabase — تحقق من الاتصال بالإنترنت."; return; }
+        if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "Supabase library failed to load. Check your internet connection."; return; }
         var sess = await sb.auth.getSession();
         if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); }
         else { document.body.classList.add("locked"); }
@@ -1018,40 +1028,69 @@ create policy "auth manage settings" on settings for all to authenticated using 
         errEl.style.color = "";
         errEl.textContent = "";
         var res = await sb.auth.signInWithPassword({ email: email, password: pass });
-        if (res.error){ errEl.textContent = "تعذّر الدخول: " + (res.error.message || "بيانات غير صحيحة"); return; }
+        if (res.error){ errEl.textContent = "Sign-in failed: " + (res.error.message || "invalid credentials"); return; }
         document.body.classList.remove("locked");
         await loadFromSupabase();
       });
       document.getElementById("authForgot").addEventListener("click", async function(e){
         e.preventDefault();
         var errEl = document.getElementById("authError");
-        if (!sb){ errEl.textContent = "تعذّر تحميل مكتبة Supabase — تحقق من الاتصال بالإنترنت."; return; }
+        if (!sb){ errEl.textContent = "Supabase library failed to load. Check your internet connection."; return; }
         var email = document.getElementById("authEmail").value.trim();
-        if (!email){ errEl.textContent = "اكتب الإيميل فوق الأول، وبعدين اضغط «نسيت كلمة السر»."; return; }
+        if (!email){ errEl.textContent = "Enter your email above first, then tap Forgot password."; return; }
         var res = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
-        if (res.error){ errEl.textContent = "تعذّر إرسال إيميل إعادة التعيين: " + res.error.message; return; }
+        if (res.error){ errEl.textContent = "Could not send reset email: " + res.error.message; return; }
         errEl.style.color = "var(--brand-strong)";
-        errEl.textContent = "اتبعَت رسالة إعادة تعيين كلمة السر على " + email + " — افتحها واضغط رابط إعادة التعيين.";
+        errEl.textContent = "Password-reset email sent to " + email + " — open it and tap the reset link.";
       });
       document.getElementById("logoutBtn").addEventListener("click", async function(){
         if (sb) await sb.auth.signOut();
         document.body.classList.add("locked");
       });
+      /* Password recovery: email link lands here with type=recovery */
+      function showRecovery(){
+        document.body.classList.add("locked");
+        var f = document.getElementById("recoveryForm");
+        if (f) f.hidden = false;
+        var err = document.getElementById("recoveryError");
+        if (err){ err.style.color = "var(--brand-strong)"; err.textContent = "You opened a password-reset link. Set your new password below."; }
+      }
+      if (/type=recovery/.test(window.location.hash || "")) showRecovery();
+      if (sb && sb.auth && sb.auth.onAuthStateChange){
+        sb.auth.onAuthStateChange(function(event){ if (event === "PASSWORD_RECOVERY") showRecovery(); });
+      }
+      document.getElementById("recoveryForm").addEventListener("submit", async function(e){
+        e.preventDefault();
+        var err = document.getElementById("recoveryError");
+        err.style.color = "";
+        var p1 = document.getElementById("newPassword").value;
+        var p2 = document.getElementById("newPassword2").value;
+        if (p1.length < 6){ err.textContent = "Password must be at least 6 characters."; return; }
+        if (p1 !== p2){ err.textContent = "Passwords do not match."; return; }
+        if (!sb){ err.textContent = "Supabase library failed to load. Check your connection."; return; }
+        var res = await sb.auth.updateUser({ password: p1 });
+        if (res.error){ err.textContent = "Could not update password: " + res.error.message; return; }
+        document.getElementById("recoveryForm").hidden = true;
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        document.body.classList.remove("locked");
+        toast("Password updated. You are signed in.");
+        await loadFromSupabase();
+      });
 
       var TILE_COLORS = ["#0d7a5c", "#2563eb", "#b45309", "#be4bdb", "#0e7490", "#c03434", "#5b5bd6", "#7c6a00", "#0f766e", "#9333ea", "#b91c1c", "#4d7c0f"];
       var STATUSES = {
-        new:        { label: "جديد",         cls: "st-new" },
-        contacted:  { label: "تم التواصل",   cls: "st-contacted" },
-        trial:      { label: "تجربة مفعّلة", cls: "st-trial" },
-        subscribed: { label: "اشترك",        cls: "st-subscribed" },
-        cancelled:  { label: "ملغي",         cls: "st-cancelled" }
+        new:        { label: "New",         cls: "st-new" },
+        contacted:  { label: "Contacted",   cls: "st-contacted" },
+        trial:      { label: "Trial active", cls: "st-trial" },
+        subscribed: { label: "Subscribed",        cls: "st-subscribed" },
+        cancelled:  { label: "Cancelled",         cls: "st-cancelled" }
       };
 
       function defaultSystems() {
         return [
           { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 299, yearly: 2990, visible: true,
             desc: "نقطة بيع سريعة وإدارة مخزون وفواتير لمحلات السوبر ماركت والبقالة.",
-            features: ["نقطة بيع بالباركود", "إدارة مخزون وتنبيهات النواقص", "حسابات موردين وآجل", "تقارير مبيعات وأرباح يومية", "دعم أكثر من فرع ومخزن"] },
+            features: ["نقطة بيع بالباركود", "إدارة مخزون وتنبيهات النواقص", "حسابات موردين وآجل", "تقارير مبيعات وأرباح days leftية", "دعم أكثر من فرع ومخزن"] },
           { id: "cafe", name: "كاشير كافيه ومطعم", cat: "أغذية ومشروبات", monthly: 349, yearly: 3490, visible: true,
             desc: "إدارة طاولات وطلبات ومطبخ، من استلام الأوردر لحد قفل الشيفت.",
             features: ["إدارة طاولات وطلبات صالة وتيك أواي", "شاشة مطبخ وطباعة طلبات التحضير", "منيو بأصناف وإضافات وأحجام", "حساب شيفتات الكاشير", "تقارير الأصناف الأكثر مبيعًا"] },
@@ -1061,42 +1100,42 @@ create policy "auth manage settings" on settings for all to authenticated using 
           { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 279, yearly: 2790, visible: true,
             desc: "مقاسات وألوان وموديلات، وبيع ومرتجعات من غير لخبطة في المخزون.",
             features: ["أصناف بمقاسات وألوان", "طباعة باركود وملصقات أسعار", "مرتجعات واستبدالات", "خصومات ومواسم وعروض", "تقارير مبيعات كل فرع"] },
-          { id: "mobiles", name: "محلات موبايلات", cat: "تجزئة", monthly: 329, yearly: 3290, visible: true,
+          { id: "mobiles", name: "محلات Mobileات", cat: "تجزئة", monthly: 329, yearly: 3290, visible: true,
             desc: "بيع أجهزة بالسيريال، وإكسسوارات، وصيانة وأقساط في سيستم واحد.",
-            features: ["بيع بالرقم التسلسلي والسيريال", "إدارة صيانة واستلام أجهزة", "أقساط ومتابعة تحصيل", "كروت شحن وخطوط", "كشف حساب عميل كامل"] },
+            features: ["بيع بالرقم التسلسلي والسيريال", "إدارة صيانة واستلام أجهزة", "أقساط ومتابعة تحصيل", "كروت شحن وخطوط", "كشف حساب clients كامل"] },
           { id: "gym", name: "إدارة جيم", cat: "رياضة وخدمات", monthly: 299, yearly: 2990, visible: true,
-            desc: "اشتراكات وحضور الأعضاء وتجديدات، مع متابعة المدربين والحصص.",
-            features: ["اشتراكات وباقات وتجميد", "تسجيل حضور بالكارت أو البصمة", "تنبيهات قرب انتهاء الاشتراك", "حصص ومدربون وجداول", "تقارير إيرادات واشتراكات جديدة"] },
+            desc: "اشتراكات وحضور الأعضاء وتNewات، مع متابعة المدربين والحصص.",
+            features: ["اشتراكات وباقات وتجميد", "تسجيل حضور بالكارت أو البصمة", "تنبيهات قرب انتهاء الاشتراك", "حصص ومدربون وجداول", "تقارير إيرادات واشتراكات Newة"] },
           { id: "salon", name: "كوافير وصالون", cat: "رياضة وخدمات", monthly: 249, yearly: 2490, visible: true,
             desc: "حجوزات ومواعيد وخدمات، وحساب عمولات فريق العمل بسهولة.",
-            features: ["حجوزات ومواعيد يومية", "خدمات وباقات عروض", "عمولات ونسب فريق العمل", "سجل زيارات وملاحظات كل عميلة", "تقارير دخل اليوم والشهر"] },
+            features: ["حجوزات ومواعيد days leftية", "خدمات وباقات عروض", "عمولات ونسب فريق العمل", "سجل زيارات وNotes كل clientsة", "تقارير دخل اليوم والشهر"] },
           { id: "laundry", name: "مغسلة ملابس", cat: "رياضة وخدمات", monthly: 229, yearly: 2290, visible: true,
             desc: "استلام وتسليم طلبات الغسيل والكي، ومتابعة حالة كل طلب.",
-            features: ["إيصالات استلام برقم الطلب", "متابعة حالة الطلب خطوة بخطوة", "أسعار حسب نوع القطعة والخدمة", "تنبيهات الطلبات الجاهزة للتسليم", "حسابات عملاء الآجل"] },
+            features: ["إيصالات استلام برقم الطلب", "متابعة Request status خطوة بخطوة", "أسعار حسب نوع القطعة والخدمة", "تنبيهات الطلبات الجاهزة للتسليم", "حسابات عملاء الآجل"] },
           { id: "clinic", name: "إدارة عيادة", cat: "صحة", monthly: 449, yearly: 4490, visible: true,
             desc: "حجوزات مرضى وملفات طبية وكشوفات، وتنظيم مواعيد العيادة.",
             features: ["حجوزات وقائمة انتظار", "ملف طبي وزيارات كل مريض", "روشتات جاهزة للطباعة", "متابعة كشوفات وإعادة", "تقارير إيرادات العيادة"] },
           { id: "center", name: "سنتر دروس", cat: "تعليم", monthly: 279, yearly: 2790, visible: true,
-            desc: "مجموعات وطلاب وحضور واشتراكات شهرية لمراكز الدروس والكورسات.",
-            features: ["مجموعات ومواد ومدرسون", "حضور وغياب بالباركود", "اشتراكات شهرية ومتأخرات", "رسائل تذكير لأولياء الأمور", "تقارير دخل كل مجموعة"] },
+            desc: "مجموعات وطلاب وحضور واشتراكات Monthlyة لمراكز الدروس والكورسات.",
+            features: ["مجموعات ومواد ومدرسون", "حضور وغياب بالباركود", "اشتراكات Monthlyة ومتأخرات", "رسائل تذكير لأولياء الأمور", "تقارير دخل كل مجموعة"] },
           { id: "workshop", name: "ورشة سيارات", cat: "رياضة وخدمات", monthly: 329, yearly: 3290, visible: true,
             desc: "أوامر شغل وصيانة وقطع غيار، وكشف حساب لكل عربية وعميل.",
             features: ["أوامر شغل ومتابعة الصيانة", "قطع غيار ومخزون الورشة", "سجل صيانة كل سيارة", "فواتير أجور وقطع", "حسابات عملاء وفنيين"] },
           { id: "bookstore", name: "مكتبة وأدوات مكتبية", cat: "تجزئة", monthly: 199, yearly: 1990, visible: true,
             desc: "بيع كتب وأدوات وتصوير وطباعة، ومخزون بسيط وسريع للمكتبات.",
-            features: ["نقطة بيع سريعة", "خدمات تصوير وطباعة بأسعارها", "مخزون كتب وأدوات", "طلبات المدارس والحجز", "تقارير مبيعات يومية"] }
+            features: ["نقطة بيع سريعة", "خدمات تصوير وطباعة بأسعارها", "مخزون كتب وأدوات", "طلبات المدارس والحجز", "تقارير مبيعات days leftية"] }
         ];
       }
 
       function defaultSettings() {
         return {
           storeName: "شغال",
-          tagline: "أنظمة جاهزة لإدارة نشاطك التجاري",
-          currency: "ج.م",
+          tagline: "Ready-made systems to run your business",
+          currency: "EGP",
           whatsapp: "",
           email: "",
           trialDays: 14,
-          supportHours: "يوميًا من 10 صباحًا لـ 10 مساءً",
+          supportHours: "Daily 10 AM – 10 PM",
           payments: "فودافون كاش\nتحويل بنكي\nالدفع عند الاستلام"
         };
       }
@@ -1119,13 +1158,13 @@ create policy "auth manage settings" on settings for all to authenticated using 
         });
       }
       function fmt(n) { return Number(n || 0).toLocaleString("ar-EG"); }
-      function cur() { return state.settings.currency || "ج.م"; }
+      function cur() { return state.settings.currency || "EGP"; }
       function nowTime() {
         try { return new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
         catch (e) { return ""; }
       }
       function todayStr() {
-        try { return new Date().toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); }
+        try { return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); }
         catch (e) { return ""; }
       }
       function sysById(id) {
@@ -1169,11 +1208,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
           return sum + (s ? Number(s.monthly || 0) : 0);
         }, 0);
         $("statSystems").textContent = fmt(total);
-        $("statSystemsSub").textContent = "في " + fmt(new Set(state.systems.map(function (s) { return s.cat; })).size) + " تصنيفات";
+        $("statSystemsSub").textContent = "في " + fmt(new Set(state.systems.map(function (s) { return s.cat; })).size) + " categories";
         $("statVisible").textContent = fmt(visible);
-        $("statVisibleSub").textContent = total - visible > 0 ? fmt(total - visible) + " مخفي مؤقتًا" : "كل الأنظمة ظاهرة";
+        $("statVisibleSub").textContent = total - visible > 0 ? fmt(total - visible) + " temporarily hidden" : "All systems visible";
         $("statRequests").textContent = fmt(state.requests.length);
-        $("statRequestsSub").textContent = newReq > 0 ? fmt(newReq) + " طلب جديد محتاج متابعة" : "لا توجد طلبات جديدة";
+        $("statRequestsSub").textContent = newReq > 0 ? fmt(newReq) + " new request needs follow-up" : "No new requests";
         $("statRevenue").textContent = fmt(revenue) + " " + cur();
         $("navSysCount").textContent = fmt(total);
         var rc = $("navReqCount");
@@ -1185,7 +1224,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var visible = state.systems.filter(function (s) { return s.visible; });
         var max = 0;
         visible.forEach(function (s) { if (s.monthly > max) max = s.monthly; });
-        if (!visible.length) { $("priceChart").innerHTML = '<p class="empty-note">لا توجد أنظمة ظاهرة حاليًا.</p>'; return; }
+        if (!visible.length) { $("priceChart").innerHTML = '<p class="empty-note">No visible systems right now.</p>'; return; }
         $("priceChart").innerHTML = visible.map(function (s) {
           var pct = max > 0 ? Math.max(4, Math.round(s.monthly / max * 100)) : 0;
           return '<div class="bar-row"><span class="name">' + esc(s.name) + '</span>' +
@@ -1197,7 +1236,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       function renderLog() {
         var el = $("activityLog");
         if (!state.log.length) {
-          el.innerHTML = '<li><span class="log-dot"></span><span>لسه مفيش تعديلات في الجلسة دي — أي تغيير هتعمله هيظهر هنا.</span></li>';
+          el.innerHTML = '<li><span class="log-dot"></span><span>No changes yet in this session — anything you change will appear here.</span></li>';
           return;
         }
         el.innerHTML = state.log.map(function (item) {
@@ -1214,7 +1253,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       function renderCategoryOptions() {
         var sel = $("sysCategory");
         var current = sel.value;
-        sel.innerHTML = '<option value="">كل التصنيفات</option>' + categories().map(function (c) {
+        sel.innerHTML = '<option value="">All categories</option>' + categories().map(function (c) {
           return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
         }).join("");
         sel.value = current;
@@ -1235,38 +1274,38 @@ create policy "auth manage settings" on settings for all to authenticated using 
         });
         if (sort === "price-asc") list = list.slice().sort(function (a, b) { return a.monthly - b.monthly; });
         if (sort === "price-desc") list = list.slice().sort(function (a, b) { return b.monthly - a.monthly; });
-        if (sort === "name") list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "ar"); });
+        if (sort === "name") list = list.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "en"); });
 
         $("sysEmpty").hidden = list.length > 0;
         $("sysGrid").innerHTML = list.map(function (s) {
           var idx = state.systems.indexOf(s);
           var color = TILE_COLORS[idx % TILE_COLORS.length];
           var feats = s.features.slice(0, 5).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("");
-          var more = s.features.length > 5 ? '<li style="color:var(--ink-3)">+ ' + fmt(s.features.length - 5) + " مميزات إضافية</li>" : "";
+          var more = s.features.length > 5 ? '<li style="color:var(--ink-3)">+ ' + fmt(s.features.length - 5) + " more features</li>" : "";
           var tileLetter = s.name.indexOf("مكتبة") === 0 ? "م" : (s.name.replace(/^.*? /, "").charAt(0) || s.name.charAt(0));
           return '<article class="sys-card' + (s.visible ? "" : " hidden-sys") + '">' +
             '<div class="sys-top">' +
                '<span class="sys-tile" style="background:' + color + '">' + esc(s.icon || tileLetter) + "</span>" +
               "<div style=\"flex:1;min-width:0;\"><h3>" + esc(s.name) + '</h3><span class="sys-cat">' + esc(s.cat) + "</span></div>" +
-              '<span class="badge ' + (s.visible ? "badge-on" : "badge-off") + '">' + (s.visible ? "ظاهر" : "مخفي") + "</span>" +
+              '<span class="badge ' + (s.visible ? "badge-on" : "badge-off") + '">' + (s.visible ? "Visible" : "Hidden") + "</span>" +
             "</div>" +
             '<p class="sys-desc">' + esc(s.desc) + "</p>" +
             '<div class="sys-prices">' +
-              '<div class="price-box"><div class="p-label">شهري</div><div class="p-value">' + fmt(s.monthly) + " " + esc(cur()) + "</div></div>" +
-              '<div class="price-box"><div class="p-label">سنوي</div><div class="p-value">' + fmt(s.yearly) + " " + esc(cur()) + "</div></div>" +
+              '<div class="price-box"><div class="p-label">Monthly</div><div class="p-value">' + fmt(s.monthly) + " " + esc(cur()) + "</div></div>" +
+              '<div class="price-box"><div class="p-label">Yearly</div><div class="p-value">' + fmt(s.yearly) + " " + esc(cur()) + "</div></div>" +
             "</div>" +
             '<ul class="sys-features">' + feats + more + "</ul>" +
             '<div class="sys-actions">' +
-               '<button class="btn btn-sm" type="button" data-edit-sys="' + esc(s.id) + '">تعديل</button>' +
-              '<button class="btn btn-sm" type="button" data-dup-sys="' + esc(s.id) + '">نسخ</button>' +
-              '<label class="switch"><input type="checkbox" data-toggle-sys="' + esc(s.id) + '"' + (s.visible ? " checked" : "") + '><span class="track"></span>ظاهر</label>' +
-              '<button class="btn btn-sm btn-danger" type="button" data-del-sys="' + esc(s.id) + '" style="margin-inline-start:auto;">حذف</button>' +
+               '<button class="btn btn-sm" type="button" data-edit-sys="' + esc(s.id) + '">Edit</button>' +
+              '<button class="btn btn-sm" type="button" data-dup-sys="' + esc(s.id) + '">Duplicate</button>' +
+              '<label class="switch"><input type="checkbox" data-toggle-sys="' + esc(s.id) + '"' + (s.visible ? " checked" : "") + '><span class="track"></span>Visible</label>' +
+              '<button class="btn btn-sm btn-danger" type="button" data-del-sys="' + esc(s.id) + '" style="margin-inline-start:auto;">Delete</button>' +
             "</div></article>";
         }).join("");
       }
 
       function openSysModal(sys) {
-        $("sysModalTitle").textContent = sys ? "تعديل: " + sys.name : "إضافة سيستم جديد";
+        $("sysModalTitle").textContent = sys ? "Edit: " + sys.name : "Add new system";
         $("sysId").value = sys ? sys.id : "";
         $("sysName").value = sys ? sys.name : "";
         $("sysCatInput").value = sys ? sys.cat : "";
@@ -1287,7 +1326,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var id = $("sysId").value;
         var data = {
           name: $("sysName").value.trim(),
-          cat: $("sysCatInput").value.trim() || "عام",
+          cat: $("sysCatInput").value.trim() || "General",
           monthly: Math.max(0, Number($("sysMonthly").value) || 0),
           yearly: Math.max(0, Number($("sysYearly").value) || 0) || Math.max(0, Number($("sysMonthly").value) || 0) * 10,
           icon: $("sysIcon").value.trim(),
@@ -1299,14 +1338,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (id) {
           var s = sysById(id);
           if (s) { for (var k in data) s[k] = data[k]; sbUpsertSystem(s); }
-          addLog("تم تعديل سيستم «" + data.name + "»");
-          toast("تم حفظ تعديلات «" + data.name + "»");
+          addLog("Edited system '" + data.name + "'");
+          toast("Saved changes to '" + data.name + "'");
         } else {
           data.id = "sys-" + Date.now();
           state.systems.push(data);
           sbInsertSystem(data);
-          addLog("تمت إضافة سيستم جديد «" + data.name + "»");
-          toast("تمت إضافة «" + data.name + "» للمتجر");
+          addLog("Added new system '" + data.name + "'");
+          toast("Added '" + data.name + "' to the store");
         }
         closeSysModal();
         refresh();
@@ -1324,10 +1363,10 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (src) {
             var copy = JSON.parse(JSON.stringify(src));
             copy.id = "sys-" + Date.now(); copy.slug = null; copy._db = false;
-            copy.name = src.name + " (نسخة)"; copy.visible = false;
+            copy.name = src.name + " (copy)"; copy.visible = false;
             state.systems.push(copy); sbInsertSystem(copy);
-            addLog("تم نسخ كارت «" + src.name + "»");
-            toast("اتنسخ الكارت وهو مخفي — عدّله وبعدين اظهره");
+            addLog("Duplicated card '" + src.name + "'");
+            toast("Card duplicated and hidden — edit it, then make it visible");
             refresh();
           }
         }
@@ -1336,11 +1375,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (delBtn) {
           var s = sysById(delBtn.getAttribute("data-del-sys"));
           if (!s) return;
-          askConfirm("حذف «" + s.name + "»", "هيتم حذف السيستم نهائيًا من المتجر. الطلبات المسجلة عليه هتفضل موجودة لكن من غير سعر مرتبط بها.", function () {
+          askConfirm("Delete '" + s.name + "'", "This system will be permanently deleted from the store. Requests recorded for it will remain, without a linked price.", function () {
             state.systems = state.systems.filter(function (x) { return x.id !== s.id; });
             sbDeleteSystem(s);
-            addLog("تم حذف سيستم «" + s.name + "»");
-            toast("تم حذف «" + s.name + "»");
+            addLog("Deleted system '" + s.name + "'");
+            toast("Deleted '" + s.name + "'");
             refresh();
           });
         }
@@ -1352,8 +1391,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (!s) return;
         s.visible = t.checked;
         sbUpsertSystem(s);
-        addLog((s.visible ? "تم إظهار" : "تم إخفاء") + " سيستم «" + s.name + "»");
-        toast(s.visible ? "«" + s.name + "» ظاهر دلوقتي في المتجر" : "«" + s.name + "» بقى مخفي من المتجر");
+        addLog((s.visible ? "Made system visible: '" : "Hid system '") + s.name + "'");
+        toast(s.visible ? "'" + s.name + "' is now visible in the store" : "'" + s.name + "' is now hidden from the store");
         refresh();
       });
       ["sysSearch", "sysCategory", "sysSort"].forEach(function (id) {
@@ -1367,7 +1406,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         Object.keys(STATUSES).forEach(function (k) {
           counts[k] = state.requests.filter(function (r) { return r.status === k; }).length;
         });
-        var html = '<button class="chip" type="button" data-filter="" aria-pressed="' + (reqFilter === "" ? "true" : "false") + '">الكل <b>' + fmt(counts[""]) + "</b></button>";
+        var html = '<button class="chip" type="button" data-filter="" aria-pressed="' + (reqFilter === "" ? "true" : "false") + '">All <b>' + fmt(counts[""]) + "</b></button>";
         Object.keys(STATUSES).forEach(function (k) {
           html += '<button class="chip" type="button" data-filter="' + k + '" aria-pressed="' + (reqFilter === k ? "true" : "false") + '">' + STATUSES[k].label + " <b>" + fmt(counts[k]) + "</b></button>";
         });
@@ -1397,28 +1436,28 @@ create policy "auth manage settings" on settings for all to authenticated using 
         });
         $("reqEmpty").hidden = state.requests.length > 0;
         if (state.requests.length > 0 && list.length === 0) {
-          $("reqList").innerHTML = '<div class="empty-state"><h3>لا توجد طلبات مطابقة</h3><p>جرّب كلمة بحث أو حالة مختلفة.</p></div>';
+          $("reqList").innerHTML = '<div class="empty-state"><h3>No matching requests</h3><p>Try a different search or status.</p></div>';
           return;
         }
         $("reqList").innerHTML = list.map(function (r) {
           var s = sysById(r.systemId);
           var st = STATUSES[r.status] || STATUSES.new;
           var wa = waNumber(r.phone);
-          var waText = encodeURIComponent("أهلاً " + r.name + "، معاك فريق " + state.settings.storeName + " بخصوص طلبك تجربة سيستم " + (s ? s.name : "") + ".");
+          var waText = encodeURIComponent("أهلاً " + r.name + "، معاك فريق " + state.settings.storeName + " بخصوص طلبك Trial سيستم " + (s ? s.name : "") + ".");
           var opts = Object.keys(STATUSES).map(function (k) {
             return '<option value="' + k + '"' + (r.status === k ? " selected" : "") + ">" + STATUSES[k].label + "</option>";
           }).join("");
           return '<article class="req-card">' +
             '<div class="req-main"><h3>' + esc(r.name) + '</h3> <span class="badge ' + st.cls + '">' + st.label + "</span>" +
-              '<div class="req-meta">السيستم: <b>' + esc(s ? s.name : "غير محدد") + "</b> · الخطة: " + esc(r.plan || "شهري") + " · المصدر: " + esc(r.source || "الموقع") + " · " + esc(r.date || "") + "</div>" +
-              '<div class="req-meta">الموبايل: <a href="tel:+' + esc(wa) + '" dir="ltr">+' + esc(wa) + "</a></div>" +
+              '<div class="req-meta">السيستم: <b>' + esc(s ? s.name : "غير محدد") + "</b> · الخطة: " + esc(r.plan || "Monthly") + " · المصدر: " + esc(r.source || "Website") + " · " + esc(r.date || "") + "</div>" +
+              '<div class="req-meta">الMobile: <a href="tel:+' + esc(wa) + '" dir="ltr">+' + esc(wa) + "</a></div>" +
               (r.notes ? '<div class="req-notes">' + esc(r.notes) + "</div>" : "") +
             "</div>" +
             '<div class="req-side">' +
-              '<select class="status-select ' + st.cls + '" data-status-req="' + esc(r.id) + '" aria-label="حالة الطلب">' + opts + "</select>" +
-              '<a class="btn btn-sm wa-btn" href="https://wa.me/' + esc(wa) + "?text=" + waText + '" target="_blank" rel="noopener">واتساب</a>' +
-              '<a class="btn btn-sm" href="tel:+' + esc(wa) + '">اتصال</a>' +
-              '<button class="btn btn-sm btn-danger" type="button" data-del-req="' + esc(r.id) + '">حذف</button>' +
+              '<select class="status-select ' + st.cls + '" data-status-req="' + esc(r.id) + '" aria-label="Request status">' + opts + "</select>" +
+              '<a class="btn btn-sm wa-btn" href="https://wa.me/' + esc(wa) + "?text=" + waText + '" target="_blank" rel="noopener">WhatsApp</a>' +
+              '<a class="btn btn-sm" href="tel:+' + esc(wa) + '">Call</a>' +
+              '<button class="btn btn-sm btn-danger" type="button" data-del-req="' + esc(r.id) + '">Delete</button>' +
             "</div></article>";
         }).join("");
       }
@@ -1448,9 +1487,9 @@ create policy "auth manage settings" on settings for all to authenticated using 
           notes: $("reqNotes").value.trim(),
           date: todayStr()
         });
-        addLog("تم تسجيل طلب تجربة من " + name + (sys ? " لسيستم «" + sys.name + "»" : ""));
+        addLog("Recorded a trial request from " + name + (sys ? "  for system '" + sys.name + "'" : ""));
         sbInsertRequest(state.requests[0]);
-        toast("تم تسجيل طلب " + name);
+        toast("Recorded request " + name);
         $("reqForm").reset();
         closeReqModal();
         refresh();
@@ -1468,8 +1507,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
           if (state.requests[i].id === sel.getAttribute("data-status-req")) {
             state.requests[i].status = sel.value;
             sbUpdateRequestStatus(state.requests[i]);
-            addLog("طلب " + state.requests[i].name + " بقى بحالة «" + STATUSES[sel.value].label + "»");
-            toast("تم تحديث حالة طلب " + state.requests[i].name);
+            addLog("Request " + state.requests[i].name + "  is now '" + STATUSES[sel.value].label + "'");
+            toast("Updated status of request " + state.requests[i].name);
           }
         }
         refresh();
@@ -1480,11 +1519,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var target = null;
         state.requests.forEach(function (r) { if (r.id === del.getAttribute("data-del-req")) target = r; });
         if (!target) return;
-        askConfirm("حذف طلب " + target.name, "هيتم حذف الطلب نهائيًا من قائمة المتابعة.", function () {
+        askConfirm("Delete request " + target.name, "This request will be permanently deleted from the follow-up list.", function () {
           state.requests = state.requests.filter(function (r) { return r.id !== target.id; });
           sbDeleteRequest(target);
-          addLog("تم حذف طلب " + target.name);
-          toast("تم حذف الطلب");
+          addLog("Deleted request " + target.name);
+          toast("Request deleted");
           refresh();
         });
       });
@@ -1502,7 +1541,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var stopped = state.clients.filter(function (c) { return !c.active; }).length;
         $("navClientCount").textContent = fmt(state.clients.length);
         $("clientSummary").textContent = state.clients.length
-          ? ("إجمالي " + fmt(state.clients.length) + " عميل · " + fmt(active) + " نشط · " + fmt(expired) + " منتهي · " + fmt(stopped) + " موقوف")
+          ? ("Total " + fmt(state.clients.length) + " clients · " + fmt(active) + " active · " + fmt(expired) + " Expired · " + fmt(stopped) + " Suspended")
           : "";
         $("clientEmpty").hidden = list.length > 0;
         $("clientList").innerHTML = list.map(function (c){
@@ -1512,32 +1551,32 @@ create policy "auth manage settings" on settings for all to authenticated using 
           return '<article class="card client-card">' +
             '<div class="meta"><h3>' + esc(c.name) + '</h3>' +
             '<div class="sub2">' + esc(contact || "—") + '</div>' +
-            '<div class="sub2">كود المحل: <b dir="ltr">' + esc(c.code || "—") + '</b> · الباسورد: <b dir="ltr">••••</b> ' +
-            '<button class="btn btn-sm" type="button" data-reset-pass="' + esc(c.id) + '">إعادة تعيين كلمة السر</button></div>' +
-            '<div class="sub2">ينتهي: ' + esc(fmtDbDate(c.subscription_ends_at)) + '</div></div>' +
+            '<div class="sub2">Store code: <b dir="ltr">' + esc(c.code || "—") + '</b> · Password: <b dir="ltr">••••</b> ' +
+            '<button class="btn btn-sm" type="button" data-reset-pass="' + esc(c.id) + '">Reset password</button></div>' +
+            '<div class="sub2">Expires: ' + esc(fmtDbDate(c.subscription_ends_at)) + '</div></div>' +
             '<div style="display:grid;gap:6px;justify-items:end">' +
             '<span class="badge ' + st.cls + '">' + st.label + '</span>' +
             '<span class="badge badge-off">' + esc(clientPlanLabel(c.type)) + '</span>' +
-            '<span style="font-size:.9rem;font-weight:700">' + (left > 0 ? ("متبقٍ " + fmt(left) + " يوم") : "انتهى الاشتراك") + '</span>' +
+            '<span style="font-size:.9rem;font-weight:700">' + (left > 0 ? ("" + fmt(left) + " days left") : "Subscription expired") + '</span>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-            '<button class="btn btn-sm" type="button" data-copy-client="' + esc(c.id) + '">نسخ بيانات الدخول</button>' +
-            '<button class="btn btn-sm ' + (c.active ? "btn-danger" : "btn-primary") + '" type="button" data-toggle-client="' + esc(c.id) + '">' + (c.active ? "إيقاف" : "تفعيل") + '</button>' +
+            '<button class="btn btn-sm" type="button" data-copy-client="' + esc(c.id) + '">Copy login details</button>' +
+            '<button class="btn btn-sm ' + (c.active ? "btn-danger" : "btn-primary") + '" type="button" data-toggle-client="' + esc(c.id) + '">' + (c.active ? "Suspend" : "Activate") + '</button>' +
             '</div></div></article>';
         }).join("");
       }
       function clientById(id){ for (var i = 0; i < state.clients.length; i++) if (String(state.clients[i].id) === String(id)) return state.clients[i]; return null; }
       function copyText(txt, msg){
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast(msg); }, function(){ toast("النسخ مش متاح في المتصفح ده"); });
-        else toast("النسخ مش متاح في المتصفح ده");
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast(msg); }, function(){ toast("Copying is not available in this browser"); });
+        else toast("Copying is not available in this browser");
       }
-      function clientCredsText(c){ return "نظام كاشير السوبر ماركت\nرابط النظام: pos-supermarket.html\nكود المحل: " + c.code + (c._newPass ? ("\nكلمة السر: " + c._newPass) : "\nكلمة السر: (اتعيّنت — اطلب من الأدمن إعادة تعيين لو مش معاك)"); }
+      function clientCredsText(c){ return "Supermarket cashier system\nSystem link: pos-supermarket.html\nStore code: " + c.code + (c._newPass ? ("\nPassword: " + c._newPass) : "\nPassword: (already set — ask admin to reset if you don't have it)"); }
       function showClientCreds(c){
         $("credCode").textContent = c.code;
-        $("credPass").textContent = c._newPass || "•••• (مش مخزّنة نص — تظهر مرة واحدة وقت الإنشاء أو إعادة التعيين)";
+        $("credPass").textContent = c._newPass || "•••• (not stored as text — shown once at creation or reset)";
         $("clientCreds").hidden = false;
-        $("copyCodeBtn").onclick = function(){ copyText(c.code, "تم نسخ كود المحل"); };
-        $("copyPassBtn").onclick = function(){ if (c._newPass) copyText(c._newPass, "تم نسخ كلمة السر"); else toast("كلمة السر مش متاحة — اعمل إعادة تعيين"); };
-        $("copyAllBtn").onclick = function(){ copyText(clientCredsText(c), "تم نسخ بيانات الدخول كاملة"); };
+        $("copyCodeBtn").onclick = function(){ copyText(c.code, "Store code copied"); };
+        $("copyPassBtn").onclick = function(){ if (c._newPass) copyText(c._newPass, "Password copied"); else toast("Password not available — reset it"); };
+        $("copyAllBtn").onclick = function(){ copyText(clientCredsText(c), "Full login details copied"); };
       }
       $("clientForm").addEventListener("submit", async function (e){
         e.preventDefault();
@@ -1550,8 +1589,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (!sb) saveLocalClients();
         refresh();
         showClientCreds(c);
-        addLog("تمت إضافة عميل «" + name + "» (" + c.code + ")");
-        toast("تمت إضافة العميل — بيانات الدخول ظهرت تحت النموذج");
+        addLog("Added client '" + name + "' (" + c.code + ")");
+        toast("Client added — login details shown below the form");
         e.target.reset(); $("clPlan").value = "trial";
         await sbInsertClient(c);
         refresh();
@@ -1562,30 +1601,30 @@ create policy "auth manage settings" on settings for all to authenticated using 
         if (resetBtn){
           var c1 = clientById(resetBtn.getAttribute("data-reset-pass"));
           if (!c1) return;
-          if (!c1._db){ c1._newPass = genStorePass(); showClientCreds(c1); toast("كلمة سر جديدة (محلي) — انسخها وابعتها للعميل"); return; }
-          if (!sb){ toast("محتاج اتصال Supabase لإعادة تعيين كلمة السر"); return; }
+          if (!c1._db){ c1._newPass = genStorePass(); showClientCreds(c1); toast("New password (local) — copy and send it to the client"); return; }
+          if (!sb){ toast("Supabase connection required to reset password"); return; }
           (async function(){
             try {
               var rp = await sb.rpc("admin_reset_store_password", { p_store: c1.id });
               if (rp.error) throw rp.error;
               c1._newPass = rp.data;
               showClientCreds(c1);
-              addLog("إعادة تعيين كلمة سر العميل «" + c1.name + "»");
-              toast("كلمة سر جديدة ظهرت مرة واحدة — انسخها وابعتها للعميل");
-            } catch (err) { toast("تعذّرت إعادة التعيين: نفّذ supabase-schema.sql الأول (دالة admin_reset_store_password)"); }
+              addLog("Reset password for client '" + c1.name + "'");
+              toast("New password shown once — copy and send it to the client");
+            } catch (err) { toast("Reset failed: run supabase-schema.sql first (admin_reset_store_password function)"); }
           })();
           return;
         }
         var copyBtn = e.target.closest("[data-copy-client]");
-        if (copyBtn){ var c2 = clientById(copyBtn.getAttribute("data-copy-client")); if (c2) copyText(clientCredsText(c2), "تم نسخ بيانات الدخول"); return; }
+        if (copyBtn){ var c2 = clientById(copyBtn.getAttribute("data-copy-client")); if (c2) copyText(clientCredsText(c2), "Login details copied"); return; }
         var togBtn = e.target.closest("[data-toggle-client]");
         if (togBtn){
           var c3 = clientById(togBtn.getAttribute("data-toggle-client"));
           if (!c3) return;
           c3.active = !c3.active;
           if (c3._db) sbUpdateClient(c3); else saveLocalClients();
-          addLog((c3.active ? "تم تفعيل عميل «" : "تم إيقاف عميل «") + c3.name + "»");
-          toast(c3.active ? "تم تفعيل «" + c3.name + "»" : "تم إيقاف «" + c3.name + "»");
+          addLog((c3.active ? "Activated client '" : "Suspended client '") + c3.name + "'");
+          toast(c3.active ? "Activated '" + c3.name + "'" : "Suspended '" + c3.name + "'");
           refresh();
         }
       });
@@ -1605,7 +1644,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       }
       function applySettingsToChrome() {
         $("storeTagline").textContent = state.settings.tagline;
-        $("footerStore").textContent = state.settings.storeName + " — لوحة تحكم المدير";
+        $("footerStore").textContent = state.settings.storeName + " — Admin panel";
         document.title = "لوحة تحكم " + state.settings.storeName;
       }
       $("settingsForm").addEventListener("submit", function (e) {
@@ -1613,7 +1652,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         state.settings = {
           storeName: $("setStoreName").value.trim() || "شغال",
           tagline: $("setTagline").value.trim(),
-          currency: $("setCurrency").value.trim() || "ج.م",
+          currency: $("setCurrency").value.trim() || "EGP",
           whatsapp: $("setWhatsapp").value.trim(),
           email: $("setEmail").value.trim(),
           trialDays: Math.max(0, Number($("setTrialDays").value) || 0),
@@ -1621,8 +1660,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
           payments: $("setPayments").value
         };
         sbSaveSettings();
-        addLog("تم حفظ إعدادات المتجر");
-        toast("تم حفظ الإعدادات");
+        addLog("Store settings saved");
+        toast("Settings saved");
         refresh();
       });
 
@@ -1657,8 +1696,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-        addLog("تم تصدير نسخة من بيانات المتجر");
-        toast("تم تنزيل ملف البيانات");
+        addLog("Store data exported");
+        toast("Data file downloaded");
       }
       $("exportBtn").addEventListener("click", exportData);
       $("exportBtnTop").addEventListener("click", exportData);
@@ -1676,11 +1715,11 @@ create policy "auth manage settings" on settings for all to authenticated using 
             if (data.settings) state.settings = Object.assign(defaultSettings(), data.settings);
             reqFilter = "";
             fillSettings();
-            addLog("تم استيراد بيانات من ملف");
-            toast("تم استيراد البيانات بنجاح");
+            addLog("Imported data from file");
+            toast("Data imported successfully");
             refresh();
           } catch (err) {
-            toast("الملف غير صالح — اختر ملف بيانات تم تصديره من هنا");
+            toast("Invalid file — choose a data file exported from here");
           }
         };
         reader.readAsText(file);
@@ -1688,28 +1727,28 @@ create policy "auth manage settings" on settings for all to authenticated using 
       });
 
       $("resetBtn").addEventListener("click", function () {
-        askConfirm("استعادة البيانات الافتراضية", "هترجع الأنظمة الـ 12 الأصلية بأسعارها الافتتاحية، وكل الطلبات والتعديلات الحالية هتتمسح.", function () {
+        askConfirm("Restore default data", "The original 12 systems will return at launch prices, and all current requests and edits will be erased.", function () {
           state.systems = defaultSystems();
           state.requests = [];
           state.settings = defaultSettings();
           reqFilter = "";
           fillSettings();
-          addLog("تمت استعادة البيانات الافتراضية");
-          toast("تمت استعادة البيانات الافتراضية");
+          addLog("Default data restored");
+          toast("Default data restored");
           refresh();
         });
       });
 
       $("printBtn").addEventListener("click", function () {
         var rows = state.systems.map(function (s, i) {
-          return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.cat) + "</td><td>" + fmt(s.monthly) + " " + esc(cur()) + "</td><td>" + fmt(s.yearly) + " " + esc(cur()) + "</td><td>" + (s.visible ? "ظاهر" : "مخفي") + "</td></tr>";
+          return "<tr><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(s.cat) + "</td><td>" + fmt(s.monthly) + " " + esc(cur()) + "</td><td>" + fmt(s.yearly) + " " + esc(cur()) + "</td><td>" + (s.visible ? "Visible" : "Hidden") + "</td></tr>";
         }).join("");
         var w = window.open("", "_blank");
-        if (!w) { toast("المتصفح منع فتح نافذة الطباعة"); return; }
-        w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الأنظمة والأسعار</title>' +
+        if (!w) { toast("Browser blocked the print window"); return; }
+        w.document.write('<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Systems & prices report</title>' +
           "<style>body{font-family:sans-serif;padding:24px;color:#14201b}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccc;padding:8px 10px;text-align:start;font-size:14px}th{background:#eef2f0}p{color:#555;font-size:13px}</style></head><body>" +
-          "<h1>" + esc(state.settings.storeName) + " — الأنظمة والأسعار</h1><p>" + esc(todayStr()) + " · مدة التجربة المجانية: " + fmt(state.settings.trialDays) + " يوم</p>" +
-          "<table><thead><tr><th>#</th><th>السيستم</th><th>التصنيف</th><th>شهري</th><th>سنوي</th><th>الحالة</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>");
+          "<h1>" + esc(state.settings.storeName) + " — Systems والأسعار</h1><p>" + esc(todayStr()) + " · مدة الTrial المجانية: " + fmt(state.settings.trialDays) + " days left</p>" +
+          "<table><thead><tr><th>#</th><th>السيستم</th><th>Category</th><th>Monthly</th><th>Yearly</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table></body></html>");
         w.document.close();
         w.focus();
         setTimeout(function () { w.print(); }, 300);
