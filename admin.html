@@ -369,7 +369,19 @@
       .shot-tools button{flex:1;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;cursor:pointer;font-weight:700}
       .shot-tools button:disabled{opacity:.35;cursor:default}
       .shot-main{font-size:11px;font-weight:800;color:var(--brand)}
-    </style>
+    
+      /* Jahiz admin polish */
+      .layout{max-width:1400px;grid-template-columns:240px 1fr}
+      .sidenav{border-radius:18px;padding:12px}
+      .nav-btn{border-radius:12px}
+      .nav-btn[aria-pressed="true"]{background:var(--brand);color:#fff}
+      .panel-head{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow)}
+      .card{border-radius:18px}
+      #panel-platform .card{margin-bottom:16px}
+      #platformList>div,#ticketList>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface-2);border:1px solid var(--line)!important;border-radius:14px;padding:14px!important;margin-bottom:10px}
+      #platformReport{font-size:1.05rem;line-height:2}
+      @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.sidenav{position:static;flex-direction:row;overflow-x:auto}.nav-btn{width:auto;white-space:nowrap}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
   </head>
   <body class="locked">
     <div id="authGate">
@@ -452,6 +464,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           Overview
         </button>
+        <button class="nav-btn" type="button" data-nav="platform" aria-pressed="false">👥 Platform customers</button>
         <button class="nav-btn" type="button" data-nav="systems" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
           Systems
@@ -467,7 +480,6 @@
           System clients
           <span class="nav-count" id="navClientCount">0</span>
         </button>
-        <button class="nav-btn" type="button" data-nav="platform" aria-pressed="false">Platform customers</button>
         <button class="nav-btn" type="button" data-nav="settings" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           Store settings
