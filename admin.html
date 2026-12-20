@@ -1010,6 +1010,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
         try {
           var sysRes = await sb.from("systems").select("*").order("created_at", { ascending: true });
           if (sysRes.error) throw sysRes.error;
+          if (!sysRes.data || !sysRes.data.length){ state.systems = defaultSystems(); }
           if (sysRes.data && sysRes.data.length){
             state.systems = sysRes.data.map(function(row){
               var fb = fallbackForSlug(row.slug) || {};
@@ -1039,7 +1040,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
             }).concat(localOnly);
           }
           setSbStatus("Connected to Supabase ✓", true);
-        } catch (err) { console.warn("Supabase load failed", err); setSbStatus("Connection failed — local data", false); }
+        } catch (err) { console.warn("Supabase load failed", err); if (!state.systems.length) state.systems = defaultSystems(); setSbStatus("Connection failed — local data", false); }
         refresh();
       }
       /* ---------- زر العين + تذكرني ---------- */
@@ -1263,7 +1264,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       }
 
       var state = {
-        systems: defaultSystems(),
+        systems: [],
         requests: [],
         clients: [],
         settings: defaultSettings(),

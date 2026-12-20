@@ -27,3 +27,12 @@ create policy "auth delete system screenshots" on storage.objects
 -- Brand rename: شغال -> جاهز
 update public.settings set value = 'جاهز'
   where key = 'storeName' and value in ('شغال', 'متجر البرامج');
+
+-- Seed main supermarket cashier screenshots (repo assets) if none set yet.
+update public.systems set screenshots = jsonb_build_array(
+  jsonb_build_object('url','https://no3manovic100-ai.github.io/software-store/assets/screenshots/supermarket-cashier.svg','caption','شاشة الكاشير — بيع سريع بالباركود وأصناف سريعة'),
+  jsonb_build_object('url','https://no3manovic100-ai.github.io/software-store/assets/screenshots/supermarket-inventory.svg','caption','المخزون وتنبيهات النواقص وقرب انتهاء الصلاحية'),
+  jsonb_build_object('url','https://no3manovic100-ai.github.io/software-store/assets/screenshots/supermarket-reports.svg','caption','تقارير المبيعات والأرباح وطرق الدفع'),
+  jsonb_build_object('url','https://no3manovic100-ai.github.io/software-store/assets/screenshots/supermarket-shift.svg','caption','الوردية ومطابقة الصندوق بفئات النقد'),
+  jsonb_build_object('url','https://no3manovic100-ai.github.io/software-store/assets/screenshots/supermarket-products.svg','caption','إدارة المنتجات والأسعار والباركود')
+) where slug = 'supermarket' and (screenshots is null or screenshots = '[]'::jsonb);

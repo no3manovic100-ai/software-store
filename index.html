@@ -218,9 +218,15 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
 .success.show{display:block}
 .toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%) translateY(80px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:800;font-family:"Cairo";font-size:14px;z-index:100;transition:.3s;opacity:0}
 .toast.show{transform:translateX(50%) translateY(0);opacity:1}
+
+.skel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.skel{height:320px;border-radius:var(--radius);background:linear-gradient(100deg,var(--surface2,#eef2f0) 40%,var(--surface) 50%,var(--surface2,#eef2f0) 60%);background-size:200% 100%;animation:skel 1.2s infinite;border:1px solid var(--line)}
+@keyframes skel{to{background-position:-200% 0}}
+body.systems-loading #grid{display:none}
+body:not(.systems-loading) #gridSkeleton{display:none}
 </style>
 </head>
-<body>
+<body class="systems-loading">
 
 <header class="header">
   <div class="wrap header-in">
@@ -244,9 +250,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
     <div class="wrap hero-in">
       <div>
         <h1>سيستم جاهز لنشاطك، <em>مش سيستم واحد لكل الناس</em></h1>
-        <p><span id="heroCount">12</span> نظاماً متخصصاً — كاشير سوبر ماركت، كافيه ومطعم، صيدلية، جيم، عيادة وغيرها. كل نظام معمول على قد شغل نشاطه بالظبط: بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.</p>
+        <p><span id="heroCount">…</span> نظاماً متخصصاً — كاشير سوبر ماركت، كافيه ومطعم، صيدلية، جيم، عيادة وغيرها. كل نظام معمول على قد شغل نشاطه بالظبط: بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.</p>
         <div class="hero-cta">
-          <a class="btn btn-accent" href="#systems">تصفّح الأنظمة الـ <span id="heroCount2">12</span></a>
+          <a class="btn btn-accent" href="#systems">تصفّح الأنظمة الـ <span id="heroCount2">…</span></a>
           <a class="btn btn-ghost" href="#faq">اعرف الأسعار وطريقة الشراء</a>
         </div>
         <div class="hero-note">
@@ -256,7 +262,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
         </div>
       </div>
       <div class="hero-stats">
-        <div class="stat"><b id="statCount">12</b><span>نظاماً متخصصاً جاهزاً</span></div>
+        <div class="stat"><b id="statCount">…</b><span>نظاماً متخصصاً جاهزاً</span></div>
         <div class="stat"><b>14 يوم</b><span>تجربة مجانية كاملة</span></div>
         <div class="stat"><b>100%</b><span>عربي وبيشتغل أوفلاين</span></div>
         <div class="stat"><b>من 299 ج.م</b><span>أقل سعر شهري للبداية</span></div>
@@ -280,7 +286,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
           <input type="search" id="searchInput" placeholder="دوّر على نظام… مثال: صيدلية، جيم، مغسلة" aria-label="البحث في الأنظمة">
         </div>
         <div class="filters" role="group" aria-label="تصنيفات الأنظمة">
-          <button class="fbtn active" data-filter="all">الكل (12)</button>
+          <button class="fbtn active" data-filter="all">الكل (…)</button>
           <button class="fbtn" data-filter="retail">محلات وبيع</button>
           <button class="fbtn" data-filter="food">أكل وشرب</button>
           <button class="fbtn" data-filter="services">خدمات واشتراكات</button>
@@ -290,9 +296,10 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <button id="btnYearly">سنوي — شهرين مجاناً</button>
           </div>
         </div>
-        <span class="result-count" id="resultCount">بيظهر 12 نظام</span>
+        <span class="result-count" id="resultCount">بنجهز الأنظمة…</span>
       </div>
 
+      <div class="skel-grid" id="gridSkeleton" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
       <div class="grid" id="grid">
 
         <!-- 1 Supermarket -->
@@ -902,7 +909,7 @@ function slugForSystemName(name){
 function escHtml(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
-function firstShot(row){ var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image)/.test(u)) return u; } return ""; }
+function firstShot(row){ if (row.slug === "supermarket" && !(Array.isArray(row.screenshots) && row.screenshots.length)) return "assets/screenshots/supermarket-cashier.svg"; var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image)/.test(u)) return u; } return ""; }
 function sbCardHtml(row){
   var key = storeKeyForSlug(row.slug);
   var det = DETAILS[key] || {};
@@ -923,7 +930,7 @@ function sbCardHtml(row){
     + '<button class="btn btn-primary btn-sm" data-trial="' + escHtml(row.name) + '">جرّب مجاناً</button></div></div></article>';
 }
 async function loadSystemsFromSupabase(){
-  if (!sb) return;
+  if (!sb){ document.body.classList.remove("systems-loading"); return; }
   try {
     var res = await sb.from("systems").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) throw res.error;
@@ -981,8 +988,12 @@ async function loadSystemsFromSupabase(){
       sel.innerHTML = '<option value="">— اختار النظام —</option>' + rows.filter(function(r){ return r.visible !== false; }).map(function(r){ return '<option>' + r.name + '</option>'; }).join('') + '<option>نظام مخصص لنشاط تاني</option>';
       sel.value = cur;
     }
-    applyFilter(); setMode(mode);
-  } catch (err) { console.warn("Supabase load failed, using static data", err); }
+    document.body.classList.remove("systems-loading"); applyFilter(); setMode(mode);
+  } catch (err) { console.warn("Supabase load failed, using static data", err);
+      var n = document.querySelectorAll(".card").length;
+      ["heroCount","heroCount2","statCount"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=n; });
+      var ab=document.querySelector('.fbtn[data-filter="all"]'); if(ab) ab.textContent="الكل ("+n+")";
+      document.body.classList.remove("systems-loading"); applyFilter(); }
 }
 document.getElementById("grid").addEventListener("click", function(e){
   var card = e.target.closest ? e.target.closest('.card[data-dynamic="1"]') : null;

@@ -315,8 +315,16 @@ function setMode(m){
 }
 
 
+
+var FALLBACK_SHOTS = { supermarket: [
+  { url: "assets/screenshots/supermarket-cashier.svg", caption: "شاشة الكاشير — بيع سريع بالباركود وأصناف سريعة" },
+  { url: "assets/screenshots/supermarket-inventory.svg", caption: "المخزون وتنبيهات النواقص وقرب انتهاء الصلاحية" },
+  { url: "assets/screenshots/supermarket-reports.svg", caption: "تقارير المبيعات والأرباح وطرق الدفع" },
+  { url: "assets/screenshots/supermarket-shift.svg", caption: "الوردية ومطابقة الصندوق بفئات النقد" },
+  { url: "assets/screenshots/supermarket-products.svg", caption: "إدارة المنتجات والأسعار والباركود" }
+]};
 var shots = [], shotIdx = 0, shotTimer = null, shotStart = 0, shotPaused = false;
-function normShots(v){ if (!Array.isArray(v)) return []; return v.map(function(x){ return (typeof x === "string") ? { url: x, caption: "" } : { url: (x && x.url) || "", caption: (x && x.caption) || "" }; }).filter(function(x){ return /^(https?:|data:image)/.test(x.url); }); }
+function normShots(v){ if (!Array.isArray(v)) return []; return v.map(function(x){ return (typeof x === "string") ? { url: x, caption: "" } : { url: (x && x.url) || "", caption: (x && x.caption) || "" }; }).filter(function(x){ return /^(https?:|data:image|assets\/)/.test(x.url); }); }
 function showShot(i){
   if (!shots.length) return;
   shotIdx = (i + shots.length) % shots.length;
@@ -346,7 +354,7 @@ function restartShotTimer(){
   }, 50);
 }
 function renderShots(row){
-  shots = normShots(row.screenshots);
+  shots = normShots(row.screenshots); if (!shots.length) shots = FALLBACK_SHOTS[row.slug] || [];
   var sec = document.getElementById("screens");
   sec.classList.toggle("hidden", !shots.length);
   document.getElementById("ctaScreens").classList.toggle("hidden", !shots.length);
