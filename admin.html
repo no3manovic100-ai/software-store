@@ -1057,8 +1057,8 @@ create policy "auth manage settings" on settings for all to authenticated using 
         return u;
       }
       function validUsername(u){ return /^[a-z0-9][a-z0-9._-]{2,31}$/.test(u); }
-      var ADMIN_USERNAME_EMAILS = { "no3manovic.100": "no3manovic.100@gmail.com", "no3manovic": "no3manovic.100@gmail.com" };
-      var ADMIN_RECOVERY_EMAILS = { "no3manovic.100": "no3manovic@gmail.com", "no3manovic": "no3manovic@gmail.com" };
+      var ADMIN_USERNAME_EMAILS = { "no3manovic": "no3manovic@gmail.com" };
+      var ADMIN_RECOVERY_EMAILS = { "no3manovic": "no3manovic@gmail.com" };
       function usernameToAuthEmail(u){ return normalizeUsername(u) + "@shaghal.local"; }
       function usernameAuthEmails(u){
         var n = normalizeUsername(u), list = [];
