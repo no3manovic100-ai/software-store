@@ -5,7 +5,7 @@
 
 import { S } from "../config.js";
 import { dbAll, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, dateStr, toast, uid } from "../util.js";
+import { $, esc, fmtN, fmtP, dateStr, genModal, toast, uid } from "../util.js";
 
 var FILTER = "open", SEARCH = "";
 
@@ -100,30 +100,50 @@ async function collect(id){
   if(!row){ toast("القسط مش موجود."); return; }
   if(row.status === "paid"){ toast("القسط ده متحصل بالفعل."); return; }
   var left = Number(row.amount||0) - Number(row.paid_amount||0);
+  genModal("تحصيل قسط — "+(row.customer_name||"عميل"),
+    '<div class="stat-line"><span>القسط</span><b>'+esc(String(row.no))+' من '+esc(String(row.of))+' — فاتورة '+esc(String(row.invoice_no))+'</b></div>'
+    +'<div class="stat-line"><span>المبلغ</span><b>'+money(left)+'</b></div>'
+    +'<div class="field" style="margin-top:10px"><label for="instPayMethod">طريقة التحصيل</label>'
+    +'<select id="instPayMethod"><option value="cash" selected>نقدي (يدخل درج الوردية)</option>'
+    +'<option value="card">شبكة</option><option value="wallet">محفظة</option></select></div>'
+    +'<p class="mini">التحصيل بيتسجل باسم '+esc(S.user ? S.user.name : "")+' على الوردية المفتوحة، ومش بيعمل فاتورة جديدة.</p>',
+    [{ label:"تحصيل", cls:"btn-green", cb: async function(){
+      var m = ($("instPayMethod")||{}).value || "cash";
+      if(m === "cash" && !S.shift){ toast("افتح وردية الأول عشان التحصيل النقدي يدخل الدرج."); return false; }
+      await doCollect(row, left, m);
+      return true;
+    }}]);
+}
+
+async function doCollect(row, left, method){
   var now = new Date().toISOString();
-  var opId = uid();
+  /* معرّف ثابت للحركة: لو التحصيل اتعاد أو اتزامن مرتين مش بيتحسب مرتين */
+  var opId = "inst_" + row.id;
+  var dup = (await dbAll("customer_ledger")).filter(function(x){ return x.id === opId; })[0];
+  if(dup){ toast("القسط ده متحصل بالفعل."); await renderInstalments(); return; }
 
   await idbTx(["instalments","customers","customer_ledger"], "readwrite", async function(t){
     t.objectStore("instalments").put(Object.assign({}, row, { status:"paid", paid_amount:row.amount,
-      paid_at:now, collected_by:S.user ? S.user.name : "" }));
+      paid_at:now, collected_by:S.user ? S.user.name : "", collected_method:method,
+      shift_id:S.shift ? S.shift.id : null }));
     if(row.customer_id){
       var cust = await new Promise(function(res){ var rq = t.objectStore("customers").get(row.customer_id); rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ res(null); }; });
       if(cust){
         var newBal = Math.max(0, Number(cust.balance||0) - left);
         t.objectStore("customers").put(Object.assign({}, cust, { balance:newBal }));
       }
-      t.objectStore("customer_ledger").put({ id:opId, store_id:row.store_id, customer_id:row.customer_id,
-        kind:"payment", amount:-left, method:"cash",
-        note:"قسط "+row.no+" من "+row.of+" — فاتورة "+row.invoice_no,
-        user_name:S.user ? S.user.name : "", shift_id:S.shift ? S.shift.id : null, created_at:now });
     }
+    t.objectStore("customer_ledger").put({ id:opId, store_id:row.store_id, customer_id:row.customer_id || null,
+      kind:"payment", amount:-left, method:method,
+      note:"قسط "+row.no+" من "+row.of+" — فاتورة "+row.invoice_no,
+      user_name:S.user ? S.user.name : "", shift_id:S.shift ? S.shift.id : null, created_at:now });
   });
   try{
     var _c = await import("../cloud.js");
     await _c.enqueue("instalment", Object.assign({}, row, { status:"paid", paid_amount:row.amount,
       paid_at:now, collected_by:S.user ? S.user.name : "" }));
   }catch(e){}
-  toast("اتحصل قسط "+money(left)+" من "+(row.customer_name||"العميل"));
+  toast("اتحصل قسط "+money(left)+" من "+(row.customer_name||"العميل")+(method==="cash"?" — نقدي في الدرج":""));
   await renderInstalments();
 }
 

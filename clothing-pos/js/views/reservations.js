@@ -217,6 +217,7 @@ async function saveNew(){
   if(!NEW.lines.length) return toast("ضيف صنف واحد على الأقل.");
   var total = NEW.lines.reduce(function(a,l){ return a + l.price*l.qty; },0);
   if(NEW.deposit > total) return toast("العربون أكبر من إجمالي الحجز.");
+  if(NEW.deposit > 0 && !S.shift) return toast("العربون بيتحسب نقدي في درج الوردية — افتح وردية الأول.");
   var now = new Date();
   var exp = new Date(now.getTime() + NEW.days*86400000);
   var rec = { id:uid(), store_id:S.store.id, code:codeOf(), customer_name:NEW.customer_name || "عميل",
@@ -224,7 +225,7 @@ async function saveNew(){
     notes:NEW.notes, status:"active", created_at:now.toISOString(), expires_at:exp.toISOString(),
     by:(S.user?S.user.name:""), updated_at:now.toISOString() };
   try{
-    await idbTx(["products","reservations","audit"], "readwrite", async function(t){
+    await idbTx(["products","reservations","audit","customer_ledger"], "readwrite", async function(t){
       for(var i=0;i<rec.items.length;i++){
         var it = rec.items[i];
         var p = await new Promise(function(res){ var rq=t.objectStore("products").get(it.product_id); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
@@ -235,6 +236,12 @@ async function saveNew(){
         t.objectStore("products").put(p);
       }
       t.objectStore("reservations").put(rec);
+      if(rec.deposit > 0){
+        /* العربون نقدي بيدخل درج الوردية اللي اتاخد فيها، ومش بيتحسب تاني وقت التحصيل */
+        t.objectStore("customer_ledger").put({ id:"resdep_"+rec.id, store_id:S.store.id, customer_id:rec.customer_id||null,
+          kind:"payment", amount:-rec.deposit, method:"cash", note:"عربون حجز "+rec.code,
+          user_name:S.user?S.user.name:"", shift_id:S.shift?S.shift.id:null, created_at:now.toISOString() });
+      }
       auditRecord(t, "reservation", "حجز "+rec.code+" — "+rec.items.length+" صنف — عربون "+fmtPnum(rec.deposit), "reservation:"+rec.id);
     });
   }catch(err){ toast(err.message||"مقدرناش نحجز"); return; }
@@ -285,11 +292,12 @@ async function collect(r, payMethod, modal){
       var c = await new Promise(function(res){ var rq=t.objectStore("counters").get(cKey); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
       invoiceNo = c ? c.next : (S.store.invoice_start||1001);
       t.objectStore("counters").put(Object.assign({}, c||{}, { key:cKey, next:invoiceNo+1 }));
+      var _dueNow = Math.max(0, tot.total - (r.deposit||0));
       var sale = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:invoiceNo, type:"sale",
         ref_invoice_id:null, shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name,
-        pay_method:payMethod, payments:[{ method:payMethod, amount:tot.total }],
+        pay_method:payMethod, payments:(_dueNow > 0 ? [{ method:payMethod, amount:_dueNow }] : []),
         subtotal:tot.subtotal, discount:0, vat:tot.vat, vat_bp:Math.round((S.store.vat_bp!=null?S.store.vat_bp:1400)),
-        vat_mode:(S.store.vat_mode||"included"), total:tot.total, paid:tot.total, change:0,
+        vat_mode:(S.store.vat_mode||"included"), total:tot.total, paid:_dueNow, change:0,
         created_at:now, void:false, synced:false, inv_disc:0, promo_disc:0,
         customer_id:r.customer_id||null, customer_name:r.customer_name||"",
         reservation_id:r.id, reservation_code:r.code, deposit_applied:r.deposit||0, credit_amount:0 };
@@ -313,7 +321,7 @@ async function collect(r, payMethod, modal){
   }catch(e){}
   if(modal) modal.remove();
   await renderReservations();
-  toast("اتحصّل الحجز "+r.code+" — فاتورة رقم "+fmtN(invoiceNo)+" بمبلغ "+fmtP(tot.total));
+  toast("اتحصّل الحجز "+r.code+" — فاتورة رقم "+fmtN(invoiceNo)+" — المتبقي المدفوع "+fmtP(Math.max(0,tot.total-(r.deposit||0)))+(r.deposit?" (العربون "+fmtP(r.deposit)+" محسوب)":""));
 }
 
 /* ---------------- إلغاء ---------------- */
@@ -324,7 +332,12 @@ async function cancelRes(id){
   if(!window.confirm("إلغاء الحجز "+r.code+"؟ المخزون هيرجع للمتاح للبيع.")) return;
   var now = new Date().toISOString();
   try{
-    await idbTx(["products","reservations","audit"], "readwrite", async function(t){
+    await idbTx(["products","reservations","audit","customer_ledger"], "readwrite", async function(t){
+      if((r.deposit||0) > 0){
+        t.objectStore("customer_ledger").put({ id:"resref_"+r.id, store_id:S.store.id, customer_id:r.customer_id||null,
+          kind:"refund", amount:(r.deposit||0), method:"cash", note:"رد عربون حجز "+r.code,
+          user_name:S.user?S.user.name:"", shift_id:S.shift?S.shift.id:null, created_at:now });
+      }
       for(var i=0;i<(r.items||[]).length;i++){
         var it = r.items[i];
         var p = await new Promise(function(res){ var rq=t.objectStore("products").get(it.product_id); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
@@ -336,7 +349,7 @@ async function cancelRes(id){
   }catch(err){ toast(err.message||"مقدرناش نلغي"); return; }
   await loadProducts(); renderCats(); renderProducts(); renderCart();
   await renderReservations();
-  toast("اتلغى الحجز "+r.code+" ورجع المخزون");
+  toast("اتلغى الحجز "+r.code+" ورجع المخزون"+((r.deposit||0)>0 ? " — اتسجل رد عربون "+fmtP(r.deposit)+" نقدي في الوردية" : ""));
 }
 
 function wire(){
