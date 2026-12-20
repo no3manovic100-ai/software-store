@@ -23,6 +23,14 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 
 /* ---- بدء الجلسة ---- */
 
+
+async function checkPlatformLicense(){
+ if(!navigator.onLine||!S.store||!S.store.code) return;
+ try{ var r=await fetch("https://usvjempuolhcfqokssby.supabase.co/rest/v1/rpc/platform_license_status",{method:"POST",headers:{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ","Content-Type":"application/json"},body:JSON.stringify({p_system_slug:"clothes",p_tenant_ref:S.store.code})});
+  if(!r.ok) return; var lic=await r.json(); S.license=lic; S.features=lic.features||{};
+  if(lic.status!=="unknown"&&!lic.active){ toast("اشتراك المحل منتهي أو موقوف — تواصل مع جاهز للتجديد"); doLogout(); }
+ }catch(e){}
+}
 async function startSession(){
   S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.split=false; S.cat="الكل";
   ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
@@ -58,7 +66,7 @@ async function startSession(){
   if(isCloud() && S.sbToken && S.store){ try{ await withTimeout(ensureInvoiceBlock(false), 5000); }catch(e){} }
   await refreshPending();
   if(cloudDown || (isCloud() && S.online === false)) toast("مش قادر أوصل للسيرفر — شغال بالبيانات المحفوظة");
-  flushOutbox(true);
+  flushOutbox(true); checkPlatformLicense();
 }
 
 
