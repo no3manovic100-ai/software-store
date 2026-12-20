@@ -139,6 +139,8 @@ img,svg{display:block}
 .badge{font-size:12px;font-weight:800;background:var(--accent-soft);color:var(--accent-ink);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .badge.pop{background:var(--brand);color:#fff}
 .card h3{font-size:20px;font-weight:800;margin-top:14px}
+.card h3 a{text-decoration:none}
+.card h3 a:hover{color:var(--brand);text-decoration:underline;text-underline-offset:4px}
 .card .desc{color:var(--muted);font-size:15px;margin:6px 0 0;min-height:52px}
 .feats{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px}
 .feats li{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;color:var(--ink2)}
@@ -267,7 +269,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
       <div class="section-head">
         <div>
           <h2>اختار النظام المناسب لنشاطك</h2>
-          <p>دور بالاسم أو صفّي حسب نوع النشاط، وبدّل بين الاشتراك الشهري والسنوي (شهرين مجاناً). اضغط «كل المميزات» عشان تشوف تفاصيل كل نظام.</p>
+          <p>دور بالاسم أو صفّي حسب نوع النشاط، وبدّل بين الاشتراك الشهري والسنوي (شهرين مجاناً). اضغط اسم النظام عشان تفتح صفحته، أو «كل المميزات» عشان تشوف تفاصيله بسرعة.</p>
         </div>
       </div>
 
@@ -298,7 +300,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
             <span class="badge pop">الأكثر طلباً</span>
           </div>
-          <h3>سوبر ماركت وميني ماركت</h3>
+          <h3><a href="system.html?s=supermarket">سوبر ماركت وميني ماركت</a></h3>
           <p class="desc">كاشير سريع بالباركود مع مخزون وتنبيهات صلاحية — معمول لحركة البيع اليومية الكتيفة.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>نقطة بيع سريعة وقارئ باركود وميزان</li>
@@ -322,7 +324,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg></span>
             <span class="badge pop">الأكثر طلباً</span>
           </div>
-          <h3>كافيه ومطعم</h3>
+          <h3><a href="system.html?s=cafe">كافيه ومطعم</a></h3>
           <p class="desc">إدارة ترابيزات وطلبات ومطبخ من شاشة واحدة، للصالة والتيك أواي والدليفري.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>خريطة ترابيزات ودمج وتقسيم فواتير</li>
@@ -346,7 +348,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5a2 2 0 0 1-2.83 0l-4.24-4.24a2 2 0 0 1 0-2.83l7.07-7.07a2 2 0 0 1 2.83 0l4.24 4.24a2 2 0 0 1 0 2.83z"/><path d="m8 16 2.5-2.5M13.5 8l2.5 2.5M16 5l3 3"/></svg></span>
             <span class="badge">طبي</span>
           </div>
-          <h3>صيدلية</h3>
+          <h3><a href="system.html?s=pharmacy">صيدلية</a></h3>
           <p class="desc">بيع أدوية بالباركود والاسم التجاري والعلمي، مع متابعة النواقص والصلاحية والروشتات.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>بحث بالاسم التجاري والعلمي والبدائل</li>
@@ -370,7 +372,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span>
             <span class="badge">محلات وبيع</span>
           </div>
-          <h3>محل ملابس</h3>
+          <h3><a href="system.html?s=clothes">محل ملابس</a></h3>
           <p class="desc">مخزون بالمقاس واللون والموديل، مع مرتجعات واستبدال وعروض موسمية.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>صنف واحد بمقاسات وألوان متعددة</li>
@@ -394,7 +396,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
             <span class="badge">محلات وبيع</span>
           </div>
-          <h3>محل موبايلات وإكسسوارات</h3>
+          <h3><a href="system.html?s=mobile">محل موبايلات وإكسسوارات</a></h3>
           <p class="desc">بيع أجهزة بالسيريال مع ضمان وصيانة وأقساط — كل شغل المحل في مكان واحد.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>تسجيل وبيع الأجهزة برقم السيريال IMEI</li>
@@ -418,7 +420,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5"/><path d="m21 21-1-1M3 3l1 1M18 22l4-4M2 6l4-4M3 10l7-7M14 21l7-7"/></svg></span>
             <span class="badge">خدمات واشتراكات</span>
           </div>
-          <h3>جيم ونادي رياضي</h3>
+          <h3><a href="system.html?s=gym">جيم ونادي رياضي</a></h3>
           <p class="desc">اشتراكات وحضور وتجديدات وتنبيهات انتهاء — من غير ما عضو يعدي من غير ما يتحسب.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>باقات اشتراك شهرية وسنوية وعروض</li>
@@ -442,7 +444,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></span>
             <span class="badge">خدمات واشتراكات</span>
           </div>
-          <h3>كوافير وبيوتي سنتر</h3>
+          <h3><a href="system.html?s=beauty">كوافير وبيوتي سنتر</a></h3>
           <p class="desc">حجوزات ومواعيد وملفات عميلات وعمولات فريق — يومك مترتب من أول حجز لآخر فاتورة.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>جدول حجوزات يومي لكل موظفة وكرسي</li>
@@ -466,7 +468,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M12 9.5c1 1.2 2.5 1.3 3.5.3M8 5h.01M11 5h.01"/></svg></span>
             <span class="badge">خدمات واشتراكات</span>
           </div>
-          <h3>مغسلة ملابس</h3>
+          <h3><a href="system.html?s=laundry">مغسلة ملابس</a></h3>
           <p class="desc">استلام وتيكت وتسليم من غير لخبطة — كل قطعة برقم وموعد تسليم واضح للعميل.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>تيكت استلام مرقم بباركود لكل طلب</li>
@@ -490,7 +492,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.57 12 20l-7.5-7.43A5 5 0 1 1 12 6.01a5 5 0 1 1 7.5 6.56z" opacity="0"/><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg></span>
             <span class="badge">طبي</span>
           </div>
-          <h3>عيادة ومركز طبي</h3>
+          <h3><a href="system.html?s=clinic">عيادة ومركز طبي</a></h3>
           <p class="desc">حجوزات وكشوفات وملفات مرضى ومتابعات — الاستقبال والدكتور على نفس السيستم.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>حجز مواعيد وقائمة انتظار يومية</li>
@@ -514,7 +516,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.5"/><path d="M22 10v6"/></svg></span>
             <span class="badge">تعليمي</span>
           </div>
-          <h3>سنتر دروس تعليمي</h3>
+          <h3><a href="system.html?s=center">سنتر دروس تعليمي</a></h3>
           <p class="desc">طلاب ومجموعات وحضور ومصاريف ونسب مدرسين — إدارة السنتر كله من غير كشوف ورق.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>مجموعات وجداول حصص لكل مدرس</li>
@@ -538,7 +540,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>
             <span class="badge">خدمات واشتراكات</span>
           </div>
-          <h3>ورشة ومركز صيانة سيارات</h3>
+          <h3><a href="system.html?s=workshop">ورشة ومركز صيانة سيارات</a></h3>
           <p class="desc">أوامر شغل وقطع غيار وحساب فنيين — كل عربية داخلة الورشة معروف اتعملها إيه وبكام.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>أمر شغل لكل عربية: أعطال وشغل وقطع</li>
@@ -562,7 +564,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);f
             <span class="icon-box"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
             <span class="badge">محلات وبيع</span>
           </div>
-          <h3>مكتبة وأدوات مدرسية</h3>
+          <h3><a href="system.html?s=library">مكتبة وأدوات مدرسية</a></h3>
           <p class="desc">كتب وقرطاسية وخدمات تصوير وطباعة — بيع سريع في موسم المدارس وحسابات دقيقة طول السنة.</p>
           <ul class="feats">
             <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>كتب بالباركود والمرحلة والمادة</li>
@@ -909,7 +911,7 @@ function sbCardHtml(row){
   DETAILS[row.slug] = { badge: badge, title: row.name, desc: desc, monthly: fmtNum(row.monthly_price) + " ج.م / شهرياً", yearly: fmtNum(yearlyOf(row)) + " ج.م / سنوياً", for: row.category || "", feats: feats };
   return '<article class="card" data-id="' + escHtml(row.slug) + '" data-cat="' + catFilter + '" data-name="' + escHtml(row.name) + '" data-dynamic="1">'
     + '<div class="card-top"><span class="icon-box" style="font-size:28px">' + escHtml(row.icon || "◈") + '</span><span class="badge">' + escHtml(badge) + '</span></div>'
-    + '<h3>' + escHtml(row.name) + '</h3><p class="desc">' + escHtml(desc) + '</p>'
+    + '<h3><a href="system.html?s=' + encodeURIComponent(row.slug) + '">' + escHtml(row.name) + '</a></h3><p class="desc">' + escHtml(desc) + '</p>'
     + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('') + '</ul>'
     + '<div class="card-foot"><div class="price-row"><span class="price-num" data-monthly="' + row.monthly_price + '" data-yearly="' + fmtNum(yearlyOf(row)) + '">' + fmtNum(row.monthly_price) + '</span><span class="price-unit">ج.م / شهرياً</span></div>'
     + '<p class="price-alt">أو <b>' + fmtNum(yearlyOf(row)) + ' ج.م سنوياً</b> — شهرين مجاناً</p>'
@@ -934,7 +936,7 @@ async function loadSystemsFromSupabase(){
       var alt = card.querySelector(".price-alt");
       if (alt){ alt.innerHTML = 'أو <b>' + fmtNum(yearlyOf(row)) + ' ج.م سنوياً</b> — شهرين مجاناً'; }
       var h3 = card.querySelector("h3");
-      if (h3 && row.name) h3.textContent = row.name;
+      if (h3 && row.name) h3.innerHTML = '<a href="system.html?s=' + encodeURIComponent(row.slug) + '">' + escHtml(row.name) + '</a>';
       card.setAttribute("data-name", row.name || "");
       var descEl = card.querySelector(".desc");
       if (descEl && row.description) descEl.textContent = row.description;

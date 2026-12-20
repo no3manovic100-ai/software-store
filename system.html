@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>شغال — صفحة النظام</title>
+<meta name="description" content="تفاصيل النظام وأسعاره ومميزاته في شغال" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F7F5;--surface:#fff;--surface2:#F0F4F1;--ink:#15211B;--ink2:#2A3A32;--muted:#5E7066;--line:#DFE7E1;--brand:#0B6B4F;--brand-dark:#073F2E;--brand-soft:#E6F3ED;--accent:#D97706;--accent-soft:#FEF3C7;--accent-ink:#92400E;--shadow:0 10px 30px rgba(11,60,44,.08);--radius:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1511;--surface:#16211B;--surface2:#1B2A22;--ink:#EDF4EF;--ink2:#D6E4DA;--muted:#9DB2A6;--line:#26382E;--brand:#2FBF8F;--brand-dark:#0B6B4F;--brand-soft:#17382B;--accent:#F2B544;--accent-soft:#33270F;--accent-ink:#FCD34D;--shadow:0 10px 30px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Tajawal",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Cairo",sans-serif;line-height:1.25;margin:0;color:var(--ink)}
+a{color:inherit}.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+@media(max-width:560px){.wrap{width:calc(100% - 24px)}}
+.header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.header-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"Cairo";font-weight:900;font-size:20px}
+.logo-mark{width:42px;height:42px;border-radius:12px;background:var(--brand-dark);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.logo small{display:block;font-family:"Tajawal";font-weight:500;font-size:12px;color:var(--muted);line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;text-decoration:none;font-family:"Cairo";font-weight:800;border-radius:999px;padding:12px 22px;font-size:15px;min-height:48px;transition:.18s}
+.btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand-dark)}
+.btn-accent{background:var(--accent);color:#fff}.btn-accent:hover{filter:brightness(1.07)}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
+.hero{background:var(--brand-dark);color:#fff;border-radius:0 0 30px 30px;overflow:hidden;position:relative}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:22px 22px;opacity:.5;pointer-events:none}
+.hero-in{position:relative;padding:34px 0 44px}
+.crumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;font-weight:700;color:#CDE8D9;margin-bottom:26px}
+.crumbs a{color:#fff;text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:34px;align-items:center}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}}
+.sys-icon{width:76px;height:76px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;font-size:38px;margin-bottom:18px}
+.cat{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 14px;font-size:13.5px;font-weight:800;color:#EAF6EF;margin-bottom:12px}
+.hero h1{color:#fff;font-size:clamp(30px,5vw,48px);font-weight:900}
+.hero .desc{color:#D9EDE3;font-size:clamp(16px,2vw,19px);margin:14px 0 0;max-width:600px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.hero .btn-ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+.hero .btn-ghost:hover{border-color:#fff;color:#fff;background:rgba(255,255,255,.08)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#EAF6EF;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700}
+.price-card{background:var(--surface);color:var(--ink);border-radius:22px;padding:26px;box-shadow:0 24px 50px rgba(0,0,0,.25)}
+.price-card h2{font-size:18px;margin-bottom:14px}
+.toggle{display:flex;background:var(--surface2);border-radius:999px;padding:5px;margin-bottom:18px}
+.toggle button{flex:1;border:0;background:transparent;padding:9px;border-radius:999px;font-family:"Cairo";font-weight:800;font-size:14px;cursor:pointer;color:var(--muted);min-height:42px}
+.toggle button.active{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.big-price{font-family:"Cairo";font-size:44px;font-weight:900;line-height:1}
+.big-price span{font-size:16px;color:var(--muted);font-weight:700}
+.save{display:inline-block;background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;margin-top:10px}
+.price-rows{margin:18px 0;border-top:1px dashed var(--line)}
+.price-rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-weight:700}
+.price-rows span{color:var(--muted)}
+.section{padding:48px 0 8px}
+.section h2{font-size:clamp(23px,3.4vw,32px);font-weight:900;margin-bottom:8px}
+.section .sub{color:var(--muted);margin:0 0 22px;max-width:640px}
+.feats{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.feats{grid-template-columns:1fr}}
+.feats li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px 17px;display:flex;gap:10px;align-items:flex-start;font-weight:700;color:var(--ink2);box-shadow:var(--shadow)}
+.feats svg{flex-shrink:0;margin-top:5px;color:var(--brand)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+.panel h3{font-size:18px;margin-bottom:8px}.panel p{color:var(--muted);margin:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step-num{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;font-family:"Cairo";font-weight:900;display:grid;place-items:center;margin-bottom:12px}
+.related{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.related{grid-template-columns:1fr}}
+.rel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;text-decoration:none;box-shadow:var(--shadow);display:block}
+.rel:hover{border-color:var(--brand)}
+.rel b{font-family:"Cairo";font-size:17px;display:block}
+.rel span{color:var(--muted);font-size:14px;font-weight:700}
+.trial{background:var(--brand-dark);border-radius:24px;padding:34px;color:#fff;margin:48px 0}
+.trial h2{color:#fff}.trial p{color:#D9EDE3;margin:8px 0 22px;max-width:620px}
+.trial form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px}
+@media(max-width:900px){.trial form{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.trial{padding:24px 18px}.trial form{grid-template-columns:1fr}}
+.trial input,.trial select{width:100%;padding:13px 15px;border:0;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#15211B;min-height:50px}
+.success{display:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:16px;margin-top:16px;font-weight:700}
+.success.show{display:block}
+.state{padding:90px 0;text-align:center}
+.state .big{font-size:54px;margin-bottom:10px}
+.state p{color:var(--muted);max-width:480px;margin:10px auto 24px}
+footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);font-size:14px;margin-top:40px}
+.footer-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="wrap header-in">
+    <a class="logo" href="index.html">
+      <span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <span>شغال<small>أنظمة جاهزة لأي نشاط تجاري</small></span>
+    </a>
+    <a class="btn btn-ghost" href="index.html#systems">← كل الأنظمة</a>
+  </div>
+</header>
+
+<main>
+  <div id="loading" class="state wrap">
+    <div class="big">⏳</div>
+    <h1>بنجهز صفحة النظام…</h1>
+    <p>لحظة واحدة بنجيب بيانات النظام من شغال.</p>
+  </div>
+
+  <div id="notFound" class="state wrap hidden">
+    <div class="big">🔍</div>
+    <h1>النظام ده مش موجود</h1>
+    <p>ممكن يكون النظام اتحذف أو لسه مش ظاهر في المتجر. شوف باقي الأنظمة الجاهزة في شغال.</p>
+    <a class="btn btn-primary" href="index.html#systems">تصفّح كل الأنظمة</a>
+  </div>
+
+  <div id="page" class="hidden">
+    <section class="hero">
+      <div class="wrap hero-in">
+        <nav class="crumbs" aria-label="مسار الصفحة">
+          <a href="index.html">شغال</a><span>›</span>
+          <a href="index.html#systems">الأنظمة</a><span>›</span>
+          <span id="crumbName"></span>
+        </nav>
+        <div class="hero-grid">
+          <div>
+            <div class="sys-icon" id="sysIcon">◈</div>
+            <span class="cat" id="sysCat"></span>
+            <h1 id="sysName"></h1>
+            <p class="desc" id="sysDesc"></p>
+            <div class="hero-cta">
+              <a class="btn btn-accent" href="#trial" id="ctaTrial">جرّب مجاناً</a>
+              <a class="btn btn-ghost" href="#features">شوف المميزات</a>
+            </div>
+            <div class="chips">
+              <span class="chip">✓ بالعربي بالكامل</span>
+              <span class="chip">✓ بيشتغل من غير نت</span>
+              <span class="chip">✓ من غير بطاقة ائتمان</span>
+              <span class="chip" id="trialChip"></span>
+            </div>
+          </div>
+          <aside class="price-card" aria-label="أسعار الاشتراك">
+            <h2>سعر الاشتراك</h2>
+            <div class="toggle" role="group" aria-label="طريقة الدفع">
+              <button id="btnMonthly" class="active" type="button">شهري</button>
+              <button id="btnYearly" type="button">سنوي — شهرين مجاناً</button>
+            </div>
+            <div class="big-price"><span id="bigPrice"></span> <span id="bigUnit"></span></div>
+            <span class="save" id="saveNote"></span>
+            <div class="price-rows">
+              <div><span>الاشتراك الشهري</span><b id="rowMonthly"></b></div>
+              <div><span>الاشتراك السنوي</span><b id="rowYearly"></b></div>
+              <div><span>التجربة المجانية</span><b id="rowTrial"></b></div>
+            </div>
+            <a class="btn btn-primary" href="#trial" style="width:100%" id="ctaTrial2">ابدأ التجربة المجانية</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="features">
+      <h2>مميزات النظام</h2>
+      <p class="sub">كل اللي النظام بيعمله لنشاطك من أول يوم، من غير ما تحتاج خبرة تقنية.</p>
+      <ul class="feats" id="featList"></ul>
+    </section>
+
+    <section class="section wrap">
+      <div class="two">
+        <div class="panel">
+          <h3>النظام ده مناسب لمين؟</h3>
+          <p id="sysFor"></p>
+        </div>
+        <div class="panel">
+          <h3>ليه تبدأ بيه؟</h3>
+          <p>نظام جاهز معمول على قد نشاطك بالظبط، بالعربي وبيشتغل أوفلاين وبيطبع فواتير حرارية، مع تثبيت وتدريب عند الشراء ودعم بالعربي.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      <h2>إزاي تبدأ؟</h2>
+      <p class="sub">تلات خطوات بس وتكون شغال.</p>
+      <div class="steps">
+        <div class="panel"><div class="step-num">1</div><h3>اطلب التجربة</h3><p>املأ النموذج اللي تحت وهنبعتلك رابط التجربة وبيانات الدخول.</p></div>
+        <div class="panel"><div class="step-num">2</div><h3>جرّب على شغلك</h3><p id="stepTrial"></p></div>
+        <div class="panel"><div class="step-num">3</div><h3>اشترك وكمل</h3><p>اختار شهري أو سنوي، وهنظبطلك النظام على نشاطك ونكمل معاك.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="trial" id="trial">
+        <h2 id="trialTitle">جرّب النظام مجاناً</h2>
+        <p>سيب اسمك ورقم موبايلك وهنرد عليك برابط التجربة وبيانات الدخول. من غير بطاقة ائتمان ومن غير أي التزام.</p>
+        <form id="trialForm">
+          <input id="fName" required placeholder="الاسم" autocomplete="name">
+          <input id="fPhone" required type="tel" placeholder="رقم الموبايل (واتساب)" autocomplete="tel" inputmode="tel">
+          <select id="fPlan" aria-label="طريقة الدفع المفضلة">
+            <option>اشتراك شهري</option>
+            <option>اشتراك سنوي (شهرين مجاناً)</option>
+            <option>لسه بفكر</option>
+          </select>
+          <button class="btn btn-accent" type="submit">اطلب التجربة</button>
+        </form>
+        <div class="success" id="trialSuccess"></div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="relatedSection">
+      <h2>أنظمة تانية في شغال</h2>
+      <p class="sub">ممكن يعجبك كمان:</p>
+      <div class="related" id="related"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>شغال — أنظمة جاهزة لأي نشاط تجاري</span>
+    <a href="index.html#systems">كل الأنظمة</a>
+  </div>
+</footer>
+
+<script>
+var SB_URL = "https://usvjempuolhcfqokssby.supabase.co";
+var SB_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ";
+var FALLBACK = {"supermarket": {"badge": "محلات وبيع · الأكثر طلباً", "desc": "نظام كاشير ومخزون متكامل للماركت والبقالة، مصمم للسرعة وقت الزحمة وللدقة في الجرد والأرباح.", "for": "سوبر ماركت، ميني ماركت، بقالة، محلات الجملة والتجزئة الغذائية.", "feats": ["نقطة بيع سريعة بالباركود والبحث بالاسم", "دعم الميزان الإلكتروني وأصناف بالوزن", "تنبيهات انتهاء الصلاحية قبلها بمدة تختارها", "تنبيهات نواقص وحد إعادة طلب لكل صنف", "مشتريات وموردين وحسابات آجلة", "جرد مخزون بالباركود وتسوية فروقات", "عروض وخصومات (قطعة + قطعة، نسبة، مبلغ)", "ورديات كاشير وتقارير بيع وأرباح يومية", "طباعة ملصقات باركود وأسعار على الرف", "عملاء آجل ومتابعة مديونيات"]}, "cafe": {"badge": "أكل وشرب · الأكثر طلباً", "desc": "من استلام الطلب لحد ما يطلع من المطبخ ويتحاسب — صالة وتيك أواي ودليفري في نظام واحد.", "for": "كافيهات، مطاعم، كافي شوب، محلات العصائر والحلويات الشرقية.", "feats": ["خريطة ترابيزات حية بحالة كل ترابيزة", "دمج وتقسيم الفواتير ونقل الطلبات", "شاشة مطبخ وطباعة منفصلة لكل قسم تحضير", "منيو بصور وإضافات (سكر، حجم، صوصات)", "طلبات تيك أواي ودليفري ومناطق توصيل", "حساب الطيارين وشركات التوصيل", "وصفات وتكلفة كل صنف وهامش ربحه", "حجوزات ترابيزات ومناسبات", "خصومات وأكواد عروض وساعة سعيدة", "تقارير أصناف رائجة وساعات الذروة"]}, "pharmacy": {"badge": "طبي", "desc": "بيع ومتابعة أدوية بدقة الصيدلي: بدائل، صلاحية، نواقص، وروشتات وتأمين من غير تعقيد.", "for": "صيدليات فردية وسلاسل صيدليات صغيرة ومخازن أدوية.", "feats": ["بحث بالاسم التجاري والعلمي والمادة الفعالة", "اقتراح البدائل المتاحة عند نقص صنف", "بيع بالعلبة أو الشريط أو الوحدة بسعر تلقائي", "تنبيهات صلاحية ونواقص وطلبات شراء", "حفظ الروشتات وربطها بملف العميل", "حسابات شركات التأمين ونسب التحمل", "أدوية جدول وتنبيهات الصرف الخاصة", "تشغيلات (Batch) وتتبع كل تشغيلة", "تقارير مبيعات الشركات والأصناف الراكدة", "دليفري صيدلية وطلبات التليفون"]}, "clothing": {"badge": "محلات وبيع", "desc": "كل موديل بمقاساته وألوانه في شاشة واحدة، ومبيعات ومرتجعات الموسم تحت السيطرة.", "for": "محلات ملابس رجالي وحريمي وأطفال، بوتيكات ومحلات الأحذية.", "feats": ["مصفوفة مقاسات وألوان لكل موديل", "باركود خاص لكل قطعة (موديل+مقاس+لون)", "مرتجع واستبدال سريع من نفس الفاتورة", "خصومات موسمية وتصفيات بنسب مختلفة", "تحويل بضاعة بين الفروع والمخزن", "تقارير الأكثر والأقل مبيعاً بالموديل", "نقاط ولاء للعملاء الدائمين", "بيع بالآجل وتقسيط على دفعات", "جرد سريع بالمقاس واللون", "طباعة تيكت أسعار وباركود"]}, "mobile": {"badge": "محلات وبيع", "desc": "أجهزة بالسيريال وضمان موثق، وصيانة وأقساط متابعة — المحل كله بنظام واحد.", "for": "محلات موبايلات وإكسسوارات ومراكز صيانة الهواتف.", "feats": ["تسجيل الأجهزة بالسيريال IMEI ومنع التكرار", "فاتورة بيع مطبوع عليها سيريال وضمان الجهاز", "قسم صيانة: استلام، فحص، تكلفة، تسليم", "حالة الصيانة لكل جهاز وموعد التسليم", "تقسيط بأقساط مجدولة وتنبيه متأخرات", "شراء أجهزة مستعملة وتقييمها وبيعها", "مخزون إكسسوارات بالباركود", "عمولات البائعين على الأجهزة والصيانة", "تقارير أرباح الأجهزة منفصلة عن الإكسسوارات", "بحث فوري عن أي جهاز بالسيريال"]}, "gym": {"badge": "خدمات واشتراكات", "desc": "اشتراكات وحضور وانضباط في الدخول، مع متابعة التجديدات اللي هي دخل الجيم الحقيقي.", "for": "جيم، أندية رياضية، مراكز لياقة وكروس فيت واستوديوهات يوجا.", "feats": ["باقات اشتراك (شهري، 3 شهور، سنوي، حصص)", "تسجيل دخول بالباركود أو البصمة أو الكارت", "منع دخول الاشتراكات المنتهية تلقائياً", "تجميد الاشتراك لفترات محددة", "تنبيهات تجديد قبل الانتهاء", "حصص برايفت ومدربين ونسب عمولاتهم", "قياسات ومتابعة وزن وتقدم العضو", "بيع مكملات ومنتجات من نقطة بيع", "تقارير إشغال الجيم على مدار اليوم", "دعوات أصدقاء وعروض الإحالة"]}, "beauty": {"badge": "خدمات واشتراكات", "desc": "حجوزات مرتبة وعميلات بييجوا في معادهم، وحسابات فريق واضحة آخر اليوم.", "for": "كوافير حريمي ورجالي، بيوتي سنتر، مراكز عناية بالأظافر والبشرة.", "feats": ["جدول حجوزات يومي بالموظفة والكرسي", "خدمات بأسعار ومدد زمنية مختلفة", "تذكير بالمواعيد وتسجيل الحضور والإلغاء", "عمولات الفريق ونسبة كل موظفة", "سجل العميلة: خدماتها وملاحظاتها السابقة", "باقات وعروض (عروسة، مناسبات، اشتراكات)", "بيع منتجات عناية من نقطة بيع", "تقارير إيراد كل خدمة وكل موظفة", "إدارة ورديات وإجازات الفريق", "خصومات العملاء الدائمين"]}, "laundry": {"badge": "خدمات واشتراكات", "desc": "من الاستلام للتسليم كل قطعة معروفة مكانها وحالتها — وداعاً للقطع الضايعة واللخبطة.", "for": "مغاسل ملابس، دراي كلين، ومغاسل السجاد والبطاطين.", "feats": ["تيكت استلام مرقم بباركود ونسخة للعميل", "عد القطع وتسجيل ملاحظات الحالة عند الاستلام", "مراحل الطلب: استلام، غسيل، كي، جاهز، تم التسليم", "أسعار حسب القطعة والخدمة (غسيل، كي، دراي كلين)", "خدمة مستعجلة بسعر إضافي", "تنبيه بالطلبات الجاهزة والمتأخرة", "اشتراكات شهرية للعملاء الدائمين", "حسابات فنادق وشركات بعقود", "تقارير إنتاج يومي لكل مرحلة", "بحث عن أي طلب برقم التيكت أو الموبايل"]}, "clinic": {"badge": "طبي", "desc": "استقبال منظم وكشوفات في معادها وملف مريض كامل — صورة احترافية قدام مرضاك.", "for": "عيادات فردية، مراكز طبية متعددة التخصصات، عيادات أسنان وعلاج طبيعي.", "feats": ["حجز مواعيد وقائمة انتظار وترتيب دخول", "ملف مريض: بيانات وزيارات وتشخيصات", "روشتات مطبوعة وحفظ نسخها بالملف", "مواعيد إعادة واستدعاء للمتابعة", "أكثر من دكتور وتخصص وغرفة كشف", "أسعار كشف وإعادة مختلفة لكل دكتور", "حسابات التأمين والشركات المتعاقدة", "تقارير إيراد العيادة وعدد الكشوفات", "سرية ملفات بصلاحيات حسب الدور", "تنبيه بالمواعيد الملغاة والمتخلفين"]}, "center": {"badge": "تعليمي", "desc": "طلاب ومجموعات ومصاريف ونسب مدرسين — إدارة السنتر من غير كشوف ورقية وضياع.", "for": "سناتر دروس، مراكز كورسات، وأكاديميات تعليمية.", "feats": ["مجموعات وجداول حصص وقاعات", "كارت طالب بالباركود لحضور سريع", "حضور وغياب وتقارير غياب للطالب", "تحصيل شهري وإيصالات ومتأخرات", "نسب المدرسين وحساباتهم تلقائياً", "امتحانات ودرجات وسجل مستوى", "مذكرات وكتب تباع من نقطة البيع", "حجز طالب في أكتر من مادة ومجموعة", "تقارير إيراد كل مادة وكل مدرس", "خصومات إخوات وعروض مبكرة"]}, "workshop": {"badge": "خدمات واشتراكات", "desc": "من استلام العربية لحد تسليمها: أمر شغل موثق وقطع غيار محسوبة وفني مسؤول عن كل خطوة.", "for": "ورش ميكانيكا وكهرباء سيارات، مراكز صيانة، ومحلات قطع الغيار التي تقدم تركيباً.", "feats": ["أمر شغل برقم متسلسل وحالة متابعة", "ملف عربية: نمر وموديل وكيلومتر وسجل صيانة", "استلام بحالة العربية وملاحظات مصورة بالنص", "قطع غيار من المخزون أو من بره بسعرها", "مصنعية منفصلة عن القطع في الفاتورة", "عمولات ونسب الفنيين على الشغل", "ضمان على الشغل والقطع بمدة محددة", "حسابات شركات وأساطيل بعقود صيانة", "تنبيه بمواعيد الصيانة الدورية للعملاء", "تقارير أرباح الورشة وقطع الغيار"]}, "bookstore": {"badge": "محلات وبيع", "desc": "بيع كتب وقرطاسية وخدمات تصوير وطباعة من كاشير واحد، مع تجهيز النواقص قبل موسم المدارس.", "for": "مكتبات، محلات أدوات مدرسية ومكتبية، ومراكز تصوير وطباعة مستندات.", "feats": ["كتب مصنفة بالمرحلة والمادة والترم", "بحث باسم الكتاب أو المؤلف أو الباركود", "خدمات: تصوير، طباعة، تغليف، تجليد بأسعار منفصلة", "حجز ملازم وكتب وطلبات خاصة للعملاء", "مخزون قرطاسية بالباركود", "عروض شنطة مدرسية وباقات موسمية", "حسابات مدارس وشركات آجلة", "تقارير مبيعات الموسم ومقارنة بالسنة اللي فاتت", "تنبيهات نواقص الأصناف المطلوبة", "نقطة بيع سريعة لزحمة أول الدراسة"]}};
+var ALIAS = { clothes: "clothing", library: "bookstore", clothing: "clothes", bookstore: "library" };
+var checkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>';
+var current = null;
+
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>\"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
+function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
+async function sbGet(path){
+  var r = await fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB_ANON_KEY, Authorization: "Bearer " + SB_ANON_KEY } });
+  if (!r.ok) throw new Error("REST " + r.status);
+  return r.json();
+}
+async function sbInsert(table, row){
+  var r = await fetch(SB_URL + "/rest/v1/" + table, { method: "POST", headers: { apikey: SB_ANON_KEY, Authorization: "Bearer " + SB_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) });
+  if (!r.ok) throw new Error("REST " + r.status);
+}
+function show(id){ ["loading","notFound","page"].forEach(function(x){ document.getElementById(x).classList.toggle("hidden", x !== id); }); }
+
+function setMode(m){
+  if (!current) return;
+  document.getElementById("btnMonthly").classList.toggle("active", m === "monthly");
+  document.getElementById("btnYearly").classList.toggle("active", m === "yearly");
+  document.getElementById("bigPrice").textContent = fmt(m === "monthly" ? current.monthly_price : yearlyOf(current)) + " ج.م";
+  document.getElementById("bigUnit").textContent = m === "monthly" ? "/ شهرياً" : "/ سنوياً";
+  var save = (Number(current.monthly_price) || 0) * 12 - yearlyOf(current);
+  document.getElementById("saveNote").textContent = m === "yearly" && save > 0
+    ? "بتوفر " + fmt(save) + " ج.م في السنة — شهرين مجاناً"
+    : "السنوي = 10 شهور بس، شهرين مجاناً";
+}
+
+function render(row, others){
+  current = row;
+  var fb = FALLBACK[row.slug] || FALLBACK[ALIAS[row.slug]] || {};
+  var trialDays = Number(row.trial_days) || 14;
+  var feats = (Array.isArray(row.features) && row.features.length) ? row.features : (fb.feats || []);
+  var desc = row.description || fb.desc || ("نظام جاهز لـ " + row.name + " — بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.");
+
+  document.title = row.name + " — شغال";
+  var meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute("content", desc);
+  document.getElementById("crumbName").textContent = row.name;
+  document.getElementById("sysIcon").textContent = row.icon || fb.icon || "◈";
+  document.getElementById("sysCat").textContent = row.category || fb.badge || "نظام جاهز";
+  document.getElementById("sysName").textContent = row.name;
+  document.getElementById("sysDesc").textContent = desc;
+  document.getElementById("ctaTrial").textContent = "جرّب مجاناً " + trialDays + " يوم";
+  document.getElementById("trialChip").textContent = "✓ تجربة مجانية " + trialDays + " يوم";
+  document.getElementById("rowMonthly").textContent = fmt(row.monthly_price) + " ج.م / شهرياً";
+  document.getElementById("rowYearly").textContent = fmt(yearlyOf(row)) + " ج.م / سنوياً";
+  document.getElementById("rowTrial").textContent = trialDays + " يوم مجاناً";
+  document.getElementById("featList").innerHTML = feats.length
+    ? feats.map(function(f){ return "<li>" + checkSvg + "<span>" + esc(f) + "</span></li>"; }).join("")
+    : "<li>" + checkSvg + "<span>نظام جاهز بالعربي وبيشتغل من غير نت</span></li>";
+  document.getElementById("sysFor").textContent = fb.for || ("مناسب لأي نشاط في مجال " + (row.category || "الأعمال") + " عايز ينظم شغله من أول يوم.");
+  document.getElementById("stepTrial").textContent = "استخدم النظام " + trialDays + " يوم مجاناً على شغلك الحقيقي وشوف الفرق بنفسك.";
+  document.getElementById("trialTitle").textContent = "جرّب " + row.name + " مجاناً " + trialDays + " يوم";
+  setMode("monthly");
+
+  var rel = (others || []).filter(function(r){ return r.slug !== row.slug && r.visible !== false; }).slice(0, 3);
+  document.getElementById("relatedSection").classList.toggle("hidden", !rel.length);
+  document.getElementById("related").innerHTML = rel.map(function(r){
+    return '<a class="rel" href="system.html?s=' + encodeURIComponent(r.slug) + '"><b>' + esc(r.icon ? r.icon + " " : "") + esc(r.name) + '</b><span>' + esc(r.category || "") + " · " + fmt(r.monthly_price) + ' ج.م / شهرياً</span></a>';
+  }).join("");
+  show("page");
+}
+
+document.getElementById("btnMonthly").addEventListener("click", function(){ setMode("monthly"); });
+document.getElementById("btnYearly").addEventListener("click", function(){ setMode("yearly"); });
+
+document.getElementById("trialForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  if (!current) return;
+  var name = document.getElementById("fName").value.trim();
+  var phone = document.getElementById("fPhone").value.trim();
+  var plan = document.getElementById("fPlan").value;
+  var box = document.getElementById("trialSuccess");
+  var saved = false;
+  try {
+    try { await sbInsert("trial_requests", { name: name, phone: phone, system_slug: current.slug, status: "new", preferred_plan: plan }); }
+    catch (e1) { await sbInsert("trial_requests", { name: name, phone: phone, system_slug: current.slug, status: "new" }); }
+    saved = true;
+  } catch (err) { console.warn("trial_requests insert failed", err); }
+  box.textContent = saved
+    ? "✓ تم تسجيل طلبك لتجربة " + current.name + "، وهنرد عليك برابط التجربة وبيانات الدخول."
+    : "تعذّر الحفظ أونلاين حالياً — جرّب تاني بعد شوية أو اطلب التجربة من صفحة الأنظمة.";
+  box.classList.add("show");
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+(async function(){
+  var q = new URLSearchParams(location.search);
+  var key = (q.get("s") || q.get("slug") || q.get("id") || "").trim();
+  if (!key) { show("notFound"); return; }
+  try {
+    var isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
+    var rows = await sbGet("systems?select=*&" + (isUuid ? "id" : "slug") + "=eq." + encodeURIComponent(key) + "&limit=1");
+    var row = rows && rows[0];
+    if (!row && ALIAS[key]) {
+      rows = await sbGet("systems?select=*&slug=eq." + encodeURIComponent(ALIAS[key]) + "&limit=1");
+      row = rows && rows[0];
+    }
+    if (!row || row.visible === false) { show("notFound"); return; }
+    var all = [];
+    try { all = await sbGet("systems?select=slug,name,category,monthly_price,icon,visible&order=sort_order.asc"); } catch (e2) {}
+    render(row, all || []);
+  } catch (err) {
+    console.warn("system load failed", err);
+    show("notFound");
+  }
+})();
+</script>
+</body>
+</html>
