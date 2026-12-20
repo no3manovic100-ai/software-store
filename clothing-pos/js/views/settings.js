@@ -228,10 +228,12 @@ function renderSettings(){
 
 document.querySelectorAll(".tab[data-mode]").forEach(function(b){
   b.addEventListener("click", async function(){
-    S.mode = this.getAttribute("data-mode");
-    await metaSet("mode", S.mode);
+    /* زر Supabase هنا كان بيبدّل لوضع السوبر ماركت القديم (pos_) وبيكسر الدخول؛
+       مزامنة الملابس cl_ شغالة أصلاً من cloud.js في الوضع المحلي */
+    S.mode = "local";
+    await metaSet("mode", "local");
     renderSettings(); await refreshPending();
-    if(S.mode==="supabase") flushOutbox(true);
+    toast("المزامنة مع Supabase شغالة أصلاً في الوضع ده (cl_) — مفيش تبديل مطلوب");
   });
 });
 

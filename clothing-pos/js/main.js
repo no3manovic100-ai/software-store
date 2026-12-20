@@ -63,7 +63,9 @@ async function boot(){
     bootMark("فتح قاعدة البيانات");
     await openDB();
     bootMark("قراءة الإعدادات");
-    S.mode = await metaGet("mode", "local");   /* الكاشير شغال محلي دايماً؛ المزامنة مع cl_ على Supabase بتحصل من cloud.js */
+    S.mode = "local";   /* وضع Supabase القديم (pos_) بتاع السوبر ماركت وبيكسر دخول الملابس؛
+       المزامنة هنا cl_ من cloud.js دايماً، فبنرجّع أي جهاز اتبدّل لـ supabase للمحلي */
+    try{ await metaSet("mode", "local"); }catch(e){}
     S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
     bootMark("قراءة المحلات المحفوظة");
     var stores = await dbAll("stores");

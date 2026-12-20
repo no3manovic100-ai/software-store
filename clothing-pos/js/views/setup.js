@@ -260,7 +260,7 @@ $("storeForm").addEventListener("submit", async function(e){
       }
     } else {
       var stores = await dbAll("stores");
-      var st = stores.filter(function(s){ return s.code===code; })[0];
+      var st = stores.filter(function(s){ return s.code===code; })[0] || stores.filter(function(s){ return String(s.code||"").toLowerCase()===code.toLowerCase(); })[0];
       if(!st && cloudOn()){
         /* جهاز جديد: المحل متسجل على السيرفر — بننزّل بياناته ونسجّل نسخة محلية بنفس المعرّف */
         var r2;
@@ -285,6 +285,18 @@ $("storeForm").addEventListener("submit", async function(e){
       } else {
         if(!st) return fail("كود المحل غلط — مفيش محل بالكود ده على الجهاز.");
         var ok = await verifyHash(pass, st.pass);
+        if(!ok && cloudOn()){
+          /* كلمة السر ممكن تكون اتغيّرت على السيرفر/جهاز تاني: جرّب cl_store_login
+             وحدّث النسخة المحلية لو نجحت، بدل رفض نهائي */
+          try{
+            var _r3 = await storeLogin(st.code, pass);
+            if(_r3 && _r3.store){
+              st.pass = await makeHash(pass); await dbPut("stores", st);
+              if(_r3.token) await setCloudToken(_r3.token);
+              ok = true;
+            }
+          }catch(_e3){}
+        }
         if(!ok) return fail("كلمة السر غلط.");
         S._storePass = pass;   /* في الذاكرة بس — بنستخدمها لو المحل لسه مش متسجل على السيرفر */
         S.store = st;
