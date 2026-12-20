@@ -1106,9 +1106,8 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       })();
       async function checkAuth(){
         if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "Supabase library failed to load. Check your internet connection."; return; }
-        var sess = await sb.auth.getSession();
-        if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); }
-        else { document.body.classList.add("locked"); }
+        for (var i=0;i<5;i++){ var sess = await sb.auth.getSession(); if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); return; } await new Promise(function(r){setTimeout(r,700)}); }
+        document.body.classList.add("locked");
       }
       function normalizeUsername(v){
         var u = String(v || "").trim().toLowerCase();
@@ -1207,7 +1206,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       }
       if (/type=recovery/.test(window.location.hash || "")) showRecovery();
       if (sb && sb.auth && sb.auth.onAuthStateChange){
-        sb.auth.onAuthStateChange(function(event){ if (event === "PASSWORD_RECOVERY") showRecovery(); });
+        sb.auth.onAuthStateChange(function(event,session){ if (event === "PASSWORD_RECOVERY") showRecovery(); else if (session){ document.body.classList.remove("locked"); } });
       }
       document.getElementById("recoveryForm").addEventListener("submit", async function(e){
         e.preventDefault();
