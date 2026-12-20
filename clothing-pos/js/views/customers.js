@@ -25,6 +25,7 @@ async function saveCustomer(rec){
   rec.updated_at = new Date().toISOString();
   if(rec.active===undefined) rec.active = true;
   await dbPut("customers", rec);
+  try{ var _cc = await import("../cloud.js"); await _cc.enqueue("customer", rec); }catch(e){}
   if(isCloud()){
     await idbTx(["outbox"],"readwrite", function(t){
       outboxPut(t, "customer_save", Object.assign({}, rec, { user_name: S.user ? S.user.name : "" }), rec.id);

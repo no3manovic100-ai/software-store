@@ -1,8 +1,8 @@
 import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "../db.js";
-import { cloudOn, isPending, pull, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
+import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "../db.js";
+import { cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -441,6 +441,14 @@ $("userForm").addEventListener("submit", async function(e){
     }catch(_e){
       try{ await metaSet("cl_last_err", String(_e && (_e.message || _e))); }catch(__e){}
     }
+  }
+  /* رفعة تأسيسية مرة واحدة لكل محل: بترفع أي بيانات اتعملت قبل ما المزامنة بتاعتها تتظبط
+     (زي العملاء القدام) — والرفع كله upsert فمفيش تكرار على السيرفر */
+  if(cloudOn() && S.store && S.user && S.user.role === "manager"){
+    try{
+      var _done = await metaGet("cl_backfill_v1", false);
+      if(!_done){ await pushEverything(); await metaSet("cl_backfill_v1", true); }
+    }catch(_e2){}
   }
   S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
   var rmU = $("rememberUser");
