@@ -186,6 +186,7 @@
       <button class="nav-btn" data-view="audit" data-perm="view_audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
       <button class="nav-btn" data-view="stock" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16v11H4z"/><path d="M4 9l2-5h12l2 5"/><path d="M9 13h6"/></svg>حركة المخزون</button>
       <button class="nav-btn" data-view="purchases" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12L6 6Z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 3h2l1 3"/></svg>استلام بضاعة</button>
+      <button class="nav-btn" data-view="season" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg>الموسم والراكد</button>
       <button class="nav-btn" data-view="labels" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10H3z"/><path d="M6 11h1M9 11h1M12 11h1M15 11h1M18 11h1M6 14h1M9 14h1M12 14h1M15 14h1"/></svg>تيكت الباركود</button>
       <button class="nav-btn" data-view="customers" data-perm="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 6a3 3 0 0 1 0 6"/><path d="M18 20c0-2.2-1-4.2-2.5-5.5"/></svg>العملاء</button>
       <button class="nav-btn" data-view="users" data-perm="manage_users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>المستخدمون</button>
@@ -634,6 +635,30 @@
           </div>
           <div id="lblPreview"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== الموسم والراكد ===== -->
+    <section id="view-season" class="hidden">
+      <div class="grid kpis" id="seasonKpis" style="margin-bottom:14px"></div>
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;font-size:17px">الموسم والراكد</h3>
+          <div class="spacer"></div>
+          <input id="seasonSearch" placeholder="بحث عن صنف…" style="max-width:200px" />
+          <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px"><input type="checkbox" id="seasonOnlySlow" style="width:18px;height:18px;min-height:18px" /> الراكد والبطيء بس</label>
+        </div>
+        <div class="tabs" style="margin-bottom:10px">
+          <button class="tab" data-period="30">٣٠ يوم</button>
+          <button class="tab" data-period="60">٦٠ يوم</button>
+          <button class="tab" data-period="90">٩٠ يوم</button>
+          <button class="tab" data-period="180">٦ شهور</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الصنف</th><th>الموسم</th><th>اتبيع (قطعة)</th><th>قيمة المبيعات</th><th>المخزون</th><th>آخر بيع</th><th>قيمة المخزون</th><th>الحالة</th></tr></thead>
+          <tbody id="seasonBody"></tbody>
+        </table></div>
+        <p class="mini" style="margin-top:10px">الصنف «الراكد» = عنده مخزون ومفيش له أي مبيعات في الفترة. «البطيء» = آخر بيع له قبل الفترة.</p>
       </div>
     </section>
 

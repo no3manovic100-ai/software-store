@@ -143,6 +143,8 @@ async function openStyle(styleId){
     + '<div><label>القسم</label><input id="stCat" list="stCatList" value="'+esc(st?(st.category||""):"")+'" placeholder="رجالي" />'
       + '<datalist id="stCatList">'+CATS.map(function(c){ return '<option value="'+esc(c)+'">'; }).join("")+'</datalist></div>'
     + '<div><label>كود الصنف</label><input id="stCode" value="'+esc(st?(st.code||""):"")+'" placeholder="يتولد تلقائي" /></div>'
+    + '<div><label>الموسم</label><input id="stSeason" list="stSeasonList" value="'+esc(st?(st.season||""):"")+'" placeholder="شتاء 2026" />'
+      + '<datalist id="stSeasonList"><option value="شتاء 2026"><option value="صيف 2026"><option value="ربيع 2026"><option value="خريف 2026"><option value="طول الموسم"></datalist></div>'
     + '<div><label>سعر البيع (ج)</label><input id="stPrice" type="number" min="0" step="0.5" value="'+(st?(st.price/100):"")+'" /></div>'
     + '<div><label>سعر الشراء (ج)</label><input id="stCost" type="number" min="0" step="0.5" value="'+(st&&st.cost?(st.cost/100):"")+'" /></div>'
     + '</div>'
@@ -225,7 +227,7 @@ async function saveStyle(){
   var st = Object.assign({}, old||{}, {
     id: styleId, store_id: S.store.id, name:name, brand:brand, category:cat,
     code: code || (old && old.code) || "",
-    price: price, cost: cost,
+    price: price, cost: cost, season: ($("stSeason").value||"").trim(),
     sizes: F.sizes.slice(), colors: F.colors.slice(),
     created_at: (old && old.created_at) || now, updated_at: now
   });
