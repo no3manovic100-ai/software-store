@@ -163,7 +163,7 @@ function renderPicker(){
 
   var v = variantFor(g, PICK.size, PICK.color);
   var avail = v ? pieces(v.stock_milli) : 0;
-  $("vpSide").innerHTML = '<div class="img">👕</div>'
+  $("vpSide").innerHTML = '<div class="img"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#C9C4BB" stroke-width="1.4"><path d="M8 3.5 4 6v4l2-.8V21h12V9.2l2 .8V6l-4-2.5a3 3 0 0 1-6 0Z"/></svg></div>'
     + (g.brand ? '<div class="brand">'+esc(g.brand)+'</div>' : '')
     + '<div class="nm">'+esc(g.name)+'</div>'
     + (v && v.barcode ? '<div class="bc">'+esc(v.barcode)+'</div>' : '')
