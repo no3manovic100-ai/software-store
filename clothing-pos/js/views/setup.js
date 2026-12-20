@@ -1,8 +1,8 @@
 import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
-import { S } from "../config.js";
+import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "../db.js";
-import { cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
+import { activationCheck, cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -13,7 +13,7 @@ function showSetup(){
   $("app").classList.add("hidden");
   $("lockScreen").classList.add("hidden");
   $("setupScreen").classList.remove("hidden");
-  $("setupModeNote").textContent = isCloud() ? "Supabase (سحابي)" : "محلي على الجهاز (IndexedDB)";
+  $("setupModeNote").textContent = (isCloud() ? "Supabase (سحابي)" : "محلي على الجهاز (IndexedDB)") + " · إصدار " + APP_VERSION;
 }
 
 function showStoreLogin(){
@@ -49,6 +49,12 @@ $("setupForm").addEventListener("submit", async function(e){
   if(pass!==pass2) return fail("كلمة السر والتأكيد مش متطابقين.");
   if(!act) return fail("كود التفعيل مطلوب — اطلبه من صاحب البرنامج.");
   if(!validActivation(act)) return fail("كود التفعيل غير صحيح. اتأكد من الكود اللي وصلك من صاحب البرنامج (بالشكل 1111-2222) وجرّب تاني.");
+  /* تحقق تاني من السيرفر قبل أي كتابة: كود غلط ما بيتخطاش بتعديل على الجهاز */
+  if(cloudOn()){
+    var _actOk = null;
+    try{ _actOk = await activationCheck(act); }catch(_ae){ _actOk = null; }
+    if(_actOk === false) return fail("كود التفعيل مرفوض من السيرفر — اتأكد من الكود وجرّب تاني.");
+  }
   if(!mgrName) return fail("اسم المدير مطلوب.");
   if(mgrPin.length<4) return fail("رقم سر المدير لازم ٤ أرقام أو أكتر.");
   var existing = await dbAll("stores");
