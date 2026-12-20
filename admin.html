@@ -1128,15 +1128,9 @@ create policy "auth manage settings" on settings for all to authenticated using 
           var recoveryEmail = ADMIN_RECOVERY_EMAILS[username] || "";
           if (accountEmail && (email === recoveryEmail || email === accountEmail)){
             await sb.auth.resetPasswordForEmail(accountEmail, { redirectTo: window.location.href.split("#")[0] });
-            return;
           }
-          var res = await sb.from("settings").select("key,value").in("key", ["adminUsername", "adminRecoveryEmailHash"]);
-          if (res.error || !res.data) return;
-          var stored = {};
-          res.data.forEach(function(r){ stored[r.key] = r.value; });
-          if (normalizeUsername(stored.adminUsername) !== username || !stored.adminRecoveryEmailHash) return;
-          if ((await recoveryHash(username, email)) !== stored.adminRecoveryEmailHash) return;
-          await sb.auth.resetPasswordForEmail(accountEmail || email, { redirectTo: window.location.href.split("#")[0] });
+          /* No settings-table lookup here: anon has no read access to
+             settings (401), which silently blocked the reset email. */
         } catch (err) { /* Always show the generic message above. */ }
       });
       document.getElementById("logoutBtn").addEventListener("click", async function(){
