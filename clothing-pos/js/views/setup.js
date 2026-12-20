@@ -2,7 +2,7 @@ import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc 
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { APP_VERSION, S } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "../db.js";
-import { activationCheck, cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
+import { activationCheck, cloudOn, isPending, pull, pushEverything, registerLocalStore, setPending, setPendingCreds, setToken as setCloudToken, startAutoSync, storeLogin, renderSyncChip } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -157,7 +157,10 @@ $("setupForm").addEventListener("submit", async function(e){
     }catch(e){
       await setPending(true);
       try{ await metaSet("cl_last_err", String(e && (e.message||e))); }catch(_e){}
-      toast("المحل اتعمل على الجهاز — هيتسجل على السيرفر أول ما النت يرجع");
+      try{ setPendingCreds(pass, mgrPin); }catch(_e){}
+      try{ startAutoSync(); }catch(_e){}
+      try{ renderSyncChip(); }catch(_e){}
+      toast("المحل اتعمل على الجهاز — المزامنة بتحاول لوحدها، وأول ما النت يرجع هيتسجل على السيرفر");
     }
   }
   toast("تم إنشاء المحل. ادخل بكود المحل وكلمة السر.");

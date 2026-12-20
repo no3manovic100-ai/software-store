@@ -78,7 +78,10 @@ async function pendingCount(){ var rows = await dbAll("outbox"); return rows.fil
 async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
-  if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
+  if(S.mode!=="supabase"){
+    if(window.__clSyncChip){ try{ window.__clSyncChip(); }catch(e){} return; }
+    chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return;
+  }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
   var bl = null; try{ bl = await blockLeft(); }catch(e){}
   var lowTxt = (bl !== null && bl <= 50) ? " · فاضل "+fmtN(bl)+" رقم فاتورة" : "";

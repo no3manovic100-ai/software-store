@@ -223,15 +223,105 @@ export async function pull(){
   return { sales:sales.length, items:items.length, variants:tookVars, reservations:res.length, styles:styles.length };
 }
 
+/* ---- مزامنة تلقائية: تسجيل المحل لو لسه مش متسجل، ورفع/سحب دوري ---- */
+
+var PENDING_CREDS = null;
+function readCreds(){
+  if(PENDING_CREDS) return PENDING_CREDS;
+  try{ var v = sessionStorage.getItem("cl_pend_creds"); if(v) return JSON.parse(v); }catch(e){}
+  return null;
+}
+/* كلمة سر المحل بتتحفظ في ذاكرة التاب بس (sessionStorage) لحد ما التسجيل ينجح، وبعدها بتتشال */
+export function setPendingCreds(pass, pin){
+  PENDING_CREDS = { pass:pass, pin:pin };
+  try{ sessionStorage.setItem("cl_pend_creds", JSON.stringify(PENDING_CREDS)); }catch(e){}
+}
+function clearPendingCreds(){
+  PENDING_CREDS = null;
+  try{ sessionStorage.removeItem("cl_pend_creds"); }catch(e){}
+}
+
+export async function renderSyncChip(){
+  var chip = document.getElementById("syncChip");
+  if(!chip) return;
+  if(!cloudOn()){ chip.textContent = "محلي — كل البيانات على الجهاز"; chip.className = "chip"; return; }
+  var pending = false, unsent = 0;
+  try{ pending = await isPending(); }catch(e){}
+  try{ unsent = await pendingOps(); }catch(e){}
+  if(pending){
+    chip.textContent = readCreds() ? "فيه بيانات لسه مش مرفوعة — بحاول أرفع" : "فيه بيانات لسه مش مرفوعة · ادخل المحل مرة";
+    chip.className = "chip pending bad";
+  } else if(unsent > 0){
+    chip.textContent = "فيه "+unsent+" عملية مستنية · اضغط للمزامنة";
+    chip.className = "chip pending";
+  } else {
+    chip.textContent = "متزامن مع السيرفر ✓";
+    chip.className = "chip pending ok";
+  }
+  if(!chip.getAttribute("data-clwired")){
+    chip.setAttribute("data-clwired", "1");
+    chip.addEventListener("click", function(){
+      syncNow().then(function(r){
+        if(r && r.registered) toast("اتسجل المحل على السيرفر ✓ — البيانات اترفعت");
+        else if(r && r.ok) toast("اتزامن ✓");
+        else if(r && r.reason === "need-password") toast("اكتب كلمة سر المحل في شاشة الدخول مرة واحدة عشان المزامنة تشتغل");
+        else if(r && r.reason === "no-cloud") toast("المزامنة مش متظبطة على الجهاز ده");
+        else toast("المزامنة مش ناجحة دلوقتي — جرّب تاني");
+        renderSyncChip().catch(function(){});
+      });
+    });
+  }
+}
+
+/* محاولة مزامنة واحدة: تسجيل المحل لو لسه، وبعدها رفع اللي مستني وسحب الجديد */
+export async function syncNow(){
+  if(!cloudOn() || !S.store) return { ok:false, reason:"no-cloud" };
+  var out = { ok:false, registered:false, pushed:0 };
+  var pending = false;
+  try{ pending = await isPending(); }catch(e){}
+  if(pending){
+    var c = readCreds();
+    if(!c){ await renderSyncChip(); return { ok:false, reason:"need-password" }; }
+    try{
+      await registerLocalStore(c.pass, c.pin);
+      clearPendingCreds();
+      out.registered = true;
+    }catch(e){
+      try{ await metaSet("cl_last_err", String(e && (e.message || e))); }catch(_e){}
+      await renderSyncChip();
+      return { ok:false, reason:"register-failed", error:String(e && (e.message || e)) };
+    }
+  } else {
+    try{ out.pushed = await flush(); }
+    catch(e){
+      try{ await metaSet("cl_last_err", String(e && (e.message || e))); }catch(_e){}
+      await renderSyncChip();
+      return { ok:false, reason:"flush-failed", error:String(e && (e.message || e)) };
+    }
+    try{ await pull(); }catch(e){}
+  }
+  try{ await metaSet("cl_last_sync", new Date().toISOString()); }catch(e){}
+  out.ok = true;
+  await renderSyncChip();
+  return out;
+}
+
 /* ---- تشغيل المزامنة الدورية ---- */
-var timer = null;
+var timer = null, lastTry = 0;
+function tick(force){
+  if(!navigator.onLine) return;
+  var now = Date.now();
+  if(!force && now - lastTry < 4000) return;   /* مش بنكرر المحاولة كل لحظة */
+  lastTry = now;
+  syncNow().catch(function(){});
+}
+
 export function startAutoSync(){
   if(timer || !cloudOn()) return;
-  timer = setInterval(function(){
-    if(!navigator.onLine) return;
-    flush().then(function(){ return pull(); }).catch(function(){});
-  }, 45000);
-  window.addEventListener("online", function(){
-    flush().then(function(){ return pull(); }).catch(function(){});
-  });
+  timer = setInterval(function(){ tick(false); }, 25000);
+  window.addEventListener("online", function(){ tick(true); });
+  window.addEventListener("focus", function(){ tick(false); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) tick(false); });
+  setTimeout(function(){ tick(true); }, 1200);
+  renderSyncChip().catch(function(){});
 }

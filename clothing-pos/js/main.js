@@ -65,7 +65,7 @@ async function boot(){
     bootMark("قراءة المحلات المحفوظة");
     var stores = await dbAll("stores");
     var cloud = false;   /* وضع السوبر ماركت السحابي مش مستخدم هنا؛ المزامنة في cloud.js */
-    if(!stores.length && !cloud){ bootMark("شاشة التهيئة"); bootFinish(); showSetup(); return; }
+    if(!stores.length && !cloud){ bootMark("شاشة التهيئة"); bootFinish(); showSetup(); try{ startAutoSync(); }catch(e){} return; }
     bootMark("استرجاع الجلسة");
     // «تذكرني»: بنفتح من البيانات المحفوظة بسقف زمني — أي تعليق في الشبكة مايقفلش الشاشة
     var restored = false;
@@ -78,6 +78,7 @@ async function boot(){
     bootFinish();
     if(restored){ bootCloudSync(); return; }
     showStoreLogin();
+    try{ startAutoSync(); }catch(e){}
   } catch(e){
     bootFinish();
     $("bootScreen").innerHTML = '<div class="auth-card"><h2 style="color:var(--red)">تعذّر فتح قاعدة البيانات</h2><p class="auth-sub">'
