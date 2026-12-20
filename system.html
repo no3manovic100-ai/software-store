@@ -316,6 +316,10 @@ function setMode(m){
 
 
 
+
+function autoIcon(slug,name,cat){ var t=((slug||"")+" "+(name||"")+" "+(cat||"")).toLowerCase();
+  var rules=[[/(supermarket|market|سوبر|ماركت|بقالة|ميني)/,"🛒"],[/(cloth|ملابس|هدوم|أحذية|احذية|بوتيك|موضة)/,"👕"],[/(cafe|coffee|كافيه|مطعم|قهوة)/,"☕"],[/(pharm|صيدلية|دواء)/,"💊"],[/(mobile|phone|موبايل|هاتف)/,"📱"],[/(gym|جيم|نادي|رياض)/,"🏋️"],[/(beauty|salon|كوافير|بيوتي|حلاق)/,"💇"],[/(laundry|مغسلة|غسيل)/,"🧺"],[/(clinic|عيادة|طبي|دكتور|أسنان)/,"🩺"],[/(center|school|سنتر|دروس|تعليم|أكاديم)/,"🎓"],[/(workshop|ورشة|صيانة|سيارات)/,"🔧"],[/(book|library|مكتبة|كتب|قرطاسية)/,"📚"],[/(restaurant|أكل|طعام)/,"🍽️"],[/(hotel|فندق)/,"🏨"],[/(bakery|مخبز|حلويات)/,"🥐"],[/(flower|ورد|زهور)/,"💐"],[/(jewel|دهب|مجوهرات)/,"💎"],[/(pet|حيوان)/,"🐾"],[/(real|عقار)/,"🏠"],[/(تجزئة|محلات|بيع|متجر)/,"🏪"],[/(خدمات)/,"🧰"]];
+  for(var i=0;i<rules.length;i++) if(rules[i][0].test(t)) return rules[i][1]; return "◈"; }
 var CLOTHING_SHOTS = [
   { url: "assets/screenshots/clothing-cashier.svg", caption: "شاشة الكاشير — كل موديل بمقاساته وألوانه وبيع سريع بالباركود" },
   { url: "assets/screenshots/clothing-inventory.svg", caption: "المخزون — متغيرات كل صنف (مقاس × لون) برصيد وسعر وباركود خاص" },
@@ -438,7 +442,7 @@ function render(row, others){
   var meta = document.querySelector('meta[name="description"]');
   if (meta) meta.setAttribute("content", desc);
   document.getElementById("crumbName").textContent = row.name;
-  document.getElementById("sysIcon").textContent = row.icon || fb.icon || "◈";
+  document.getElementById("sysIcon").textContent = row.icon || fb.icon || autoIcon(row.slug,row.name,row.category);
   document.getElementById("sysCat").textContent = row.category || fb.badge || "نظام جاهز";
   document.getElementById("sysName").textContent = row.name;
   document.getElementById("sysDesc").textContent = desc;
@@ -459,7 +463,7 @@ function render(row, others){
   var rel = (others || []).filter(function(r){ return r.slug !== row.slug && r.visible !== false; }).slice(0, 3);
   document.getElementById("relatedSection").classList.toggle("hidden", !rel.length);
   document.getElementById("related").innerHTML = rel.map(function(r){
-    return '<a class="rel" href="system.html?s=' + encodeURIComponent(r.slug) + '"><b>' + esc(r.icon ? r.icon + " " : "") + esc(r.name) + '</b><span>' + esc(r.category || "") + " · " + fmt(r.monthly_price) + ' ج.م / شهرياً</span></a>';
+    return '<a class="rel" href="system.html?s=' + encodeURIComponent(r.slug) + '"><b>' + esc((r.icon || autoIcon(r.slug,r.name,r.category)) + " ") + esc(r.name) + '</b><span>' + esc(r.category || "") + " · " + fmt(r.monthly_price) + ' ج.م / شهرياً</span></a>';
   }).join("");
   show("page");
 }

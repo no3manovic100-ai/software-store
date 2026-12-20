@@ -909,6 +909,10 @@ function slugForSystemName(name){
 function escHtml(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
+
+function autoIcon(slug,name,cat){ var t=((slug||"")+" "+(name||"")+" "+(cat||"")).toLowerCase();
+  var rules=[[/(supermarket|market|سوبر|ماركت|بقالة|ميني)/,"🛒"],[/(cloth|ملابس|هدوم|أحذية|احذية|بوتيك|موضة)/,"👕"],[/(cafe|coffee|كافيه|مطعم|قهوة)/,"☕"],[/(pharm|صيدلية|دواء)/,"💊"],[/(mobile|phone|موبايل|هاتف)/,"📱"],[/(gym|جيم|نادي|رياض)/,"🏋️"],[/(beauty|salon|كوافير|بيوتي|حلاق)/,"💇"],[/(laundry|مغسلة|غسيل)/,"🧺"],[/(clinic|عيادة|طبي|دكتور|أسنان)/,"🩺"],[/(center|school|سنتر|دروس|تعليم|أكاديم)/,"🎓"],[/(workshop|ورشة|صيانة|سيارات)/,"🔧"],[/(book|library|مكتبة|كتب|قرطاسية)/,"📚"],[/(restaurant|أكل|طعام)/,"🍽️"],[/(hotel|فندق)/,"🏨"],[/(bakery|مخبز|حلويات)/,"🥐"],[/(flower|ورد|زهور)/,"💐"],[/(jewel|دهب|مجوهرات)/,"💎"],[/(pet|حيوان)/,"🐾"],[/(real|عقار)/,"🏠"],[/(تجزئة|محلات|بيع|متجر)/,"🏪"],[/(خدمات)/,"🧰"]];
+  for(var i=0;i<rules.length;i++) if(rules[i][0].test(t)) return rules[i][1]; return "◈"; }
 function firstShot(row){ if (!(Array.isArray(row.screenshots) && row.screenshots.length)) { if (row.slug === "supermarket") return "assets/screenshots/supermarket-cashier.svg"; if (row.slug === "clothes" || row.slug === "clothing") return "assets/screenshots/clothing-cashier.svg"; } var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image|assets\/)/.test(u)) return u; } return ""; }
 function sbCardHtml(row){
   var key = storeKeyForSlug(row.slug);
@@ -921,7 +925,7 @@ function sbCardHtml(row){
   var cover = firstShot(row);
   return '<article class="card" data-id="' + escHtml(row.slug) + '" data-cat="' + catFilter + '" data-name="' + escHtml(row.name) + '" data-dynamic="1">'
     + (cover ? '<a class="card-cover" href="system.html?s=' + encodeURIComponent(row.slug) + '#screens"><img src="' + escHtml(cover) + '" alt="' + escHtml(row.name) + '" loading="lazy"></a>' : '')
-    + '<div class="card-top"><span class="icon-box" style="font-size:28px">' + escHtml(row.icon || "◈") + '</span><span class="badge">' + escHtml(badge) + '</span></div>'
+    + '<div class="card-top"><span class="icon-box" style="font-size:28px">' + escHtml(row.icon || autoIcon(row.slug,row.name,row.category)) + '</span><span class="badge">' + escHtml(badge) + '</span></div>'
     + '<h3><a href="system.html?s=' + encodeURIComponent(row.slug) + '">' + escHtml(row.name) + '</a></h3><p class="desc">' + escHtml(desc) + '</p>'
     + '<ul class="feats">' + feats.map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('') + '</ul>'
     + '<div class="card-foot"><div class="price-row"><span class="price-num" data-monthly="' + row.monthly_price + '" data-yearly="' + fmtNum(yearlyOf(row)) + '">' + fmtNum(row.monthly_price) + '</span><span class="price-unit">ج.م / شهرياً</span></div>'
@@ -957,7 +961,7 @@ async function loadSystemsFromSupabase(){
       var descEl = card.querySelector(".desc");
       if (descEl && row.description) descEl.textContent = row.description;
       var iconEl = card.querySelector(".icon-box");
-      if (iconEl && row.icon){ iconEl.textContent = row.icon; iconEl.style.fontSize = "28px"; }
+      if (iconEl){ iconEl.textContent = row.icon || autoIcon(row.slug,row.name,row.category); iconEl.style.fontSize = "28px"; }
       if (Array.isArray(row.features) && row.features.length){
         var featsEl = card.querySelector(".feats");
         if (featsEl) featsEl.innerHTML = row.features.slice(0, 4).map(function(f){ return '<li>' + checkSvg + '<span>' + escHtml(f) + '</span></li>'; }).join('');
