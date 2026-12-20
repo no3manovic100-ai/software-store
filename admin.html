@@ -1053,10 +1053,19 @@ create policy "auth manage settings" on settings for all to authenticated using 
       function normalizeUsername(v){
         var u = String(v || "").trim().toLowerCase();
         if (u.slice(-14) === "@shaghal.local") u = u.slice(0, -14);
+        if (u.slice(-10) === "@gmail.com") u = u.slice(0, -10);
         return u;
       }
       function validUsername(u){ return /^[a-z0-9][a-z0-9._-]{2,31}$/.test(u); }
+      var ADMIN_USERNAME_EMAILS = { "no3manovic.100": "no3manovic.100@gmail.com", "no3manovic": "no3manovic.100@gmail.com" };
+      var ADMIN_RECOVERY_EMAILS = { "no3manovic.100": "no3manovic@gmail.com", "no3manovic": "no3manovic@gmail.com" };
       function usernameToAuthEmail(u){ return normalizeUsername(u) + "@shaghal.local"; }
+      function usernameAuthEmails(u){
+        var n = normalizeUsername(u), list = [];
+        if (ADMIN_USERNAME_EMAILS[n]) list.push(ADMIN_USERNAME_EMAILS[n]);
+        list.push(usernameToAuthEmail(n));
+        return list;
+      }
       async function sha256Hex(text){
         var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
         return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, "0"); }).join("");
@@ -1078,8 +1087,13 @@ create policy "auth manage settings" on settings for all to authenticated using 
         errEl.style.color = "";
         errEl.textContent = "";
         if (!validUsername(username)){ errEl.textContent = "Enter a valid username (3-32 letters, numbers, dots, dashes or underscores)."; return; }
-        var res = await sb.auth.signInWithPassword({ email: usernameToAuthEmail(username), password: pass });
-        if (res.error){ errEl.textContent = "Sign-in failed: invalid username or password."; return; }
+        var res = null;
+        var emails = usernameAuthEmails(username);
+        for (var i = 0; i < emails.length; i++){
+          res = await sb.auth.signInWithPassword({ email: emails[i], password: pass });
+          if (!res.error) break;
+        }
+        if (!res || res.error){ errEl.textContent = "Sign-in failed: invalid username or password."; return; }
         try { localStorage.setItem("shaghal_admin_username", username); } catch (err) {}
         document.body.classList.remove("locked");
         await loadFromSupabase();
@@ -1110,13 +1124,19 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var email = document.getElementById("forgotEmail").value.trim().toLowerCase();
         if (!validUsername(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
         try {
+          var accountEmail = ADMIN_USERNAME_EMAILS[username] || "";
+          var recoveryEmail = ADMIN_RECOVERY_EMAILS[username] || "";
+          if (accountEmail && (email === recoveryEmail || email === accountEmail)){
+            await sb.auth.resetPasswordForEmail(accountEmail, { redirectTo: window.location.href.split("#")[0] });
+            return;
+          }
           var res = await sb.from("settings").select("key,value").in("key", ["adminUsername", "adminRecoveryEmailHash"]);
           if (res.error || !res.data) return;
           var stored = {};
           res.data.forEach(function(r){ stored[r.key] = r.value; });
           if (normalizeUsername(stored.adminUsername) !== username || !stored.adminRecoveryEmailHash) return;
           if ((await recoveryHash(username, email)) !== stored.adminRecoveryEmailHash) return;
-          await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split("#")[0] });
+          await sb.auth.resetPasswordForEmail(accountEmail || email, { redirectTo: window.location.href.split("#")[0] });
         } catch (err) { /* Always show the generic message above. */ }
       });
       document.getElementById("logoutBtn").addEventListener("click", async function(){
