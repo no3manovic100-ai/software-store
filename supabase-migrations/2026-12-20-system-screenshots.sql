@@ -1,4 +1,4 @@
--- System screenshots for «شغال»: screenshots jsonb on systems + public storage bucket.
+-- System screenshots for «جاهز»: screenshots jsonb on systems + public storage bucket.
 -- Idempotent: safe to run more than once in Supabase SQL Editor (project usvjempuolhcfqokssby).
 alter table public.systems add column if not exists screenshots jsonb not null default '[]'::jsonb;
 
@@ -23,3 +23,7 @@ create policy "auth update system screenshots" on storage.objects
 drop policy if exists "auth delete system screenshots" on storage.objects;
 create policy "auth delete system screenshots" on storage.objects
   for delete to authenticated using (bucket_id = 'system-screenshots');
+
+-- Brand rename: شغال -> جاهز
+update public.settings set value = 'جاهز'
+  where key = 'storeName' and value in ('شغال', 'متجر البرامج');

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>شغال — صفحة النظام</title>
-<meta name="description" content="تفاصيل النظام وأسعاره ومميزاته في شغال" />
+<title>جاهز — صفحة النظام</title>
+<meta name="description" content="تفاصيل النظام وأسعاره ومميزاته في جاهز" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -127,7 +127,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
   <div class="wrap header-in">
     <a class="logo" href="index.html">
       <span class="logo-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-      <span>شغال<small>أنظمة جاهزة لأي نشاط تجاري</small></span>
+      <span>جاهز<small>أنظمة جاهزة لأي نشاط تجاري</small></span>
     </a>
     <a class="btn btn-ghost" href="index.html#systems">← كل الأنظمة</a>
   </div>
@@ -137,13 +137,13 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
   <div id="loading" class="state wrap">
     <div class="big">⏳</div>
     <h1>بنجهز صفحة النظام…</h1>
-    <p>لحظة واحدة بنجيب بيانات النظام من شغال.</p>
+    <p>لحظة واحدة بنجيب بيانات النظام من جاهز.</p>
   </div>
 
   <div id="notFound" class="state wrap hidden">
     <div class="big">🔍</div>
     <h1>النظام ده مش موجود</h1>
-    <p>ممكن يكون النظام اتحذف أو لسه مش ظاهر في المتجر. شوف باقي الأنظمة الجاهزة في شغال.</p>
+    <p>ممكن يكون النظام اتحذف أو لسه مش ظاهر في المتجر. شوف باقي الأنظمة الجاهزة في جاهز.</p>
     <a class="btn btn-primary" href="index.html#systems">تصفّح كل الأنظمة</a>
   </div>
 
@@ -151,7 +151,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
     <section class="hero">
       <div class="wrap hero-in">
         <nav class="crumbs" aria-label="مسار الصفحة">
-          <a href="index.html">شغال</a><span>›</span>
+          <a href="index.html">جاهز</a><span>›</span>
           <a href="index.html#systems">الأنظمة</a><span>›</span>
           <span id="crumbName"></span>
         </nav>
@@ -198,7 +198,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
       <p class="sub">شوف شكل النظام من جوه قبل ما تجربه — دوس على أي صورة عشان تكبرها.</p>
       <div class="showcase" id="showcase">
         <div class="frame">
-          <div class="frame-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="frame-url" id="frameUrl">shaghal</span><span style="width:45px"></span></div>
+          <div class="frame-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="frame-url" id="frameUrl">jahiz</span><span style="width:45px"></span></div>
           <div class="stage" id="stage">
             <span class="shot-count" id="shotCount"></span>
             <div class="shot-cap hidden" id="shotCaption"></div>
@@ -259,7 +259,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
     </section>
 
     <section class="section wrap" id="relatedSection">
-      <h2>أنظمة تانية في شغال</h2>
+      <h2>أنظمة تانية في جاهز</h2>
       <p class="sub">ممكن يعجبك كمان:</p>
       <div class="related" id="related"></div>
     </section>
@@ -275,7 +275,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 34px;color:var(--muted);f
 
 <footer>
   <div class="wrap footer-in">
-    <span>شغال — أنظمة جاهزة لأي نشاط تجاري</span>
+    <span>جاهز — أنظمة جاهزة لأي نشاط تجاري</span>
     <a href="index.html#systems">كل الأنظمة</a>
   </div>
 </footer>
@@ -351,7 +351,7 @@ function renderShots(row){
   sec.classList.toggle("hidden", !shots.length);
   document.getElementById("ctaScreens").classList.toggle("hidden", !shots.length);
   if (!shots.length) return;
-  document.getElementById("frameUrl").textContent = "shaghal / " + (row.slug || row.name || "");
+  document.getElementById("frameUrl").textContent = "jahiz / " + (row.slug || row.name || "");
   var stage = document.getElementById("stage");
   stage.querySelectorAll("img.shot-img").forEach(function(im){ im.remove(); });
   shots.forEach(function(sh, i){
@@ -419,7 +419,7 @@ function render(row, others){
   var feats = (Array.isArray(row.features) && row.features.length) ? row.features : (fb.feats || []);
   var desc = row.description || fb.desc || ("نظام جاهز لـ " + row.name + " — بالعربي، بيشتغل من غير نت، وبيطبع فواتير حرارية.");
 
-  document.title = row.name + " — شغال";
+  document.title = row.name + " — جاهز";
   var meta = document.querySelector('meta[name="description"]');
   if (meta) meta.setAttribute("content", desc);
   document.getElementById("crumbName").textContent = row.name;
