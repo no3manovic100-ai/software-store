@@ -8,6 +8,7 @@ import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, 
 import { COLORS, colorHex, groupProducts, nextBarcode, nextStyleCode, sortSizes, varSuffix } from "../clothing.js";
 import { loadProducts, auditRecord } from "../api.js";
 import { renderCats, renderProducts } from "./cashier.js";
+import { openImportModal } from "./import.js";
 import { switchView } from "../router.js";
 
 var STYLES = [];
@@ -444,6 +445,8 @@ async function openVariants(styleId){
 function wireItems(){
   if(!$("addStyleBtn")) return;
   $("addStyleBtn").addEventListener("click", function(){ openStyle(null); });
+  var impBtn = $("importItemsBtn");
+  if(impBtn) impBtn.addEventListener("click", function(){ openImportModal(function(){ return renderItems(); }); });
   $("itemsSearch").addEventListener("input", function(){ renderItems(); });
   var sel = $("itemsCatFilter");
   if(sel) sel.addEventListener("change", function(){ renderItems(); });
