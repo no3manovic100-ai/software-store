@@ -13,7 +13,7 @@ function openDB(){
     var settled = false;
     function ok(db){ if(settled) return; settled = true; _db = db; res(db); }
     function bad(e){ if(settled) return; settled = true; rej(e); }
-    var r = indexedDB.open(IDB_NAME, 3);
+    var r = indexedDB.open(IDB_NAME, 4);
     // تاب أو تطبيق تاني ماسك القاعدة: منستناش — بنحاول نفتح الموجود زي ما هو
     r.onblocked = function(){
       setTimeout(function(){
@@ -58,6 +58,7 @@ function openDB(){
       mk("styles","id",[["store_id","store_id"],["code","code"]]);
       mk("reservations","id",[["store_id","store_id"],["status","status"],["customer_id","customer_id"]]);
       mk("label_jobs","id",[["store_id","store_id"],["created_at","created_at"]]);
+      mk("instalments","id",[["store_id","store_id"],["sale_id","sale_id"],["status","status"]]);
       mk("suppliers","id",[["store_id","store_id"],["name","name"]]);
       mk("purchases","id",[["store_id","store_id"],["created_at","created_at"],["supplier_id","supplier_id"]]);
       mk("purchase_items","id",[["purchase_id","purchase_id"],["store_id","store_id"],["style_id","style_id"]]);

@@ -2,6 +2,7 @@ import { flushOutbox, isCloud, isNetworkError, outboxPut, refreshPending, sbRpc 
 import { clearRemember, rememberStore, rememberUser, startSession } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaSet } from "../db.js";
+import { cloudOn, pull, registerLocalStore, setPending, setToken as setCloudToken, storeLogin } from "../cloud.js";
 import { $, esc, isoDay, makeHash, toast, uid, verifyHash } from "../util.js";
 
 
@@ -141,6 +142,18 @@ $("setupForm").addEventListener("submit", async function(e){
     seed.products.forEach(function(p){ p.store_id = storeId; t.objectStore("products").put(p); });
   });
   await metaSet("mode", S.mode);
+  await metaSet("cl_activation", act);
+  S.store = store; S.users = users;
+  if(cloudOn()){
+    try{
+      await registerLocalStore(pass, mgrPin);
+      toast("اتعمل المحل على السيرفر ✓ — بياناته محفوظة أونلاين");
+    }catch(e){
+      await setPending(true);
+      try{ await metaSet("cl_last_err", String(e && (e.message||e))); }catch(_e){}
+      toast("المحل اتعمل على الجهاز — هيتسجل على السيرفر أول ما النت يرجع");
+    }
+  }
   toast("تم إنشاء المحل. ادخل بكود المحل وكلمة السر.");
   $("storeCode").value = code;
   $("storePass").value = "";
@@ -237,11 +250,33 @@ $("storeForm").addEventListener("submit", async function(e){
     } else {
       var stores = await dbAll("stores");
       var st = stores.filter(function(s){ return s.code===code; })[0];
-      if(!st) return fail("كود المحل غلط — مفيش محل بالكود ده على الجهاز.");
-      var ok = await verifyHash(pass, st.pass);
-      if(!ok) return fail("كلمة السر غلط.");
-      S.store = st;
-      S.users = (await dbAll("users")).filter(function(u){ return u.store_id===st.id && u.active!==false; });
+      if(!st && cloudOn()){
+        /* جهاز جديد: المحل متسجل على السيرفر — بننزّل بياناته ونسجّل نسخة محلية بنفس المعرّف */
+        var r2;
+        try { r2 = await storeLogin(code, pass); }
+        catch(ex2){ return fail("مقدرناش نفتح المحل من السيرفر: " + (ex2.message || ex2)); }
+        if(!r2 || !r2.store) return fail("كود المحل أو كلمة السر غلط.");
+        var localStore = Object.assign({}, r2.store, { pass: await makeHash(pass), invoice_start: 1001,
+          scale_mode:"weight", qr_payload:"", cached_at:new Date().toISOString() });
+        var _dups2 = (await dbAll("stores")).filter(function(x){ return x.code===r2.store.code && x.id!==r2.store.id; });
+        for(var _d2=0; _d2<_dups2.length; _d2++){ await dbDel("stores", _dups2[_d2].id); }
+        await dbPut("stores", localStore);
+        var freshUsers = (r2.users||[]).map(function(u){ return { id:u.id, store_id:r2.store.id, name:u.name, role:u.role, active:true }; });
+        for(var _u=0; _u<freshUsers.length; _u++) await dbPut("users", freshUsers[_u]);
+        await setCloudToken(r2.token);
+        await setPending(false);
+        S.store = localStore; S.users = freshUsers;
+        var got = null;
+        try { got = await pull(); }
+        catch(ex3){ toast("اتفتح المحل، بس تنزيل البيانات مشي ناقص — افتح الصفحة تاني والنت شغال"); }
+        if(got) toast("اتفتح المحل من السيرفر ✓ — " + got.sales + " فاتورة و" + got.variants + " صنف");
+      } else {
+        if(!st) return fail("كود المحل غلط — مفيش محل بالكود ده على الجهاز.");
+        var ok = await verifyHash(pass, st.pass);
+        if(!ok) return fail("كلمة السر غلط.");
+        S.store = st;
+        S.users = (await dbAll("users")).filter(function(u){ return u.store_id===st.id && u.active!==false; });
+      }
     }
   } catch(ex){
     return fail("تعذّر الدخول: "+(ex.message||ex));
@@ -325,6 +360,14 @@ function openUserLogin(){
       +(u.role==="manager"?"مدير المحل":"كاشير")+'</span></span></button>';
   }).join("");
   selectedUserId = S.users[0].id;
+  var hint = $("pinHint");
+  if(hint){
+    var noPin = S.users.filter(function(u){ return !u.pin; }).length;
+    if(noPin){
+      hint.classList.remove("hidden");
+      hint.innerHTML = "أول دخول للمستخدم ده على الجهاز ده — اكتب رقم سر جديد (٤ أرقام أو أكتر)، وهو اللي هيتحفظ على الجهاز ده.";
+    } else hint.classList.add("hidden");
+  }
   $("userPin").value="";
   $("userErr").classList.add("hidden");
   var btns = document.querySelectorAll("#userPick .user-btn");
@@ -366,9 +409,19 @@ $("userForm").addEventListener("submit", async function(e){
       }
     } else {
       var rec = await dbGet("users", u.id);
-      var ok = await verifyHash(pin, rec && rec.pin);
-      if(!ok) throw new Error("الرقم السري غلط.");
-      S.user = rec;
+      if(rec && rec.pin){
+        var ok = await verifyHash(pin, rec.pin);
+        if(!ok) throw new Error("الرقم السري غلط.");
+        S.user = rec;
+      } else {
+        /* أول دخول للمستخدم ده على الجهاز ده: هو اللي بيحدد رقمه السري هنا */
+        if(pin.length < 4) throw new Error("اكتب رقم سر جديد للمستخدم ده (٤ أرقام أو أكتر) — ده أول دخول له على الجهاز ده.");
+        var nrec = Object.assign({}, rec || { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true },
+          { pin: await makeHash(pin) });
+        await dbPut("users", nrec);
+        S.user = nrec;
+        toast("اتحفظ رقمك السري على الجهاز ده");
+      }
     }
   } catch(ex){
     err.textContent = ex.message || "الرقم السري غلط.";

@@ -104,6 +104,21 @@ function applyActiveToView(){
     }
   }
   if($("cashFields")) $("cashFields").style.opacity = (!S.split && S.pay==="cash") ? "1" : ".45";
+  if($("instFields")) $("instFields").classList.toggle("hidden", !(!S.split && S.pay==="instalment"));
+  var _ii = $("instInfo");
+  if(_ii){
+    if(!S.split && S.pay==="instalment"){
+      var _t = (S.lastTotals && S.lastTotals.total) || 0;
+      var _d = parseMoney($("instDown") ? $("instDown").value : 0) || 0;
+      var _m = parseInt($("instMonths") ? $("instMonths").value : 6, 10) || 6;
+      var _cr = Math.max(_t - _d, 0);
+      var _pp = _m > 0 ? Math.floor(_cr / _m) : 0;
+      _ii.classList.remove("hidden");
+      _ii.innerHTML = _cr > 0
+        ? '<span class="split-ok">'+_m+' قسط × '+fmtP(_pp)+' شهريًا · على العميل '+fmtP(_cr)+' · المقدم '+fmtP(_d)+'</span>'
+        : '<span class="split-bad">حدّد المقدم وعدد الأقساط.</span>';
+    } else { _ii.classList.add("hidden"); _ii.innerHTML = ""; }
+  }
   if($("saleCustomer")) $("saleCustomer").value = c.cust || "";
   if($("pointsUse")) $("pointsUse").value = c.pts || "";
   renderCustPicker();
@@ -416,6 +431,17 @@ function payPlan(tot){
       return { list:[{method:"cash", amount:total}], method:"cash", paid:tendered,
                change:tendered-total, assigned:total };
     }
+    if(m === "instalment"){
+      if(!selectedCustomer()) return { error: ($("saleCustomer") && $("saleCustomer").value) ? "العميل اللي مختاره مش تابع للمحل ده — اختار عميل تاني." : "التقسيط محتاج اختيار عميل." };
+      var _down = parseMoney($("instDown") ? $("instDown").value : 0) || 0;
+      if(_down < 0) _down = 0;
+      if(_down >= total) return { error:"المقدم لازم يكون أقل من إجمالي الفاتورة عشان يفضل تقسيط." };
+      var _months = parseInt($("instMonths") ? $("instMonths").value : 6, 10) || 6;
+      if(_months < 2 || _months > 36) return { error:"عدد الأقساط من ٢ لـ ٣٦ قسط." };
+      var _list = _down > 0 ? [{ method:"cash", amount:_down }] : [];
+      return { list:_list, method:"instalment", paid:_down, change:0, assigned:total, credit:total-_down,
+               inst:{ months:_months, down:_down, credit:total-_down } };
+    }
     if(m === "credit"){
       if(!selectedCustomer()) return { error: ($("saleCustomer") && $("saleCustomer").value) ? "العميل اللي مختاره مش تابع للمحل ده — اختار عميل تاني." : "البيع بالآجل محتاج اختيار عميل." };
       return { list:[{method:"credit", amount:total}], method:"credit", paid:0, change:0, assigned:total, credit:total };
@@ -498,6 +524,9 @@ $("discValue").addEventListener("input", renderCart);
 
 
 $("paidInput").addEventListener("input", updateChange);
+
+if($("instDown")) $("instDown").addEventListener("input", function(){ var c=ensureCarts(); c.instDown=this.value; renderCart(); });
+if($("instMonths")) $("instMonths").addEventListener("input", function(){ var c=ensureCarts(); c.instMonths=this.value; renderCart(); });
 
 $("saleCustomer").addEventListener("change", function(){ renderCart(); });
 
@@ -593,6 +622,9 @@ async function commitSale(tot, plan, sid){
     payments:plan.list,
     subtotal:tot.subtotal, discount:tot.disc, vat:tot.vat, vat_bp:vatBp(), vat_mode:vatMode(),
     total:tot.total, paid:plan.paid, change:plan.change, created_at:now, void:false, synced:!isCloud(),
+    instalment: plan.inst ? { months:plan.inst.months, down:plan.inst.down, credit:plan.inst.credit,
+      per: Math.floor(plan.inst.credit / plan.inst.months),
+      first_due: (function(){ var d=new Date(now); d.setMonth(d.getMonth()+1); return d.toISOString().slice(0,10); })() } : null,
     inv_disc:tot.invDisc, promo_disc:tot.promoDisc, approval:S.approval||null,
     price_notes:(S.cart.filter(function(l){ return !!l.override; }).map(function(l){
       var pr = prodById(l.pid) || {};
@@ -606,7 +638,7 @@ async function commitSale(tot, plan, sid){
   sale.points_earned = (_cu && S.store.loyalty_earn_per > 0) ? Math.floor(tot.total / S.store.loyalty_earn_per) : 0;
   sale.customer_balance = _cu ? (Number(_cu.balance||0) + sale.credit_amount) : null;
   try {
-    await idbTx(["products","sales","sale_items","counters","audit","outbox","customers"], "readwrite", async function(t){
+    await idbTx(["products","sales","sale_items","counters","audit","outbox","customers","instalments"], "readwrite", async function(t){
       for(var i=0;i<lines.length;i++){
         var ln = lines[i];
         var p = await idbReq(t.objectStore("products").get(ln.product_id));
@@ -628,6 +660,19 @@ async function commitSale(tot, plan, sid){
           name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total,
           discount:l.discount||0, promo:l.promo||null, override:!!l.override });
       });
+      if(sale.instalment){
+        var _per = Math.floor(sale.instalment.credit / sale.instalment.months);
+        var _rest = sale.instalment.credit - _per * sale.instalment.months;
+        for(var _q=0; _q<sale.instalment.months; _q++){
+          var _amt = _per + (_q === sale.instalment.months-1 ? _rest : 0);
+          var _due = new Date(now); _due.setMonth(_due.getMonth() + _q + 1);
+          t.objectStore("instalments").put({ id:uid(), store_id:S.store.id, sale_id:saleId, invoice_no:no,
+            customer_id:sale.customer_id || null, customer_name:sale.customer_name || "",
+            no:_q+1, of:sale.instalment.months, due_at:_due.toISOString().slice(0,10),
+            amount:_amt, paid_amount:0, paid_at:null, status:"due", created_at:now });
+        }
+        auditRecord(t, "instalment", "فاتورة "+no+" — تقسيط "+sale.instalment.months+" قسط، مقدم "+fmtPnum(sale.instalment.down), "invoice:"+no);
+      }
       if(tot.disc>0) auditRecord(t, "discount", "خصم "+fmtPnum(tot.disc)+" على فاتورة رقم "+no, "invoice:"+no);
       if(isCloud()) outboxPut(t, "sale", salePayload(sale, lines), saleId);
     });
