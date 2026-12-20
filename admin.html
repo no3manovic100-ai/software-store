@@ -340,8 +340,11 @@
       .auth-err{color:var(--danger);font-size:.88rem;font-weight:700;min-height:1.4em;margin-top:10px}
       .auth-link{background:none;border:0;color:var(--brand-strong);font-weight:700;padding:6px 0;text-decoration:underline}
       .pw-wrap{position:relative}
-      .pw-wrap input{padding-left:42px}
-      .pw-toggle{position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink-3);padding:6px;border-radius:8px;display:grid;place-items:center;min-height:2rem}
+      .pw-wrap input{padding-right:42px}
+      input[type="password"]{direction:ltr;text-align:left}
+      input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none}
+      input[type="password"]::-webkit-credentials-auto-fill-button{visibility:hidden;pointer-events:none;position:absolute;right:0}
+      .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink-3);padding:6px;border-radius:8px;display:grid;place-items:center;min-height:2rem}
       .pw-toggle:hover{background:var(--surface-2);color:var(--ink)}
       .pw-toggle svg{width:20px;height:20px}
       .remember-row{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:.9rem;font-weight:600;color:var(--ink-2);cursor:pointer}
@@ -368,7 +371,7 @@
           <div style="height:10px"></div>
           <label class="f-label" for="authPassword">Password</label>
           <div class="pw-wrap">
-            <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:end;" autocomplete="current-password" />
+            <input class="field-input" id="authPassword" type="password" required dir="ltr" style="text-align:left;" autocomplete="current-password" />
             <button class="pw-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
               <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-6.5 0-10-8-10-8a18.45 18.45 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><path d="M1 1l22 22"/></svg>
@@ -381,10 +384,10 @@
         <form id="recoveryForm" hidden>
           <p style="margin:14px 0 8px;font-weight:700">Set a new password</p>
           <label class="f-label" for="newPassword">New password</label>
-          <input class="field-input" id="newPassword" type="password" required minlength="6" dir="ltr" autocomplete="new-password" />
+          <div class="pw-wrap"><input class="field-input" id="newPassword" type="password" required minlength="6" dir="ltr" style="text-align:left;" autocomplete="new-password" /><button class="pw-toggle" type="button" data-pw-target="newPassword" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           <div style="height:10px"></div>
           <label class="f-label" for="newPassword2">Confirm new password</label>
-          <input class="field-input" id="newPassword2" type="password" required minlength="6" dir="ltr" autocomplete="new-password" />
+          <div class="pw-wrap"><input class="field-input" id="newPassword2" type="password" required minlength="6" dir="ltr" style="text-align:left;" autocomplete="new-password" /><button class="pw-toggle" type="button" data-pw-target="newPassword2" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           <div class="auth-err" id="recoveryError"></div>
           <button class="btn btn-primary" type="submit" style="width:100%;">Save new password</button>
         </form>
@@ -1018,6 +1021,18 @@ create policy "auth manage settings" on settings for all to authenticated using 
         var pwInput = document.getElementById("authPassword");
         var eyeOpen = document.getElementById("eyeOpen");
         var eyeClosed = document.getElementById("eyeClosed");
+        document.querySelectorAll("[data-pw-target]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var inp = document.getElementById(btn.getAttribute("data-pw-target"));
+            if (!inp) return;
+            var show = inp.type === "password";
+            inp.type = show ? "text" : "password";
+            btn.setAttribute("aria-pressed", show ? "true" : "false");
+            btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+            btn.title = show ? "Hide password" : "Show password";
+            inp.focus();
+          });
+        });
         if (toggleBtn && pwInput) toggleBtn.addEventListener("click", function(){
           var show = pwInput.type === "password";
           pwInput.type = show ? "text" : "password";
