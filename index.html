@@ -909,7 +909,7 @@ function slugForSystemName(name){
 function escHtml(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtNum(n){ return Number(n || 0).toLocaleString("en-US"); }
 function yearlyOf(row){ return Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10; }
-function firstShot(row){ if (row.slug === "supermarket" && !(Array.isArray(row.screenshots) && row.screenshots.length)) return "assets/screenshots/supermarket-cashier.svg"; var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image)/.test(u)) return u; } return ""; }
+function firstShot(row){ if (!(Array.isArray(row.screenshots) && row.screenshots.length)) { if (row.slug === "supermarket") return "assets/screenshots/supermarket-cashier.svg"; if (row.slug === "clothes" || row.slug === "clothing") return "assets/screenshots/clothing-cashier.svg"; } var a = Array.isArray(row.screenshots) ? row.screenshots : []; for (var i=0;i<a.length;i++){ var u = typeof a[i]==="string" ? a[i] : (a[i] && a[i].url); if (u && /^(https?:|data:image|assets\/)/.test(u)) return u; } return ""; }
 function sbCardHtml(row){
   var key = storeKeyForSlug(row.slug);
   var det = DETAILS[key] || {};

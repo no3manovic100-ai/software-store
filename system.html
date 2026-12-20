@@ -316,7 +316,14 @@ function setMode(m){
 
 
 
-var FALLBACK_SHOTS = { supermarket: [
+var CLOTHING_SHOTS = [
+  { url: "assets/screenshots/clothing-cashier.svg", caption: "شاشة الكاشير — كل موديل بمقاساته وألوانه وبيع سريع بالباركود" },
+  { url: "assets/screenshots/clothing-inventory.svg", caption: "المخزون — متغيرات كل صنف (مقاس × لون) برصيد وسعر وباركود خاص" },
+  { url: "assets/screenshots/clothing-labels.svg", caption: "تيكت الباركود والأسعار لكل قطعة بمقاسها ولونها" },
+  { url: "assets/screenshots/clothing-reports.svg", caption: "تقارير المبيعات والمرتجعات وطرق الدفع" },
+  { url: "assets/screenshots/clothing-shift.svg", caption: "الوردية X / Z ومطابقة الصندوق" }
+];
+var FALLBACK_SHOTS = { clothes: CLOTHING_SHOTS, clothing: CLOTHING_SHOTS, supermarket: [
   { url: "assets/screenshots/supermarket-cashier.svg", caption: "شاشة الكاشير — بيع سريع بالباركود وأصناف سريعة" },
   { url: "assets/screenshots/supermarket-inventory.svg", caption: "المخزون وتنبيهات النواقص وقرب انتهاء الصلاحية" },
   { url: "assets/screenshots/supermarket-reports.svg", caption: "تقارير المبيعات والأرباح وطرق الدفع" },
