@@ -667,7 +667,7 @@
         </section>
 
         <section class="panel" id="panel-platform"><div class="panel-head"><h2>Platform customers & subscriptions</h2><p>Central Jahiz registry: one customer can subscribe to multiple independent products.</p></div>
-<div class="card"><h3>Add customer subscription</h3><form id="platformForm"><div class="form-grid">
+<div class="toolbar" id="pfTabs"><button class="btn btn-primary" data-pf-tab="subs">Subscriptions</button><button class="btn" data-pf-tab="support">Support</button><button class="btn" data-pf-tab="report">Report</button></div><div data-pf-section="subs"><div class="card"><h3>Add customer subscription</h3><form id="platformForm"><div class="form-grid">
 <div><label class="f-label">Customer name *</label><input class="field-input" id="pfName" required></div>
 <div><label class="f-label">Mobile</label><input class="field-input" id="pfPhone" dir="ltr"></div>
 <div><label class="f-label">Product</label><select class="field-input" id="pfProduct"></select></div>
@@ -677,7 +677,7 @@
 <div><label class="f-label">Starts</label><input class="field-input" id="pfStart" type="date"></div>
 <div class="full"><label class="f-label">Features JSON</label><input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}'></div><div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
 </div><div style="margin-top:14px"><button class="btn btn-primary" type="submit">Save subscription</button> <button class="btn" type="button" id="pfReload">Reload</button></div></form></div>
-<div class="card"><h3>Platform report</h3><div id="platformReport">Loading…</div></div><div class="card"><h3>Support tickets</h3><form id="ticketForm"><div class="form-grid"><div><label class="f-label">Title *</label><input class="field-input" id="tkTitle" required></div><div><label class="f-label">Product slug</label><input class="field-input" id="tkSlug" dir="ltr"></div></div><div style="margin-top:12px"><button class="btn btn-primary">Add ticket</button></div></form><div id="ticketList" style="margin-top:12px"></div></div><div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
+</div><div data-pf-section="report" hidden><div class="card"><h3>Platform report</h3><div id="platformReport">Loading…</div></div></div><div data-pf-section="support" hidden><div class="card"><h3>Support tickets</h3><form id="ticketForm"><div class="form-grid"><div><label class="f-label">Title *</label><input class="field-input" id="tkTitle" required></div><div><label class="f-label">Product slug</label><input class="field-input" id="tkSlug" dir="ltr"></div></div><div style="margin-top:12px"><button class="btn btn-primary">Add ticket</button></div></form><div id="ticketList" style="margin-top:12px"></div></div></div><div data-pf-section="subs"><div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
 <!-- ============ SETTINGS ============ -->
         <section class="panel" id="panel-settings">
           <div class="panel-head">
@@ -2016,7 +2016,8 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
 
       /* ---------- Init ---------- */
 
-      async function loadPlatform(){
+      document.addEventListener("click",function(e){var t=e.target.closest("[data-pf-tab]");if(!t)return;var v=t.getAttribute("data-pf-tab");document.querySelectorAll("[data-pf-section]").forEach(function(x){x.hidden=x.getAttribute("data-pf-section")!==v});document.querySelectorAll("[data-pf-tab]").forEach(function(x){x.classList.toggle("btn-primary",x===t)});});
+async function loadPlatform(){
         var list=$("platformList"); if(!list||!sb) return;
         var sel=$("pfProduct"); sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join("");
         var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
