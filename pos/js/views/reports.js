@@ -1,6 +1,6 @@
 import { auditRecord, flushOutbox, isCloud, loadProducts, machinesList, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
-import { S, can } from "../config.js";
+import { S, can, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbGet, idbReq, idbTx } from "../db.js";
 import { payLabel, salePayments } from "../money.js";
 import * as PM from "../paymethods.js";
@@ -570,8 +570,16 @@ async function renderReportMethods(preRows){
     costVal += Math.round(p.buy_price*q); sellVal += Math.round(p.sell_price*q);
   });
   paintStockRep();
-  $("stockSummary").innerHTML = 'عدد الأصناف: <b>'+fmtN(S.products.length)+'</b> (بيتعرض على دفعات) · إجمالي قيمة المخزون بسعر الشراء: <b style="color:var(--green)">'+fmtP(costVal)
-    +'</b> · القيمة المتوقعة بسعر البيع: <b style="color:var(--orange)">'+fmtP(sellVal)+'</b> · هامش متوقع: <b>'+fmtP(sellVal-costVal)+'</b>';
+  if(featureOn("profit_reports")){
+    var _tr2 = $("topReport"); if(_tr2 && _tr2.closest(".card")) _tr2.closest(".card").classList.remove("hidden");
+    $("stockSummary").innerHTML = 'عدد الأصناف: <b>'+fmtN(S.products.length)+'</b> (بيتعرض على دفعات) · إجمالي قيمة المخزون بسعر الشراء: <b style="color:var(--green)">'+fmtP(costVal)
+      +'</b> · القيمة المتوقعة بسعر البيع: <b style="color:var(--orange)">'+fmtP(sellVal)+'</b> · هامش متوقع: <b>'+fmtP(sellVal-costVal)+'</b>';
+  } else {
+    /* تقارير الأرباح المتقدمة (قيمة المخزون والهامش) للباقة الكاملة */
+    $("stockSummary").innerHTML = 'عدد الأصناف: <b>'+fmtN(S.products.length)+'</b> · <span class="mini">'+FEATURE_UPGRADE_MSG+'</span>';
+    var _sb = $("stockBody"); if(_sb) _sb.innerHTML = '<tr><td colspan="6" class="empty-note">'+FEATURE_UPGRADE_MSG+'</td></tr>';
+    var _tr = $("topReport"); if(_tr && _tr.closest(".card")) _tr.closest(".card").classList.add("hidden");
+  }
   if(!salesFilterTouched) resetSalesFilters(false);
   refreshSalesFilterOptions();
   applySalesFilters();

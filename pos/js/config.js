@@ -2,7 +2,7 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-21.1";
+var APP_VERSION = "2026-12-21.2";
 
 var DEFAULT_CFG = {
   /* باركود الميزان: إعدادات جهاز محلية بتتحفظ مع cfg وبتتعدّل من الإعدادات */
@@ -44,10 +44,27 @@ var S = {
   lastTotals:null
 };
 
+/* مميزات الباقة من ترخيص جاهز (S.features): لو مفيش باقة/مميزات
+   مسجلة (محل لسه مش مربوط بجاهز) كل حاجة مفتوحة زي ما هي.
+   لو فيه باقة، الميزة المقفولة أو غير المذكورة تبقى مقفولة. */
+var GATED_FEATURES = ["labels","cash_expenses","customer_statement","excel_import","scale_barcode","camera_barcode","multi_machine","profit_reports"];
+var FEATURE_UPGRADE_MSG = "الميزة دي مش مفعّلة في باقتك — تواصل معنا للترقية";
+function featuresKnown(){
+  var f = S.features;
+  if(!f || typeof f !== "object") return false;
+  if(f.package) return true;
+  return GATED_FEATURES.some(function(k){ return k in f; });
+}
+function featureOn(key){
+  if(!featuresKnown()) return true;
+  return !!(S.features && S.features[key]);
+}
+try{ var _cf = JSON.parse(localStorage.getItem("jahiz_license_features") || "null"); if(_cf && typeof _cf === "object") S.features = _cf; }catch(e){}
+
 /* الصلاحيات: السيرفر هو الحكم، والافتراضي هنا لو مفيش اتصال */
 function can(perm){
   if(S.permSet && S.permSet[perm]) return true;
   return !!(S.user && S.user.role==="manager");
 }
 
-export { APP_VERSION, DEFAULT_CFG, S, can };
+export { APP_VERSION, DEFAULT_CFG, S, can, featureOn, featuresKnown, FEATURE_UPGRADE_MSG, GATED_FEATURES };

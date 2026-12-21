@@ -1,7 +1,7 @@
 import { deviceBackupDaily, pickMachineAtEntry, resetMachineEntry, ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, scopeLocalStore, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
-import { renderAll, switchView } from "./router.js";
+import { renderAll, switchView, applyFeatureUI } from "./router.js";
 import { $, esc, focusBarcode, toast, verifyHash } from "./util.js";
 import { openUserLogin, showStoreLogin } from "./views/setup.js";
 
@@ -26,7 +26,7 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 async function checkPlatformLicense(){
  if(!navigator.onLine||!S.store||!S.store.code) return;
  try{ var r=await fetch("https://usvjempuolhcfqokssby.supabase.co/rest/v1/rpc/platform_license_status",{method:"POST",headers:{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ","Content-Type":"application/json"},body:JSON.stringify({p_system_slug:"supermarket",p_tenant_ref:S.store.code})});
-  if(!r.ok) return; var lic=await r.json(); S.license=lic; S.features=lic.features||{};
+  if(!r.ok) return; var lic=await r.json(); S.license=lic; S.features=lic.features||{}; try{ localStorage.setItem("jahiz_license_features", JSON.stringify(S.features)); }catch(e){} applyFeatureUI();
   if(lic.status!=="unknown"&&!lic.active){ document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:var(--bg,#eef6f5);font-family:system-ui;padding:20px;direction:rtl"><div style="background:#fff;border-radius:20px;padding:36px;max-width:480px;text-align:center;box-shadow:0 20px 50px #0002"><div style="font-size:52px">⏰</div><h1 style="color:var(--teal,#0f766e)">انتهى الاشتراك</h1><p>اشتراك المحل انتهى يوم <b>'+(lic.ends_at||'')+'</b></p><p>لتجديد الاشتراك تواصل معنا على <b dir="ltr">01000064045</b></p><button onclick="location.reload()" style="background:var(--teal,#0f766e);color:#fff;border:0;border-radius:12px;padding:12px 28px;font-weight:700;cursor:pointer">إعادة المحاولة بعد التجديد</button></div></div>'; return; }
  }catch(e){}
 }
@@ -59,6 +59,7 @@ async function startSession(){
     } catch(e){ console.error("[auth:startSession:refresh-store-row]", e); }
   }
   applyPermUI();
+  applyFeatureUI();
   renderAll();
   switchView("pos");
   focusBarcode();

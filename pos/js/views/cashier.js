@@ -1,4 +1,4 @@
-import { S } from "../config.js";
+import { S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import * as PM from "../paymethods.js";
 import { $, esc, fmtP, normAr, paintPaged, parseScaleBarcode, prodThumb, qtyLabel, toast, unitLabel } from "../util.js";
 import { ensureCarts, renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
@@ -115,6 +115,7 @@ $("searchInput").addEventListener("keydown", function(e){
      المطابقة العادية فوق ليها الأولوية، ولو الصنف مش موجود بنرجع لرسالة
      الباركود غير المعروف زي ما هي. */
   var sc = parseScaleBarcode(code, S.cfg);
+  if(sc && !featureOn("scale_barcode")){ toast(FEATURE_UPGRADE_MSG); return; }
   if(sc){
     var sp = findScaleProduct(sc.itemCode);
     if(sp){
@@ -291,6 +292,7 @@ for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", fun
     b.type = "button"; b.id = "camScanBtn"; b.className = "btn-ghost btn-sm";
     b.style.cssText = "margin-top:6px;width:100%";
     b.textContent = "📷 مسح بالكاميرا";
+    if(!featureOn("camera_barcode")) b.classList.add("hidden");
     b.addEventListener("click", openCamScan);
     wrap.appendChild(b);
   }
@@ -312,6 +314,7 @@ function closeCamScan(){
 }
 
 async function openCamScan(){
+  if(!featureOn("camera_barcode")){ toast(FEATURE_UPGRADE_MSG); return; }
   if(!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     toast("مسح الباركود بالكاميرا مش مدعوم في المتصفح ده — اكتب الباركود يدوي أو استخدم قارئ الباركود.");
     return;

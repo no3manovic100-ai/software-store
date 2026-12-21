@@ -1,5 +1,5 @@
 import { isManagerNow, requireManager } from "./auth.js";
-import { S, can } from "./config.js";
+import { S, can, featureOn, FEATURE_UPGRADE_MSG } from "./config.js";
 import { $, toast } from "./util.js";
 import { renderAudit } from "./views/audit.js";
 import { renderCart } from "./views/cart.js";
@@ -24,7 +24,17 @@ import { renderLabelsView, renderCashView } from "./views/extras.js";
 var VIEW_TITLES = { pos:"الكاشير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", settings:"الإعدادات" };
 
 
+var VIEW_FEATURE = { labels:"labels", cash:"cash_expenses" };
+function applyFeatureUI(){
+  Object.keys(VIEW_FEATURE).forEach(function(v){
+    var btn = document.querySelector('#mainNav .nav-btn[data-view="'+v+'"]');
+    if(btn) btn.classList.toggle("hidden", !featureOn(VIEW_FEATURE[v]));
+  });
+  var cam = document.getElementById("camScanBtn");
+  if(cam) cam.classList.toggle("hidden", !featureOn("camera_barcode"));
+}
 function switchView(v){
+  if(VIEW_FEATURE[v] && !featureOn(VIEW_FEATURE[v])){ toast(FEATURE_UPGRADE_MSG); return; }
   var btn = document.querySelector('#mainNav .nav-btn[data-view="'+v+'"]');
   var perm = btn && btn.getAttribute("data-perm");
   if(perm && !can(perm)){ toast("مالكش صلاحية الصفحة دي"); return; }
@@ -78,4 +88,4 @@ function renderAll(){
   if(S.view==="shift") renderShift();
 }
 
-export { VIEW_TITLES, switchView, navBtns, renderAll };
+export { VIEW_TITLES, switchView, navBtns, renderAll, applyFeatureUI };

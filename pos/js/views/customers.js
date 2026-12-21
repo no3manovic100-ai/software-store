@@ -1,7 +1,7 @@
 import { flushOutbox, isCloud, loadCustomers, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { printDoc } from "../print.js";
 import { requireManager } from "../auth.js";
-import { S } from "../config.js";
+import { S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbPut, idbTx } from "../db.js";
 import { $, PAGE_SIZE, dateTimeStr, esc, fmtN, fmtP, fmtPnum, genModal, pageState, paintPaged, toast, uid } from "../util.js";
 
@@ -116,6 +116,7 @@ function statementRows(rows){
   });
 }
 async function openStatement(id){
+  if(!featureOn("customer_statement")){ toast(FEATURE_UPGRADE_MSG); return; }
   var c = custById(id);
   if(!c) return;
   var byId = {};
@@ -184,7 +185,7 @@ function renderCustomers(){
       +'<td>'+fmtN(c.points||0)+'</td>'
       +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-cust-edit="'+esc(c.id)+'">تعديل</button>'
       +' <button class="btn-ghost btn-sm" data-cust-pay="'+esc(c.id)+'">تحصيل</button>'
-      +' <button class="btn-ghost btn-sm" data-cust-stmt="'+esc(c.id)+'">كشف حساب</button></td></tr>';
+      +(featureOn("customer_statement") ? ' <button class="btn-ghost btn-sm" data-cust-stmt="'+esc(c.id)+'">كشف حساب</button>' : '')+'</td></tr>';
   }, { state:custPage, colspan:6, unit:"عميل", repaint:renderCustomers,
        empty:'<tr><td colspan="6" class="empty-note">مفيش عملاء لسه — اضغط «عميل جديد».</td></tr>',
        after:function(){

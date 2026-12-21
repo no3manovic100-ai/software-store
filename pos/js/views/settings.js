@@ -1,6 +1,6 @@
 import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { refreshRememberStore, requireManager, setPinCancel } from "../auth.js";
-import { APP_VERSION, S } from "../config.js";
+import { APP_VERSION, S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { renderPrintPanel } from "../print.js";
@@ -284,6 +284,7 @@ async function renderRegistersPanel(){
   }).join("");
   var addBtn = $("regAdd");
   if(addBtn) addBtn.addEventListener("click", async function(){
+    if(rows.length >= 1 && !featureOn("multi_machine")){ toast(FEATURE_UPGRADE_MSG); return; }
     var nm = $("regNewName").value.trim();
     if(!nm){ toast("اكتب اسم الماكينة الجديدة"); return; }
     addBtn.disabled = true;

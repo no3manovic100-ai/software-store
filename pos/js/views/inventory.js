@@ -1,6 +1,6 @@
 import { auditRecord, flushOutbox, isCloud, loadProducts, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
-import { S } from "../config.js";
+import { S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbGet, dbPut, idbTx } from "../db.js";
 import { $, csvCell, ensureSections, esc, fmtN, fmtP, fmtPnum, normAr, parseMoney, parseQty, qtyLabel, toast, uid, unitLabel } from "../util.js";
 import { prodById, renderCats, renderProducts, addToCart } from "./cashier.js";
@@ -729,7 +729,8 @@ function impOut(html){
 async function renderImportPanel(){
   var host = invHost("tools");
   if(!host) return;
-  if($("importPanel")) return;
+  if($("importPanel")){ $("importPanel").classList.toggle("hidden", !featureOn("excel_import")); return; }
+  if(!featureOn("excel_import")) return;
   var card = document.createElement("div");
   card.className = "card"; card.id = "importPanel"; card.style.marginBottom = "16px";
   card.innerHTML = '<h3 style="margin-top:0">استيراد الأصناف من ملف</h3>'
@@ -766,6 +767,7 @@ function impTemplate(){
 }
 
 async function impPreview(){
+  if(!featureOn("excel_import")){ toast(FEATURE_UPGRADE_MSG); return; }
   var f = $("impFile");
   if(!f || !f.files || !f.files[0]){ toast("اختار ملف الأول."); return; }
   if(f.files[0].size > 10 * 1024 * 1024){
@@ -886,7 +888,8 @@ async function impRunGo(){
 async function renderLabelPanel(){
   var host = invHost("tools");
   if(!host) return;
-  if($("labelPanel")) return;
+  if($("labelPanel")){ $("labelPanel").classList.toggle("hidden", !featureOn("labels")); return; }
+  if(!featureOn("labels")) return;
   var cats = Array.from(new Set(S.products.map(function(p){ return p.category || "باقي"; })));
   var card = document.createElement("div");
   card.className = "card"; card.id = "labelPanel"; card.style.marginBottom = "16px";

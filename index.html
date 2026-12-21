@@ -349,6 +349,10 @@ details[open] .pm::after{transform:translateY(-50%) rotate(0deg);opacity:0}
 .plan-price b{font-family:"Cairo";font-size:25px;font-weight:800;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .plan-price span{font-size:12px;color:var(--muted);font-weight:700}
 .plan-note{margin-top:3px;font-size:12px;color:var(--muted);line-height:1.6}
+.plan-feats{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px}
+.plan-feats li{display:flex;gap:7px;align-items:baseline;font-size:13px;color:var(--ink-2)}
+.plan-feats li::before{content:"✓";color:var(--brand);font-weight:800;flex:none}
+.price-from{font-size:12.5px;color:var(--muted);font-weight:700}
 .price-card .form-note{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .fit{max-width:44em;font-size:16px;line-height:1.9;color:var(--ink-2);margin-top:14px}
 .mfeats--page{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px;margin-top:28px}
@@ -770,6 +774,15 @@ details[open] .pm::after{transform:translateY(-50%) rotate(0deg);opacity:0}
           <label for="fBiz">اسم النشاط التجاري ومدينته</label>
           <input id="fBiz" type="text" placeholder="مثال: ماركت النور، المنيا">
         </div>
+        <div class="field field--full" id="fPackageWrap" hidden>
+          <label for="fPackage">الباقة اللي بتفكر فيها</label>
+          <select id="fPackage">
+            <option>لسه هقرر بعد التجربة</option>
+            <option>الأساسية — 99 ج.م شهرياً / 990 سنوياً</option>
+            <option>الاحترافية — 169 ج.م شهرياً / 1690 سنوياً</option>
+            <option>الكاملة — 250 ج.م شهرياً / 2500 سنوياً</option>
+          </select>
+        </div>
         <div class="field field--full">
           <label for="fPlan">طريقة الدفع اللي بتفكر فيها</label>
           <select id="fPlan">
@@ -843,8 +856,8 @@ var FALLBACK_SYSTEMS = [
    "عملاء آجل ومتابعة مديونيات"
   ],
   "fit": "سوبر ماركت، ميني ماركت، بقالة، محلات الجملة والتجزئة الغذائية.",
-  "monthly": 499,
-  "yearly": 4990
+  "monthly": 250,
+  "yearly": 2500
  },
  {
   "slug": "cafe",
@@ -1428,6 +1441,25 @@ function findSystem(slug){
   return null;
 }
 
+/* باقات كاشير السوبر ماركت (معتمدة 2026-12-21): السنوي بسعر 10 شهور */
+var SM_PACKAGES = [
+  { name:'الأساسية', monthly:99, yearly:990, rec:false,
+    feats:['بيع بالباركود ومخزون','عملاء وموردين وورديات','تقارير أساسية','جهاز كاشير واحد'] },
+  { name:'الاحترافية', monthly:169, yearly:1690, rec:true,
+    feats:['كل مميزات الأساسية','ملصقات أسعار ومصروفات صندوق','كشف حساب عميل واستيراد إكسل','باركود ميزان وكاميرا','أكتر من جهاز كاشير'] },
+  { name:'الكاملة', monthly:250, yearly:2500, rec:false,
+    feats:['كل مميزات الاحترافية','تقارير أرباح متقدمة','أولوية في الدعم'] }
+];
+function smPackagesHtml(){
+  return SM_PACKAGES.map(function(pk){
+    return '<div class="plan' + (pk.rec ? ' plan--rec' : '') + '">'
+      + '<div class="plan-name">باقة ' + pk.name + (pk.rec ? ' <em class="plan-tag">الأكثر اختياراً</em>' : '') + '</div>'
+      + '<div class="plan-price"><b>' + fmt(pk.monthly) + '</b><span>ج.م / شهرياً</span></div>'
+      + '<p class="plan-note">أو ' + fmt(pk.yearly) + ' ج.م سنوياً — شهرين مجاناً.</p>'
+      + '<ul class="plan-feats">' + pk.feats.map(function(f){ return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>';
+  }).join('');
+}
+
 /* ---------------- card ---------------- */
 function cardHtml(s){
   var short = (s.short && s.short.length) ? s.short : (s.features || []).slice(0, 4);
@@ -1439,9 +1471,13 @@ function cardHtml(s){
     + '<p class="card-desc">' + esc(s.desc) + '</p>'
     + '<ul class="card-feats">' + short.map(function(f){ return '<li>' + CHECK_SM + '<span>' + esc(f) + '</span></li>'; }).join('') + '</ul>'
     + '<div class="card-foot">'
-    +   '<div class="price"><span class="price-num" data-m="' + fmt(s.monthly) + '" data-y="' + fmt(yearlyOf(s)) + '">' + fmt(s.monthly) + '</span>'
-    +   '<span class="price-cur">ج.م<span class="price-per">شهرياً</span></span></div>'
-    +   '<p class="price-alt">أو <b>' + fmt(yearlyOf(s)) + ' ج.م سنوياً</b><span class="save">شهرين مجاناً</span></p>'
+    +   (s.slug === 'supermarket'
+        ? '<div class="price"><span class="price-from">يبدأ من</span><span class="price-num" data-m="99" data-y="990">99</span>'
+          + '<span class="price-cur">ج.م<span class="price-per">شهرياً</span></span></div>'
+          + '<p class="price-alt">باقات لحد <b>250 ج.م شهرياً</b><span class="save">شهرين مجاناً في السنوي</span></p>'
+        : '<div class="price"><span class="price-num" data-m="' + fmt(s.monthly) + '" data-y="' + fmt(yearlyOf(s)) + '">' + fmt(s.monthly) + '</span>'
+          + '<span class="price-cur">ج.م<span class="price-per">شهرياً</span></span></div>'
+          + '<p class="price-alt">أو <b>' + fmt(yearlyOf(s)) + ' ج.م سنوياً</b><span class="save">شهرين مجاناً</span></p>')
     +   '<div class="card-actions">'
     +     '<button class="btn btn-primary btn-sm" type="button" data-trial="' + esc(s.name) + '">جرّب مجاناً</button>'
     +     '<button class="btn btn-quiet btn-sm" type="button" data-details="' + esc(s.slug) + '">كل المميزات</button>'
@@ -1560,7 +1596,7 @@ function renderSystem(s){
   document.getElementById('sFitSection').hidden = false;
 
   var y = yearlyOf(s), perMonth = Math.round(y / 12);
-  document.getElementById('sPlans').innerHTML =
+  document.getElementById('sPlans').innerHTML = (s.slug === 'supermarket') ? smPackagesHtml() :
       '<div class="plan"><div class="plan-name">اشتراك شهري</div>'
     + '<div class="plan-price"><b>' + fmt(s.monthly) + '</b><span>ج.م / شهرياً</span></div>'
     + '<p class="plan-note">تحديثات ودعم طول ما الاشتراك شغال، وتقدر توقف في أي وقت.</p></div>'
@@ -1729,8 +1765,8 @@ function showDetails(slug){
   document.getElementById('dTitle').textContent = s.name;
   document.getElementById('dDesc').textContent = s.long || s.desc || '';
   document.getElementById('dFor').textContent = s.fit || '';
-  document.getElementById('dMonthly').textContent = fmt(s.monthly) + ' ج.م / شهرياً';
-  document.getElementById('dYearly').textContent = fmt(yearlyOf(s)) + ' ج.م / سنوياً';
+  document.getElementById('dMonthly').textContent = (s.slug === 'supermarket' ? 'يبدأ من 99' : fmt(s.monthly)) + ' ج.م / شهرياً';
+  document.getElementById('dYearly').textContent = (s.slug === 'supermarket' ? 'يبدأ من 990' : fmt(yearlyOf(s))) + ' ج.م / سنوياً';
   document.getElementById('dTrialBtn').textContent = 'جرّب النظام ده مجاناً ' + (s.trialDays || 14) + ' يوم';
   document.getElementById('dFeats').innerHTML = (s.features || []).map(function(f){
     return '<li>' + CHECK_MD + '<span>' + esc(f) + '</span></li>';
@@ -1740,6 +1776,12 @@ function showDetails(slug){
 
 /* ---------------- trial ---------------- */
 var currentSystemName = '';
+function syncTrialPackage(){
+  var wrap = document.getElementById('fPackageWrap');
+  if(!wrap) return;
+  var sys = document.getElementById('fSystem').value;
+  wrap.hidden = (slugForName(sys) !== 'supermarket');
+}
 function openTrial(systemName){
   var sel = document.getElementById('fSystem');
   if(systemName){
@@ -1747,6 +1789,7 @@ function openTrial(systemName){
       if(sel.options[i].text === systemName){ sel.selectedIndex = i; break; }
     }
   }
+  syncTrialPackage();
   document.getElementById('trialSuccess').classList.remove('show');
   document.getElementById('trialForm').style.display = '';
   openModal('trialModal');
@@ -1768,6 +1811,7 @@ function saveRequest(payload){
     body:JSON.stringify(payload)
   }).then(function(r){ return r.ok; }).catch(function(){ return false; });
 }
+document.getElementById('fSystem').addEventListener('change', syncTrialPackage);
 document.getElementById('trialForm').addEventListener('submit', function(e){
   e.preventDefault();
   var form = e.currentTarget;
@@ -1778,6 +1822,8 @@ document.getElementById('trialForm').addEventListener('submit', function(e){
   var email = document.getElementById('fEmail').value.trim();
   var biz = document.getElementById('fBiz').value.trim();
   var plan = document.getElementById('fPlan').value;
+  var pkgWrap = document.getElementById('fPackageWrap');
+  if(pkgWrap && !pkgWrap.hidden) plan = plan + ' — باقة ' + document.getElementById('fPackage').value;
   lastRequest = 'طلب تجربة مجانية، جاهز\nالنظام: ' + sys + '\nالاسم: ' + name + '\nالموبايل: ' + phone + (email ? '\nالإيميل: ' + email : '') + (biz ? '\nالنشاط: ' + biz : '') + '\nطريقة الدفع المفضلة: ' + plan;
   document.getElementById('requestText').textContent = lastRequest;
   document.getElementById('mailBtn').href = 'mailto:?subject=' + encodeURIComponent('طلب تجربة مجانية: ' + sys) + '&body=' + encodeURIComponent(lastRequest);

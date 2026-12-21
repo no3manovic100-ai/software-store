@@ -675,7 +675,31 @@
 <div><label class="f-label">Plan</label><select class="field-input" id="pfPlan"><option value="trial">Trial</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
 <div><label class="f-label">Status</label><select class="field-input" id="pfStatus"><option value="trial">Trial</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option></select></div>
 <div><label class="f-label">Starts</label><input class="field-input" id="pfStart" type="date"></div>
-<div class="full"><label class="f-label">Features JSON</label><input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}'></div><div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
+<div class="full" id="pfFeaturesWrap"><label class="f-label">Features JSON</label><input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}'></div>
+<div class="full" id="pfPackageWrap" hidden>
+  <label class="f-label">Supermarket package</label>
+  <select class="field-input" id="pfPackage">
+    <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
+    <option value="professional">Professional — 169 EGP/mo · 1690 EGP/yr</option>
+    <option value="complete">Complete — 250 EGP/mo · 2500 EGP/yr</option>
+  </select>
+  <p class="f-help">Package is a preset only — toggle any feature on/off for this customer at any time, at the price you set below.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0">
+    <label><input type="checkbox" data-pf-feat="labels"> Price labels</label>
+    <label><input type="checkbox" data-pf-feat="cash_expenses"> Cash expenses</label>
+    <label><input type="checkbox" data-pf-feat="customer_statement"> Customer statement</label>
+    <label><input type="checkbox" data-pf-feat="excel_import"> Excel import</label>
+    <label><input type="checkbox" data-pf-feat="scale_barcode"> Scale barcode</label>
+    <label><input type="checkbox" data-pf-feat="camera_barcode"> Camera barcode</label>
+    <label><input type="checkbox" data-pf-feat="multi_machine"> Multiple machines</label>
+    <label><input type="checkbox" data-pf-feat="profit_reports"> Advanced profit reports</label>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><label class="f-label">Price monthly (EGP)</label><input class="field-input" id="pfPriceMonthly" type="number" min="0" dir="ltr"></div>
+    <div><label class="f-label">Price yearly (EGP)</label><input class="field-input" id="pfPriceYearly" type="number" min="0" dir="ltr"></div>
+  </div>
+  <p class="f-help">Always included: sales, inventory, customers, suppliers, shifts, basic reports. Basic = 1 machine. Complete adds priority support.</p>
+</div><div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
 </div><div style="margin-top:14px"><button class="btn btn-primary" type="submit">Save subscription</button> <button class="btn" type="button" id="pfReload">Reload</button></div></form></div>
 </div><div data-pf-section="report" hidden><div class="card"><h3>Platform report</h3><div id="platformReport">Loading…</div></div></div><div data-pf-section="support" hidden><div class="card"><h3>Support tickets</h3><form id="ticketForm"><div class="form-grid"><div><label class="f-label">Title *</label><input class="field-input" id="tkTitle" required></div><div><label class="f-label">Product slug</label><input class="field-input" id="tkSlug" dir="ltr"></div></div><div style="margin-top:12px"><button class="btn btn-primary">Add ticket</button></div></form><div id="ticketList" style="margin-top:12px"></div></div></div><div data-pf-section="subs"><div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
 <!-- ============ SETTINGS ============ -->
@@ -2033,31 +2057,77 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       /* ---------- Init ---------- */
 
       document.addEventListener("click",function(e){var t=e.target.closest("[data-pf-tab]");if(!t)return;var v=t.getAttribute("data-pf-tab");document.querySelectorAll("[data-pf-section]").forEach(function(x){x.hidden=x.getAttribute("data-pf-section")!==v});document.querySelectorAll("[data-pf-tab]").forEach(function(x){x.classList.toggle("btn-primary",x===t)});});
+      /* Supermarket packages: preset + per-customer feature toggles.
+         Persisted in customer_products.features jsonb (no migration). */
+      var PF_PACKAGES = {
+        basic:        { price_monthly:99,  price_yearly:990,  feats:{ labels:false, cash_expenses:false, customer_statement:false, excel_import:false, scale_barcode:false, camera_barcode:false, multi_machine:false, profit_reports:false } },
+        professional: { price_monthly:169, price_yearly:1690, feats:{ labels:true,  cash_expenses:true,  customer_statement:true,  excel_import:true,  scale_barcode:true,  camera_barcode:true,  multi_machine:true,  profit_reports:false } },
+        complete:     { price_monthly:250, price_yearly:2500, feats:{ labels:true,  cash_expenses:true,  customer_statement:true,  excel_import:true,  scale_barcode:true,  camera_barcode:true,  multi_machine:true,  profit_reports:true  } }
+      };
+      function pfIsSupermarket(){ return $("pfProduct") && $("pfProduct").value === "supermarket"; }
+      function pfApplyPackage(pkg){
+        var p = PF_PACKAGES[pkg] || PF_PACKAGES.basic;
+        document.querySelectorAll("[data-pf-feat]").forEach(function(c){ c.checked = !!p.feats[c.getAttribute("data-pf-feat")]; });
+        $("pfPriceMonthly").value = p.price_monthly;
+        $("pfPriceYearly").value = p.price_yearly;
+      }
+      function pfSyncPackageUI(features){
+        var sm = pfIsSupermarket();
+        $("pfPackageWrap").hidden = !sm;
+        $("pfFeaturesWrap").hidden = sm;
+        if(!sm) return;
+        var f = features || {};
+        var pkg = PF_PACKAGES[f.package] ? f.package : "basic";
+        $("pfPackage").value = pkg;
+        if(features && (f.package || Object.keys(f).length)){
+          document.querySelectorAll("[data-pf-feat]").forEach(function(c){ var k=c.getAttribute("data-pf-feat"); c.checked = (k in f) ? !!f[k] : !!PF_PACKAGES[pkg].feats[k]; });
+          $("pfPriceMonthly").value = (f.price_monthly != null ? f.price_monthly : PF_PACKAGES[pkg].price_monthly);
+          $("pfPriceYearly").value = (f.price_yearly != null ? f.price_yearly : PF_PACKAGES[pkg].price_yearly);
+        } else pfApplyPackage(pkg);
+      }
+      function pfCollectFeatures(){
+        if(!pfIsSupermarket()){ try{ return JSON.parse($("pfFeatures").value || "{}"); }catch(e){ return {}; } }
+        var pkg = $("pfPackage").value;
+        var f = { package:pkg,
+          price_monthly:Number($("pfPriceMonthly").value) || 0,
+          price_yearly:Number($("pfPriceYearly").value) || 0,
+          sales:true, inventory:true, customers:true, suppliers:true, shifts:true, basic_reports:true,
+          priority_support:(pkg === "complete") };
+        document.querySelectorAll("[data-pf-feat]").forEach(function(c){ f[c.getAttribute("data-pf-feat")] = !!c.checked; });
+        return f;
+      }
+      document.addEventListener("change", function(e){
+        if(e.target.id === "pfProduct") pfSyncPackageUI();
+        if(e.target.id === "pfPackage") pfApplyPackage(e.target.value);
+      });
+      document.addEventListener("input", function(e){
+        if(e.target.id === "pfPriceMonthly") $("pfPriceYearly").value = (Number(e.target.value) || 0) * 10;
+      });
 async function loadPlatform(){
         var list=$("platformList"); if(!list||!sb) return;
-        var sel=$("pfProduct"); sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join("");
+        var sel=$("pfProduct"); var _prev=sel.value; sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join(""); if(_prev) sel.value=_prev; pfSyncPackageUI();
         var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
         if(r.error){list.textContent="Could not load: "+r.error.message;return;}
         window._platformRows=r.data; var pay=await sb.from("platform_payments").select("amount"); var total=pay.error?0:pay.data.reduce(function(a,x){return a+Number(x.amount||0)},0);
         $("platformReport").innerHTML="Subscriptions: <b>"+r.data.length+"</b> · Active: <b>"+r.data.filter(function(x){return x.status==="active"}).length+"</b> · Trial: <b>"+r.data.filter(function(x){return x.status==="trial"}).length+"</b> · Payments total: <b>"+total+" EGP</b>";
         var tr=await sb.from("support_tickets").select("*").order("created_at",{ascending:false}); if(!tr.error)$("ticketList").innerHTML=tr.data.length?tr.data.map(function(t){return '<div style="padding:8px;border-bottom:1px solid var(--line)"><b>'+t.title+'</b> · '+(t.system_slug||'')+' · '+t.status+' <button class="btn btn-sm" data-tk-close="'+t.id+'">Close</button></div>'}).join(""):"No tickets.";
-        list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+(x.ends_at?' · ends '+x.ends_at:'')+(x.ends_at&&((new Date(x.ends_at)-Date.now())/864e5<=14)?' <b style="color:var(--danger)">⚠ Renewal soon</b>':'')+' <button class="btn btn-sm" data-pf-pay="'+x.id+'">Payment</button> <button class="btn btn-sm" data-pf-edit="'+x.id+'">Edit</button> <button class="btn btn-sm btn-danger" data-pf-del="'+x.id+'">Delete</button></div>'}).join(""):"No subscriptions yet.";
+        list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+((x.features&&x.features.package)?' · '+x.features.package+' pkg':'')+(x.ends_at?' · ends '+x.ends_at:'')+(x.ends_at&&((new Date(x.ends_at)-Date.now())/864e5<=14)?' <b style="color:var(--danger)">⚠ Renewal soon</b>':'')+' <button class="btn btn-sm" data-pf-pay="'+x.id+'">Payment</button> <button class="btn btn-sm" data-pf-edit="'+x.id+'">Edit</button> <button class="btn btn-sm btn-danger" data-pf-del="'+x.id+'">Delete</button></div>'}).join(""):"No subscriptions yet.";
       }
       document.addEventListener("click",function(e){if(e.target.closest('[data-nav="platform"]')||e.target.id==="pfReload")setTimeout(loadPlatform,50);});
       document.addEventListener("click",async function(e){
         var ed=e.target.closest("[data-pf-edit]"),del=e.target.closest("[data-pf-del]"),pay=e.target.closest("[data-pf-pay]"); var tk=e.target.closest("[data-tk-close]"); if(tk){await sb.from("support_tickets").update({status:"closed"}).eq("id",tk.getAttribute("data-tk-close"));loadPlatform();}
         if(pay){var box=document.createElement("div");box.innerHTML='<input class="field-input" placeholder="Amount EGP" type="number" style="width:140px;display:inline-block"> <input class="field-input" placeholder="Method" style="width:140px;display:inline-block"> <button class="btn btn-sm btn-primary">Save payment</button>';pay.after(box);box.querySelector("button").onclick=async function(){var v=box.querySelectorAll("input");var pr=await sb.from("platform_payments").insert({customer_product_id:pay.getAttribute("data-pf-pay"),amount:Number(v[0].value)||0,method:v[1].value||null});toast(pr.error?pr.error.message:"Payment saved");if(!pr.error)loadPlatform();};}
-        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); toast("Editing subscription — save to apply");}
+        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); pfSyncPackageUI(x.features||{}); document.getElementById('pfAddModal').style.display='grid'; toast("Editing subscription — save to apply");}
         if(del&&confirm("Delete this subscription?")){var r=await sb.from("customer_products").delete().eq("id",del.getAttribute("data-pf-del")); if(r.error)toast(r.error.message); else{toast("Deleted");loadPlatform();}}
       });
       document.addEventListener("submit",async function(e){
         if(e.target.id==="ticketForm"){e.preventDefault();var ti=await sb.from("support_tickets").insert({title:$("tkTitle").value.trim(),system_slug:$("tkSlug").value.trim()||null});toast(ti.error?ti.error.message:"Ticket added");e.target.reset();loadPlatform();return;}
         if(e.target.id!=="platformForm")return; e.preventDefault();
-        if(window._pfEditId){var slug2=$("pfProduct").value,sys2=state.systems.find(function(x){return (x.slug||x.id)===slug2});var up=await sb.from("customer_products").update({system_id:sys2&&sys2._db?sys2.id:null,system_slug:slug2,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:(()=>{try{return JSON.parse($("pfFeatures").value||'{}')}catch(err){return{}}})()}).eq("id",window._pfEditId); if(up.error){toast(up.error.message);return;} window._pfEditId=null; toast("Subscription updated"); e.target.reset(); loadPlatform(); return;}
+        if(window._pfEditId){var slug2=$("pfProduct").value,sys2=state.systems.find(function(x){return (x.slug||x.id)===slug2});var up=await sb.from("customer_products").update({system_id:sys2&&sys2._db?sys2.id:null,system_slug:slug2,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:pfCollectFeatures()}).eq("id",window._pfEditId); if(up.error){toast(up.error.message);return;} window._pfEditId=null; toast("Subscription updated"); e.target.reset(); loadPlatform(); return;}
         var c=await sb.from("platform_customers").insert({name:$("pfName").value.trim(),phone:$("pfPhone").value.trim()||null}).select().single();
         if(c.error){toast(c.error.message);return;}
         var slug=$("pfProduct").value, sys=state.systems.find(function(x){return (x.slug||x.id)===slug});
-        var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:(()=>{try{return JSON.parse($("pfFeatures").value||'{}')}catch(e){return{}}})()});
+        var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:pfCollectFeatures()});
         if(r.error){toast(r.error.message);return;} toast("Subscription saved"); e.target.reset(); loadPlatform();
       });
       function refresh() {

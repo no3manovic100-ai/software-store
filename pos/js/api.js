@@ -1,4 +1,4 @@
-import { S } from "./config.js";
+import { S, featureOn, featuresKnown } from "./config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
 import { $, esc, fmtN, toast, uid, csvCell } from "./util.js";
@@ -311,6 +311,11 @@ async function pickMachineAtEntry(){
       if(cl0 && cl0.error) showMachineBlocked(cl0.error);
     }
     return reg;
+  }
+  /* باقة بماكينة واحدة: أول ماكينة بس هي المتاحة، والباقي مقفول */
+  if(featuresKnown() && !featureOn("multi_machine") && machines.length > 1){
+    var firstNum = Math.min.apply(null, machines.map(function(m){ return Number(m.number); }));
+    machines = machines.filter(function(m){ return Number(m.number) === firstNum; });
   }
   var model = machinePickerModel(machines);
   if(!model.rows.length){ showMachineBlocked("كل الماكينات متوقفة — شغّل ماكينة من الإعدادات الأول."); return { error:"no_active_machine" }; }
