@@ -2,13 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
+<!-- سياسة أمان المحتوى (CSP): الافتراضي من نفس الموقع بس، والاتصال مسموح لمشروع Supabase بتاع المحل ومن غير أي خطوط أو CDN خارجي (خطوط نظام الجهاز) عشان الشاشة تشتغل أوفلاين.
+     'unsafe-inline' لازمة حالياً عشان سكربت الثيم والسكربت اللي في آخر الصفحة والستايلات inline الموجودة أصلاً؛
+     شيلها محتاج نقل السكربتات والستايلات دي لملفات خارجية الأول. لو مشروع Supabase اتغيّر لازم تحدّث connect-src https://usvjempuolhcfqokssby.supabase.co هنا.
+     CSP: same-origin by default; connect only to this store's Supabase project; No external fonts/CDN: system fonts only, shell works offline.
+     'unsafe-inline' is required by the existing inline theme/end scripts and inline styles; removing it
+     requires moving those to external files first. Changing the Supabase project requires updating connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https://usvjempuolhcfqokssby.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'" />
+<script>
+/* الثيم المختار بيتطبق قبل أول رسم عشان مفيش وميض */
+try{ var _t = localStorage.getItem("pos_theme"); if(_t === "light" || _t === "dark") document.documentElement.setAttribute("data-theme", _t); }catch(e){}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>نظام كاشير سوبر ماركت — النسخة ٢</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<title>كاشير السوبر ماركت</title>
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#0f7a56" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -26,7 +34,7 @@
   <div class="auth-card" style="text-align:center">
     <div class="auth-logo" style="justify-content:center">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
-      <div><h1>نظام كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">النسخة ٢</div></div>
+      <div><h1>كاشير السوبر ماركت</h1></div>
     </div>
     <p class="auth-sub">جاري تحميل بيانات المحل…</p>
     <div id="bootSlow" class="hidden" style="margin-top:14px">
@@ -47,16 +55,16 @@
     </div>
     <p class="auth-sub">املأ البيانات دي مرة واحدة بس. كلمة السر والرقم السري بيتحفظوا مشفّرين (PBKDF2) في قاعدة بيانات المتصفح، ومش هيتخزنوا نص صريح في الكود ولا في الشاشة.</p>
     <div id="setupErr" class="err hidden"></div>
-    <form id="setupForm">
+    <form id="setupForm" autocomplete="off">
       <div class="form-grid">
-        <div class="full"><label for="suName">اسم المحل</label><input id="suName" required placeholder="مثال: سوبر ماركت النور" /></div>
-        <div><label for="suCode">كود المحل (للدخول)</label><input id="suCode" required dir="ltr" style="text-align:left" placeholder="store-001" /></div>
-        <div><label for="suPhone">تليفون المحل</label><input id="suPhone" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" /></div>
-        <div class="full"><label for="suAddress">عنوان المحل</label><input id="suAddress" placeholder="الشارع — المدينة" /></div>
-        <div><label for="suTax">الرقم الضريبي (يظهر في الفاتورة)</label><input id="suTax" dir="ltr" style="text-align:left" placeholder="123-456-789" /></div>
-        <div><label for="suRegister">رقم الكاشير / الماكينة</label><input id="suRegister" dir="ltr" style="text-align:left" value="1" /></div>
-        <div><label for="suVat">نسبة الضريبة (VAT %)</label><input id="suVat" type="number" min="0" max="100" step="0.5" value="14" dir="ltr" style="text-align:left" /></div>
-        <div><label for="suVatMode">طريقة الضريبة</label><select id="suVatMode"><option value="included">الأسعار شاملة الضريبة</option><option value="added">الضريبة تتحسب فوق السعر</option></select></div>
+        <div class="full"><label for="suName">اسم المحل</label><input id="suName" required placeholder="مثال: سوبر ماركت النور" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="suCode">كود المحل (للدخول)</label><input id="suCode" required dir="ltr" style="text-align:left" placeholder="store-001" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sucode" /></div>
+        <div><label for="suPhone">تليفون المحل</label><input id="suPhone" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div class="full"><label for="suAddress">عنوان المحل</label><input id="suAddress" placeholder="الشارع — المدينة" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="suTax">الرقم الضريبي (يظهر في الفاتورة)</label><input id="suTax" dir="ltr" style="text-align:left" placeholder="123-456-789" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="suRegister">رقم الكاشير / الماكينة</label><input id="suRegister" dir="ltr" style="text-align:left" value="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="suVat">نسبة الضريبة (VAT %)</label><input id="suVat" type="number" min="0" max="100" step="0.5" value="14" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+        <div><label for="suVatMode">طريقة الضريبة</label><select id="suVatMode" autocomplete="off"><option value="included">الأسعار شاملة الضريبة</option><option value="added">الضريبة تتحسب فوق السعر</option></select></div>
       </div>
       <div class="setup-section">
         <h3>كلمة سر المحل</h3>
@@ -68,17 +76,17 @@
       <div class="setup-section">
         <h3>مدير المحل</h3>
         <div class="form-grid">
-          <div><label for="suActivation">كود التفعيل (من صاحب البرنامج)</label><input id="suActivation" placeholder="XXXX-XXXX" style="direction:ltr;text-align:left" required /></div>
-          <div><label for="suMgrName">اسم المدير</label><input id="suMgrName" required placeholder="اسم المدير" /></div>
-          <div><label for="suMgrPin">الرقم السري للمدير (٤ أرقام أو أكتر)</label><input id="suMgrPin" type="password" inputmode="numeric" required minlength="4" dir="ltr" style="text-align:left" /></div>
+          <div><label for="suActivation">كود التفعيل (من صاحب البرنامج)</label><input id="suActivation" placeholder="XXXX-XXXX" style="direction:ltr;text-align:left" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="suMgrName">اسم المدير</label><input id="suMgrName" required placeholder="اسم المدير" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sumgrname" /></div>
+          <div><label for="suMgrPin">الرقم السري للمدير (٤ أرقام أو أكتر)</label><input id="suMgrPin" type="password" inputmode="numeric" required minlength="4" dir="ltr" style="text-align:left" autocomplete="one-time-code" /></div>
         </div>
         <p class="hint-line">الرقم ده بيفتح صفحات المدير وبيتطلب في المرتجعات والخصومات وإلغاء الفواتير وتعديل الأسعار.</p>
       </div>
       <div class="setup-section">
         <h3>كاشير (اختياري)</h3>
         <div class="form-grid">
-          <div><label for="suCashName">اسم الكاشير</label><input id="suCashName" placeholder="اتركه فاضي لو مش عايز تضيف دلوقتي" /></div>
-          <div><label for="suCashPin">الرقم السري للكاشير</label><input id="suCashPin" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" /></div>
+          <div><label for="suCashName">اسم الكاشير</label><input id="suCashName" placeholder="اتركه فاضي لو مش عايز تضيف دلوقتي" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sucashname" /></div>
+          <div><label for="suCashPin">الرقم السري للكاشير</label><input id="suCashPin" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" autocomplete="one-time-code" /></div>
         </div>
       </div>
       <label style="display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-weight:700;font-size:14px;color:var(--ink)">
@@ -105,7 +113,7 @@
   <div class="auth-card">
     <div class="auth-logo">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
-      <div><h1>نظام كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">خطوة ١ من ٢ — دخول المحل</div></div>
+      <div><h1>كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">خطوة ١ من ٢ — دخول المحل</div></div>
     </div>
     <p class="auth-sub">ادخل كود المحل وكلمة السر. التحقق من كلمة السر بيتم على الهاش المحفوظ، وفي وضع Supabase بيتم على السيرفر.</p>
     <div id="storeErr" class="err hidden"></div>
@@ -127,11 +135,11 @@
     <h2 style="margin:0 0 6px;font-size:21px">استرجاع كلمة سر المحل</h2>
     <p class="auth-sub">ادخل كود المحل وكود الاسترجاع اللي حفظته وقت التهيئة، واختار كلمة سر جديدة. هيتولّد كود استرجاع جديد بعد التغيير — احفظه.</p>
     <div id="recErr" class="err hidden"></div>
-    <form id="recForm">
-      <div class="field"><label for="recCode">كود المحل</label><input id="recCode" style="direction:ltr;text-align:left" required /></div>
-      <div class="field"><label for="recRecovery">كود الاسترجاع</label><input id="recRecovery" placeholder="XXXX-XXXX-XXXX" style="direction:ltr;text-align:left" required /></div>
-      <div class="field"><label for="recPass">كلمة السر الجديدة</label><input id="recPass" type="password" required /></div>
-      <div class="field"><label for="recPass2">تأكيد كلمة السر</label><input id="recPass2" type="password" required /></div>
+    <form id="recForm" autocomplete="off">
+      <div class="field"><label for="recCode">كود المحل</label><input id="recCode" style="direction:ltr;text-align:left" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-reccode" /></div>
+      <div class="field"><label for="recRecovery">كود الاسترجاع</label><input id="recRecovery" placeholder="XXXX-XXXX-XXXX" style="direction:ltr;text-align:left" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+      <div class="field"><label for="recPass">كلمة السر الجديدة</label><input id="recPass" type="password" required autocomplete="new-password" /></div>
+      <div class="field"><label for="recPass2">تأكيد كلمة السر</label><input id="recPass2" type="password" required autocomplete="new-password" /></div>
       <button type="submit" class="btn-green" style="width:100%">تغيير كلمة السر</button>
     </form>
     <div id="recNewBox" class="hidden">
@@ -150,8 +158,8 @@
     <div class="cred-box">نسيت رقمك السري؟ كلّم المدير يصفّره لك من شاشة «المستخدمون».</div>
     <div id="userErr" class="err hidden"></div>
     <div class="user-pick" id="userPick"></div>
-    <form id="userForm">
-      <div class="field"><label for="userPin">الرقم السري (PIN)</label><input id="userPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" style="direction:ltr;text-align:left" required /></div>
+    <form id="userForm" autocomplete="off">
+      <div class="field"><label for="userPin">الرقم السري (PIN)</label><input id="userPin" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••" style="direction:ltr;text-align:left" required /></div>
       <label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="rememberUser" checked style="width:18px;height:18px;accent-color:var(--green)" /> تذكرني على الجهاز ده</label>
       <button type="submit" class="btn-green" style="width:100%">دخول النظام</button>
     </form>
@@ -177,14 +185,17 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
-      <div><b id="sideStoreName">المحل</b><span id="sideUserName"></span></div>
-      <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
+      <div class="brand-txt">
+        <b id="sideStoreName">المحل</b>
+        <span id="sideUserName"></span>
+      </div>
     </div>
+    <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
     <nav id="mainNav">
       <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
       <button class="nav-btn" data-view="inventory" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
       <button class="nav-btn" data-view="reports" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
-      <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الوردية X / Z</button>
+      <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الورديات</button>
       <button class="nav-btn" data-view="audit" data-perm="view_audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
       <button class="nav-btn" data-view="stock" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16v11H4z"/><path d="M4 9l2-5h12l2 5"/><path d="M9 13h6"/></svg>حركة المخزون</button>
       <button class="nav-btn" data-view="suppliers" data-perm="purchase_manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18l-2 12H5L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>الموردين</button>
@@ -193,6 +204,8 @@
       <button class="nav-btn" data-view="users" data-perm="manage_users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>المستخدمون</button>
       <button class="nav-btn" data-view="roles" data-perm="manage_roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V7l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>الأدوار والصلاحيات</button>
       <button class="nav-btn" data-view="promotions" data-perm="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 12.6 12 21.2 3.4 12.6V3.4h9.2l8 8Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>العروض</button>
+      <button class="nav-btn" data-view="labels" data-perm="inventory_edit">ملصقات الأسعار</button>
+      <button class="nav-btn" data-view="cash">المصروفات والصندوق</button>
       <button class="nav-btn" data-view="settings" data-perm="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a1.7 1.7 0 0 0-1.6-1H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3a1.7 1.7 0 0 0 1-1.6V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 3a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9v.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>الإعدادات</button>
     </nav>
     <div class="foot">
@@ -204,10 +217,14 @@
 
   <main class="main">
     <div class="topbar">
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="إظهار/إخفاء القائمة الجانبية" title="إظهار/إخفاء القائمة الجانبية">
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
       <h2 id="viewTitle">الكاشير</h2>
       <div class="spacer"></div>
-      <select id="branchSel" class="chip hidden" style="border:none;cursor:pointer" title="الفرع"></select>
+      <select id="branchSel" class="chip hidden" style="border:none;cursor:pointer" title="الفرع" autocomplete="off"></select>
       <button type="button" class="chip" id="syncChip" style="cursor:pointer;border:none">محلي</button>
+      <button type="button" class="chip theme-btn" id="themeBtn" title="تبديل الثيم" aria-label="تبديل الثيم">🌙 غامق</button>
       <span class="chip" id="shiftChip">الوردية: مقفولة</span>
       <span class="chip" id="userChip"></span>
     </div>
@@ -221,11 +238,15 @@
         <div>
           <div class="card" style="margin-bottom:16px">
             <div class="search-row">
-              <div class="grow"><label for="searchInput">بحث بالاسم أو الكود</label><input id="searchInput" placeholder="اكتب اسم الصنف…" /></div>
-              <div class="grow"><label for="barcodeInput">الباركود (قارئ الباركود بيكتب هنا)</label><input id="barcodeInput" placeholder="امسح الباركود أو اكتبه واضغط Enter" style="direction:ltr;text-align:left" /></div>
+              <div class="grow" id="searchWrap"><label for="searchInput">بحث بالاسم أو الباركود</label><input id="searchInput" placeholder="امسح الباركود أو اكتب جزء من اسم الصنف…" autocomplete="off" type="search" name="q-searchinput" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
             </div>
             <div class="cat-chips" id="catChips"></div>
-            <div class="prod-grid" id="prodGrid"></div>
+            <div id="posIdle" class="pos-idle">
+              <div class="idle-ico">⌨️</div>
+              <div class="idle-title">ابحث بالاسم أو امسح الباركود</div>
+              <div class="mini">الأصناف بتظهر هنا أول ما تكتب حرف من اسم الصنف أو تمسح باركوده</div>
+            </div>
+            <div class="prod-grid hidden" id="prodGrid"></div>
             <div id="noProd" class="empty-note hidden">مفيش أصناف مطابقة للبحث.</div>
           </div>
         </div>
@@ -242,9 +263,13 @@
             <div class="cart-tabs" id="cartTabs"></div>
             <div class="cart-lines" id="cartLines"></div>
             <div id="cartEmpty" class="empty-note">السلة فاضية — اختار أصناف من الشبكة أو امسح باركود.</div>
-            <div class="form-grid" style="margin-top:4px" data-perm="discount">
-              <div><label for="discType">نوع الخصم</label><select id="discType"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
-              <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" /></div>
+            <div class="panel-toggles">
+              <button type="button" class="toggle-btn" id="tgDiscount" data-perm="discount">🏷️ الخصم: بدون خصم</button>
+              <button type="button" class="toggle-btn" id="tgCustomer">👤 العميل: بدون عميل</button>
+            </div>
+            <div class="form-grid hidden" id="discountBlock" style="margin-top:8px" data-perm="discount">
+              <div><label for="discType">نوع الخصم</label><select id="discType" autocomplete="off"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
+              <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" autocomplete="off" /></div>
             </div>
             <div class="totals">
               <div class="row"><span>الإجمالي الفرعي</span><b id="tSub">٠٫٠٠ ج</b></div>
@@ -252,19 +277,20 @@
               <div class="row"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
             </div>
-            <div id="saleCustWrap" style="margin-top:12px">
+            <div id="saleCustWrap" class="hidden" style="margin-top:8px">
               <label for="saleCustomer">العميل (آجل / نقاط)</label>
               <div class="invoice-pick">
-                <div class="grow"><select id="saleCustomer"><option value="">— بدون عميل —</option></select></div>
+                <div class="grow"><select id="saleCustomer" autocomplete="off"><option value="">— بدون عميل —</option></select></div>
                 <button type="button" class="btn-ghost btn-sm" id="saleCustNew">+ عميل</button>
               </div>
               <div id="saleCustInfo" class="mini" style="margin-top:4px"></div>
             </div>
             <div class="form-grid hidden" id="pointsFields" style="margin-top:8px">
-              <div><label for="pointsUse">نقاط مستخدمة</label><input id="pointsUse" type="number" min="0" step="1" dir="ltr" placeholder="٠" /></div>
-              <div><label>قيمة النقاط</label><input id="pointsVal" readonly value="٠٫٠٠ ج" /></div>
+              <div><label for="pointsUse">نقاط مستخدمة</label><input id="pointsUse" type="number" min="0" step="1" dir="ltr" placeholder="٠" autocomplete="off" /></div>
+              <div><label>قيمة النقاط</label><input id="pointsVal" readonly value="٠٫٠٠ ج" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             </div>
-            <label style="margin-top:12px">طريقة الدفع</label>
+            <button type="button" class="toggle-btn" id="tgPay" style="margin-top:12px;width:100%">💵 طريقة الدفع: نقدي</button>
+            <div id="payBlock" class="hidden">
             <div class="pay-methods" id="payMethods">
               <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
               <button class="pay-btn" data-pay="card">💳 شبكة</button>
@@ -274,16 +300,17 @@
             </div>
             <button type="button" class="btn-ghost btn-sm" id="splitToggle" style="width:100%;margin-bottom:10px">تقسيم الدفع على أكتر من طريقة</button>
             <div class="form-grid hidden" id="splitFields">
-              <div><label for="splitCash">نقدي (المستلم)</label><input id="splitCash" class="split-in" data-m="cash" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
-              <div><label for="splitCard">شبكة</label><input id="splitCard" class="split-in" data-m="card" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
-              <div><label for="splitVisa">فيزا</label><input id="splitVisa" class="split-in" data-m="visa" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
-              <div><label for="splitWallet">محفظة</label><input id="splitWallet" class="split-in" data-m="wallet" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
-              <div><label for="splitCredit">آجل (على العميل)</label><input id="splitCredit" class="split-in" data-m="credit" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" /></div>
+              <div><label for="splitCash">نقدي (المستلم)</label><input id="splitCash" class="split-in" data-m="cash" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
+              <div><label for="splitCard">شبكة</label><input id="splitCard" class="split-in" data-m="card" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
+              <div><label for="splitVisa">فيزا</label><input id="splitVisa" class="split-in" data-m="visa" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
+              <div><label for="splitWallet">محفظة</label><input id="splitWallet" class="split-in" data-m="wallet" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
+              <div><label for="splitCredit">آجل (على العميل)</label><input id="splitCredit" class="split-in" data-m="credit" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
             </div>
             <div id="splitInfo" class="mini hidden" style="margin-bottom:8px"></div>
+            </div>
             <div class="form-grid" id="cashFields">
-              <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" /></div>
-              <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" /></div>
+              <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" autocomplete="off" /></div>
+              <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             </div>
             <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
             <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
@@ -294,14 +321,14 @@
             <h3 style="margin:0 0 6px;font-size:17px">مرتجع مرتبط بفاتورة</h3>
             <p class="hint-line">ادخل رقم الفاتورة الأصلية. السعر المستخدم هو سعر الفاتورة نفسها، ومش ممكن ترجع كمية أكبر من اللي اتباعت.</p>
             <div class="invoice-pick">
-              <div class="grow"><label for="retInvoiceNo">رقم الفاتورة</label><input id="retInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" /></div>
+              <div class="grow"><label for="retInvoiceNo">رقم الفاتورة</label><input id="retInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
               <button class="btn-ghost" id="loadInvoiceBtn">تحميل</button>
             </div>
             <div id="retInvoiceInfo"></div>
             <div id="retLines"></div>
             <div id="retForm" class="hidden">
               <div class="field"><label for="retReason">سبب المرتجع</label>
-                <select id="retReason">
+                <select id="retReason" autocomplete="off">
                   <option value="منتج تالف">منتج تالف</option>
                   <option value="تاريخ صلاحية">تاريخ صلاحية</option>
                   <option value="خطأ في الفاتورة">خطأ في الفاتورة</option>
@@ -309,7 +336,7 @@
                   <option value="أخرى">أخرى</option>
                 </select>
               </div>
-              <div class="field"><label for="retNote">ملاحظة (اختياري)</label><input id="retNote" placeholder="تفاصيل إضافية" /></div>
+              <div class="field"><label for="retNote">ملاحظة (اختياري)</label><input id="retNote" placeholder="تفاصيل إضافية" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
               <div class="totals"><div class="row grand"><span>إجمالي المرتجع</span><span id="retTotal">٠٫٠٠ ج</span></div></div>
               <button class="btn-red" id="confirmReturnBtn" style="width:100%;margin-top:12px">تأكيد المرتجع (يحتاج رقم المدير)</button>
             </div>
@@ -322,7 +349,7 @@
             <h3 style="margin:0 0 6px;font-size:17px">استبدال صنف بصنف</h3>
             <p class="hint-line">حمّل الفاتورة الأصلية، حدّد اللي راجع، واختار اللي بيخرج بدله. الفرق بيتحسب في الآخر — لو عليه يدفع، ولو ليه بيرجع له. العملية كلها تتسجل مرة واحدة.</p>
             <div class="invoice-pick">
-              <div class="grow"><label for="exInvoiceNo">رقم الفاتورة</label><input id="exInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" /></div>
+              <div class="grow"><label for="exInvoiceNo">رقم الفاتورة</label><input id="exInvoiceNo" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="1001" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
               <button class="btn-ghost" id="exLoadInvoiceBtn">تحميل</button>
             </div>
             <div id="exInvoiceInfo"></div>
@@ -330,12 +357,12 @@
             <div id="exNewBox" class="hidden">
               <label style="margin-top:10px">الصنف الجديد</label>
               <div class="invoice-pick">
-                <div class="grow"><input id="exSearch" placeholder="اكتب اسم الصنف أو الباركود" /></div>
+                <div class="grow"><input id="exSearch" placeholder="اكتب اسم الصنف أو الباركود" autocomplete="off" type="search" name="q-exsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
               </div>
               <div id="exPick"></div>
               <div id="exNewLines"></div>
               <div class="field"><label for="exReason">سبب الاستبدال</label>
-                <select id="exReason">
+                <select id="exReason" autocomplete="off">
                   <option value="مقاس غلط">مقاس غلط</option>
                   <option value="منتج تالف">منتج تالف</option>
                   <option value="فرق سعر">فرق سعر</option>
@@ -355,27 +382,37 @@
 
     <!-- ===== المخزون ===== -->
     <section id="view-inventory" class="hidden">
-      <div class="card" id="catCard" style="margin-bottom:16px">
-        <h3 style="margin:0 0 4px;font-size:16px">الأقسام</h3>
-        <p class="mini" style="margin:0 0 10px">الأقسام بقت بيانات حقيقية: كل صنف بيتبع قسم من دول، ومينفعش تمسح قسم فيه أصناف.</p>
-        <form id="catForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
-          <div style="flex:1;min-width:200px"><label for="catName">اسم القسم</label><input id="catName" required /></div>
-          <button type="submit" class="btn-green">إضافة قسم</button>
-        </form>
-        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>القسم</th><th>عدد الأصناف</th><th></th></tr></thead><tbody id="catBody"></tbody></table></div>
+      <div class="inv-tabs" id="invTabs" style="display:flex;gap:8px;margin-bottom:14px">
+        <button type="button" class="btn-green btn-sm" data-invtab="items" id="invTabBtnItems">الأصناف</button>
+        <button type="button" class="btn-ghost btn-sm" data-invtab="cats" id="invTabBtnCats">الأقسام</button>
       </div>
+      <div id="invTabItems">
       <div id="alertsBox" style="margin-bottom:16px"></div>
       <div class="card">
         <div class="toolbar">
           <h3 style="margin:0;font-size:18px">أصناف المخزون</h3>
           <div class="spacer"></div>
-          <input id="invSearch" placeholder="بحث في المخزون…" style="max-width:240px" />
-          <button class="btn-green" id="addProdBtn">+ إضافة صنف</button>
+          <input id="invSearch" placeholder="بحث في المخزون…" style="max-width:240px" autocomplete="off" type="search" name="q-invsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" />
+          <button class="btn-green" id="qcOpenBtn">+ تكويد منتج</button>
+          <button class="btn-ghost" id="addProdBtn">+ إضافة منتج</button>
+          <button class="btn-ghost" id="archivedJumpBtn" type="button">الأصناف المؤرشفة — استرجاع</button>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr><th>الصنف</th><th>الباركود / الكود</th><th>الوحدة</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>انتهاء الصلاحية</th><th>الحالة</th><th></th></tr></thead>
+          <thead><tr><th>الصنف</th><th>الباركود / الكود</th><th>الوحدة</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>الحالة</th><th></th></tr></thead>
           <tbody id="invBody"></tbody>
         </table></div>
+      </div>
+      </div>
+      <div id="invTabCats" class="hidden">
+      <div class="card" id="catCard" style="margin-bottom:16px">
+        <h3 style="margin:0 0 4px;font-size:16px">الأقسام</h3>
+        <p class="mini" style="margin:0 0 10px">الأقسام بقت بيانات حقيقية: كل صنف بيتبع قسم من دول، ومينفعش تمسح قسم فيه أصناف.</p>
+        <form id="catForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px" autocomplete="off">
+          <div style="flex:1;min-width:200px"><label for="catName">اسم القسم</label><input id="catName" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <button type="submit" class="btn-green">إضافة قسم</button>
+        </form>
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>القسم</th><th>عدد الأصناف</th><th></th></tr></thead><tbody id="catBody"></tbody></table></div>
+      </div>
       </div>
     </section>
 
@@ -419,8 +456,8 @@
       <div class="card" id="supReportsCard" style="margin-top:16px">
         <h3 style="margin:0 0 10px;font-size:16px">تقارير الموردين والمشتريات</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
-          <div class="field" style="min-width:150px"><label for="srFrom">من تاريخ</label><input id="srFrom" type="date" /></div>
-          <div class="field" style="min-width:150px"><label for="srTo">إلى تاريخ</label><input id="srTo" type="date" /></div>
+          <div class="field" style="min-width:150px"><label for="srFrom">من تاريخ</label><input id="srFrom" type="date" autocomplete="off" /></div>
+          <div class="field" style="min-width:150px"><label for="srTo">إلى تاريخ</label><input id="srTo" type="date" autocomplete="off" /></div>
           <button type="button" class="btn-green btn-sm" id="srRun">تحديث</button>
           <div class="chip">تكلفة البضاعة المشتراة: <b id="srPurchTotal">—</b></div>
         </div>
@@ -443,28 +480,28 @@
     <section id="view-shift" class="hidden">
       <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px">
         <h3 style="margin-top:0">فتح وردية</h3>
-        <p class="hint-line">لازم تفتح وردية قبل أول عملية بيع. العُهدة (النقدية الافتتاحية) بتتسجل مع الوردية وبتتستخدم في حساب الزيادة/العجز في تقرير Z.</p>
+        <p class="hint-line">لازم تفتح وردية قبل أول عملية بيع. العُهدة (النقدية الافتتاحية) بتتسجل مع الوردية، وبتتستخدم في حساب الزيادة/العجز وقت تقفيل الوردية.</p>
         <div class="form-grid">
-          <div><label for="openFloat">العُهدة الافتتاحية (ج)</label><input id="openFloat" type="number" min="0" step="0.5" value="0" dir="ltr" style="text-align:left" /></div>
+          <div><label for="openFloat">العُهدة الافتتاحية (ج)</label><input id="openFloat" type="number" min="0" step="0.5" value="0" dir="ltr" style="text-align:left" autocomplete="off" /></div>
           <div style="display:flex;align-items:flex-end"><button class="btn-green" id="openShiftBtn" style="width:100%">فتح الوردية</button></div>
         </div>
       </div>
       <div class="grid kpis" style="margin-bottom:16px">
         <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
         <div class="card kpi"><div class="num" id="shiftTotal">٠٫٠٠ ج</div><div class="lbl">صافي مبيعات الوردية</div></div>
-        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة / فيزا / محفظة</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl" id="shiftCashLabel">كاش في الدرج</div><div class="mini" id="shiftMethodBreak" style="margin-top:4px;line-height:1.7"></div></div>
         <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
       </div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
         <div class="card">
-          <h3 style="margin-top:0">تقرير X — قراءة الوردية</h3>
+          <h3 style="margin-top:0">تقرير وردية</h3>
           <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">لقطة لحظية لمبيعات الوردية من غير ما تقفلها. تقدر تطالعه وتطبعه أي عدد من المرات أثناء الوردية.</p>
-          <button class="btn-green" id="printXBtn" style="width:100%">معاينة وطباعة تقرير X</button>
+          <button class="btn-green" id="printXBtn" style="width:100%">معاينة وطباعة تقرير وردية</button>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">تقرير Z — إغلاق الوردية</h3>
-          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بتدخل النقدية المعدودة، والنظام يحسب المتوقع والفرق (زيادة/عجز) ويقفل الوردية نهائياً ويطبع تقرير Z.</p>
-          <button class="btn-orange" id="printZBtn" style="width:100%">إغلاق الوردية وطباعة تقرير Z</button>
+          <h3 style="margin-top:0">تقفيل وردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بتدخل النقدية المعدودة، والنظام يحسب المتوقع والفرق (زيادة/عجز)، ويقفل الوردية نهائياً، ويطبع تقرير الوردية.</p>
+          <button class="btn-orange" id="printZBtn" style="width:100%">تقفيل الوردية وطباعة التقرير</button>
         </div>
       </div>
       <div class="card" style="margin-top:16px">
@@ -477,7 +514,7 @@
     <section id="view-audit" class="hidden">
       <div class="card">
         <div class="toolbar"><h3 style="margin:0;font-size:18px">سجل التعديلات</h3><div class="spacer"></div>
-          <select id="auditFilter" style="max-width:220px">
+          <select id="auditFilter" style="max-width:220px" autocomplete="off">
             <option value="">كل العمليات</option>
             <option value="discount">خصومات</option>
             <option value="return">مرتجعات</option>
@@ -501,43 +538,32 @@
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:16px">
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:16px">تسجيل حركة مخزون</h3>
-          <form id="stkMoveForm">
-            <div class="field"><label for="stkSearch">الصنف</label><input id="stkSearch" placeholder="اسم الصنف أو الباركود" /></div>
+          <form id="stkMoveForm" autocomplete="off">
+            <div class="field"><label for="stkSearch">الصنف</label><input id="stkSearch" placeholder="اسم الصنف أو الباركود" autocomplete="off" type="search" name="q-stksearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
             <div id="stkPick" style="margin-top:6px"></div>
             <div id="stkPicked" style="margin:6px 0"></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
               <div class="field" style="flex:1;min-width:130px"><label for="stkKind">نوع الحركة</label>
-                <select id="stkKind"><option value="adjust_in">إضافة للمخزون</option><option value="adjust_out">خصم من المخزون</option><option value="waste">هالك</option><option value="count">جرد (زيادة)</option></select>
+                <select id="stkKind" autocomplete="off"><option value="adjust_in">إضافة للمخزون</option><option value="adjust_out">خصم من المخزون</option><option value="waste">هالك</option><option value="count">جرد (زيادة)</option></select>
               </div>
-              <div class="field" style="flex:1;min-width:100px"><label for="stkQty">الكمية</label><input id="stkQty" type="number" step="0.001" min="0" dir="ltr" style="text-align:left" /></div>
+              <div class="field" style="flex:1;min-width:100px"><label for="stkQty">الكمية</label><input id="stkQty" type="number" step="0.001" min="0" dir="ltr" style="text-align:left" autocomplete="off" /></div>
             </div>
-            <div class="field"><label for="stkReason">السبب (مطلوب للهالك والنقص)</label><input id="stkReason" placeholder="كسر، انتهاء صلاحية، فرق جرد…" /></div>
-            <div class="field"><label for="stkNoteField">ملاحظات</label><input id="stkNoteField" /></div>
+            <div class="field"><label for="stkReason">السبب (مطلوب للهالك والنقص)</label><input id="stkReason" placeholder="كسر، انتهاء صلاحية، فرق جرد…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+            <div class="field"><label for="stkNoteField">ملاحظات</label><input id="stkNoteField" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             <button type="submit" class="btn-green" style="width:100%">تسجيل الحركة</button>
           </form>
         </div>
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:16px">تشغيلات الصنف وصلاحيتها</h3>
-          <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>التكلفة</th><th></th></tr></thead><tbody id="stkBatches"></tbody></table></div>
+          <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>التشغيلة</th><th>المتبقي</th><th>التكلفة</th><th></th></tr></thead><tbody id="stkBatches"></tbody></table></div>
         </div>
-      </div>
-      <div class="card" style="margin-bottom:16px">
-        <h3 style="margin:0 0 10px;font-size:16px">تقرير الصلاحية</h3>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
-          <div class="field" style="min-width:130px"><label for="expDays">خلال كام يوم</label><input id="expDays" type="number" value="30" min="1" dir="ltr" style="text-align:left" /></div>
-          <button type="button" class="btn-green btn-sm" id="expRun">تحديث</button>
-        </div>
-        <h4 style="margin:0 0 6px;font-size:14px">منتهي الصلاحية</h4>
-        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead><tbody id="expExpired"></tbody></table></div>
-        <h4 style="margin:14px 0 6px;font-size:14px">قريب الانتهاء</h4>
-        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead><tbody id="expSoon"></tbody></table></div>
       </div>
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin:0 0 10px;font-size:16px">تحويل لفرع تاني</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-          <div class="field" style="flex:1;min-width:180px"><label for="trBranch">الفرع المستلم</label><input id="trBranch" placeholder="فرع المنيا" /></div>
-          <div class="field" style="flex:1;min-width:180px"><label for="trNotes">ملاحظات</label><input id="trNotes" /></div>
-          <div class="field" style="flex:2;min-width:200px"><label for="trSearch">بحث عن صنف</label><input id="trSearch" /></div>
+          <div class="field" style="flex:1;min-width:180px"><label for="trBranch">الفرع المستلم</label><input id="trBranch" placeholder="فرع المنيا" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="field" style="flex:1;min-width:180px"><label for="trNotes">ملاحظات</label><input id="trNotes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="field" style="flex:2;min-width:200px"><label for="trSearch">بحث عن صنف</label><input id="trSearch" autocomplete="off" type="search" name="q-trsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
         </div>
         <div id="trPick" style="margin-top:8px"></div>
         <div style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>المتاح</th><th></th></tr></thead><tbody id="trLines"></tbody></table></div>
@@ -547,8 +573,8 @@
       <div class="card" style="overflow:auto">
         <h3 style="margin:0 0 10px;font-size:16px">سجل الحركات</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
-          <div class="field" style="min-width:150px"><label for="stkFrom">من</label><input id="stkFrom" type="date" /></div>
-          <div class="field" style="min-width:150px"><label for="stkTo">إلى</label><input id="stkTo" type="date" /></div>
+          <div class="field" style="min-width:150px"><label for="stkFrom">من</label><input id="stkFrom" type="date" autocomplete="off" /></div>
+          <div class="field" style="min-width:150px"><label for="stkTo">إلى</label><input id="stkTo" type="date" autocomplete="off" /></div>
           <button type="button" class="btn-green btn-sm" id="stkRun">تحديث</button>
         </div>
         <table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>الموظف</th></tr></thead><tbody id="stkMoves"></tbody></table>
@@ -560,19 +586,24 @@
       <div id="supNote"></div>
       <div class="card" style="margin-bottom:16px">
         <h3 id="supFormTitle" style="margin:0 0 12px;font-size:16px">إضافة مورد</h3>
-        <form id="supForm">
+        <form id="supForm" autocomplete="off">
           <input type="hidden" id="supId" />
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-            <div class="field" style="flex:1;min-width:170px"><label for="supName">اسم المورد</label><input id="supName" required /></div>
-            <div class="field" style="flex:1;min-width:140px"><label for="supPhone">التليفون</label><input id="supPhone" dir="ltr" style="text-align:left" /></div>
-            <div class="field" style="flex:1;min-width:150px"><label for="supOpening">رصيد افتتاحي (ج)</label><input id="supOpening" type="number" step="0.25" value="0" dir="ltr" style="text-align:left" /></div>
-            <div class="field" style="flex:1;min-width:170px"><label for="supNotes">ملاحظات</label><input id="supNotes" /></div>
+            <div class="field" style="flex:1;min-width:170px"><label for="supName">اسم المورد</label><input id="supName" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supPhone">التليفون</label><input id="supPhone" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+            <div class="field" style="flex:1;min-width:150px"><label for="supOpening">رصيد افتتاحي (ج)</label><input id="supOpening" type="number" step="0.25" value="0" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+            <div class="field" style="flex:1;min-width:170px"><label for="supNotes">ملاحظات</label><input id="supNotes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             <button type="submit" class="btn-green">حفظ</button>
             <button type="button" class="btn-ghost" id="supCancelEdit">إلغاء</button>
           </div>
         </form>
       </div>
       <div class="card" style="padding:0;overflow:auto">
+        <div class="toolbar" style="padding:12px 12px 0">
+          <div class="grow"><label for="supSearch">بحث بالاسم أو التليفون</label>
+            <input id="supSearch" placeholder="اكتب اسم المورد أو رقم التليفون…" autocomplete="off" type="search" name="q-supsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
+          <button type="button" class="btn-ghost" id="supSearchClear" title="مسح البحث">✕ مسح</button>
+        </div>
         <table style="width:100%;border-collapse:collapse">
           <thead><tr><th>المورد</th><th>التليفون</th><th>الرصيد</th><th>إجراءات</th></tr></thead>
           <tbody id="supBody"></tbody>
@@ -599,21 +630,21 @@
         <div class="card" style="margin-bottom:12px;overflow:auto">
           <h4 style="margin:0 0 8px;font-size:15px">الفواتير</h4>
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>الإجمالي</th><th>المدفوع</th><th>التاريخ</th></tr></thead><tbody id="supInvoices"></tbody></table>
-          <form id="supInvForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
-            <div class="field" style="flex:1;min-width:130px"><label for="supInvNo">رقم فاتورة المورد</label><input id="supInvNo" dir="ltr" style="text-align:left" /></div>
-            <div class="field" style="flex:1;min-width:120px"><label for="supInvTotal">الإجمالي (ج)</label><input id="supInvTotal" type="number" step="0.25" dir="ltr" style="text-align:left" /></div>
-            <div class="field" style="flex:1;min-width:140px"><label for="supInvDate">التاريخ</label><input id="supInvDate" type="date" /></div>
+          <form id="supInvForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px" autocomplete="off">
+            <div class="field" style="flex:1;min-width:130px"><label for="supInvNo">رقم فاتورة المورد</label><input id="supInvNo" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+            <div class="field" style="flex:1;min-width:120px"><label for="supInvTotal">الإجمالي (ج)</label><input id="supInvTotal" type="number" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supInvDate">التاريخ</label><input id="supInvDate" type="date" autocomplete="off" /></div>
             <button type="submit" class="btn-green btn-sm">تسجيل فاتورة</button>
           </form>
         </div>
         <div class="card" style="overflow:auto">
           <h4 style="margin:0 0 8px;font-size:15px">المدفوعات</h4>
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th><th>ملاحظات</th></tr></thead><tbody id="supPayments"></tbody></table>
-          <form id="supPayForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
-            <div class="field" style="flex:1;min-width:120px"><label for="supPayAmount">المبلغ (ج)</label><input id="supPayAmount" type="number" step="0.25" dir="ltr" style="text-align:left" /></div>
-            <div class="field" style="flex:1;min-width:120px"><label for="supPayMethod">الطريقة</label><select id="supPayMethod"><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="check">شيك</option></select></div>
-            <div class="field" style="flex:1;min-width:140px"><label for="supPayDate">التاريخ</label><input id="supPayDate" type="date" /></div>
-            <div class="field" style="flex:1;min-width:150px"><label for="supPayNote">ملاحظات</label><input id="supPayNote" /></div>
+          <form id="supPayForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px" autocomplete="off">
+            <div class="field" style="flex:1;min-width:120px"><label for="supPayAmount">المبلغ (ج)</label><input id="supPayAmount" type="number" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+            <div class="field" style="flex:1;min-width:120px"><label for="supPayMethod">الطريقة</label><select id="supPayMethod" autocomplete="off"><option value="cash">نقدي</option><option value="bank">تحويل بنكي</option><option value="check">شيك</option></select></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="supPayDate">التاريخ</label><input id="supPayDate" type="date" autocomplete="off" /></div>
+            <div class="field" style="flex:1;min-width:150px"><label for="supPayNote">ملاحظات</label><input id="supPayNote" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             <button type="submit" class="btn-green btn-sm">تسجيل دفعة</button>
           </form>
         </div>
@@ -641,9 +672,9 @@
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin:0 0 12px;font-size:16px">أمر شراء جديد</h3>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-          <div class="field" style="flex:1;min-width:200px"><label for="poSupplier">المورد</label><select id="poSupplier"></select></div>
-          <div class="field" style="flex:2;min-width:220px"><label for="poSearch">بحث عن صنف</label><input id="poSearch" placeholder="اسم الصنف أو الباركود" /></div>
-          <div class="field" style="flex:1;min-width:180px"><label for="poNotes">ملاحظات</label><input id="poNotes" /></div>
+          <div class="field" style="flex:1;min-width:200px"><label for="poSupplier">المورد</label><select id="poSupplier" autocomplete="off"></select></div>
+          <div class="field" style="flex:2;min-width:220px"><label for="poSearch">بحث عن صنف</label><input id="poSearch" placeholder="اسم الصنف أو الباركود" autocomplete="off" type="search" name="q-posearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
+          <div class="field" style="flex:1;min-width:180px"><label for="poNotes">ملاحظات</label><input id="poNotes" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
         </div>
         <div id="poPick" style="margin-top:8px"></div>
         <div style="overflow:auto;margin-top:8px">
@@ -662,7 +693,7 @@
         <h3 id="recTitle" style="margin:0 0 10px;font-size:16px"></h3>
         <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية المستلمة</th><th>التكلفة الفعلية (ج)</th><th>الإجمالي</th></tr></thead><tbody id="recLines"></tbody></table>
         <div class="totals" style="margin-top:10px"><div class="row grand"><span>تكلفة الاستلام</span><span id="recTotal">٠٫٠٠ ج</span></div></div>
-        <div class="field" style="margin-top:10px"><label for="recPay">الدفع</label><select id="recPay"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
+        <div class="field" style="margin-top:10px"><label for="recPay">الدفع</label><select id="recPay" autocomplete="off"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
         <div style="display:flex;gap:10px;margin-top:10px">
           <button class="btn-green" id="recConfirm" style="flex:1">تأكيد الاستلام وزيادة المخزون</button>
           <button class="btn-ghost" id="recCancel">إلغاء</button>
@@ -671,15 +702,16 @@
 
       <div class="card">
         <h3 style="margin:0 0 10px;font-size:16px">استلام مباشر (من غير أمر شراء)</h3>
+        <div id="dirStamp" class="mini" style="margin:-4px 0 8px"></div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-          <div class="field" style="flex:1;min-width:200px"><label for="recSupplier">المورد</label><select id="recSupplier"></select></div>
-          <div class="field" style="flex:2;min-width:220px"><label for="dirSearch">بحث عن صنف</label><input id="dirSearch" placeholder="اسم الصنف أو الباركود" /></div>
+          <div class="field" style="flex:1;min-width:200px"><label for="recSupplier">المورد</label><select id="recSupplier" autocomplete="off"></select></div>
+          <div class="field" style="flex:2;min-width:220px"><label for="dirSearch">بحث عن صنف</label><input id="dirSearch" placeholder="اسم الصنف أو الباركود" autocomplete="off" type="search" name="q-dirsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
         </div>
         <div id="dirPick" style="margin-top:8px"></div>
         <div style="overflow:auto;margin-top:8px">
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة (ج)</th><th></th></tr></thead><tbody id="dirLines"></tbody></table>
         </div>
-        <div class="field" style="margin-top:10px"><label for="recDirPay">الدفع</label><select id="recDirPay"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
+        <div class="field" style="margin-top:10px"><label for="recDirPay">الدفع</label><select id="recDirPay" autocomplete="off"><option value="credit" selected>على الحساب (آجل) — يزيد المستحق للمورد</option><option value="cash">نقدي دلوقتي — يتسجل مدفوع</option></select></div>
         <button class="btn-green" id="dirConfirm" style="width:100%;margin-top:10px">تسجيل الاستلام</button>
       </div>
     </section>
@@ -689,12 +721,12 @@
       <div id="usersNote"></div>
       <div class="card" style="margin-bottom:16px">
         <h3 id="userFormTitle" style="margin:0 0 12px;font-size:16px">إضافة مستخدم</h3>
-        <form id="userAddForm">
+        <form id="userAddForm" autocomplete="off">
           <input type="hidden" id="userEditId" />
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-            <div class="field" style="flex:1;min-width:180px"><label for="uName">الاسم</label><input id="uName" placeholder="اسم المستخدم" required /></div>
-            <div class="field" style="flex:1;min-width:160px"><label for="uRole">الدور</label><select id="uRole"></select></div>
-            <div class="field" style="flex:1;min-width:140px"><label for="uPin">الرقم السري</label><input id="uPin" type="password" inputmode="numeric" placeholder="••••" style="direction:ltr;text-align:left" /></div>
+            <div class="field" style="flex:1;min-width:180px"><label for="uName">الاسم</label><input id="uName" placeholder="اسم المستخدم" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-uname" /></div>
+            <div class="field" style="flex:1;min-width:160px"><label for="uRole">الدور</label><select id="uRole" autocomplete="off"></select></div>
+            <div class="field" style="flex:1;min-width:140px"><label for="uPin">الرقم السري</label><input id="uPin" type="password" inputmode="numeric" placeholder="••••" style="direction:ltr;text-align:left" autocomplete="one-time-code" /></div>
             <button type="submit" class="btn-green">حفظ</button>
             <button type="button" class="btn-ghost" id="userCancelEdit">إلغاء</button>
           </div>
@@ -711,8 +743,8 @@
     <!-- ===== الأدوار والصلاحيات ===== -->
     <section id="view-roles" class="hidden">
       <div class="card" style="margin-bottom:16px">
-        <form id="roleForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-          <div class="field" style="flex:1;min-width:200px"><label for="newRoleName">دور جديد</label><input id="newRoleName" placeholder="مثال: أمين المخزن" /></div>
+        <form id="roleForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap" autocomplete="off">
+          <div class="field" style="flex:1;min-width:200px"><label for="newRoleName">دور جديد</label><input id="newRoleName" placeholder="مثال: أمين المخزن" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
           <button type="submit" class="btn-green">إضافة دور</button>
         </form>
         <div class="mini" style="margin-top:8px">الصلاحيات بتتنفذ على السيرفر — لو الدور مش مفعّل له صلاحية، العملية نفسها بتترفض مش بس الزرار بيختفي.</div>
@@ -723,28 +755,28 @@
     <section id="view-promotions" class="hidden">
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">عرض جديد</h3>
-        <form id="promoForm" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-          <div class="field" style="flex:1;min-width:200px"><label for="promoName">اسم العرض</label><input id="promoName" placeholder="مثال: خصم ١٠٪ على الأرز" /></div>
-          <div class="field"><label for="promoKind">النوع</label><select id="promoKind">
+        <form id="promoForm" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end" autocomplete="off">
+          <div class="field" style="flex:1;min-width:200px"><label for="promoName">اسم العرض</label><input id="promoName" placeholder="مثال: خصم ١٠٪ على الأرز" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="field"><label for="promoKind">النوع</label><select id="promoKind" autocomplete="off">
             <option value="percent">نسبة مئوية</option>
             <option value="amount">مبلغ ثابت</option>
             <option value="qty_break">سعر كمية</option>
             <option value="bxgy">اشتر X خد Y</option>
           </select></div>
-          <div class="field"><label for="promoScope">بيتطبق على</label><select id="promoScope">
+          <div class="field"><label for="promoScope">بيتطبق على</label><select id="promoScope" autocomplete="off">
             <option value="product">صنف</option>
             <option value="category">فئة</option>
           </select></div>
-          <div class="field" id="promoFProduct" style="min-width:180px"><label for="promoProduct">الصنف</label><select id="promoProduct"></select></div>
-          <div class="field" id="promoFCategory" style="min-width:180px"><label for="promoCategory">الفئة</label><input id="promoCategory" list="promoCats" placeholder="مثال: مشروبات" /><datalist id="promoCats"></datalist></div>
-          <div class="field" id="promoFPercent"><label for="promoPercent">النسبة ٪</label><input id="promoPercent" type="number" min="0" max="100" step="0.5" dir="ltr" /></div>
-          <div class="field" id="promoFAmount"><label for="promoAmount">المبلغ (ج)</label><input id="promoAmount" inputmode="decimal" dir="ltr" /></div>
-          <div class="field" id="promoFQty"><label for="promoMinQty">الكمية</label><input id="promoMinQty" type="number" min="0" step="1" dir="ltr" /></div>
-          <div class="field" id="promoFQty2"><label for="promoBundle">بسعر (ج)</label><input id="promoBundle" inputmode="decimal" dir="ltr" /></div>
-          <div class="field" id="promoFBxgy"><label for="promoBuy">اشتر</label><input id="promoBuy" type="number" min="0" step="1" dir="ltr" /></div>
-          <div class="field" id="promoFBxgy2"><label for="promoFree">خد مجاناً</label><input id="promoFree" type="number" min="0" step="1" dir="ltr" /></div>
-          <div class="field"><label for="promoStart">من تاريخ</label><input id="promoStart" type="date" dir="ltr" /></div>
-          <div class="field"><label for="promoEnd">لحد تاريخ (اختياري)</label><input id="promoEnd" type="date" dir="ltr" /></div>
+          <div class="field" id="promoFProduct" style="min-width:180px"><label for="promoProduct">الصنف</label><select id="promoProduct" autocomplete="off"></select></div>
+          <div class="field" id="promoFCategory" style="min-width:180px"><label for="promoCategory">الفئة</label><input id="promoCategory" list="promoCats" placeholder="مثال: مشروبات" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /><datalist id="promoCats"></datalist></div>
+          <div class="field" id="promoFPercent"><label for="promoPercent">النسبة ٪</label><input id="promoPercent" type="number" min="0" max="100" step="0.5" dir="ltr" autocomplete="off" /></div>
+          <div class="field" id="promoFAmount"><label for="promoAmount">المبلغ (ج)</label><input id="promoAmount" inputmode="decimal" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="field" id="promoFQty"><label for="promoMinQty">الكمية</label><input id="promoMinQty" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
+          <div class="field" id="promoFQty2"><label for="promoBundle">بسعر (ج)</label><input id="promoBundle" inputmode="decimal" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="field" id="promoFBxgy"><label for="promoBuy">اشتر</label><input id="promoBuy" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
+          <div class="field" id="promoFBxgy2"><label for="promoFree">خد مجاناً</label><input id="promoFree" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
+          <div class="field"><label for="promoStart">من تاريخ</label><input id="promoStart" type="date" dir="ltr" autocomplete="off" /></div>
+          <div class="field"><label for="promoEnd">لحد تاريخ (اختياري)</label><input id="promoEnd" type="date" dir="ltr" autocomplete="off" /></div>
           <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="promoActive" checked> مفعّل</label>
           <button type="submit" class="btn-green" id="promoSubmit">إضافة العرض</button>
           <button type="button" class="btn-ghost hidden" id="promoCancel">إلغاء التعديل</button>
@@ -754,6 +786,8 @@
       <div id="promoList"></div>
     </section>
 
+    <section id="view-labels" class="hidden"></section>
+    <section id="view-cash" class="hidden"></section>
     <section id="view-settings" class="hidden">
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">وضع التشغيل</h3>
@@ -764,8 +798,8 @@
         <p class="hint-line" id="modeHint"></p>
         <div id="sbBox" class="hidden">
           <div class="form-grid">
-            <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" /></div>
-            <div class="full"><label for="sbKey">anon public key</label><input id="sbKey" dir="ltr" style="text-align:left" placeholder="eyJhbGciOi…" /></div>
+            <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sburl" /></div>
+            <div class="full"><label for="sbKey">anon public key</label><input id="sbKey" dir="ltr" style="text-align:left" placeholder="eyJhbGciOi…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sbkey" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
           </div>
           <p class="hint-line" style="margin-top:8px">مفتاح <b>service_role</b> ممنوع يتحط هنا. كل الكتابة بتمر على دوال RPC بتتحقق من الهاش والصلاحيات على السيرفر.</p>
           <div class="toolbar"><button class="btn-green btn-sm" id="saveSbBtn">حفظ واختبار الاتصال</button><button class="btn-ghost btn-sm" id="syncNowBtn">مزامنة الآن</button></div>
@@ -775,17 +809,16 @@
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">بيانات المحل والفاتورة</h3>
         <div class="form-grid">
-          <div><label for="stName">اسم المحل</label><input id="stName" /></div>
-          <div><label for="stPhone">تليفون</label><input id="stPhone" dir="ltr" style="text-align:left" /></div>
-          <div class="full"><label for="stAddress">العنوان</label><input id="stAddress" /></div>
-          <div><label for="stTax">الرقم الضريبي</label><input id="stTax" dir="ltr" style="text-align:left" /></div>
-          <div><label for="stRegister">رقم الكاشير / الماكينة</label><input id="stRegister" dir="ltr" style="text-align:left" /></div>
-          <div><label for="stVat">نسبة الضريبة %</label><input id="stVat" type="number" min="0" max="100" step="0.5" dir="ltr" style="text-align:left" /></div>
-          <div><label for="stVatMode">طريقة الضريبة</label><select id="stVatMode"><option value="included">شاملة (مستخرجة من السعر)</option><option value="added">تتحسب فوق السعر</option></select></div>
-          <div><label for="stScale">باركود الميزان</label><select id="stScale"><option value="weight">الخمس أرقام = الوزن بالجرام</option><option value="value">الخمس أرقام = القيمة بالقروش</option></select></div>
-          <div><label for="stQr">نص الـ QR في الفاتورة</label><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" /></div>
-          <div><label for="stLoyaltyEarn">كل كام جنيه = نقطة</label><input id="stLoyaltyEarn" type="number" min="0" step="0.5" dir="ltr" style="text-align:left" placeholder="10" /></div>
-          <div><label for="stLoyaltyValue">قيمة النقطة بالجنيه</label><input id="stLoyaltyValue" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" placeholder="1" /></div>
+          <div><label for="stName">اسم المحل</label><input id="stName" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stPhone">تليفون</label><input id="stPhone" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="full"><label for="stAddress">العنوان</label><input id="stAddress" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stTax">الرقم الضريبي</label><input id="stTax" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stRegister">رقم الكاشير / الماكينة</label><input id="stRegister" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stVat">نسبة الضريبة %</label><input id="stVat" type="number" min="0" max="100" step="0.5" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+          <div><label for="stVatMode">طريقة الضريبة</label><select id="stVatMode" autocomplete="off"><option value="included">شاملة (مستخرجة من السعر)</option><option value="added">تتحسب فوق السعر</option></select></div>
+          <div><label for="stQr">نص الـ QR في الفاتورة</label><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stLoyaltyEarn">كل كام جنيه = نقطة</label><input id="stLoyaltyEarn" type="number" min="0" step="0.5" dir="ltr" style="text-align:left" placeholder="10" autocomplete="off" /></div>
+          <div><label for="stLoyaltyValue">قيمة النقطة بالجنيه</label><input id="stLoyaltyValue" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" placeholder="1" autocomplete="off" /></div>
         </div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-green btn-sm" id="saveStoreBtn">حفظ بيانات المحل</button></div>
       </div>
@@ -793,8 +826,8 @@
         <h3 style="margin-top:0">أرقام سرية</h3>
         <p class="hint-line">كل الأرقام السرية بتتخزن مشفّرة (PBKDF2-SHA256) ومفيش طريقة تتعرض تاني من الشاشة. لو حد نسي رقمه، المدير يعمل رقم جديد من هنا.</p>
         <div class="form-grid">
-          <div><label for="pinUserId">المستخدم</label><select id="pinUserId"></select></div>
-          <div><label for="pinNew">رقم سري جديد</label><input id="pinNew" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" /></div>
+          <div><label for="pinUserId">المستخدم</label><select id="pinUserId" autocomplete="off"></select></div>
+          <div><label for="pinNew">رقم سري جديد</label><input id="pinNew" type="password" inputmode="numeric" minlength="4" dir="ltr" style="text-align:left" autocomplete="one-time-code" /></div>
         </div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-orange btn-sm" id="setPinBtn">تعيين الرقم السري</button><button class="btn-ghost btn-sm" id="addUserBtn">+ إضافة مستخدم</button></div>
       </div>
@@ -820,20 +853,20 @@
 <div id="prodModal" class="modal-bg hidden">
   <div class="modal">
     <h3 id="prodModalTitle">إضافة صنف</h3>
-    <form id="prodForm">
+    <form id="prodForm" autocomplete="off">
       <input type="hidden" id="pfId" />
       <div class="form-grid">
-        <div class="full"><label for="pfName">اسم الصنف</label><input id="pfName" required /></div>
-        <div><label for="pfBarcode">الباركود</label><input id="pfBarcode" style="direction:ltr;text-align:left" required /></div>
-        <div><label for="pfItemCode">كود الميزان (٥ أرقام، اختياري)</label><input id="pfItemCode" dir="ltr" style="text-align:left" maxlength="5" placeholder="00123" /></div>
-        <div><label for="pfCat">القسم</label><select id="pfCat" required></select><div class="mini" id="pfCatHint" style="margin-top:4px">القسم بيتضاف من كارت «الأقسام» فوق</div><input id="pfCatText" class="hidden" placeholder="اسم القسم" /></div>
-        <div><label for="pfUnit">الوحدة</label><select id="pfUnit"><option value="piece">قطعة</option><option value="carton">كرتونة</option><option value="kg">كيلو</option></select></div>
-        <div id="pfFactorWrap"><label for="pfFactor">عدد القطع في الكرتونة</label><input id="pfFactor" type="number" min="1" step="1" value="1" dir="ltr" style="text-align:left" /><div class="mini" style="margin-top:4px">للمشتريات بس: عدد القطع اللي بتتحول لكمية الصنف</div></div>
-        <div><label for="pfBuy">سعر الشراء (ج) <span id="pfBuyUnit">للقطعة</span></label><input id="pfBuy" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfSell">سعر البيع (ج) <span id="pfSellUnit">للقطعة</span></label><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfQty">الكمية الحالية (<span id="pfQtyUnit">قطعة</span>)</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" /></div>
-        <div><label for="pfMin">حد تنبيه النقص (<span id="pfMinUnit">قطعة</span>)</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" /></div>
-        <div class="full"><label for="pfExpiry">تاريخ انتهاء الصلاحية</label><input id="pfExpiry" type="date" /></div>
+        <div class="full"><label for="pfName">اسم الصنف</label><input id="pfName" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="pfBarcode">الباركود</label><input id="pfBarcode" style="direction:ltr;text-align:left" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="pfCat">القسم</label><select id="pfCat" required autocomplete="off"></select><div class="mini" id="pfCatHint" style="margin-top:4px">القسم بيتضاف من كارت «الأقسام» فوق</div><input id="pfCatText" class="hidden" placeholder="اسم القسم" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+        <div><label for="pfUnit">الوحدة</label><select id="pfUnit" autocomplete="off"><option value="piece">قطعة</option><option value="carton">كرتونة</option></select></div>
+        <div id="pfFactorWrap"><label for="pfFactor">عدد القطع في الكرتونة</label><input id="pfFactor" type="number" min="1" step="1" value="1" dir="ltr" style="text-align:left" autocomplete="off" /><div class="mini" style="margin-top:4px">للمشتريات بس: عدد القطع اللي بتتحول لكمية الصنف</div></div>
+        <div><label for="pfBuy">سعر الشراء (ج) <span id="pfBuyUnit">للقطعة</span></label>
+          <div class="price-row"><input id="pfBuy" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" autocomplete="off" /><button type="button" class="btn-ghost btn-sm price-edit" id="pfBuyEdit" title="تعديل سعر الشراء">✎ تعديل</button></div></div>
+        <div><label for="pfSell">سعر البيع (ج) <span id="pfSellUnit">للقطعة</span></label>
+          <div class="price-row"><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" autocomplete="off" /><button type="button" class="btn-ghost btn-sm price-edit" id="pfSellEdit" title="تعديل سعر البيع">✎ تعديل</button></div></div>
+        <div><label for="pfQty">الكمية الحالية (<span id="pfQtyUnit">قطعة</span>)</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" autocomplete="off" /></div>
+        <div><label for="pfMin">حد تنبيه النقص (<span id="pfMinUnit">قطعة</span>)</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" autocomplete="off" /></div>
       </div>
       <div class="actions"><button type="submit" class="btn-green">حفظ الصنف</button><button type="button" class="btn-ghost" id="prodCancel">إلغاء</button></div>
     </form>
@@ -846,8 +879,8 @@
     <h3 id="pinModalTitle">رقم سر المدير مطلوب</h3>
     <p class="hint-line" id="pinModalNote"></p>
     <div id="pinModalErr" class="err hidden"></div>
-    <form id="pinModalForm">
-      <div class="field"><label for="mgrPin">الرقم السري للمدير</label><input id="mgrPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left" required /></div>
+    <form id="pinModalForm" autocomplete="off">
+      <div class="field"><label for="mgrPin">الرقم السري للمدير</label><input id="mgrPin" type="password" inputmode="numeric" autocomplete="one-time-code" dir="ltr" style="text-align:left" required /></div>
       <div class="actions"><button type="submit" class="btn-green">تأكيد</button><button type="button" class="btn-ghost" id="pinModalCancel">إلغاء</button></div>
     </form>
   </div>
@@ -856,9 +889,10 @@
 <!-- نافذة إغلاق الوردية -->
 <div id="zModal" class="modal-bg hidden">
   <div class="modal">
-    <h3>إغلاق الوردية — تقرير Z</h3>
+    <h3>تقفيل الوردية</h3>
     <div id="zSummary"></div>
-    <div class="field" style="margin-top:12px"><label for="zCounted">النقدية المعدودة فعلياً (ج)</label><input id="zCounted" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" /></div>
+    <div id="zDenoms" style="margin-top:12px"></div>
+    <div class="field" style="margin-top:12px"><label for="zCounted">النقدية المعدودة فعلياً (ج)</label><input id="zCounted" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
     <div id="zCalc"></div>
     <div class="actions"><button class="btn-orange" id="zConfirmBtn">تأكيد الإغلاق وطباعة Z</button><button class="btn-ghost" id="zCancelBtn">إلغاء</button></div>
   </div>
@@ -913,6 +947,46 @@
   }, true);
 })();
 </script>
+<nav id="mobileBar" class="mobile-bar" style="display:none" aria-label="التنقل السريع">
+  <button type="button" class="mb-btn active" data-target="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
+  <button type="button" class="mb-btn" data-target="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
+  <button type="button" class="mb-btn" data-target="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
+  <button type="button" class="mb-btn" id="mbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>القائمة</button>
+</nav>
+<div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+<button type="button" id="cartBar" class="cart-bar hidden" style="display:none">
+  <span class="cb-count">0</span>
+  <span class="cb-total"></span>
+  <span class="cb-go">عرض السلة ↑</span>
+</button>
 <script type="module" src="js/main.js"></script>
+
+<!-- ===== تكويد منتج (سريع) ===== -->
+<div id="quickCodeModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:520px">
+    <h3 style="margin-top:0">تكويد منتج</h3>
+    <p class="mini" style="margin-top:0">امسح الباركود أو اكتبه، وبعدها الاسم والقسم والوحدة وسعر البيع وسعر الشراء. لو الباركود متسجل قبل كده، هيقولك على المنتج الموجود ويوديك له بدل ما يعمل نسخة تانية.</p>
+    <div class="form-grid">
+      <div class="full"><label for="qcBarcode">الباركود</label><input id="qcBarcode" dir="ltr" style="text-align:left" placeholder="امسح الباركود أو اكتبه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+      <div class="full" id="qcDup" style="display:none"></div>
+      <div class="full"><label for="qcName">اسم المنتج</label><input id="qcName" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+      <div><label for="qcCat">القسم</label><select id="qcCat" autocomplete="off"></select></div>
+      <div><label for="qcUnit">الوحدة</label><select id="qcUnit" autocomplete="off"><option value="piece">قطعة</option><option value="carton">كرتونة</option></select></div>
+      <div><label for="qcSell">سعر البيع (ج)</label><input id="qcSell" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
+      <div><label for="qcBuy">سعر الشراء (ج)</label><input id="qcBuy" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
+      <div class="full" id="qcNewCatRow" style="display:none">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="qcNewCatName" placeholder="اسم القسم الجديد" style="flex:1;min-width:160px" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <button type="button" class="btn-green btn-sm" id="qcNewCatSave">إضافة القسم</button>
+          <button type="button" class="btn-ghost btn-sm" id="qcNewCatCancel">تراجع</button>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar" style="margin-top:14px">
+      <button type="button" class="btn-green" id="qcSave">حفظ وتكويد</button>
+      <button type="button" class="btn-ghost" id="qcCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

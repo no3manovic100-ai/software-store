@@ -1,6 +1,6 @@
 /* عامل الخدمة (service worker) — بيخلي الكاشير يفتح ويشتغل من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD تحت عشان المتصفح ينزّل نسخة جديدة. */
-var BUILD = "2026-12-09.101";
+var BUILD = "2026-12-21.1";
 var CACHE = "pos-" + BUILD;
 var SCOPE = self.registration.scope;
 
@@ -12,6 +12,8 @@ var PRECACHE = [
   "./js/config.js",
   "./js/util.js",
   "./js/money.js",
+  "./js/paymethods.js",
+  "./js/supplierpaymethods.js",
   "./js/db.js",
   "./js/api.js",
   "./js/auth.js",
@@ -27,12 +29,15 @@ var PRECACHE = [
   "./js/views/shift.js",
   "./js/views/audit.js",
   "./js/views/users.js",
-  "./js/views/roles.js",
   "./js/views/suppliers.js",
   "./js/views/customers.js",
   "./js/views/purchases.js",
   "./js/views/stock.js",
-  "./js/views/settings.js"
+  "./js/views/settings.js",
+  "./js/views/roles.js",
+  "./js/views/promotions.js",
+  "./js/views/extras.js",
+  "./js/promo.js"
 ];
 
 self.addEventListener("install", function(e){
@@ -72,7 +77,7 @@ self.addEventListener("fetch", function(e){
   // التنقل: الشبكة الأول (عشان أي نسخة جديدة تظهر فوراً)، ولو مفيش نت نرجع للكاش
   if(req.mode === "navigate"){
     e.respondWith(
-      fetch(req).then(function(res){
+      fetch(req, { cache: "no-cache" }).then(function(res){
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(new URL("./index.html", SCOPE).href, copy); });
         return res;
@@ -85,17 +90,21 @@ self.addEventListener("fetch", function(e){
     return;
   }
 
-  // الملفات: من الكاش فوراً + تحديث في الخلفية
+  // الملفات: الشبكة الأول (عشان أي تعديل يظهر من أول تحديث للصفحة)،
+  // ولو النت بطيء أكتر من ٣٫٥ ثانية أو مقطوع بنرجع للكاش.
+  var cached = caches.match(req, { ignoreSearch: true });
+  var net = fetch(req, { cache: "no-cache" }).then(function(res){
+    if(res && res.status === 200){
+      var copy = res.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, copy); });
+    }
+    return res;
+  }).catch(function(){ return null; });
+  var slow = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 3500); });
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function(hit){
-      var net = fetch(req).then(function(res){
-        if(res && res.status === 200){
-          var copy = res.clone();
-          caches.open(CACHE).then(function(c){ c.put(req, copy); });
-        }
-        return res;
-      }).catch(function(){ return hit; });
-      return hit || net;
+    Promise.race([net, slow]).then(function(res){
+      if(res) return res;
+      return cached.then(function(hit){ return hit || net; });
     })
   );
 });

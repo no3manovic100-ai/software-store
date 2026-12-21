@@ -2,9 +2,14 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-09.105";
+var APP_VERSION = "2026-12-21.1";
 
 var DEFAULT_CFG = {
+  /* باركود الميزان: إعدادات جهاز محلية بتتحفظ مع cfg وبتتعدّل من الإعدادات */
+  scale_enabled: true,
+  scale_prefix: "2",
+  scale_format: "weight",
+  scale_item_digits: 5,
   sb_url: "https://usvjempuolhcfqokssby.supabase.co",
   sb_key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ"
 };
@@ -16,6 +21,7 @@ var S = {
   user:null,
   users:[],
   products:[],
+  archivedProducts:[],
   shift:null,
   cart:[],
   ret:null,

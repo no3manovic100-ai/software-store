@@ -1,4 +1,5 @@
 import { isCloud, sbRpc } from "../api.js";
+import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
 import { $, esc, toast } from "../util.js";
 
@@ -25,16 +26,14 @@ function permBoxes(role){
   var groups = {};
   CATALOG.forEach(function(p){ (groups[p.grp] = groups[p.grp] || []).push(p); });
   return Object.keys(groups).map(function(g){
-    return '<div style="margin:6px 0 10px">'
-      + '<div class="mini" style="margin-bottom:4px">'+esc(GRP_NAMES[g]||g)+'</div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:6px 16px">'
+    return '<div style="margin:4px 0 8px">'
+      + '<div class="mini" style="margin-bottom:2px;font-weight:700">'+esc(GRP_NAMES[g]||g)+'</div>'
+      + '<div class="perm-grid">'
       + groups[g].map(function(p){
           var on = (role.perms||[]).indexOf(p.key) >= 0;
-          return '<label style="display:flex;align-items:center;gap:6px;font-size:13px">'
+          return '<label title="'+esc(PERM_NOTES[p.key]||p.name)+'">'
             + '<input type="checkbox" data-role="'+esc(role.id)+'" data-perm="'+esc(p.key)+'"'+(on?' checked':'')+'>'
-            + '<span>'+esc(p.name)
-            + (PERM_NOTES[p.key] ? '<span class="mini" style="display:block;font-weight:400;opacity:.8">'+esc(PERM_NOTES[p.key])+'</span>' : '')
-            + '</span></label>';
+            + '<span>'+esc(p.name)+'</span></label>';
         }).join("")
       + '</div></div>';
   }).join("");
@@ -50,8 +49,17 @@ function renderRoles(){
     $("rolesList").innerHTML = '<div class="card">إدارة الأدوار بتحتاج اتصال بالإنترنت.</div>';
     return;
   }
-  $("rolesList").innerHTML = ROLES.map(function(r){
-    return '<div class="card" style="margin-bottom:12px">'
+  var _savedRole = null;
+  try{ _savedRole = localStorage.getItem("pos_roles_current"); }catch(e){}
+  var _curRole = ROLES.some(function(r){ return String(r.id) === String(_savedRole); }) ? String(_savedRole) : (ROLES[0] ? String(ROLES[0].id) : "");
+  $("rolesList").innerHTML =
+    '<div class="settings-nav" role="group" aria-label="الأدوار">'
+    + ROLES.map(function(r){
+        return '<button type="button" class="settings-nav-btn'+(String(r.id)===_curRole?' active':'')+'" data-rolebtn="'+esc(r.id)+'" aria-pressed="'+(String(r.id)===_curRole)+'">'+esc(r.name)+'</button>';
+      }).join("")
+    + '</div>'
+    + ROLES.map(function(r){
+    return '<div class="card role-card'+(String(r.id)===_curRole?'':' hidden')+'" data-rolecard="'+esc(r.id)+'">'
       + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
       +   '<input class="role-name" data-rid="'+esc(r.id)+'" value="'+esc(r.name)+'" style="font-weight:700;font-size:15px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:180px">'
       +   (r.is_system ? '<span class="chip">دور مبدئي</span>' : '<span class="chip">'+esc(String(r.users||0))+' مستخدم</span>')
@@ -63,28 +71,46 @@ function renderRoles(){
       + '</div>';
   }).join("") || '<div class="card">مفيش أدوار.</div>';
 
+  document.querySelectorAll("[data-rolebtn]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var rid = this.getAttribute("data-rolebtn");
+      try{ localStorage.setItem("pos_roles_current", rid); }catch(e){}
+      document.querySelectorAll("[data-rolecard]").forEach(function(c){ c.classList.toggle("hidden", c.getAttribute("data-rolecard") !== rid); });
+      document.querySelectorAll("[data-rolebtn]").forEach(function(x){
+        var on = x.getAttribute("data-rolebtn") === rid;
+        x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+  });
+
   document.querySelectorAll("[data-rsave]").forEach(function(b){
-    b.addEventListener("click", async function(){
+    b.addEventListener("click", function(){
       var rid = this.getAttribute("data-rsave");
       var name = (document.querySelector('.role-name[data-rid="'+rid+'"]')||{}).value || "";
       var perms = [];
       document.querySelectorAll('input[type=checkbox][data-role="'+rid+'"]').forEach(function(c){ if(c.checked) perms.push(c.getAttribute("data-perm")); });
-      try{
-        await sbRpc("pos_role_save", { p_token:S.sbToken, p_payload:{ id:rid, name:name.trim(), perms:perms } });
-        toast("اتحفظت صلاحيات "+name.trim());
-        await loadRoles(); renderRoles();
-      } catch(e){ toast("مقدرناش نحفظ: "+(e.message||e)); }
+      /* حفظ صلاحيات/اسم دور موجود = تعديل، بيحتاج رقم سر المدير حتى لو اللي داخل مدير */
+      requireManager("حفظ صلاحيات الدور — محتاج رقم سر المدير", async function(){
+        try{
+          await sbRpc("pos_role_save", { p_token:S.sbToken, p_payload:{ id:rid, name:name.trim(), perms:perms } });
+          toast("اتحفظت صلاحيات "+name.trim());
+          await loadRoles(); renderRoles();
+        } catch(e){ toast("مقدرناش نحفظ: "+(e.message||e)); }
+      }, true);
     });
   });
 
   document.querySelectorAll("[data-rdel]").forEach(function(b){
-    b.addEventListener("click", async function(){
-      if(!confirm("تحذف الدور ده؟")) return;
-      try{
-        await sbRpc("pos_role_delete", { p_token:S.sbToken, p_role_id:this.getAttribute("data-rdel") });
-        toast("اتحذف الدور");
-        await loadRoles(); renderRoles();
-      } catch(e){ toast("مقدرناش نحذف: "+(e.message||e)); }
+    b.addEventListener("click", function(){
+      var rid = this.getAttribute("data-rdel");
+      requireManager("حذف دور — محتاج رقم سر المدير", async function(){
+        if(!confirm("تحذف الدور ده؟")) return;
+        try{
+          await sbRpc("pos_role_delete", { p_token:S.sbToken, p_role_id:rid });
+          toast("اتحذف الدور");
+          await loadRoles(); renderRoles();
+        } catch(e){ toast("مقدرناش نحذف: "+(e.message||e)); }
+      }, true);
     });
   });
 }

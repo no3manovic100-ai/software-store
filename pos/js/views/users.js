@@ -1,6 +1,8 @@
 import { isCloud, sbRpc } from "../api.js";
+import { refreshRememberUsers, requireManager } from "../auth.js";
 import { S, can } from "../config.js";
-import { $, esc, toast } from "../util.js";
+import { dbGet, dbPut } from "../db.js";
+import { $, esc, genModal, toast } from "../util.js";
 
 
 /* ===================== المستخدمون ===================== */
@@ -20,6 +22,15 @@ async function loadUsers(){
     S.users = USERS.filter(function(u){ return u.active; }).map(function(u){
       return { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true };
     });
+    /* والنسخة المحلية + «تذكرني» كمان، عشان تبديل المستخدم يلاقي
+       الجديد/اللي اتشغّل فوراً من غير دخول جديد (الـPIN المحلي يفضل) */
+    for(var i=0;i<USERS.length;i++){
+      var u = USERS[i];
+      var old = await dbGet("users", u.id);
+      var rec = Object.assign({}, old || {}, { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:!!u.active });
+      await dbPut("users", rec);
+    }
+    refreshRememberUsers();
   }
   return true;
 }
@@ -30,6 +41,38 @@ function roleOptions(sel){
   return ROLES.map(function(r){
     return '<option value="'+esc(r.id)+'"'+(r.id===sel?' selected':'')+'>'+esc(r.name)+'</option>';
   }).join("");
+}
+
+
+/* حذف نهائي: الفواتير والورديات والحركات القديمة حافظة اسم الموظف كنص،
+   والسيرفر بيصفّر الرابط بس (pos_user_delete) فالتاريخ يفضل باسمه.
+   ممنوع حذف النفس أو آخر مدير شغال — والسيرفر بيفرض نفس القواعد. */
+function confirmDeleteUser(u){
+  if(S.user && S.user.id === u.id) return toast("مش ممكن تحذف حسابك انت");
+  var activeManagers = USERS.filter(function(x){ return x.active && x.role === "manager"; });
+  if(u.active && u.role === "manager" && activeManagers.length <= 1)
+    return toast("ده آخر مدير شغال في المحل — عيّن مدير تاني الأول");
+  genModal("حذف مستخدم نهائياً",
+    '<p style="margin:0 0 8px">هتحذف حساب <b>'+esc(u.name)+'</b> نهائياً ومش هينفع يرجع، وجلساته المفتوحة هتتلغي على طول.</p>'
+    + '<p class="mini" style="margin:0">الفواتير والورديات والحركات القديمة هتفضل موجودة وباسم '+esc(u.name)+' زي ما هي، الحذف للحساب بس. لو عايز توقفه مؤقتاً استخدم «إيقاف» بدل الحذف.</p>',
+    [{ label:"حذف نهائي", cls:"btn-red", cb: async function(){
+      try{
+        await sbRpc("pos_user_delete", { p_token:S.sbToken, p_user_id:u.id });
+      } catch(e){
+        var m = String((e && e.message) || e || "");
+        if(/pos_user_delete|schema cache|PGRST202|could not find|does not exist/i.test(m))
+          toast("حذف المستخدم لسه مش مفعّل على السيرفر — لازم ملف db/2026-12-19-delete-user.sql يتنفذ الأول، ودلوقتي تقدر توقّف الحساب بدل الحذف.");
+        else
+          toast("مقدرناش نحذف: "+m);
+        return false; /* النافذة تفضل مفتوحة عشان الرسالة تتقري */
+      }
+      if($("userEditId").value === u.id){
+        $("userEditId").value = ""; $("uName").value = ""; $("uPin").value = "";
+        $("userFormTitle").textContent = "إضافة مستخدم";
+      }
+      toast("اتحذف حساب "+u.name+" نهائياً");
+      await loadUsers(); renderUsers();
+    } }]);
 }
 
 
@@ -53,24 +96,33 @@ function renderUsers(){
       + '<td>'+esc(u.role_name||"")+'</td>'
       + '<td>'+(u.active?'<span class="badge ok">شغال</span>':'<span class="badge warn">موقوف</span>')+'</td>'
       + '<td style="direction:ltr;text-align:right"><span class="mini">'+esc(String(u.id).slice(0,8))+'</span></td>'
-      + '<td style="white-space:nowrap">'
+      + '<td style="white-space:normal">'
       +   '<button class="btn-ghost btn-sm" data-uedit="'+esc(u.id)+'">تعديل</button> '
       +   '<button class="btn-ghost btn-sm" data-upin="'+esc(u.id)+'">تصفير الرقم السري</button> '
-      +   '<button class="btn-ghost btn-sm" data-utog="'+esc(u.id)+'">'+(u.active?'إيقاف':'تشغيل')+'</button>'
+      +   '<button class="btn-ghost btn-sm" data-utog="'+esc(u.id)+'">'+(u.active?'إيقاف':'تشغيل')+'</button> '
+      +   '<button class="btn-ghost btn-sm" data-udel="'+esc(u.id)+'" style="color:var(--red,#b3261e)">حذف</button>'
       + '</td></tr>';
   }).join("") || '<tr><td colspan="5" class="empty-note">مفيش مستخدمين.</td></tr>';
 
-  var bs = document.querySelectorAll("[data-uedit],[data-upin],[data-utog]");
+  var bs = document.querySelectorAll("[data-uedit],[data-upin],[data-utog],[data-udel]");
   for(var i=0;i<bs.length;i++){
-    bs[i].addEventListener("click", async function(){
-      var id = this.getAttribute("data-uedit") || this.getAttribute("data-upin") || this.getAttribute("data-utog");
+    bs[i].addEventListener("click", function(){
+      var btn = this;
+      var id = btn.getAttribute("data-uedit") || btn.getAttribute("data-upin") || btn.getAttribute("data-utog") || btn.getAttribute("data-udel");
       var u = USERS.filter(function(x){ return x.id===id; })[0];
       if(!u) return;
+      /* أي تعديل/حذف/تشغيل/إيقاف على مستخدم موجود بيحتاج رقم سر المدير الأول، حتى لو اللي داخل مدير */
+      var note = btn.hasAttribute("data-udel") ? "حذف مستخدم — محتاج رقم سر المدير"
+        : btn.hasAttribute("data-upin") ? "تصفير الرقم السري — محتاج رقم سر المدير"
+        : btn.hasAttribute("data-utog") ? (u.active ? "إيقاف مستخدم" : "تشغيل مستخدم") + " — محتاج رقم سر المدير"
+        : "تعديل مستخدم — محتاج رقم سر المدير";
+      requireManager(note, async function(){
+      if(btn.hasAttribute("data-udel")){ confirmDeleteUser(u); return; }
       try{
-        if(this.hasAttribute("data-utog")){
+        if(btn.hasAttribute("data-utog")){
           await sbRpc("pos_user_set_active", { p_token:S.sbToken, p_user_id:id, p_active:!u.active });
           toast(u.active ? "اتوقف حساب "+u.name : "اتفعّل حساب "+u.name);
-        } else if(this.hasAttribute("data-upin")){
+        } else if(btn.hasAttribute("data-upin")){
           var pin = prompt("الرقم السري الجديد لـ "+u.name+" (٤ أرقام على الأقل):");
           if(!pin) return;
           await sbRpc("pos_user_reset_pin", { p_token:S.sbToken, p_user_id:id, p_pin:pin });
@@ -86,6 +138,7 @@ function renderUsers(){
         }
         await loadUsers(); renderUsers();
       } catch(e){ toast("مقدرناش: "+(e.message||e)); }
+      }, true);
     });
   }
   if(!$("uRole").options.length || !$("uRole").value) $("uRole").innerHTML = roleOptions($("uRole").value || null);

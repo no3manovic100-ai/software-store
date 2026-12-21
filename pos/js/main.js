@@ -8,6 +8,89 @@ import { addToCart } from "./views/cashier.js";
 import { restoreRemember, startSession } from "./auth.js";
 import { showSetup, showStoreLogin } from "./views/setup.js";
 
+/* ===== منع كارت «حفظ كلمة السر» / اقتراحات الدخول من كروم =====
+   كروم كان بيطلّع قائمة بيانات الدخول المحفوظة (Manage passwords)
+   عند التركيز في خانات البحث، لأنه بيخمّن إنها خانة اسم مستخدم.
+   الحارس ده بيعلّم كل خانة بره فورم دخول المحل الحقيقي (#storeForm):
+   autocomplete=off، وخانات كلمة السر/PIN بره الدخول one-time-code
+   (كروم بيتجاهل off على خانات كلمة السر، وone-time-code بيمنع كارت الحفظ)،
+   وخانات البحث type=search + name=q-… + علامات تجاهل مديري كلمات السر،
+   وreadonly لحد أول تركيز/ضغطة عشان الاقتراح مايطلعش أصلاً — وبيتشال
+   في نفس لحظة التركيز فالكتابة وقارئ الباركود مايتأثروش (خانة الباركود
+   نفسها مش readonly). القيم المقصودة current/new-password وone-time-code
+   بتفضل زي ما هي (تهيئة/استرجاع كلمة سر المحل). */
+(function(){
+  var KEEP = { "current-password": 1, "new-password": 1, "one-time-code": 1 };
+  var SKIP = { hidden: 1, checkbox: 1, radio: 1, file: 1, submit: 1, button: 1, image: 1, reset: 1 };
+
+  function armReadonly(el){
+    if(el._acGuard) return;
+    el._acGuard = true;
+    if(document.activeElement !== el && !el.value) el.readOnly = true;
+    el.addEventListener("pointerdown", function(){ el.readOnly = false; });
+    el.addEventListener("focus", function(){ el.readOnly = false; });
+    el.addEventListener("blur", function(){ if(!el.value) el.readOnly = true; });
+  }
+
+  function fix(el){
+    if(!el || el.nodeType !== 1) return;
+    var tag = el.tagName;
+    if(tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return;
+    if(el.closest && el.closest("#storeForm")) return; /* دخول المحل الحقيقي: مايتلمسش */
+    var type = (el.getAttribute("type") || (tag === "INPUT" ? "text" : tag)).toLowerCase();
+    if(tag === "INPUT" && SKIP[type]) return;
+    var name = el.getAttribute("name") || "";
+    var isSearch = type === "search" || /search/i.test(el.id || "") || /search/i.test(name);
+    if(isSearch && type === "text"){
+      try{ el.setAttribute("type", "search"); type = "search"; }catch(e){}
+    }
+    var ac = (el.getAttribute("autocomplete") || "").toLowerCase();
+    if(!KEEP[ac]) el.setAttribute("autocomplete", type === "password" ? "one-time-code" : "off");
+    if(type === "text" || type === "search" || tag === "TEXTAREA"){
+      el.setAttribute("autocorrect", "off");
+      el.setAttribute("autocapitalize", "off");
+      el.setAttribute("spellcheck", "false");
+    }
+    if(isSearch || el.id === "searchInput"){
+      el.setAttribute("data-lpignore", "true");
+      el.setAttribute("data-1p-ignore", "");
+      el.setAttribute("data-form-type", "other");
+      if(!name || /user|email|pass|login/i.test(name)){
+        el.setAttribute("name", "q-" + (el.id || "search").toLowerCase());
+      }
+      if(isSearch) armReadonly(el);
+    }
+  }
+
+  function fixAll(root){
+    if(!root || root.nodeType !== 1 && root !== document) return;
+    if(root !== document) fix(root);
+    if(root.querySelectorAll){
+      var els = root.querySelectorAll("input,textarea,select");
+      for(var i = 0; i < els.length; i++) fix(els[i]);
+      var forms = root.querySelectorAll("form");
+      for(var j = 0; j < forms.length; j++){
+        if(forms[j].id !== "storeForm") forms[j].setAttribute("autocomplete", "off");
+      }
+    }
+  }
+
+  fixAll(document);
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", function(){ fixAll(document); });
+  }
+  /* خانات بتترسم بعدين من الـ views: بنعلّمها أول ما تدخل الصفحة.
+     بنراقب إضافة عناصر بس (مش attributes) فمفيش لوب من تعديلاتنا. */
+  if(window.MutationObserver && document.documentElement){
+    new MutationObserver(function(muts){
+      for(var i = 0; i < muts.length; i++){
+        var added = muts[i].addedNodes;
+        for(var k = 0; k < added.length; k++) fixAll(added[k]);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+
 
 /* سقف زمني محلي — عشان الملف ده مايعتمدش على تصدير جديد في api.js */
 function withTimeout(p, ms){
@@ -55,7 +138,7 @@ function bootWatchdog(){
 async function boot(){
   bootWatchdog();
   try {
-    if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
+    if($("buildStamp")) $("buildStamp").innerHTML = 'إصدار <span dir="ltr">' + APP_VERSION + "</span>";
     bootMark("فتح قاعدة البيانات");
     await openDB();
     bootMark("قراءة الإعدادات");
@@ -99,7 +182,7 @@ if(_br) _br.addEventListener("click", hardReload);
    في نسخة الملف الواحد (file://) بنسيبها — مفيش service worker من غير سيرفر. */
 if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !document.documentElement.hasAttribute("data-offline-build")){
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register(new URL("sw.js", document.baseURI).href).catch(function(){ /* مش مشكلة: التطبيق شغال عادي */ });
+    navigator.serviceWorker.register(new URL("sw.js", document.baseURI).href, { updateViaCache: "none" }).then(function(r){ try{ r.update(); }catch(e){} }).catch(function(){ /* مش مشكلة: التطبيق شغال عادي */ });
     // نسخة جديدة من عامل الخدمة مسكت الصفحة: تحديث واحد عشان الملفات تبقى كلها من نفس الإصدار
     var hadCtl = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function(){
@@ -120,3 +203,230 @@ boot();
 
 
 export { boot };
+
+
+/* ===== تحسينات الهاتف: الشريط السفلي، الدرج، شريط السلة ===== */
+(function(){
+  var side = document.querySelector(".sidebar");
+  var bar  = document.getElementById("mobileBar");
+  var bd   = document.getElementById("drawerBackdrop");
+  var cb   = document.getElementById("cartBar");
+  if(!side || !bar || !bd) return;
+
+  var MQ = window.matchMedia("(max-width:760px)");
+  function isPhone(){ return MQ.matches; }
+  var appEl = document.getElementById("app");
+  function syncNav(){
+    var authed = appEl && !appEl.classList.contains("hidden");
+    bar.style.display = (authed && isPhone()) ? "flex" : "none";
+  }
+  if(MQ.addEventListener) MQ.addEventListener("change", syncNav);
+  else if(MQ.addListener) MQ.addListener(syncNav);
+  setInterval(syncNav, 400);
+  syncNav();
+
+  /* فتح/قفل القائمة الجانبية، وبنحط خطوة في الهيستوري عشان زرار الرجوع
+     في الموبايل يقفل القائمة بدل ما يخرج من الصفحة. */
+  var _drawerHist = false;
+  function openDrawer(on){
+    var wasOpen = side.classList.contains("open");
+    side.classList.toggle("open", on);
+    bd.classList.toggle("hidden", !on);
+    document.body.classList.toggle("drawer-open", on);
+    if(on && !wasOpen && isPhone() && !_drawerHist){
+      try{ history.pushState({ posDrawer: 1 }, ""); _drawerHist = true; }catch(e){}
+    }
+    if(!on && wasOpen && _drawerHist){
+      _drawerHist = false;
+      try{ history.back(); }catch(e){}
+    }
+  }
+  window.addEventListener("popstate", function(){
+    if(side.classList.contains("open")){ _drawerHist = false; openDrawer(false); }
+  });
+  if(window.POS) window.POS.closeDrawer = function(){ openDrawer(false); };
+  /* أي ضغطة على أي زرار جوه القائمة (تاب، خروج، تبديل مستخدم) تقفل القائمة */
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.closest(".sidebar .nav-btn")){ setTimeout(function(){ openDrawer(false); }, 0); }
+  }, true);
+  function setActive(v){
+    var bs = bar.querySelectorAll(".mb-btn");
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle("active", bs[i].getAttribute("data-target")===v);
+  }
+  bar.addEventListener("click", function(e){
+    var b = e.target.closest(".mb-btn");
+    if(!b) return;
+    if(b.id==="mbMore"){ openDrawer(!side.classList.contains("open")); return; }
+    var v = b.getAttribute("data-target");
+    var src = document.querySelector('#mainNav .nav-btn[data-view="'+v+'"]');
+    if(src) src.click();
+    openDrawer(false);
+    setActive(v);
+  });
+  bd.addEventListener("click", function(){ openDrawer(false); });
+
+  if(!cb) return;
+  cb.addEventListener("click", function(){
+    var card = document.querySelector(".cart-card");
+    if(card) card.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  var cnt = cb.querySelector(".cb-count"), tot = cb.querySelector(".cb-total");
+  setInterval(function(){
+    var pos = document.getElementById("view-pos");
+    var onPos = pos && !pos.classList.contains("hidden");
+    var n = (S && S.cart) ? S.cart.length : 0;
+    if(!onPos || !n || !isPhone()){ cb.classList.add("hidden"); cb.style.display = "none"; return; }
+    cb.classList.remove("hidden");
+    cb.style.display = "flex";
+    cnt.textContent = n;
+    var g = document.getElementById("tGrand");
+    tot.textContent = g ? g.textContent : "";
+  }, 400);
+})();
+
+/* على الهاتف الجداول بتتعرض كروت مكدسة (CSS)، وكل خلية محتاجة عنوان
+   عمودها في data-label عشان يظهر فوق القيمة. بننسخ نص الـ th لكل td
+   في نفس العمود، وبنعيد التعليم دوريًا عشان الصفوف اللي بتترسم بعدين. */
+(function(){
+  function label(){
+    var tables = document.querySelectorAll("table");
+    for(var i=0;i<tables.length;i++){
+      var t = tables[i];
+      if(t.closest("#printArea,.preview-doc")) continue;
+      var heads = t.querySelectorAll("thead th");
+      if(!heads.length) continue;
+      var rows = t.querySelectorAll("tbody tr");
+      for(var r=0;r<rows.length;r++){
+        var cells = rows[r].children;
+        for(var c=0;c<cells.length;c++){
+          var td = cells[c];
+          if(td.tagName !== "TD") continue;
+          var txt = heads[c] ? heads[c].textContent.trim() : "";
+          if(td.getAttribute("data-label") !== txt) td.setAttribute("data-label", txt);
+        }
+      }
+    }
+  }
+  label();
+  setInterval(label, 1200);
+})();
+
+/* إخفاء شريط التنقل قبل تسجيل الدخول (شاشات الدخول/التهيئة) */
+(function(){
+  var appEl = document.getElementById("app");
+  function sync(){
+    if(!appEl) return;
+    var authed = !appEl.classList.contains("hidden");
+    document.body.classList.toggle("no-app-chrome", !authed);
+    if(!authed){
+      var nb = document.getElementById("mobileBar"); if(nb) nb.style.display = "none";
+      var side = document.querySelector(".sidebar");
+      if(side && side.classList.contains("open")){ side.classList.remove("open"); }
+      var bd = document.getElementById("drawerBackdrop");
+      if(bd) bd.classList.add("hidden");
+    }
+  }
+  sync();
+  setInterval(sync, 300);
+})();
+
+/* تحميل طرق الدفع المحفوظة قبل أول رسم لأزرار الدفع */
+import("./paymethods.js").then(function(PM){
+  return PM.loadMethods().then(function(){ return import("./views/cashier.js"); })
+    .then(function(C){ if(C && C.renderPayButtons) C.renderPayButtons(); });
+}).catch(function(){});
+
+/* ===== إظهار/إخفاء القائمة الجانبية بزر الهامبرجر =====
+   بنغيّر عرض الشريط نفسه (inline) مش بالكود بس، عشان يشتغل حتى لو نسخة
+   قديمة من الـ CSS لسه في الكاش، والضغط بيتفهم بالتفويض على المستند. */
+(function(){
+  var MQ = window.matchMedia("(max-width:760px)");
+  function side(){ return document.querySelector(".sidebar"); }
+  function apply(){
+    var el = side();
+    if(!el) return;
+    if(MQ.matches){
+      el.style.display = "";
+      document.body.classList.remove("nav-hidden");
+      return;
+    }
+    var hidden = false;
+    try{ hidden = localStorage.getItem("pos_nav_hidden") === "1"; }catch(e){}
+    el.style.display = hidden ? "none" : "";
+    document.body.classList.toggle("nav-hidden", hidden);
+    var tg = document.getElementById("navToggle");
+    if(tg) tg.setAttribute("aria-expanded", hidden ? "false" : "true");
+  }
+  apply();
+  if(MQ.addEventListener) MQ.addEventListener("change", apply); else if(MQ.addListener) MQ.addListener(apply);
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("#navToggle") : null;
+    if(!btn) return;
+    e.preventDefault();
+    if(MQ.matches){
+      var more = document.getElementById("mbMore");
+      if(more){ more.click(); return; }
+      var el = side(), bd = document.getElementById("drawerBackdrop");
+      if(el){ el.classList.toggle("open"); if(bd) bd.classList.toggle("hidden", !el.classList.contains("open")); }
+      return;
+    }
+    var hidden = false;
+    try{ hidden = localStorage.getItem("pos_nav_hidden") === "1"; }catch(e){}
+    try{ localStorage.setItem("pos_nav_hidden", hidden ? "0" : "1"); }catch(e){}
+    apply();
+  });
+  setInterval(apply, 1500);
+})();
+
+/* ===== الهبوط على الكاشير دايماً =====
+   بنمسح أي صفحة محفوظة من «تذكرني»، وبنجبر الشاشة على الكاشير بعد التحميل
+   وبعد الرجوع للتطبيق، مهما كانت آخر صفحة. */
+(function(){
+  function forceCashier(){
+    try{
+      var rm = JSON.parse(localStorage.getItem("pos_remember_v1") || "null");
+      if(rm && rm.view){ delete rm.view; localStorage.setItem("pos_remember_v1", JSON.stringify(rm)); }
+    }catch(e){}
+    var app = document.getElementById("app");
+    if(app && !app.classList.contains("hidden")){
+      try{ switchView("pos"); }catch(e){}
+    }
+  }
+  window.addEventListener("load", function(){ setTimeout(forceCashier, 700); });
+})();
+
+
+/* ===================== الثيم (فاتح / غامق) =====================
+   افتراضياً بنمشي على إعداد الجهاز، والزرار بيثبّت اختيار صريح بيتحفظ
+   في الجهاز وبيغلب إعداد النظام بعد كده. */
+function currentTheme(){
+  var t = document.documentElement.getAttribute("data-theme");
+  if(t === "light" || t === "dark") return t;
+  try{ if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark"; }catch(e){}
+  return "light";
+}
+
+function paintThemeBtn(){
+  var b = document.getElementById("themeBtn");
+  if(!b) return;
+  var t = currentTheme();
+  b.textContent = t === "dark" ? "🌙 غامق" : "☀️ فاتح";
+  b.setAttribute("title", t === "dark" ? "تحويل للوضع الفاتح" : "تحويل للوضع الغامق");
+}
+
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  try{ localStorage.setItem("pos_theme", t); }catch(e){}
+  paintThemeBtn();
+}
+
+(function(){
+  var b = document.getElementById("themeBtn");
+  if(b && !b._wired){
+    b._wired = true;
+    b.addEventListener("click", function(){ applyTheme(currentTheme() === "dark" ? "light" : "dark"); });
+  }
+  paintThemeBtn();
+})();

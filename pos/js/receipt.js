@@ -3,6 +3,7 @@ import { dbAll } from "./db.js";
 import { $, dateStr, esc, fmtN, fmtP, fmtPnum, qtyLabel, timeStr, toast } from "./util.js";
 import { todaySales } from "./views/reports.js";
 import { payLabel, salePayments } from "./money.js";
+import * as PM from "./paymethods.js";
 import { printDoc } from "./print.js";
 import { shiftTotals } from "./views/shift.js";
 
@@ -23,6 +24,7 @@ function receiptHTML(sale, items){
       +'</div>';
   }).join("");
   return '<div class="receipt-v2">'
+    +(store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')
     +'<h4>'+esc(store.name)+'</h4>'
     +(store.address ? '<div class="c small">'+esc(store.address)+'</div>' : '')
     +(store.phone ? '<div class="c small">ت: '+esc(store.phone)+'</div>' : '')
@@ -42,16 +44,16 @@ function receiptHTML(sale, items){
     +'<div class="r"><span>الإجمالي الفرعي</span><span>'+fmtPnum(sale.subtotal)+'</span></div>'
     +(sale.discount - (sale.promo_disc||0) > 0 ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount - (sale.promo_disc||0))+'</span></div>' : '')
     +(sale.promo_disc ? '<div class="r"><span>خصم العروض</span><span>-'+fmtPnum(sale.promo_disc)+'</span></div>' : '')
-    +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
+    +'<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
-    +'<div class="r"><span>طريقة الدفع</span><span>'+payLabel(sale.pay_method)+'</span></div>'
+    +'<div class="r"><span>طريقة الدفع</span><span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span></div>'
     +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
     +(sale.credit_amount>0 ? '<div class="r"><span>'+(sale.type==="return"?"آجل اتخصم من المستحق":"آجل على العميل")+'</span><span>'+fmtPnum(sale.credit_amount)+'</span></div>' : '')
     +(sale.customer_balance!=null ? '<div class="r"><span>المستحق بعد الفاتورة</span><span>'+fmtPnum(sale.customer_balance)+'</span></div>' : '')
     +(sale.points_used>0 ? '<div class="r"><span>نقاط مستخدمة</span><span>'+fmtN(sale.points_used)+'</span></div>' : '')
     +(sale.points_earned>0 ? '<div class="r"><span>نقاط مكتسبة</span><span>'+fmtN(sale.points_earned)+'</span></div>' : '')
     +(pays.list.length>1 ? pays.list.map(function(x){
-        return '<div class="r"><span>'+payLabel(x.method)+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
+        return '<div class="r"><span>'+esc(PM.label(x.method))+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
       }).join("") : '')
     +(pays.cash>0 && sale.type!=="return" ? '<div class="r"><span>المدفوع نقدًا</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>الباقي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
     +(sale.reason ? '<div class="sep"></div><div class="small">السبب: '+esc(sale.reason)+'</div>' : '')
@@ -99,7 +101,7 @@ for(var pi=0;pi<prBtns.length;pi++){
 
 async function reportHTML(kind){
   var store = S.store, ts = (await todaySales()).filter(function(s){ return !s.void; });
-  var head = '<div class="receipt-v2"><h4>'+esc(store.name)+'</h4><div class="c small">'+dateStr(new Date())+' — '+esc(S.user.name)+'</div><div class="sep"></div>';
+  var head = '<div class="receipt-v2">'+(store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')+'<h4>'+esc(store.name)+'</h4><div class="c small">'+dateStr(new Date())+' — '+timeStr(new Date())+' — '+esc(S.user.name)+'</div><div class="sep"></div>';
   if(kind==="today"){
     var t = shiftTotals(ts);
     return head+'<div class="c" style="font-weight:900">تقرير مبيعات اليوم</div><div class="sep"></div>'

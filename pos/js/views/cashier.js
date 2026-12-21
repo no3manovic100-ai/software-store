@@ -1,12 +1,45 @@
 import { S } from "../config.js";
-import { $, esc, fmtP, qtyLabel, toast } from "../util.js";
-import { renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
+import * as PM from "../paymethods.js";
+import { $, esc, fmtP, normAr, paintPaged, parseScaleBarcode, prodThumb, qtyLabel, toast, unitLabel } from "../util.js";
+import { ensureCarts, renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
+
+/* ===================== شكل شاشة الكاشير: الأول / التاني =====================
+   الشكل الأول هو الحالي وافتراضي. الشكل التاني شاشة مقسومة: لوحة منتجات
+   غامقة (بحث + أقسام + كروت سعرها كبير) ولوحة فاتورة فاتحة (سطور جدول +
+   إجمالي كبير + دفع). التبديل من زرار في الشريط العلوي وبيتحفظ على الجهاز،
+   ونفس المنطق والعناصر شغالة في الشكلين. */
+/* التصميم الجديد (26 شاشة) هو الافتراضي، والتصميمان الحاليان محفوظان
+   للتبديل من الإعدادات أو زرار الشريط العلوي — من غير حذف أي شكل. */
+function posDesign(){
+  try{ var d = localStorage.getItem("pos_design"); if(d==="new"||d==="1"||d==="2") return d; }catch(e){}
+  return "new";
+}
+function posLayout2(){ return posDesign() !== "1"; }
+function applyPosLayout(){
+  var d = posDesign();
+  document.body.classList.toggle("pos2", d !== "1");
+  document.body.classList.toggle("design-new", d === "new");
+  document.body.setAttribute("data-design", d);
+  var b = $("layoutBtn");
+  if(b){
+    b.textContent = d==="new" ? "⇄ التصميم الأول" : d==="1" ? "⇄ التصميم التاني" : "⇄ التصميم الجديد";
+    b.setAttribute("title", "تبديل تصميم الشاشة");
+    b.setAttribute("aria-pressed", d!=="1" ? "true" : "false");
+  }
+  return d !== "1";
+}
+function setPosDesign(d){
+  try{ localStorage.setItem("pos_design", d); localStorage.setItem("pos_layout", d==="1"?"1":"2"); }catch(e){}
+  applyPosLayout(); renderCats(); renderProducts(); renderCart();
+}
+applyPosLayout();
 
 function renderCats(){
   var cats = ["الكل"];
   S.products.forEach(function(p){ if(p.category && cats.indexOf(p.category)<0) cats.push(p.category); });
   $("catChips").innerHTML = cats.map(function(c){
-    return '<button class="cat-chip'+(c===S.cat?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';
+    var n = c==="الكل" ? S.products.length : S.products.filter(function(p){ return p.category===c; }).length;
+    return '<button class="cat-chip'+(c===S.cat?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'<small class="cat-count">'+n+'</small></button>';
   }).join("");
   var bs = document.querySelectorAll(".cat-chip");
   for(var i=0;i<bs.length;i++){
@@ -14,88 +47,202 @@ function renderCats(){
   }
 }
 
+var PROD_PAGE = 60;
+var prodPage = { shown: PROD_PAGE }, _prodLastKey = null;
 function renderProducts(){
   // البحث والباركود بيضيّقوا القائمة المحلية كل ما يتكتب حرف — من غير أي اتصال بالسيرفر
-  var q = ($("searchInput").value||"").trim() || ($("barcodeInput").value||"").trim();
+  var q = ($("searchInput").value||"").trim(); /* خانة موحدة: باركود أو جزء من الاسم */
+  // الشكل الأول: مفيش أصناف غير لما يكتب أو يختار قسم. الشكل التاني:
+  // شبكة المنتجات باينة على طول زي شاشات نقاط البيع المقسومة.
+  var browsing = posLayout2() || !!q || (S.cat && S.cat !== "الكل");
+  if($("posIdle")) $("posIdle").classList.toggle("hidden", browsing);
+  if($("prodGrid")) $("prodGrid").classList.toggle("hidden", !browsing);
+  if($("catChips")) $("catChips").classList.toggle("hidden", !browsing);
+  if(!browsing){
+    $("prodGrid").innerHTML = "";
+    $("noProd").classList.add("hidden");
+    return;
+  }
+  var nq = normAr(q);
   var list = S.products.filter(function(p){
     return (S.cat==="الكل" || p.category===S.cat) &&
-      (!q || p.name.indexOf(q)>=0 || String(p.barcode).indexOf(q)>=0 || String(p.item_code||"").indexOf(q)>=0);
+      (!nq || normAr(p.name).indexOf(nq)>=0 || normAr(p.barcode).indexOf(nq)>=0 || normAr(p.item_code||"").indexOf(nq)>=0);
   });
-  $("prodGrid").innerHTML = list.map(function(p){
+  var key = (S.cat||"") + "|" + nq;
+  if(key !== _prodLastKey){ _prodLastKey = key; prodPage = { shown: PROD_PAGE }; } /* بحث/قسم جديد: العداد يرجع للأول */
+  paintPaged($("prodGrid"), list, function(p){
     var low = (p.stock_milli||0) <= (p.min_milli||0);
     var out = (p.stock_milli||0) <= 0;
-    return '<button class="prod'+(out?" out":"")+'" data-pid="'+esc(p.id)+'"><span class="pname">'+esc(p.name)+'</span>'
-      +'<span class="pstock'+(low?" low":"")+'">'+(out?"نفد من المخزون":"المخزون: "+qtyLabel(p.stock_milli||0, p.unit))+'</span>'
-      +'<span class="pprice">'+fmtP(p.sell_price)+'</span></button>';
-  }).join("");
+    if(posLayout2()){
+      /* كارت الشكل التاني: الاسم فوق، شريط سعر كبير، والمخزون تحته */
+      return '<button class="prod prod2'+(out?" out":"")+'" data-pid="'+esc(p.id)+'">'
+        +'<span class="pname">'+esc(p.name)+'</span>'
+        +'<span class="pprice2">'+fmtP(p.sell_price)+'</span>'
+        +'<span class="pstock2'+(low?" low":"")+'">'+qtyLabel(p.stock_milli||0, p.unit)+'</span></button>';
+    }
+    var th = prodThumb(p.name);
+    return '<button class="prod'+(out?" out":"")+'" data-pid="'+esc(p.id)+'">'
+      +'<span class="pthumb" style="background:'+th.bg+'"><span class="pstock-badge'+(low?" low":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span>'+esc(th.initial)+'</span>'
+      +'<span class="pname">'+esc(p.name)+'</span>'
+      +'<span class="punit">'+esc(unitLabel(p.unit))+'</span>'
+      +'<span class="prow"><span class="pprice">'+fmtP(p.sell_price)+'</span><span class="padd" aria-hidden="true">+</span></span></button>';
+  }, { state:prodPage, pageSize:PROD_PAGE, moreTag:"div", unit:"صنف", repaint:renderProducts,
+       after:function(){
+         var bs = document.querySelectorAll(".prod");
+         for(var i=0;i<bs.length;i++){
+           bs[i].addEventListener("click", function(){ addToCart(this.getAttribute("data-pid"), null); });
+         }
+       } });
   $("noProd").classList.toggle("hidden", list.length>0);
-  var bs = document.querySelectorAll(".prod");
-  for(var i=0;i<bs.length;i++){
-    bs[i].addEventListener("click", function(){ addToCart(this.getAttribute("data-pid"), null); });
-  }
 }
 
 $("searchInput").addEventListener("input", renderProducts);
-$("barcodeInput").addEventListener("input", renderProducts);
 
 
 
-/* باركود عادي + باركود ميزان 2 + 5 كود + 5 وزن/قيمة */
+/* باركود عادي: القارئ بيكتب الكود وينتهي بـ Enter */
 
-$("barcodeInput").addEventListener("keydown", function(e){
+$("searchInput").addEventListener("keydown", function(e){
   if(e.key!=="Enter") return;
   e.preventDefault();
   var code = this.value.trim();
   this.value = ""; this.focus();
   renderProducts();   // القارئ بيكتب بسرعة وينتهي بـ Enter: بعد المسح القائمة بترجع كاملة
   if(!code) return;
-  if(/^2\d{10}$/.test(code)){
-    var itemCode = code.substr(1,5);
-    var val = parseInt(code.substr(6,5),10);
-    var p = S.products.filter(function(x){ return String(x.item_code||"")===itemCode || String(x.barcode)===code; })[0];
-    if(!p){ toast("كود الميزان " + itemCode + " مش مربوط بأي صنف."); return; }
-    var milli;
-    if((S.store.scale_mode||"weight")==="weight"){ milli = val; }
-    else {
-      if(!p.sell_price){ toast("سعر الصنف مش متسجل — مش ممكن أحسب الوزن من القيمة."); return; }
-      milli = Math.round(val * 1000 / p.sell_price);
-    }
-    if(milli<=0){ toast("وزن غير صالح في الباركود."); return; }
-    addToCart(p.id, milli);
-    toast("اتضاف: "+p.name+" — "+qtyLabel(milli,p.unit));
-    return;
-  }
   var prod = S.products.filter(function(x){ return String(x.barcode)===code || String(x.item_code||"")===code; })[0];
-  if(prod){ addToCart(prod.id, null); toast("اتضاف: "+prod.name); }
-  else toast("الباركود ده مش موجود في أصناف المحل.");
+  if(prod){ hideEncodePrompt(); if(addToCart(prod.id, null)) toast("اتضاف: "+prod.name); return; }
+  /* ملصق ميزان: الكود نفسه مش باركود صنف، جواه كود الصنف والوزن أو السعر.
+     المطابقة العادية فوق ليها الأولوية، ولو الصنف مش موجود بنرجع لرسالة
+     الباركود غير المعروف زي ما هي. */
+  var sc = parseScaleBarcode(code, S.cfg);
+  if(sc){
+    var sp = findScaleProduct(sc.itemCode);
+    if(sp){
+      hideEncodePrompt();
+      var milli = sc.kind==="weight" ? sc.milli
+        : (sp.sell_price>0 ? Math.round(sc.amount*1000/sp.sell_price) : 0);
+      if(milli<=0){ toast("مش قادر أحسب كمية "+sp.name+" من ملصق الميزان — راجع سعر البيع."); return; }
+      if(addToCart(sp.id, milli)) toast("اتضاف: "+sp.name+" — "+qtyLabel(milli, sp.unit));
+      return;
+    }
+  }
+  var nq = normAr(code);
+  var hits = S.products.filter(function(x){
+    return normAr(x.name).indexOf(nq)>=0 || normAr(x.barcode).indexOf(nq)>=0 || normAr(x.item_code||"").indexOf(nq)>=0;
+  });
+  if(hits.length === 1){ if(addToCart(hits[0].id, null)) toast("اتضاف: "+hits[0].name); return; }
+  if(/^\d{4,}$/.test(code)){ showUnknownBarcode(code); return; }
+  this.value = code; this.focus(); renderProducts();
 });
 
+/* صنف ملصق الميزان: كود الصنف اللي في الملصق ممكن يكون متسجل في المحل
+   زي ما هو، أو من غير أصفار على الشمال، أو بأصفار زيادة، أو بالبادئة قبله
+   (زي "200123"). بنجرّب المطابقة الحرفية الأول وبعدين الرقمية. */
+function findScaleProduct(itemCode){
+  var prefix = String((S.cfg && S.cfg.scale_prefix) || "2");
+  var tries = [itemCode, prefix+itemCode];
+  for(var i=0;i<tries.length;i++){
+    var hit = S.products.filter(function(x){ return String(x.barcode)===tries[i] || String(x.item_code||"")===tries[i]; })[0];
+    if(hit) return hit;
+  }
+  var num = itemCode.replace(/^0+/,"") || "0";
+  return S.products.filter(function(x){
+    return [String(x.barcode||""), String(x.item_code||"")].some(function(v){
+      return /^\d+$/.test(v) && (v.replace(/^0+/,"") || "0")===num;
+    });
+  })[0];
+}
 
+
+
+/* باركود مش موجود: بنعرض زرار تكويد صنف جديد بنفس الباركود، ومن غير ما نسيب الفاتورة.
+   بنستخدم كارت مستقل فوق شبكة الأصناف عشان رسم الأصناف ما يمسحهوش. */
+function hideEncodePrompt(){
+  var el = $("encodePrompt");
+  if(el){ el.remove(); }
+}
+
+function showUnknownBarcode(code){
+  hideEncodePrompt();
+  var grid = $("prodGrid");
+  if(!grid || !grid.parentNode){ toast("الباركود ده مش موجود في أصناف المحل."); return; }
+  var box = document.createElement("div");
+  box.id = "encodePrompt";
+  box.className = "card";
+  box.style.cssText = "margin:0 0 12px;border:1px solid var(--green);background:var(--surface2)";
+  box.innerHTML = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+    + '<div style="flex:1;min-width:180px">الباركود <b dir="ltr" style="font-family:monospace">'+esc(code)+'</b> مش موجود في أصناف المحل.</div>'
+    + '<button type="button" class="btn-green btn-sm" id="newFromBarcode">+ تكويد صنف جديد</button>'
+    + '<button type="button" class="btn-ghost btn-sm" id="dismissEncode">إلغاء</button>'
+    + '</div>';
+  grid.parentNode.insertBefore(box, grid);
+  var b = $("newFromBarcode");
+  if(b) b.addEventListener("click", function(){
+    import("./inventory.js").then(function(M){
+      if(M && M.openQuickCode) M.openQuickCode({ barcode: code, thenAddToCart: true });
+      else if(M && M.openProdModal) M.openProdModal(null, { barcode: code, thenAddToCart: true });
+    }).catch(function(){ toast("مش قادر أفتح شاشة الصنف."); });
+  });
+  var d = $("dismissEncode");
+  if(d) d.addEventListener("click", hideEncodePrompt);
+}
 
 function prodById(id){ return S.products.filter(function(p){ return p.id===id; })[0]; }
 
 function addToCart(pid, milli){
+  ensureCarts(); /* الإضافة على سطور الفاتورة النشطة نفسها، مش مصفوفة منفصلة بعد إعادة الدخول */
   var p = prodById(pid);
-  if(!p) return;
+  if(!p) return false;
   var add = milli || 1000;
   var factor = p.unit==="carton" ? (p.carton_factor||1) : 1;
   var line = S.cart.filter(function(l){ return l.pid===pid && l.unit_price===p.sell_price; })[0];
   var have = line ? line.milli : 0;
   var needBase = (have + add) * factor;
-  if(needBase > (p.stock_milli||0)){ toast("المخزون مش كافي في "+p.name+" — المتاح "+qtyLabel(p.stock_milli||0,p.unit)); return; }
+  if(needBase > (p.stock_milli||0)){ toast("المخزون مش كافي في "+p.name+" — المتاح "+qtyLabel(p.stock_milli||0,p.unit)); return false; }
   if(line) line.milli += add;
   else S.cart.push({ pid:pid, name:p.name, unit:p.unit, factor:factor, milli:add, unit_price:p.sell_price });
   renderCart();
+  return true;
 }
 
 
 var payBtns = document.querySelectorAll(".pay-btn");
 
-
-for(var pb=0;pb<payBtns.length;pb++){
-  payBtns[pb].addEventListener("click", function(){
-    setPayMethod(this.getAttribute("data-pay"));
+/* أزرار الدفع بتترسم من قائمة طرق الدفع المحفوظة، والضغط بيتفهم بالتفويض
+   عشان الأزرار الجديدة تشتغل من غير ما نربط كل زرار لوحده. */
+var payWrap = document.getElementById("payMethods");
+if(payWrap){
+  payWrap.addEventListener("click", function(e){
+    var b = e.target.closest(".pay-btn");
+    if(!b) return;
+    setPayMethod(b.getAttribute("data-pay"));
   });
+}
+
+var _pmSynced = false;
+
+function renderPayButtons(){
+  var wrap = document.getElementById("payMethods");
+  if(!wrap) return;
+  var ms = PM.activeMethods();
+  wrap.innerHTML = ms.map(function(m){
+    return '<button type="button" class="pay-btn'+(S.pay===m.id?" active":"")+'" data-pay="'+esc(m.id)+'">'
+      + (m.icon||"•") + ' ' + esc(m.name) + '</button>';
+  }).join("");
+  payBtns = wrap.querySelectorAll(".pay-btn");
+  if(!_pmSynced && PM.syncFromServer){
+    _pmSynced = true;
+    PM.syncFromServer().then(function(){
+      var w2 = document.getElementById("payMethods");
+      if(!w2) return;
+      var ms2 = PM.activeMethods();
+      w2.innerHTML = ms2.map(function(m){
+        return '<button type="button" class="pay-btn'+(S.pay===m.id?" active":"")+'" data-pay="'+esc(m.id)+'">'
+          + (m.icon||"•") + ' ' + esc(m.name) + '</button>';
+      }).join("");
+      payBtns = w2.querySelectorAll(".pay-btn");
+    }).catch(function(e){ console.warn("[cashier:renderPayButtons:sync-methods]", e); });
+  }
 }
 
 var splitBtn = $("splitToggle");
@@ -104,4 +251,159 @@ if(splitBtn) splitBtn.addEventListener("click", function(){ setSplitMode(!S.spli
 var splitIns = document.querySelectorAll(".split-in");
 for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", function(){ updateChange(); });
 
-export { renderCats, renderProducts, prodById, addToCart, payBtns };
+
+/* ===================== سرعة الكاشير: اختصارات + كاميرا ===================== */
+
+/* زرار الكاميرا وسطر الاختصارات بيتحقنوا من هنا عشان ما نعدّلش HTML
+   في كل نسخة، ويفضلوا جنب خانة الباركود على طول. */
+(function(){
+  /* زرار تبديل شكل الكاشير في الشريط العلوي + رأس جدول الفاتورة وعدد
+     الأصناف في صندوق الإجمالي (بيظهروا في الشكل التاني بس بالـCSS) */
+  var actions = document.querySelector(".top-actions");
+  if(actions && !$("layoutBtn")){
+    var lb = document.createElement("button");
+    lb.type = "button"; lb.id = "layoutBtn"; lb.className = "chip";
+    lb.addEventListener("click", function(){
+      var cur = posDesign();
+      setPosDesign(cur==="new" ? "1" : cur==="1" ? "2" : "new");
+    });
+    var theme = $("themeBtn");
+    if(theme && theme.parentNode === actions) actions.insertBefore(lb, theme);
+    else actions.appendChild(lb);
+    applyPosLayout();
+  }
+  var lines = $("cartLines");
+  if(lines && lines.parentNode && !$("cartHead")){
+    var head = document.createElement("div");
+    head.id = "cartHead"; head.className = "cart-head";
+    head.innerHTML = '<span class="ch-nm">الصنف</span><span class="ch-qty">الكمية</span><span class="ch-total">الإجمالي</span><span class="ch-act"></span>';
+    lines.parentNode.insertBefore(head, lines);
+  }
+  var grand = document.querySelector("#salePane .totals .grand");
+  if(grand && !$("pos2Count")){
+    var cnt = document.createElement("span");
+    cnt.id = "pos2Count"; cnt.className = "pos2-count";
+    grand.insertBefore(cnt, grand.lastElementChild);
+  }
+  var wrap = $("searchWrap");
+  if(wrap && !$("camScanBtn")){
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "camScanBtn"; b.className = "btn-ghost btn-sm";
+    b.style.cssText = "margin-top:6px;width:100%";
+    b.textContent = "📷 مسح بالكاميرا";
+    b.addEventListener("click", openCamScan);
+    wrap.appendChild(b);
+  }
+  var row = document.querySelector(".search-row");
+  if(row && row.parentNode && !$("shortcutHint")){
+    var h = document.createElement("div");
+    h.id = "shortcutHint"; h.className = "mini";
+    h.style.cssText = "margin-top:8px;color:var(--ink2)";
+    h.textContent = "اختصارات: F2 أو F4 أو / بحث بالاسم أو الباركود · F9 أو Ctrl+Enter إتمام البيع · +/− كمية آخر صنف · Esc مسح البحث";
+    row.parentNode.insertBefore(h, row.nextSibling);
+  }
+})();
+
+var _camStream = null, _camTimer = null;
+function closeCamScan(){
+  if(_camTimer){ clearInterval(_camTimer); _camTimer = null; }
+  if(_camStream){ _camStream.getTracks().forEach(function(t){ t.stop(); }); _camStream = null; }
+  var ov = $("camScanOverlay"); if(ov) ov.remove();
+}
+
+async function openCamScan(){
+  if(!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("مسح الباركود بالكاميرا مش مدعوم في المتصفح ده — اكتب الباركود يدوي أو استخدم قارئ الباركود.");
+    return;
+  }
+  closeCamScan();
+  var ov = document.createElement("div");
+  ov.id = "camScanOverlay"; ov.className = "modal-bg";
+  ov.innerHTML = '<div class="modal" style="max-width:520px;text-align:center">'
+    + '<h3 style="margin:0 0 10px">وجّه الكاميرا على الباركود</h3>'
+    + '<video id="camScanVideo" playsinline muted style="width:100%;border-radius:12px;background:#000"></video>'
+    + '<div style="margin-top:12px"><button type="button" class="btn-ghost" id="camScanCancel">إلغاء</button></div></div>';
+  document.body.appendChild(ov);
+  $("camScanCancel").addEventListener("click", closeCamScan);
+  ov.addEventListener("click", function(e){ if(e.target === ov) closeCamScan(); });
+  try{
+    _camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  }catch(e){
+    closeCamScan();
+    toast("مش قادر أفتح الكاميرا — اتأكد من إذن الكاميرا للموقع.");
+    return;
+  }
+  var video = $("camScanVideo");
+  if(!video){ closeCamScan(); return; }
+  video.srcObject = _camStream;
+  try{ await video.play(); }catch(e){ console.warn("[cashier:camScan:video-play]", e); }
+  var detector;
+  try{ detector = new BarcodeDetector(); }
+  catch(e){ closeCamScan(); toast("مسح الباركود بالكاميرا مش مدعوم في المتصفح ده — اكتب الباركود يدوي."); return; }
+  _camTimer = setInterval(async function(){
+    if(!_camStream || !video || video.readyState < 2) return;
+    try{
+      var codes = await detector.detect(video);
+      if(codes && codes.length && codes[0].rawValue){
+        var code = String(codes[0].rawValue).trim();
+        closeCamScan();
+        var inp = $("searchInput");
+        inp.value = code; inp.focus();
+        inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      }
+    }catch(e){ /* إطار مش واضح: بنكمّل المحاولة */ }
+  }, 250);
+}
+
+function posVisible(){
+  var v = $("view-pos"), app = $("app");
+  return v && !v.classList.contains("hidden") && app && !app.classList.contains("hidden");
+}
+
+function adjustLastQty(delta){
+  ensureCarts();
+  if(!S.cart.length){ toast("السلة فاضية."); return; }
+  var l = S.cart[S.cart.length - 1];
+  if(delta > 0){
+    var p = prodById(l.pid);
+    if(p && ((l.milli + 1000) * (l.factor || 1)) > (p.stock_milli || 0)){ toast("وصلت لآخر كمية متاحة."); return; }
+    l.milli += 1000;
+  }else{
+    l.milli -= 1000;
+    if(l.milli <= 0) S.cart.splice(S.cart.length - 1, 1);
+  }
+  renderCart();
+}
+
+document.addEventListener("keydown", function(e){
+  if(!posVisible()) return;
+  var t = e.target;
+  var typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+  var modalOpen = !!document.querySelector(".modal-bg:not(.hidden)");
+  if(e.key === "F2" || (!typing && e.key === "/")){
+    e.preventDefault(); var si = $("searchInput"); si.focus(); si.select(); return;
+  }
+  if(e.key === "F4"){
+    e.preventDefault(); var bi = $("searchInput"); bi.focus(); bi.select(); return;
+  }
+  if(e.key === "Escape"){
+    if($("camScanOverlay")){ closeCamScan(); return; }
+    if(modalOpen) return; /* النوافذ بتتقفل بطريقتها المعتادة */
+    if($("searchInput").value){
+      $("searchInput").value = "";
+      renderProducts(); $("searchInput").focus();
+    }
+    return;
+  }
+  if(modalOpen) return;
+  if(e.key === "F8" || e.key === "F9" || (e.ctrlKey && e.key === "Enter")){
+    e.preventDefault();
+    var cb = $("checkoutBtn"); if(cb) cb.click();
+    return;
+  }
+  if(typing) return;
+  if(e.key === "+" || e.key === "="){ e.preventDefault(); adjustLastQty(1); return; }
+  if(e.key === "-" || e.key === "_"){ e.preventDefault(); adjustLastQty(-1); return; }
+});
+
+export { renderCats, renderProducts, prodById, addToCart, payBtns, renderPayButtons, posDesign, setPosDesign };

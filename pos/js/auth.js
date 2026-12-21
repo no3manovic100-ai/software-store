@@ -1,4 +1,4 @@
-import { deviceBackupDaily, deviceRegister, ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, scopeLocalStore, switchBranch } from "./api.js";
+import { deviceBackupDaily, pickMachineAtEntry, resetMachineEntry, ensureInvoiceBlock, flushOutbox, isCloud, isNetworkError, loadBranches, loadCustomers, loadPerms, loadProducts, loadPromos, loadShift, refreshPending, sbRpc, scopeLocalStore, switchBranch } from "./api.js";
 import { S, can } from "./config.js";
 import { dbAll, metaSet } from "./db.js";
 import { renderAll, switchView } from "./router.js";
@@ -22,6 +22,14 @@ function isManagerNow(){ return S.user && S.user.role==="manager" && Date.now() 
 
 /* ---- بدء الجلسة ---- */
 
+
+async function checkPlatformLicense(){
+ if(!navigator.onLine||!S.store||!S.store.code) return;
+ try{ var r=await fetch("https://usvjempuolhcfqokssby.supabase.co/rest/v1/rpc/platform_license_status",{method:"POST",headers:{apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ",Authorization:"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ","Content-Type":"application/json"},body:JSON.stringify({p_system_slug:"supermarket",p_tenant_ref:S.store.code})});
+  if(!r.ok) return; var lic=await r.json(); S.license=lic; S.features=lic.features||{};
+  if(lic.status!=="unknown"&&!lic.active){ document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:var(--bg,#eef6f5);font-family:system-ui;padding:20px;direction:rtl"><div style="background:#fff;border-radius:20px;padding:36px;max-width:480px;text-align:center;box-shadow:0 20px 50px #0002"><div style="font-size:52px">⏰</div><h1 style="color:var(--teal,#0f766e)">انتهى الاشتراك</h1><p>اشتراك المحل انتهى يوم <b>'+(lic.ends_at||'')+'</b></p><p>لتجديد الاشتراك تواصل معنا على <b dir="ltr">01000064045</b></p><button onclick="location.reload()" style="background:var(--teal,#0f766e);color:#fff;border:0;border-radius:12px;padding:12px 28px;font-weight:700;cursor:pointer">إعادة المحاولة بعد التجديد</button></div></div>'; return; }
+ }catch(e){}
+}
 async function startSession(){
   S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.split=false; S.cat="الكل";
   ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
@@ -34,18 +42,21 @@ async function startSession(){
   var cloudDown = false;
   try { await withTimeout(loadProducts(), 6000); } catch(e){ cloudDown = true; S.online = false; }
   try { await withTimeout(loadPerms(), 6000); } catch(e){ cloudDown = true; }
-  try { await withTimeout(loadShift(), 3000); } catch(e){}
-  /* الماكينة: كل جهاز بياخد رقمه واسمه من السيرفر، وبعدها بنمسح أي صف محلي لمحل تاني */
-  try { await withTimeout(deviceRegister().then(function(r){ if(r && S.store){ S.store.register_id = String(r.number); } }), 6000); } catch(e){}
-  try { await withTimeout(scopeLocalStore(), 4000); } catch(e){}
-  try { setTimeout(function(){ deviceBackupDaily(); }, 3000); } catch(e){}
+  try { await withTimeout(loadShift(), 3000); } catch(e){ console.error("[auth:startSession:load-shift]", e); toast("مش قادر أقرأ الوردية المفتوحة على الجهاز — راجع صفحة الوردية قبل البيع."); }
+  /* الماكينة: عند الدخول بنعرض الماكينات الشغالة بالترتيب وحالتها، وأول
+     ماكينة فاضية مختارة مبدئياً (مش الماكينة اللي الجهاز كان مربوط بيها).
+     أوفلاين بنكمل بالماكينة المحفوظة. وبعدها بنمسح أي صف محلي لمحل تاني */
+  try { await pickMachineAtEntry(); }
+  catch(e){ console.error("[auth:startSession:machine-picker]", e); }
+  try { await withTimeout(scopeLocalStore(), 4000); } catch(e){ console.error("[auth:startSession:scope-local-store]", e); }
+  try { setTimeout(function(){ deviceBackupDaily(); }, 3000); } catch(e){ console.warn("[auth:startSession:schedule-device-backup]", e); }
   /* جلسة مستعادة من «تذكرني»: S.store بيكون نسخة مختصرة — بنجيب صف المحل كامل من السيرفر
      عشان الضريبة والنقاط وإعدادات الطباعة تفضل صح بعد أي تحديث للصفحة */
   if(isCloud() && S.sbToken && S.store && S.store.vat_bp === undefined){
     try {
       var _st = await withTimeout(sbRpc("pos_store_get", { p_token:S.sbToken }), 5000);
       if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; }
-    } catch(e){}
+    } catch(e){ console.error("[auth:startSession:refresh-store-row]", e); }
   }
   applyPermUI();
   renderAll();
@@ -54,10 +65,10 @@ async function startSession(){
   await refreshBranchUI();
   wireBranchSwitch();
   /* أرقام الفواتير: بناخد بلوك للجهاز من السيرفر أول ما ندخل والنت شغال — عشان لو النت قطع بعد كده يفضل يبيع */
-  if(isCloud() && S.sbToken && S.store){ try{ await withTimeout(ensureInvoiceBlock(false), 5000); }catch(e){} }
+  if(isCloud() && S.sbToken && S.store){ try{ await withTimeout(ensureInvoiceBlock(false), 5000); }catch(e){ console.warn("[auth:startSession:invoice-block]", e); } }
   await refreshPending();
   if(cloudDown || (isCloud() && S.online === false)) toast("مش قادر أوصل للسيرفر — شغال بالبيانات المحفوظة");
-  flushOutbox(true);
+  flushOutbox(true); checkPlatformLicense();
 }
 
 
@@ -70,7 +81,7 @@ async function refreshBranchUI(){
   if(!bs.length){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   /* الفرع المحفوظ ممكن يكون اتمسح أو اتغير: نرجع لفرع أول نظيف بدل شاشة فاضية */
   if(S.store && !bs.some(function(b){ return b.id === S.store.id; })){
-    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; } catch(e){}
+    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; } catch(e){ console.error("[auth:refreshBranchUI:auto-switch-branch]", e); toast("الفرع المحفوظ مش متاح، ومش قادر أنقلك لفرع تاني — اختار الفرع يدوي."); }
   }
   if(bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   sel.innerHTML = bs.map(function(b){ return '<option value="'+b.id+'"'+(b.is_current?" selected":"")+'>'+esc(b.name)+'</option>'; }).join("");
@@ -106,11 +117,11 @@ function readRemember(){
 }
 
 function writeRemember(obj){
-  try{ localStorage.setItem(RM_KEY, JSON.stringify(obj)); }catch(e){}
+  try{ localStorage.setItem(RM_KEY, JSON.stringify(obj)); }catch(e){ console.warn("[auth:writeRemember:localstorage]", e); }
 }
 
 function clearRemember(){
-  try{ localStorage.removeItem(RM_KEY); }catch(e){}
+  try{ localStorage.removeItem(RM_KEY); }catch(e){ console.error("[auth:clearRemember:localstorage]", e); toast("مش قادر أمسح بيانات الدخول المحفوظة من الجهاز."); }
 }
 
 function rememberStore(){
@@ -122,6 +133,15 @@ function rememberStore(){
   r.storeFull = S.store || null;
   r.token = S.sbToken || null;
   r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
+  writeRemember(r);
+}
+
+/* تحديث نسخة المحل في «تذكرني» بعد أي تعديل (لوجو/بيانات) عشان
+   تحديث الصفحة ما يرجعش نسخة قديمة من غير اللوجو */
+function refreshRememberStore(){
+  var r = readRemember();
+  if(!r || !S.store || r.storeId !== S.store.id) return;
+  r.storeName = S.store.name; r.storeCode = S.store.code; r.storeFull = S.store;
   writeRemember(r);
 }
 
@@ -138,6 +158,15 @@ function rememberUser(){
   writeRemember(r);
 }
 
+/* تحديث قايمة المستخدمين المحفوظة في «تذكرني» بعد إضافة/تشغيل/إيقاف
+   مستخدم، عشان تبديل المستخدم ما يقراش نسخة قديمة */
+function refreshRememberUsers(){
+  var r = readRemember();
+  if(!r) return;
+  r.users = (S.users||[]).map(function(u){ return { id:u.id, name:u.name, role:u.role }; });
+  writeRemember(r);
+}
+
 function rememberView(v){
   var r = readRemember();
   if(!r || !r.userId) return;
@@ -150,10 +179,14 @@ async function restoreRemember(){
   var r = readRemember();
   if(!r || !r.storeId || !r.userId) return false;
   S.store = r.storeFull || { id:r.storeId, name:r.storeName || "المحل", code:r.storeCode || "" };
+  try{
+    var _localStore = (await dbAll("stores")).filter(function(x){ return x.id === r.storeId; })[0];
+    if(_localStore) S.store = Object.assign({}, _localStore, S.store, { logo: S.store.logo || _localStore.logo || "" });
+  }catch(e){ console.warn("[auth:restoreRemember:local-store]", e); }
   S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.storeId, name:u.name, role:u.role, active:true }; });
   S.user = { id:r.userId, store_id:r.storeId, name:r.userName || "", role:r.userRole || "cashier", active:true };
   S.sbToken = r.token || null;
-  if(S.sbToken){ S.cfg.sb_token = S.sbToken; try{ await metaSet("cfg", S.cfg); }catch(e){} }
+  if(S.sbToken){ S.cfg.sb_token = S.sbToken; try{ await metaSet("cfg", S.cfg); }catch(e){ console.warn("[auth:restoreRemember:persist-cfg]", e); } }
   S.managerUntil = S.user.role==="manager" ? Date.now()+10*60000 : 0;
   /* بنفتح على طول من البيانات المحفوظة. فحص التوكن بيحصل في الخلفية بعد ما الشاشة تفتح،
      عشان شبكة بطيئة أو سيرفر واقع مايخليش شاشة التحميل واقفة للأبد. */
@@ -164,23 +197,27 @@ async function restoreRemember(){
       if(isNetworkError(e) || /مهلة/.test(m)) return;      // شبكة: بنكمل بالكاش
       clearRemember();
       toast("انتهت الجلسة — سجّل الدخول من جديد");
-      try{ doLogout(); }catch(_){}
+      try{ doLogout(); }catch(_){ console.warn("[auth:restoreRemember:logout-after-session-expired]", _); }
     });
   }
-  var v = r.view || "pos";
-  if(v !== "pos"){ try{ switchView(v); }catch(e){} }
+  /* الواجهة الرئيسية بعد الدخول أو إعادة التحميل هي الكاشير دايماً،
+     مش آخر صفحة كان مفتوح عليها */
+  try{ switchView("pos"); }catch(e){ console.warn("[auth:restoreRemember:switch-view-pos]", e); }
   return true;
 }
 
 
 function doLogout(){
+  resetMachineEntry(); /* خروج كامل: الدخول الجاي يعرض المنتقي من جديد */
+  // إلغاء الجلسة على السيرفر كمان، مش مسحها من الجهاز بس
+  try { if(S.sbToken && isCloud()) sbRpc("pos_logout", { p_token:S.sbToken }).catch(function(e){ console.warn("[auth:doLogout:server-logout]", e); }); } catch(e){ console.warn("[auth:doLogout:server-logout-call]", e); }
   // قفل الجلسة بالكامل: المستخدم والصلاحيات والكاش والسلة، ومسح «تذكرني»
   clearRemember();
   S.store=null; S.user=null; S.users=[]; S.cart=[]; S.shift=null; S.sbToken=null;
   S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
   S.ret=null; S.retSel={}; S.ex=null; S.pay="cash"; S.split=false;
-  try{ sessionStorage.clear(); }catch(e){}
-  try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){ console.warn("[auth:doLogout:session-storage-clear]", e); }
+  try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){ console.warn("[auth:doLogout:reset-inputs]", e); }
   $("app").classList.add("hidden");
   showStoreLogin();
   $("storePass").value="";
@@ -190,7 +227,37 @@ var _lb = $("logoutBtn"); if(_lb) _lb.addEventListener("click", doLogout);
 var _lt = $("logoutTopBtn"); if(_lt) _lt.addEventListener("click", doLogout);
 
 
-$("switchUserBtn").addEventListener("click", function(){
+/* قبل تبديل المستخدم بنحدّث القايمة: S.users بتتعبّى وقت دخول المحل
+   (أو من «تذكرني»)، فالمستخدم الجديد أو اللي اتشغّل بعد إيقاف ما كانش
+   بيظهر غير بعد دخول جديد. بنجيب من السيرفر لو متاح، ونكمّل بالمستخدمين
+   المحليين اللي مش على السيرفر، ولو السيرفر رفض/مفيش نت بنقرأ المحلي. */
+async function refreshUsersForSwitch(){
+  if(!S.store) return;
+  var local = [];
+  try{ local = (await dbAll("users")).filter(function(u){ return u.store_id===S.store.id; }); }catch(e){ /* نكمل باللي في الذاكرة */ }
+  var server = null;
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var rows = await sbRpc("pos_users_list", { p_token:S.sbToken });
+      if(Array.isArray(rows)) server = rows;
+    }catch(e){ /* صلاحية إدارة المستخدمين مش مع الكل — نكمل محلي */ }
+  }
+  if(server){
+    var serverIds = {};
+    server.forEach(function(u){ serverIds[u.id] = 1; });
+    S.users = server.filter(function(u){ return u.active; }).map(function(u){
+      return { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true };
+    }).concat(local.filter(function(u){ return u.active!==false && !serverIds[u.id]; })
+      .map(function(u){ return { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true }; }));
+  } else if(local.length){
+    S.users = local.filter(function(u){ return u.active!==false; })
+      .map(function(u){ return { id:u.id, store_id:S.store.id, name:u.name, role:u.role, active:true }; });
+  }
+  refreshRememberUsers();
+}
+
+$("switchUserBtn").addEventListener("click", async function(){
+  await refreshUsersForSwitch();
   S.user=null; S.cart=[]; S.managerUntil=0; $("app").classList.add("hidden"); openUserLogin();
 });
 
@@ -217,7 +284,7 @@ function requireManager(note, cb, force){
 
 $("pinModalCancel").addEventListener("click", function(){
   $("pinModal").classList.add("hidden");
-  try{ window.__posApprOps = null; }catch(e){}
+  try{ window.__posApprOps = null; }catch(e){ console.warn("[auth:pinModalCancel:clear-approval-ops]", e); }
   pinCb=null;
   if(pinCancelCb){ var f=pinCancelCb; pinCancelCb=null; f(); }
 });
@@ -274,9 +341,9 @@ function __registerApprovalPrompt(fn){
 }
 __registerApprovalPrompt(function(note, ops){
   return new Promise(function(resolve){
-    try{ window.__posApprOps = (ops && ops.length) ? ops : null; }catch(e){}
+    try{ window.__posApprOps = (ops && ops.length) ? ops : null; }catch(e){ console.warn("[auth:approvalPrompt:set-approval-ops]", e); }
     var done = false;
-    function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){} resolve(v); }
+    function finish(v){ if(done) return; done = true; try{ setPinCancel(null); }catch(e){ console.warn("[auth:approvalPrompt:clear-pin-cancel]", e); } resolve(v); }
     try{
       setPinCancel(function(){ finish(null); });
       /* force: لازم رقم سر جديد كل مرة — التوكن بيخلص بعد ١٠ دقايق، والتوكن القديم هو سبب رفض المزامنة */
@@ -285,4 +352,4 @@ __registerApprovalPrompt(function(note, ops){
   });
 });
 
-export { doLogout, isManagerNow, startSession, pinCb, requireManager, setPinCancel, restoreRemember, rememberStore, rememberUser, rememberView, clearRemember };
+export { doLogout, isManagerNow, startSession, pinCb, requireManager, setPinCancel, restoreRemember, rememberStore, rememberUser, rememberView, refreshRememberUsers, refreshRememberStore, refreshUsersForSwitch, clearRemember };

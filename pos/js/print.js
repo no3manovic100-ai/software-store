@@ -1,4 +1,5 @@
 import { S } from "./config.js";
+import { requireManager } from "./auth.js";
 import { isCloud, sbRpc } from "./api.js";
 import { metaGet, metaSet } from "./db.js";
 import { $, esc, genModal, toast } from "./util.js";
@@ -341,7 +342,7 @@ function labelHTML(p, opts){
     + '<div style="font-size:9px;font-weight:bold;margin:1px 0">' + esc(p.name || "") + '</div>'
     + '<div style="line-height:0">' + svg + '</div>'
     + '<div style="font-size:8px;letter-spacing:1px">' + esc(code) + '</div>'
-    + '<div style="font-size:11px;font-weight:bold">' + price.toLocaleString("ar-EG", { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' ج</div>'
+    + '<div style="font-size:11px;font-weight:bold">' + price.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits:2, maximumFractionDigits:2 }) + ' ج</div>'
     + '</div>';
 }
 
@@ -374,7 +375,7 @@ function openGuide(){
 var panelBuilt = false;
 
 async function renderPrintPanel(){
-  var host = $("view-settings");
+  var host = $("setSec-store") || $("view-settings");
   if(!host) return;
   var c = await loadPrintCfg();
   var old = $("printPanel");
@@ -406,10 +407,16 @@ async function renderPrintPanel(){
   host.appendChild(card);
   $("prMode").value = c.mode; $("prPaper").value = String(c.paper);
   $("prName").value = c.name || ""; $("prAuto").value = c.auto ? "1" : "0";
-  $("prSaveBtn").addEventListener("click", async function(){
-    await savePrintCfg({ mode:$("prMode").value, paper:parseInt($("prPaper").value, 10) || 80, name:$("prName").value.trim(), auto:$("prAuto").value === "1" });
-    toast("اتحفظت إعدادات الطباعة.");
-    renderPrintPanel();
+  /* حفظ إعدادات الطباعة تعديل على إعدادات موجودة بره شاشة الكاشير:
+     رقم سر المدير (force) حتى لو اللي داخل مدير. الطباعة نفسها
+     (تجريبية أو فاتورة) من غير رقم سر. */
+  $("prSaveBtn").addEventListener("click", function(){
+    var next = { mode:$("prMode").value, paper:parseInt($("prPaper").value, 10) || 80, name:$("prName").value.trim(), auto:$("prAuto").value === "1" };
+    requireManager("حفظ إعدادات الطباعة — محتاج رقم سر المدير", async function(){
+      await savePrintCfg(next);
+      toast("اتحفظت إعدادات الطباعة.");
+      renderPrintPanel();
+    }, true);
   });
   $("prGuideBtn").addEventListener("click", openGuide);
   $("prConnectBtn").addEventListener("click", async function(){
@@ -451,7 +458,7 @@ function testReceiptHTML(){
     + '<div class="sep"></div>'
     + '<div class="r"><span>ورق</span><span>' + paperMm() + ' مم</span></div>'
     + '<div class="r"><span>الطريقة</span><span>' + (printCfgNow().mode === "browser" ? "المتصفح" : (printCfgNow().mode === "usb" ? "USB" : "بلوتوث")) + '</span></div>'
-    + '<div class="r"><span>التاريخ</span><span>' + new Date().toLocaleString("ar-EG") + '</span></div>'
+    + '<div class="r"><span>التاريخ</span><span>' + new Date().toLocaleString("ar-EG-u-nu-latn") + '</span></div>'
     + '<div class="sep"></div>'
     + '<div class="r"><span>صنف تجريبي</span><span>٢ × ١٥٫٠٠ = ٣٠٫٠٠</span></div>'
     + '<div class="tot r"><span>الإجمالي</span><span>٣٠٫٠٠ ج</span></div>'

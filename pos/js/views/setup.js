@@ -26,7 +26,7 @@ function showStoreLogin(){
   try {
     var rr = JSON.parse(localStorage.getItem("pos_remember_v1") || "null");
     if(rr && rr.storeCode && !$("storeCode").value) $("storeCode").value = rr.storeCode;
-  } catch(e){}
+  } catch(e){ console.warn("[setup:showStoreLogin:remembered-store-code]", e); }
   $("modeBox").innerHTML = isCloud()
     ? '<b>وضع التشغيل:</b> Supabase — التحقق من كلمة السر والرقم السري بيتم على السيرفر، والعمليات بتتزامن تلقائياً.'
     : '<b>وضع التشغيل:</b> محلي على الجهاز — البيانات محفوظة في قاعدة بيانات المتصفح (IndexedDB)، ومفيش حاجة بتتبعت لحد.';
@@ -122,7 +122,7 @@ $("setupForm").addEventListener("submit", async function(e){
     id: storeId, code: code, name: name, address: $("suAddress").value.trim(), phone: $("suPhone").value.trim(),
     tax_reg_no: $("suTax").value.trim(), register_id: ($("suRegister").value.trim()||"1"),
     vat_bp: Math.round((parseFloat($("suVat").value)||0)*100), vat_mode: $("suVatMode").value,
-    scale_mode: "weight", qr_payload: "", invoice_start: 1001,
+    qr_payload: "", invoice_start: 1001,
     pass: await makeHash(pass), created_at: new Date().toISOString(),
     subscription_type: null, subscription_ends_at: null
   };
@@ -188,7 +188,7 @@ $("storeForm").addEventListener("submit", async function(e){
     if(isCloud()){
       try {
         var r = await sbRpc("pos_store_login", { p_code:code, p_password:pass });
-        if(!r || !r.store) return fail("كود المحل أو كلمة السر غلط.");
+        if(!r || !r.store) return fail("كود المحل أو كلمة السر غلط. لو المحل ده لسه مااتعملش على السيرفر، اعمل «تهيئة محل جديد على الجهاز ده» من تحت.");
         S.store = r.store;
         S.users = (r.users||[]).map(function(u){ return { id:u.id, store_id:r.store.id, name:u.name, role:u.role, active:true }; });
         S.sbToken = r.token || null;
@@ -229,7 +229,10 @@ $("storeForm").addEventListener("submit", async function(e){
       S.users = (await dbAll("users")).filter(function(u){ return u.store_id===st.id && u.active!==false; });
     }
   } catch(ex){
-    return fail("تعذّر الدخول: "+(ex.message||ex));
+    var _m = String(ex && ex.message || ex);
+    if(isCloud() && _m.indexOf("كود المحل أو كلمة السر غلط")>=0)
+      _m += " — لو المحل ده لسه مااتعملش على السيرفر، اعمل «تهيئة محل جديد على الجهاز ده» من تحت.";
+    return fail("تعذّر الدخول: "+_m);
   }
   if(!S.users.length) return fail("مفيش مستخدمين متسجلين على المحل ده. لازم مدير يضيف مستخدم من الإعدادات.");
   var rmS = $("rememberStore");

@@ -4,7 +4,7 @@ function vatBp(){ return Math.round(Number(S.store && S.store.vat_bp!=null ? S.s
 
 function vatMode(){ return (S.store && S.store.vat_mode) || "included"; }
 
-function vatPctLabel(){ return (vatBp()/100).toLocaleString("ar-EG",{maximumFractionDigits:2})+"٪"; }
+function vatPctLabel(){ return (vatBp()/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+"٪"; }
 
 
 /* ------------------------- حسابات الفلوس ------------------------- */
@@ -53,17 +53,16 @@ function salePayments(sale){
   if(sale && sale.payments && sale.payments.length){
     sale.payments.forEach(function(p){
       var m = p && p.method;
-      if(PAY_METHODS.indexOf(m) < 0) return;
+      if(!m) return;
       var a = Number(p.amount) || 0;
       if(a <= 0) return;
-      out[m] += a;
+      out[m] = (out[m] || 0) + a;
       out.list.push({ method:m, amount:a });
     });
     return out;
   }
   var m2 = (sale && sale.pay_method) || "cash";
-  if(PAY_METHODS.indexOf(m2) < 0) m2 = "cash";
-  out[m2] = total;
+  out[m2] = (out[m2] || 0) + total;
   if(total > 0) out.list.push({ method:m2, amount:total });
   return out;
 }

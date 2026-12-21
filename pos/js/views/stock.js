@@ -1,6 +1,6 @@
 import { isCloud, loadProducts, sbRpc } from "../api.js";
 import { S, can } from "../config.js";
-import { $, esc, fmtP, fmtPnum, isoDay, parseQty, qtyLabel, toast } from "../util.js";
+import { $, PAGE_SIZE, ensureSections, esc, fmtP, fmtPnum, isoDay, pageState, paintPaged, parseQty, plainQtyInput, qtyLabel, toast } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
 
 
@@ -8,10 +8,65 @@ import { prodById, renderProducts } from "./cashier.js";
 
 var MOVES = [], BATCHES = [], TRS = [], EXP = null;
 var picked = null;
+var movesPage = pageState(), trPage = pageState(), batchPage = pageState();
 var trLines = [];
 
 function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
 function note(m){ $("stkNote").innerHTML = m ? '<div class="notice">'+esc(m)+'</div>' : ""; }
+
+/* أقسام الشاشة: تسجيل حركة / سجل الحركات، قسم واحد باين والاختيار
+   بيتفتكر على الجهاز. الكروت الثابتة في index.html بتتنقل لقسمها أول
+   مرة (زي الإعدادات): نموذج الحركة والتشغيلات والتحويل لفرع تاني مع
+   «تسجيل حركة»، وجدول السجل مع «سجل الحركات». */
+var stkSections = null;
+function ensureStockLayout(){
+  var host = $("view-stock");
+  if(!host) return;
+  stkSections = ensureSections(host, "stock", [
+    { id:"register", label:"تسجيل حركة" },
+    { id:"log", label:"سجل الحركات" }
+  ]);
+  if(host.dataset.stkMoved) return;
+  host.dataset.stkMoved = "1";
+  function moveCard(elId, secId){
+    var el = $(elId);
+    if(!el) return;
+    var card = el.closest(".card") || el;
+    card.style.maxWidth = "100%";
+    stkSections.host(secId).appendChild(card);
+  }
+  moveCard("stkMoveForm", "register");
+  moveCard("stkBatches", "register");
+  moveCard("trSave", "register");   /* تحويل لفرع تاني */
+  moveCard("stkMoves", "log");
+  /* الشبكة اللي كانت شايلة أول كرتين بقت فاضية: نشيلها عشان ما تعملش
+     مسافة ولا سكرول أفقي على الموبايل */
+  host.querySelectorAll(".grid").forEach(function(g){ if(!g.children.length) g.remove(); });
+}
+
+/* كمية حركة المخزون بالقطع بس (حتى للأصناف اللي بتتوزن): عدد صحيح،
+   من غير أسهم ولا تغيير بالسكرول، والافتراضي قطعة واحدة. */
+function setupStkQty(){
+  var el = $("stkQty");
+  if(!el) return;
+  el.setAttribute("step", "1");
+  el.setAttribute("min", "1");
+  if(!el.dataset.plainQty){ el.dataset.plainQty = "1"; plainQtyInput(el); }
+  var lab = document.querySelector('label[for="stkQty"]');
+  if(lab) lab.textContent = "الكمية (بالقطع)";
+  if(!String(el.value || "").trim()) el.value = "1";
+}
+
+/* بيرجع عدد القطع أو null لو المدخل مش عدد صحيح أكبر من صفر
+   (بيقبل الأرقام العربية ٠١٢٣ كمان). */
+function parsePieces(v){
+  var s = String(v == null ? "" : v).trim()
+    .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+    .replace(/[۰-۹]/g, function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); });
+  if(!/^\d+$/.test(s)) return null;
+  var n = parseInt(s, 10);
+  return n > 0 ? n : null;
+}
 
 function renderPick(){
   var q = ($("stkSearch").value||"").trim();
@@ -39,6 +94,7 @@ async function selectProduct(id){
 }
 
 async function loadBatches(pid){
+  batchPage.shown = PAGE_SIZE;
   if(!online()){ BATCHES = []; renderBatches(); return; }
   try{
     BATCHES = (await sbRpc("pos_stock_batches", { p_token:S.sbToken, p_product:pid })) || [];
@@ -47,13 +103,12 @@ async function loadBatches(pid){
 }
 
 function renderBatches(){
-  $("stkBatches").innerHTML = BATCHES.map(function(b){
-    var exp = b.expiry ? String(b.expiry).slice(0,10) : "—";
-    var late = b.expiry && new Date(b.expiry) < new Date(isoDay(new Date()));
-    return '<tr><td>'+esc(b.batch_no||"—")+'</td><td dir="ltr">'+exp+'</td>'
+  paintPaged($("stkBatches"), BATCHES, function(b){
+    return '<tr><td>'+esc(b.batch_no||"—")+'</td>'
       + '<td>'+qtyLabel(b.qty_milli,"piece")+'</td><td>'+fmtP(b.unit_cost)+'</td>'
-      + '<td>'+(late?'<span class="badge low">منتهي</span>':'')+'</td></tr>';
-  }).join("") || '<tr><td colspan="5" class="empty-note">اختار صنف لعرض التشغيلات.</td></tr>';
+      + '<td></td></tr>';
+  }, { state:batchPage, colspan:4, unit:"تشغيلة", repaint:renderBatches,
+       empty:'<tr><td colspan="4" class="empty-note">اختار صنف لعرض التشغيلات.</td></tr>' });
 }
 
 $("stkSearch").addEventListener("input", renderPick);
@@ -63,8 +118,9 @@ $("stkMoveForm").addEventListener("submit", async function(e){
   if(!online()) return toast("حركة المخزون بتحتاج اتصال بالإنترنت.");
   if(!picked) return toast("اختار الصنف الأول");
   var kind = $("stkKind").value;
-  var milli = parseQty($("stkQty").value);
-  if(milli<=0) return toast("اكتب كمية صحيحة");
+  var pieces = parsePieces($("stkQty").value);
+  if(pieces===null) return toast("الكمية بالقطع بس — اكتب عدد صحيح أكبر من صفر، من غير كسور.");
+  var milli = pieces * 1000;
   var reason = $("stkReason").value.trim();
   if((kind==="waste"||kind==="adjust_out") && !reason) return toast("لازم تكتب السبب");
   try{
@@ -72,7 +128,7 @@ $("stkMoveForm").addEventListener("submit", async function(e){
       product_id: picked.id, kind: kind, milli: milli, reason: reason || null,
       note: $("stkNoteField").value.trim() || null } });
     toast("اتسجلت الحركة — الرصيد بقى "+qtyLabel(r.stock_milli, picked.unit));
-    $("stkQty").value=""; $("stkReason").value=""; $("stkNoteField").value="";
+    $("stkQty").value="1"; $("stkReason").value=""; $("stkNoteField").value="";
     await loadProducts(); renderProducts();
     await selectProduct(picked.id);
     await loadMoves();
@@ -80,6 +136,7 @@ $("stkMoveForm").addEventListener("submit", async function(e){
 });
 
 async function loadMoves(){
+  movesPage.shown = PAGE_SIZE;
   if(!online()){ MOVES=[]; renderMoves(); return; }
   var from = $("stkFrom").value || isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   var to = $("stkTo").value || isoDay(new Date());
@@ -94,40 +151,15 @@ function kindName(k){
 }
 
 function renderMoves(){
-  $("stkMoves").innerHTML = MOVES.map(function(m){
+  paintPaged($("stkMoves"), MOVES, function(m){
     return '<tr><td>'+String(m.created_at).slice(0,10)+'</td><td>'+esc(kindName(m.kind))+'</td>'
       + '<td>'+esc(m.product)+'</td><td>'+qtyLabel(m.qty_milli,"piece")+'</td>'
       + '<td>'+esc(m.reason||"—")+'</td><td>'+esc(m.user_name||"—")+'</td></tr>';
-  }).join("") || '<tr><td colspan="6" class="empty-note">مفيش حركات في الفترة دي.</td></tr>';
+  }, { state:movesPage, colspan:6, unit:"حركة", repaint:renderMoves,
+       empty:'<tr><td colspan="6" class="empty-note">مفيش حركات في الفترة دي.</td></tr>' });
 }
 
 $("stkRun").addEventListener("click", loadMoves);
-
-
-/* ---- تقرير الصلاحية ---- */
-
-async function loadExpiry(){
-  if(!online()){ EXP=null; renderExpiry(); return; }
-  try{ EXP = await sbRpc("pos_report_expiry", { p_token:S.sbToken, p_days:Number($("expDays").value)||30 }); }
-  catch(e){ EXP = null; }
-  renderExpiry();
-}
-
-function renderExpiry(){
-  if(!EXP){
-    $("expExpired").innerHTML = '<tr><td colspan="4" class="empty-note">محتاج اتصال.</td></tr>';
-    $("expSoon").innerHTML = "";
-    return;
-  }
-  var row = function(b){
-    return '<tr><td>'+esc(b.product)+'</td><td>'+esc(b.batch_no||"—")+'</td>'
-      + '<td dir="ltr">'+String(b.expiry||"—").slice(0,10)+'</td><td>'+qtyLabel(b.qty_milli,"piece")+'</td></tr>';
-  };
-  $("expExpired").innerHTML = (EXP.expired||[]).map(row).join("") || '<tr><td colspan="4" class="empty-note">مفيش منتهي.</td></tr>';
-  $("expSoon").innerHTML = (EXP.soon||[]).map(row).join("") || '<tr><td colspan="4" class="empty-note">مفيش حاجة قريبة الانتهاء.</td></tr>';
-}
-
-$("expRun").addEventListener("click", loadExpiry);
 
 
 /* ---- التحويلات ---- */
@@ -188,6 +220,7 @@ $("trSave").addEventListener("click", async function(){
 });
 
 async function loadTransfers(){
+  trPage.shown = PAGE_SIZE;
   if(!online()){ TRS=[]; renderTransfers(); return; }
   try{ TRS = (await sbRpc("pos_transfers_list", { p_token:S.sbToken })) || []; }
   catch(e){ TRS = []; }
@@ -195,27 +228,32 @@ async function loadTransfers(){
 }
 
 function renderTransfers(){
-  $("trBody").innerHTML = TRS.map(function(t){
+  paintPaged($("trBody"), TRS, function(t){
     return '<tr><td>'+fmtPnum(t.transfer_no)+'</td><td>'+esc(t.to_branch)+'</td>'
       + '<td>'+(t.status==="sent"?'<span class="badge ok">متبعت</span>':'<span class="badge warn">مسودة</span>')+'</td>'
       + '<td>'+fmtN0(t.lines)+'</td><td>'+String(t.created_at).slice(0,10)+'</td>'
       + '<td>'+(t.status==="draft"?'<button class="btn-green btn-sm" data-trsend="'+esc(t.id)+'">إرسال</button>':'—')+'</td></tr>';
-  }).join("") || '<tr><td colspan="6" class="empty-note">مفيش تحويلات.</td></tr>';
-  document.querySelectorAll("[data-trsend]").forEach(function(b){
-    b.addEventListener("click", async function(){
-      try{
-        var r = await sbRpc("pos_transfer_send", { p_token:S.sbToken, p_transfer:this.getAttribute("data-trsend") });
-        toast("اترسل التحويل "+fmtPnum(r.transfer_no)+" — خرج من المخزون بـ"+fmtP(r.total_cost));
-        await loadProducts(); renderProducts(); await loadTransfers(); await loadMoves();
-      } catch(e){ toast("مقدرناش نرسل: "+(e.message||e)); }
-    });
-  });
+  }, { state:trPage, colspan:6, unit:"تحويل", repaint:renderTransfers,
+       empty:'<tr><td colspan="6" class="empty-note">مفيش تحويلات.</td></tr>',
+       after:function(){
+         document.querySelectorAll("[data-trsend]").forEach(function(b){
+           b.addEventListener("click", async function(){
+             try{
+               var r = await sbRpc("pos_transfer_send", { p_token:S.sbToken, p_transfer:this.getAttribute("data-trsend") });
+               toast("اترسل التحويل "+fmtPnum(r.transfer_no)+" — خرج من المخزون بـ"+fmtP(r.total_cost));
+               await loadProducts(); renderProducts(); await loadTransfers(); await loadMoves();
+             } catch(e){ toast("مقدرناش نرسل: "+(e.message||e)); }
+           });
+         });
+       } });
 }
 
 function fmtN0(n){ return String(n||0); }
 
 
 async function renderStockView(){
+  ensureStockLayout();
+  setupStkQty();
   if(!can("inventory_edit")){
     note("مالكش صلاحية حركة المخزون.");
     return;
@@ -227,7 +265,6 @@ async function renderStockView(){
   note("");
   renderBatches();
   await loadMoves();
-  await loadExpiry();
   await loadTransfers();
   renderTrLines();
 }

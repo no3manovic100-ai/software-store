@@ -1,7 +1,7 @@
 import { S } from "./config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx, metaGet, metaSet } from "./db.js";
 import { renderAll } from "./router.js";
-import { $, esc, fmtN, toast, uid } from "./util.js";
+import { $, esc, fmtN, toast, uid, csvCell } from "./util.js";
 
 
 /* ------------------------- Supabase (REST) ------------------------- */
@@ -29,7 +29,7 @@ async function sbRpc(name, body, opts){
   var url = String(S.cfg.sb_url).replace(/\/+$/,"") + "/rest/v1/rpc/" + name;
   var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
   var limit = (opts && opts.timeout) || 12000;
-  var timer = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, limit);
+  var timer = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){ console.warn("[api:sbRpc:abort-timeout]", e); } }, limit);
   var res;
   try {
     res = await fetch(url, {
@@ -46,10 +46,13 @@ async function sbRpc(name, body, opts){
   var text = await res.text();
   if(!res.ok){
     var msg = text;
-    try { var j = JSON.parse(text); msg = j.message || j.error_description || j.error || text; } catch(e){}
+    try { var j = JSON.parse(text); msg = j.message || j.error_description || j.error || text; } catch(e){ console.warn("[api:sbRpc:parse-error-body]", e); }
     throw new Error(msg || ("HTTP "+res.status));
   }
-  try { return JSON.parse(text); } catch(e){ return null; }
+  try { var _j = JSON.parse(text);
+    if(_j && _j.ok === false && _j.error) throw new Error(_j.error);
+    return _j;
+  } catch(e){ if(e && e.message && !/JSON|Unexpected/.test(e.message)) throw e; return null; }
 }
 
 
@@ -80,16 +83,16 @@ async function refreshPending(){
   var chip = $("syncChip");
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
-  var bl = null; try{ bl = await blockLeft(); }catch(e){}
+  var bl = null; try{ bl = await blockLeft(); }catch(e){ console.warn("[api:refreshPending:block-left]", e); }
   var lowTxt = (bl !== null && bl <= 50) ? " · فاضل "+fmtN(bl)+" رقم فاتورة" : "";
-  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){} return; }
+  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
     else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
   }
   else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
   if(lowTxt){ chip.textContent += lowTxt; chip.className += " bad"; }
-  try{ await renderSyncBanner(); }catch(e){}
+  try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner]", e); }
 }
 
 /* شريط ظاهر دايمًا لما تبقى فيه فاتورة ما وصلتش للسيرفر — عشان تظهر للكاشير مش تتخبى */
@@ -98,11 +101,11 @@ async function renderSyncBanner(){
   var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
   var warn = "";
   var wipeHtml = "";
-  try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){}
+  try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){ console.error("[api:renderSyncBanner:wiped-check]", e); }
   try{
     var left = await blockLeft();
     if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
-  }catch(e){}
+  }catch(e){ console.warn("[api:renderSyncBanner:block-left]", e); }
   if(!rows.length && !warn && !wipeHtml){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   box.classList.remove("hidden");
   var btn = '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div>';
@@ -146,7 +149,7 @@ async function repairShift(){
     }
     await dbPut("outbox", { id:uid(), kind:"shift_open", payload:S.shift, ref_id:S.shift.id,
       created_at:new Date().toISOString(), tries:0, error:null });
-  }catch(e){}
+  }catch(e){ console.error("[api:repairShift:queue-shift-open]", e); }
 }
 
 /* بعد شغل أوفلاين مفيش توكن — بنجدّده من كلمة السر والرقم السري اللي في الذاكرة
@@ -163,7 +166,7 @@ async function restoreToken(){
       try {
         var u = await sbRpc("pos_user_login", { p_token:S.sbToken, p_user_id:S.user.id, p_pin:S.offlinePin });
         if(u && u.token) S.sbToken = u.token;
-      } catch(e){ /* بنكمل بتوكن المحل: بيسمح بالبيع والمزامنة */ }
+      } catch(e){ console.warn("[api:restoreToken:user-login-fallback-store-token]", e); /* بنكمل بتوكن المحل: بيسمح بالبيع والمزامنة */ }
     }
     S.cfg.sb_token = S.sbToken;
     await metaSet("cfg", S.cfg);
@@ -199,12 +202,23 @@ function instanceId(){
 }
 
 /* بنسجّل إن الجهاز ده هو اللي شغّال على الماكينة — السيرفر بيرفض لو جهاز تاني شغّال عليها */
+/* دخلنا على ماكينة خلاص في الجلسة دي (نفس تحميل الصفحة): تبديل
+   المستخدم أو إعادة startSession ما يعرضش المنتقي تاني ولا يحظر —
+   الماكينة بتفضل زي ما هي والمطالبة بتنتقل لجلسة المستخدم الجديد
+   على نفس الجهاز بصمت. */
+var _machineEntered = false;
+function resetMachineEntry(){ _machineEntered = false; }
+
 async function claimRegister(){
   try{
     if(!isCloud() || !S.sbToken || !S.store) return null;
     return await sbRpc("pos_register_claim", {p_token:S.sbToken, p_register_id:String(S.store.register_id||"1"), p_device_id:deviceId(), p_instance_id:instanceId()});
   }catch(e){
     var _m = String((e&&e.message)||e);
+    /* مطالبة قديمة من نفس الجهاز (تاب تاني/جلسة قبل تبديل المستخدم):
+       ما تحظرش ولا تعرض منتقي — بنكمل على نفس الماكينة بصمت.
+       الحظر الحقيقي لجهاز تاني بس. */
+    if(/نافذة تانية على نفس الجهاز/.test(_m)) return { ok:true, same_device:true };
     /* الشبكة قطعت أو السيرفر ما ردّش: البيع بيكمل على الجهاز والصف بيتطاب في الطابور،
        والسيرفر هيقول رأيه وقت المزامنة. الرفض الحقيقي من السيرفر هو اللي بيوقف البيع. */
     if(isNetworkError(e) || /انتهت مهلة الاتصال/.test(_m)){ S.online = false; return null; }
@@ -212,14 +226,196 @@ async function claimRegister(){
   }
 }
 
-/* ماكينة الجهاز: كل جهاز بياخد ماكينة برقمها واسمها من السيرفر */
+/* ماكينة الجهاز: الجهاز بيشتغل على ماكينة مُعدّة في الإعدادات بس —
+   مفيش إنشاء ماكينات تلقائي. لو مفيش ماكينة متاحة بيرجع error واضح. */
 async function deviceRegister(){
   try{
     if(!isCloud() || !S.sbToken || !S.store) return null;
     var r = await sbRpc("pos_device_register", { p_token:S.sbToken, p_device_id:deviceId() });
     if(r && r.number){ S.register = { id:r.id, number:r.number, name:r.name }; return S.register; }
+    if(r && r.error) return { error:r.error, message:r.message || "" };
     return null;
+  }catch(e){
+    if(isNetworkError(e) || /انتهت مهلة/.test(String((e&&e.message)||e))) return null; /* أوفلاين: نكمل بالماكينة المحفوظة */
+    return { error:"rpc", message:String((e&&e.message)||e) };
+  }
+}
+
+async function machinesList(){
+  try{
+    var r = await sbRpc("pos_machines_list", { p_token:S.sbToken, p_device_id:deviceId() });
+    return (r && r.machines) || [];
   }catch(e){ return null; }
+}
+
+async function chooseMachine(number){
+  var r = await sbRpc("pos_device_choose", { p_token:S.sbToken, p_device_id:deviceId(), p_number:Number(number) });
+  if(r && r.number){ S.register = { id:r.id, number:r.number, name:r.name }; if(S.store) S.store.register_id = String(r.number); }
+  return r;
+}
+
+/* نموذج اختيار الماكينة عند الدخول (دالة نقية للاختبار):
+   الماكينات الشغالة بس، مرتبة بالرقم. الحالة: فاضية / مفتوحة على الجهاز ده /
+   مفتوحة في مكان تاني (مش قابلة للاختيار). الاختيار المبدئي أول ماكينة
+   فاضية بالترتيب — حتى لو الجهاز مربوط قبل كده بماكينة تانية. */
+function machinePickerModel(machines){
+  var rows = (machines || []).filter(function(m){ return m && m.active; })
+    .slice().sort(function(a,b){ return Number(a.number) - Number(b.number); })
+    .map(function(m){
+      var status = m.open_live ? (m.is_mine ? "mine-open" : "elsewhere") : "free";
+      return { number:Number(m.number), name:m.name || "", status:status, selectable:status !== "elsewhere" };
+    });
+  var firstFree = rows.filter(function(r){ return r.status === "free"; })[0];
+  var mineOpen = rows.filter(function(r){ return r.status === "mine-open"; })[0];
+  return {
+    rows: rows,
+    preselect: firstFree ? firstFree.number : (mineOpen ? mineOpen.number : null),
+    /* مفتوحة على الجهاز ده أصلاً (نفس الجهاز/تبديل مستخدم): دخول صامت
+       من غير منتقي. ماكينة واحدة فاضية: دخول مباشر زي ما كان. */
+    direct: mineOpen ? mineOpen.number
+      : (rows.length === 1 && rows[0].status === "free") ? rows[0].number : null
+  };
+}
+
+/* تثبيت الجهاز على ماكينة مختارة وبعدها المطالبة بيها (claim) */
+async function enterMachine(number){
+  var r = await chooseMachine(number);
+  if(!r || !r.number) throw new Error((r && (r.message || r.error)) || "مش قادر أربط الجهاز بالماكينة دي");
+  var cl = await claimRegister();
+  if(cl && cl.error) throw new Error(cl.error);
+  _machineEntered = true;
+  return r;
+}
+
+/* اختيار الماكينة عند الدخول: بنعرض الماكينات الشغالة بالترتيب وحالتها،
+   وأول ماكينة فاضية مختارة مبدئياً. ماكينة واحدة فاضية = دخول مباشر.
+   أوفلاين أو القائمة مش متاحة = بنكمل بالماكينة المحفوظة من غير حظر. */
+async function pickMachineAtEntry(){
+  if(!isCloud() || !S.sbToken || !S.store) return null;
+  /* جلسة شغالة أصلاً (تبديل مستخدم على نفس الجهاز): نفس الماكينة،
+     مطالبة صامتة بتنقلها لجلسة المستخدم الجديد، من غير منتقي ولا حظر */
+  if(_machineEntered){
+    var clS = await withTimeout(claimRegister(), 6000).catch(function(){ return null; });
+    if(clS && clS.error && !/نافذة تانية على نفس الجهاز/.test(clS.error)) console.warn("[api:pickMachineAtEntry:reclaim]", clS.error);
+    return S.register || null;
+  }
+  var machines = await withTimeout(machinesList(), 6000).catch(function(){ return null; });
+  if(machines === null) return null; /* أوفلاين/تحديث القاعدة لسة: الماكينة المحفوظة تكمل */
+  if(!machines.length){
+    /* محل من غير أي ماكينة: deviceRegister بيعمل ماكينة 1 بس، أو بيرجع error واضح */
+    var reg = await withTimeout(deviceRegister(), 6000).catch(function(){ return null; });
+    if(reg && reg.error){ showMachineBlocked(reg.message || "مفيش ماكينة متاحة للجهاز ده — ضيف ماكينة من الإعدادات."); return reg; }
+    if(reg && S.store){
+      S.store.register_id = String(reg.number);
+      var cl0 = await withTimeout(claimRegister(), 6000).catch(function(){ return null; });
+      if(cl0 && cl0.error) showMachineBlocked(cl0.error);
+    }
+    return reg;
+  }
+  var model = machinePickerModel(machines);
+  if(!model.rows.length){ showMachineBlocked("كل الماكينات متوقفة — شغّل ماكينة من الإعدادات الأول."); return { error:"no_active_machine" }; }
+  if(model.direct !== null){
+    try { return await enterMachine(model.direct); }
+    catch(e){ showMachineBlocked(String((e && e.message) || e)); return { error:"claim", message:String((e && e.message) || e) }; }
+  }
+  return new Promise(function(resolve){
+    var selected = model.preselect;
+    function render(note){
+      var old = document.getElementById("machinePicker"); if(old) old.remove();
+      var ov = document.createElement("div");
+      ov.id = "machinePicker"; ov.className = "machine-blocked"; ov.setAttribute("role","dialog");
+      ov.setAttribute("aria-label","اختيار الماكينة");
+      var labels = { "free":"فاضية", "mine-open":"مفتوحة على الجهاز ده", "elsewhere":"مفتوحة في مكان تاني" };
+      ov.innerHTML = '<div class="machine-blocked-card">'
+        + '<div class="machine-blocked-icon">🖥️</div>'
+        + '<h2>اختار الماكينة</h2>'
+        + '<p class="mini">أول ماكينة فاضية بالترتيب مختارة جاهز، وتقدر تختار أي ماكينة فاضية تانية.</p>'
+        + (note ? '<p class="mini" style="color:var(--red)">' + esc(note) + '</p>' : '')
+        + '<div class="machine-picker-list" role="radiogroup">'
+        + model.rows.map(function(r){
+            var sel = r.number === selected;
+            return '<button type="button" role="radio" aria-checked="'+(sel?"true":"false")+'"'
+              + ' class="machine-picker-row'+(sel?" selected":"")+'" data-num="'+r.number+'"'
+              + (r.selectable ? "" : " disabled") + '>'
+              + '<b>ماكينة ' + fmtN(r.number) + '</b>'
+              + '<span class="machine-picker-name">' + esc(r.name) + '</span>'
+              + '<span class="machine-picker-status status-' + r.status + '">' + labels[r.status] + '</span>'
+              + '</button>';
+          }).join("")
+        + '</div>'
+        + '<div class="machine-blocked-actions"><button class="btn-primary" id="mpEnter"'
+        + (selected === null ? " disabled" : "") + '>'
+        + (selected === null ? "مفيش ماكينة فاضية" : "دخول على ماكينة " + fmtN(selected)) + '</button></div>'
+        + (selected === null ? '<p class="mini">كل الماكينات مفتوحة في أماكن تانية — اقفل واحدة من هناك وبعدين حدّث الصفحة، أو ضيف ماكينة جديدة من الإعدادات.</p>' : '')
+        + '</div>';
+      document.body.appendChild(ov);
+      ov.querySelectorAll(".machine-picker-row:not([disabled])").forEach(function(b){
+        b.addEventListener("click", function(){ selected = Number(b.getAttribute("data-num")); render(note); });
+      });
+      var enterBtn = ov.querySelector("#mpEnter");
+      if(enterBtn && selected !== null) enterBtn.addEventListener("click", async function(){
+        enterBtn.disabled = true; enterBtn.textContent = "جاري الدخول…";
+        try{
+          var r = await enterMachine(selected);
+          ov.remove();
+          toast("دخلت على ماكينة " + fmtN(r.number) + (r.name ? " — " + r.name : ""));
+          renderAll();
+          resolve(r);
+        }catch(e){
+          /* الماكينة اتاخدت في نفس اللحظة أو المطالبة اترفضت: نحدّث القائمة ونعرض من جديد */
+          var fresh = await machinesList().catch(function(){ return null; });
+          if(fresh && fresh.length){
+            model = machinePickerModel(fresh);
+            selected = model.preselect;
+            render(String((e && e.message) || e));
+          } else {
+            ov.remove(); showMachineBlocked(String((e && e.message) || e)); resolve({ error:"claim" });
+          }
+        }
+      });
+      var first = ov.querySelector(".machine-picker-row.selected") || enterBtn;
+      if(first) first.focus();
+    }
+    render("");
+  });
+}
+
+/* شاشة حظر واضحة: الماكينة مفتوحة في مكان تاني أو مفيش ماكينة متاحة.
+   إعادة محاولة + اختيار ماكينة تانية مُعدّة لو موجودة. */
+async function showMachineBlocked(message){
+  var old = document.getElementById("machineBlocked"); if(old) old.remove();
+  var machines = await machinesList();
+  var cur = String((S.store && S.store.register_id) || "");
+  var others = (machines || []).filter(function(m){ return m.active && String(m.number) !== cur; });
+  var ov = document.createElement("div");
+  ov.id = "machineBlocked"; ov.className = "machine-blocked"; ov.setAttribute("role","alertdialog");
+  ov.innerHTML = '<div class="machine-blocked-card">'
+    + '<div class="machine-blocked-icon">🖥️</div>'
+    + '<h2>الماكينة دي مش متاحة هنا</h2>'
+    + '<p>' + esc(message || "الماكينة مفتوحة في مكان تاني، فمش هينفع تفتحها هنا دلوقتي.") + '</p>'
+    + '<p class="mini">اقفل الماكينة من المكان التاني وبعدين دوس إعادة محاولة، أو اختار ماكينة تانية من اللي تحت لو موجودة.</p>'
+    + '<div class="machine-blocked-actions"><button class="btn-primary" id="mbRetry">إعادة محاولة</button></div>'
+    + (others.length ? '<div class="machine-blocked-others"><p class="mini">أو اشتغل على ماكينة تانية:</p>'
+        + others.map(function(m){ return '<button class="btn-ghost mbChoose" data-num="'+esc(m.number)+'">ماكينة '+fmtN(m.number)+' — '+esc(m.name||"")+(m.open_live?' (مفتوحة دلوقتي)':'')+'</button>'; }).join("") + '</div>' : '')
+    + '</div>';
+  document.body.appendChild(ov);
+  async function tryOpen(){
+    var r = await deviceRegister();
+    if(r && r.error){ showMachineBlocked(r.message || message); return; }
+    if(r && S.store) S.store.register_id = String(r.number);
+    var cl = await claimRegister();
+    if(cl && cl.error){ showMachineBlocked(cl.error); return; }
+    _machineEntered = true;
+    ov.remove(); toast("الماكينة اتفتحت هنا خلاص"); renderAll();
+  }
+  ov.querySelector("#mbRetry").addEventListener("click", tryOpen);
+  ov.querySelectorAll(".mbChoose").forEach(function(b){
+    b.addEventListener("click", async function(){
+      b.disabled = true;
+      try{ await chooseMachine(b.getAttribute("data-num")); await tryOpen(); }
+      catch(e){ b.disabled = false; showMachineBlocked(String((e&&e.message)||e)); }
+    });
+  });
 }
 
 /* مسح أي صف محلي مش تابع للمحل الحالي — بيانات محل تاني ما تفضلش معروضة أو قابلة للاختيار */
@@ -232,9 +428,9 @@ async function scopeLocalStore(){
       var rows = await dbAll(names[i]);
       for(var j=0;j<rows.length;j++){
         var row = rows[j];
-        if(row && row.store_id && row.store_id !== keep){ try{ await dbDel(names[i], row.id); removed++; }catch(e){} }
+        if(row && row.store_id && row.store_id !== keep){ try{ await dbDel(names[i], row.id); removed++; }catch(e){ console.warn("[api:scopeLocalStore:delete-foreign-row]", e); } }
       }
-    }catch(e){}
+    }catch(e){ console.warn("[api:scopeLocalStore:read-table]", e); }
   }
   return removed;
 }
@@ -298,12 +494,12 @@ async function applyExchangePays(p, res){
     await dbPut("sales", s);
     changed = true;
   }
-  if(changed){ try{ renderAll(); }catch(e){} }
+  if(changed){ try{ renderAll(); }catch(e){ console.warn("[api:applyExchangePays:render]", e); } }
 }
 
 /* شاشة الرقم السري بتتسجّل من auth.js — عشان ملفات الـ js تفضل مستقلة عن بعضها */
 function setApprovalPrompt(fn){ approvalPrompt = fn; }
-try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){}
+try{ window.__posSetApprovalPrompt = setApprovalPrompt; }catch(e){ console.warn("[api:register-approval-prompt]", e); }
 
 /* شاشة احتياطية مستقلة: لو auth.js ما سجّلش الشاشة، بنستخدم نفس #pinModal من غير أي اعتماد على ملف تاني */
 function askApprovalFallback(note, ops){
@@ -313,9 +509,9 @@ function askApprovalFallback(note, ops){
     $("pinModalNote").textContent = note || "";
     err.classList.add("hidden"); inp.value = "";
     modal.classList.remove("hidden");
-    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50);
+    setTimeout(function(){ try{ inp.focus(); }catch(e){ console.warn("[api:askApprovalFallback:focus-pin]", e); } }, 50);
     var done = false;
-    function cleanup(){ try{ form.removeEventListener("submit", onSub); cancel.removeEventListener("click", onCan); }catch(e){} modal.classList.add("hidden"); }
+    function cleanup(){ try{ form.removeEventListener("submit", onSub); cancel.removeEventListener("click", onCan); }catch(e){ console.warn("[api:askApprovalFallback:cleanup-listeners]", e); } modal.classList.add("hidden"); }
     function finish(v){ if(done) return; done = true; cleanup(); resolve(v || null); }
     async function onSub(e){
       e.preventDefault();
@@ -394,7 +590,7 @@ async function flushOutbox(silent){
         rr.payload.approval = normApproval(rr.payload.approval, oidn);
         if(!rr.payload.approval) delete rr.payload.approval;
         rr.tries = 0; rr.blocked = false; rr.error = null;
-        try{ await dbPut("outbox", rr); }catch(e){}
+        try{ await dbPut("outbox", rr); }catch(e){ console.error("[api:flushOutbox:persist-normalized-approval]", e); }
       }
     }
     rows.forEach(function(r){
@@ -418,7 +614,7 @@ async function flushOutbox(silent){
             var t0 = (res0.byOp && res0.byOp[oid0]) || res0.first || null;
             if(!t0) continue;
             r0.payload = r0.payload || {}; r0.payload.approval = t0;
-            try{ await dbPut("outbox", r0); }catch(e){}
+            try{ await dbPut("outbox", r0); }catch(e){ console.error("[api:flushOutbox:persist-manager-approval]", e); toast("مش قادر أحفظ موافقة المدير على الجهاز — المزامنة هتكمل دلوقتي، وممكن تتطلب تاني بعدين."); }
           }
         }
       }
@@ -441,13 +637,16 @@ async function flushOutbox(silent){
       }
       if(row.waiting){ row.waiting = null; await dbPut("outbox", row); }
       try {
-        if(row.kind==="customer_save") await sbRpc("pos_customer_save_impl", {p_token:S.sbToken, p_payload:row.payload});
+        if(row.kind==="customer_save") await sbRpc("pos_customer_save", {p_token:S.sbToken, p_payload:row.payload})
+        .catch(function(e){ if(/pos_customer_save|schema cache|Could not find/i.test(String(e&&e.message||e))) return sbRpc("pos_customer_save_impl", {p_token:S.sbToken, p_payload:row.payload}); throw e; });
         else if(row.kind==="customer_payment") await sbRpc("pos_customer_pay_v2", {p_token:S.sbToken, p_customer_id:row.payload.customer_id, p_amount:row.payload.amount, p_note:row.payload.note||null, p_method:row.payload.method||"cash", p_op_id:row.payload.op_id||row.id||null});
-        else if(row.kind==="sale"){ var sres = await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload}); try{ await adoptInvoiceNo(row, sres); }catch(e){} }
-        else if(row.kind==="return"){ var rres = await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await adoptInvoiceNo(row, rres); }catch(e){} }
-        else if(row.kind==="exchange"){ var xres = await sbRpc("pos_exchange_v2", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await applyExchangePays(row.payload, xres); }catch(e){} }
+        else if(row.kind==="sale"){ var sres = await sbRpc("pos_sale", {p_token:S.sbToken, p_payload:row.payload}); try{ await adoptInvoiceNo(row, sres); }catch(e){ console.error("[api:flushOutbox:adopt-invoice-no-sale]", e); toast("الفاتورة وصلت السيرفر، بس رقمها ما اتحدّثش على الجهاز — راجع رقم الفاتورة."); } }
+        else if(row.kind==="return"){ var rres = await sbRpc("pos_return", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await adoptInvoiceNo(row, rres); }catch(e){ console.error("[api:flushOutbox:adopt-invoice-no-return]", e); toast("المرتجع وصل السيرفر، بس رقمه ما اتحدّثش على الجهاز — راجع رقم المرتجع."); } }
+        else if(row.kind==="exchange"){ var xres = await sbRpc("pos_exchange_v2", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)}); try{ await applyExchangePays(row.payload, xres); }catch(e){ console.error("[api:flushOutbox:apply-exchange-pays]", e); toast("الاستبدال وصل السيرفر، بس طرق الدفع ما اتحدّثتش على الجهاز."); } }
         else if(row.kind==="shift_open") await sbRpc("pos_shift_open", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="shift_close") await sbRpc("pos_shift_close", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="cash_move") await sbRpc("pos_cash_move", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="cash_move_delete") await sbRpc("pos_cash_move_delete", {p_token:S.sbToken, p_id:row.payload.id});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
@@ -460,7 +659,7 @@ async function flushOutbox(silent){
           try{
             var sh2 = await dbGet("shifts", row.ref_id);
             if(sh2){ sh2.synced = true; await dbPut("shifts", sh2); if(S.shift && S.shift.id===sh2.id) S.shift.synced = true; }
-          }catch(e){}
+          }catch(e){ console.error("[api:flushOutbox:mark-shift-synced]", e); }
         }
         if(row.kind==="sale") delete pendSale[row.ref_id || (row.payload && row.payload.id)];
         if(row.kind==="sale" || row.kind==="return" || row.kind==="exchange"){
@@ -475,7 +674,7 @@ async function flushOutbox(silent){
         if(/عملية تانية|مبلغ تاني|انتهت صلاحيتها/i.test(emsg) && row.payload && row.payload.approval){
           delete row.payload.approval;
           row.tries = 0; row.blocked = false; row.error = null;
-          try{ await dbPut("outbox", row); }catch(e){}
+          try{ await dbPut("outbox", row); }catch(e){ console.error("[api:flushOutbox:clear-stale-approval]", e); }
         }
         if(needsApproval(row) && /موافقة/i.test(emsg) && !askedApproval && !silent){
           askedApproval = true;
@@ -514,7 +713,7 @@ async function flushOutbox(silent){
     syncing = false;
     if(touchedStock){
       // المخزون الحقيقي بقى على السيرفر — نحدّث الكاش المحلي فوراً
-      try { await loadProducts(); if(typeof renderAll==="function") renderAll(); } catch(e){}
+      try { await loadProducts(); if(typeof renderAll==="function") renderAll(); } catch(e){ console.warn("[api:flushOutbox:post-sync-refresh]", e); }
     }
     await refreshPending();
     if(!silent && S.pending===0) toast("تمت مزامنة كل العمليات مع Supabase.");
@@ -538,7 +737,7 @@ var DEFAULT_CASHIER_PERMS = ["sell","shift_open","shift_close"];
 async function loadPerms(){
   var uid = S.user ? S.user.id : "anon";
   var cached = null;
-  try { cached = await metaGet("perms_"+uid, null); } catch(e){}
+  try { cached = await metaGet("perms_"+uid, null); } catch(e){ console.warn("[api:loadPerms:cache-read]", e); }
   S.perms = Array.isArray(cached) ? cached
           : (S.user && S.user.role === "manager" ? null : DEFAULT_CASHIER_PERMS.slice());
   if(isCloud() && S.sbToken && navigator.onLine){
@@ -548,7 +747,7 @@ async function loadPerms(){
         S.perms = r.perms;
         await metaSet("perms_"+uid, r.perms);
       }
-    } catch(e){ /* أوفلاين أو توكن قديم: بنكمل بالكاش */ }
+    } catch(e){ console.warn("[api:loadPerms:server-fetch-cache-fallback]", e); /* أوفلاين أو توكن قديم: بنكمل بالكاش */ }
   }
   if(!S.perms) S.perms = [];
   S.permSet = {};
@@ -560,7 +759,9 @@ async function loadPerms(){
 
 function isCloud(){ return S.mode==="supabase" && sbConfigured(); }
 
-async function loadCustomers(){
+var _custWarnAt = 0;
+async function loadCustomers(opts){
+  opts = opts || {};
   if(isCloud()){
     try {
       var rows = await sbRpc("pos_customers", { p_token:S.sbToken });
@@ -571,7 +772,21 @@ async function loadCustomers(){
           rows.forEach(function(c){ t.objectStore("customers").put(c); });
         });
       }
-    } catch(e){}
+      if(!Array.isArray(rows)) throw new Error("رد السيرفر مش قائمة عملاء");
+      S.customersStale = false;
+    } catch(e){
+      /* الفشل مش صامت: بنكمل بالكاش المحلي (أوفلاين) بس بننبّه إن
+         الأرصدة ممكن تكون قديمة — مهم خصوصًا قبل البيع بالآجل.
+         التنبيه بيتهدّى دقيقة عشان ما يزعجش مع كل تحميل، إلا لو
+         اللي بينادي طلب تنبيه فوري (opts.forceWarn). */
+      console.warn("[api:loadCustomers:server-fetch-cache-fallback]", e);
+      S.customersStale = true;
+      var now = Date.now();
+      if(opts.forceWarn || now - _custWarnAt > 60000){
+        _custWarnAt = now;
+        toast(opts.warnMsg || "مش قادر أحدّث بيانات العملاء من السيرفر — شغال بالنسخة المحفوظة على الجهاز، والأرصدة ممكن تكون قديمة.");
+      }
+    }
   }
   /* تنضيف: أي عميل مش تابع للمحل الحالي بيتشال من الجهاز — عميل محل قديم أو محل اتشال */
   try{
@@ -581,7 +796,7 @@ async function loadCustomers(){
     if(stale.length){
       await idbTx(["customers"],"readwrite", function(t){ stale.forEach(function(c){ t.objectStore("customers").delete(c.id); }); });
     }
-  }catch(e){}
+  }catch(e){ console.warn("[api:loadCustomers:stale-cleanup]", e); }
   if(isCloud() && Array.isArray(rows)) return rows;
   return (await dbAll("customers")).filter(function(c){ return c.store_id===S.store.id; });
 }
@@ -592,13 +807,24 @@ async function loadProducts(){
       var rows = await sbRpc("pos_products", { p_token:S.sbToken });
       S.online = true;
       if(Array.isArray(rows)){
+        /* لو السيرفر لسه ما اتحدّثش (مفيش archived في الصف) ما نمسحش
+           أرشفة محلية لسه ما اتزامنتش */
+        var localById = {};
+        (await dbAll("products")).forEach(function(p){ localById[p.id] = p; });
         await idbTx(["products"],"readwrite", function(t){
-          rows.forEach(function(p){ t.objectStore("products").put(p); });
+          rows.forEach(function(p){
+            if(p.archived===undefined && localById[p.id] && localById[p.id].archived) p.archived = true;
+            t.objectStore("products").put(p);
+          });
         });
       }
     } catch(e){ S.online = false; }   /* أوفلاين أو السيرفر مش بيرد: نكمل بالكاش المحلي */
   }
-  S.products = (await dbAll("products")).filter(function(p){ return p.store_id===S.store.id && p.active!==false; });
+  var allProds = (await dbAll("products")).filter(function(p){ return p.store_id===S.store.id && p.active!==false; });
+  /* المؤرشف برّه S.products خالص: الكاشير والبحث والمخزون العادي
+     والتقارير ما يشوفوهوش، وبيظهر بس في قسم «الأصناف المؤرشفة» */
+  S.products = allProds.filter(function(p){ return !p.archived; });
+  S.archivedProducts = allProds.filter(function(p){ return !!p.archived; });
   await loadPromos();
 }
 
@@ -613,7 +839,7 @@ async function loadPromos(){
         await metaSet("promos", rows);
         return;
       }
-    } catch(e){ /* بنكمل بالكاش */ }
+    } catch(e){ console.warn("[api:loadPromos:server-fetch-cache-fallback]", e); /* بنكمل بالكاش */ }
   }
   try { S.promos = (await metaGet("promos", [])) || []; } catch(e){ S.promos = S.promos || []; }
 }
@@ -634,7 +860,7 @@ var KIND_LABEL = { sale:"فاتورة بيع", return:"مرتجع", exchange:"ا
 
 function syncRowHtml(row){
   var when = "";
-  try{ when = new Date(row.created_at).toLocaleString("ar-EG",{hour:"numeric",minute:"2-digit",day:"numeric",month:"numeric"}); }catch(e){}
+  try{ when = new Date(row.created_at).toLocaleString("ar-EG-u-nu-latn",{hour:"numeric",minute:"2-digit",day:"numeric",month:"numeric"}); }catch(e){ console.warn("[api:syncRowHtml:date-format]", e); }
   var amt = (row.payload && row.payload.total) ? (row.payload.total/100).toFixed(2)+" ج" : "";
   return '<div class="card" style="padding:10px;margin-bottom:8px">'
     + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
@@ -729,7 +955,7 @@ function wireSyncPanel(){
     if(S.pending>0) toast("لسه فيه "+fmtN(S.pending)+" عملية مستنية — شوف السبب تحت");
   });
 }
-try{ wireSyncPanel(); }catch(e){}
+try{ wireSyncPanel(); }catch(e){ console.error("[api:wireSyncPanel]", e); }
 
 /* ---- الفروع ---- */
 
@@ -784,7 +1010,7 @@ async function snapshotNow(){
         var w = await fh.createWritable();
         await w.write(txt); await w.close();
       }
-    }catch(e){}
+    }catch(e){ console.warn("[api:snapshotNow:opfs-backup-file]", e); }
     return snap;
   }catch(e){ return null; }
 }
@@ -815,7 +1041,7 @@ function _bkCsv(snap){
   (snap.today_sales||[]).forEach(function(s){
     var cells = [ s.invoice_no, s.type||"sale", s.created_at||"", (Number(s.total||0)/100).toFixed(2),
       s.pay_method||"", s.cashier_name||"", s.customer_name||"", s.synced ? "yes" : "no" ];
-    lines.push(cells.map(function(c){ var t = String(c==null?"":c); return '"'+t.replace(/"/g,'""')+'"'; }).join(","));
+    lines.push(cells.map(csvCell).join(","));
   });
   return lines.join("\r\n");
 }
@@ -826,7 +1052,7 @@ function downloadText(name, text, mime){
     var a = document.createElement("a");
     a.href = URL.createObjectURL(b); a.download = name;
     document.body.appendChild(a); a.click();
-    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000);
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){ console.warn("[api:downloadText:revoke-url-cleanup]", e); } }, 4000);
     return true;
   }catch(e){ return false; }
 }
@@ -863,7 +1089,7 @@ async function deviceSnapshotTake(){
   try{
     var now = new Date(), day = _devBkDay(now), sid = S.store ? S.store.id : null;
     var data = { at:now.toISOString(), day:day, store:S.store?{id:S.store.id,name:S.store.name}:null, counts:{} };
-    var tables = ["products","customers","customer_ledger","sales","sale_items","shifts","outbox","audit"];
+    var tables = ["products","customers","customer_ledger","sales","sale_items","shifts","outbox","audit","cash_moves"];
     for(var i=0;i<tables.length;i++){
       var rows = await dbAll(tables[i]);
       if(sid) rows = rows.filter(function(r){ return !r.store_id || r.store_id === sid; });
@@ -872,7 +1098,7 @@ async function deviceSnapshotTake(){
     var txt = JSON.stringify(data);
     await metaSet(_devBkPrefix()+day, txt);
     await metaSet("devbk:last:"+(sid||"none"), day);
-    try{ await _devBkPrune(); }catch(e){}
+    try{ await _devBkPrune(); }catch(e){ console.warn("[api:deviceSnapshotTake:prune-old]", e); }
     return { day:day, bytes:txt.length };
   }catch(e){ return null; }
 }
@@ -891,7 +1117,7 @@ async function deviceSnapshots(){
     var k = all[i] && all[i].key;
     if(!k || k.indexOf(pre) !== 0) continue;
     var v = all[i].value, txt = typeof v === "string" ? v : JSON.stringify(v);
-    var meta = null; try{ meta = JSON.parse(txt); }catch(e){}
+    var meta = null; try{ meta = JSON.parse(txt); }catch(e){ console.warn("[api:deviceSnapshots:parse-meta]", e); }
     out.push({ day:k.slice(pre.length), bytes:txt.length, counts:(meta&&meta.counts)||null, at:(meta&&meta.at)||null });
   }
   out.sort(function(a,b){ return a.day < b.day ? 1 : -1; });
@@ -909,7 +1135,7 @@ async function deviceBackupDaily(){
     var last = await metaGet("devbk:last:"+sid);
     if(last === day) return;
     await deviceSnapshotTake();
-  }catch(e){}
+  }catch(e){ console.error("[api:deviceBackupDaily]", e); }
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
+export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, machinesList, chooseMachine, machinePickerModel, pickMachineAtEntry, resetMachineEntry, showMachineBlocked, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
