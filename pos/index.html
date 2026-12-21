@@ -11,10 +11,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https://usvjempuolhcfqokssby.supabase.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'" />
 <script>
 /* الثيم المختار بيتطبق قبل أول رسم عشان مفيش وميض */
-try{ var _t = localStorage.getItem("pos_theme"); if(_t === "light" || _t === "dark") document.documentElement.setAttribute("data-theme", _t); }catch(e){}
+try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.setAttribute("data-theme", "light");
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>كاشير السوبر ماركت</title>
 <link rel="manifest" href="manifest.webmanifest" />
@@ -225,7 +225,6 @@ try{ var _t = localStorage.getItem("pos_theme"); if(_t === "light" || _t === "da
       <div class="spacer"></div>
       <select id="branchSel" class="chip hidden" style="border:none;cursor:pointer" title="الفرع" autocomplete="off"></select>
       <button type="button" class="chip" id="syncChip" style="cursor:pointer;border:none">محلي</button>
-      <button type="button" class="chip theme-btn" id="themeBtn" title="تبديل الثيم" aria-label="تبديل الثيم">🌙 غامق</button>
       <span class="chip" id="shiftChip">الوردية: مقفولة</span>
       <span class="chip" id="userChip"></span>
     </div>

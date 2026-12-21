@@ -398,35 +398,8 @@ import("./paymethods.js").then(function(PM){
 })();
 
 
-/* ===================== الثيم (فاتح / غامق) =====================
-   افتراضياً بنمشي على إعداد الجهاز، والزرار بيثبّت اختيار صريح بيتحفظ
-   في الجهاز وبيغلب إعداد النظام بعد كده. */
-function currentTheme(){
-  var t = document.documentElement.getAttribute("data-theme");
-  if(t === "light" || t === "dark") return t;
-  try{ if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark"; }catch(e){}
-  return "light";
-}
-
-function paintThemeBtn(){
-  var b = document.getElementById("themeBtn");
-  if(!b) return;
-  var t = currentTheme();
-  b.textContent = t === "dark" ? "🌙 غامق" : "☀️ فاتح";
-  b.setAttribute("title", t === "dark" ? "تحويل للوضع الفاتح" : "تحويل للوضع الغامق");
-}
-
-function applyTheme(t){
-  document.documentElement.setAttribute("data-theme", t);
-  try{ localStorage.setItem("pos_theme", t); }catch(e){}
-  paintThemeBtn();
-}
-
-(function(){
-  var b = document.getElementById("themeBtn");
-  if(b && !b._wired){
-    b._wired = true;
-    b.addEventListener("click", function(){ applyTheme(currentTheme() === "dark" ? "light" : "dark"); });
-  }
-  paintThemeBtn();
-})();
+/* ===================== الثيم: فاتح بس ===================== */
+function currentTheme(){ return "light"; }
+function paintThemeBtn(){}
+function applyTheme(){ document.documentElement.setAttribute("data-theme", "light"); }
+applyTheme();
