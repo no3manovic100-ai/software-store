@@ -33,7 +33,7 @@ function matches(g, q){
 }
 
 export function renderProducts(){
-  var q = ($("searchInput").value||"").trim() || ($("barcodeInput").value||"").trim();
+  var q = ($("searchInput").value||"").trim();
   GROUPS = groupProducts(S.products);
   var list = GROUPS.filter(function(g){
     return (S.cat==="الكل" || g.category===S.cat) && matches(g,q);
@@ -58,7 +58,6 @@ export function renderProducts(){
 }
 
 $("searchInput").addEventListener("input", renderProducts);
-$("barcodeInput").addEventListener("input", renderProducts);
 
 /* ---------------- الباركود ---------------- */
 
@@ -76,14 +75,19 @@ function byBarcode(code){
   return {};
 }
 
-$("barcodeInput").addEventListener("keydown", function(e){
+/* Enter في خانة البحث: لو القيمة باركود/كود مطابق بالظبط (أو أرقام بس،
+   زي ما قارئ الباركود بيبعت) بتشتغل منطق الباركود؛ بحث بالاسم جزئي
+   بيسب الشبكة المفلترة زي ما هي من غير تنبيه. */
+$("searchInput").addEventListener("keydown", function(e){
   if(e.key!=="Enter") return;
   e.preventDefault();
   var code = normalizeDigits(this.value).trim();
-  this.value = ""; this.focus();
-  renderProducts();
   if(!code) return;
   var hit = byBarcode(code);
+  var gHit = GROUPS.filter(function(x){ return String(x.key)===code; })[0];
+  if(!hit.product && !hit.ambiguous && !gHit && !/^[0-9]+$/.test(code)) return;
+  this.value = ""; this.focus();
+  renderProducts();
   if(hit.product){
     var p = hit.product;
     if(addToCart(p.id, null)!==false) toast("اتضاف: "+p.name+(varSuffix(p)?" — "+varSuffix(p):""));
@@ -95,8 +99,7 @@ $("barcodeInput").addEventListener("keydown", function(e){
     openPicker(st);
     return;
   }
-  var g = GROUPS.filter(function(x){ return String(x.key)===code; })[0];
-  if(g){ openPicker(g.key); return; }
+  if(gHit){ openPicker(gHit.key); return; }
   toast("الباركود ده مش موجود في أصناف المحل.");
 });
 

@@ -180,8 +180,8 @@ function genModal(title, bodyHTML, buttons){
   $("genModal").classList.remove("hidden");
 }
 
-/* الكاشير بيشتغل بالباركود: المؤشر لازم يفضل في خانة الباركود طول الوقت،
-   إلا لو فيه نافذة مفتوحة أو المستخدم بيكتب في خانة تانية. */
+/* الكاشير: المؤشر يروح لخانة البحث (بالاسم والباركود) عند دخول الشاشة
+   وبعد العمليات، إلا لو فيه نافذة مفتوحة أو المستخدم بيكتب في خانة تانية. */
 function focusBarcode(){
   try{
     setTimeout(function(){
@@ -189,8 +189,11 @@ function focusBarcode(){
         if(document.querySelector('.modal-bg:not(.hidden)')) return;
         var app = document.getElementById("app");
         if(!app || app.classList.contains("hidden")) return;
-        var e = document.getElementById("barcodeInput");
-        if(e && document.activeElement !== e) e.focus();
+        var e = document.getElementById("searchInput");
+        if(!e || document.activeElement === e) return;
+        var a = document.activeElement;
+        if(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)) return;
+        e.focus();
       }catch(err){}
     }, 60);
   }catch(err){}

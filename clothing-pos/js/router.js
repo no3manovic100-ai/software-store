@@ -1,6 +1,6 @@
 import { isManagerNow, requireManager } from "./auth.js";
 import { S, can } from "./config.js";
-import { $, toast } from "./util.js";
+import { $, focusBarcode, toast } from "./util.js";
 import { renderAudit } from "./views/audit.js";
 import { renderCart } from "./views/cart.js";
 import { renderCats, renderProducts } from "./views/cashier.js";
@@ -62,6 +62,7 @@ function switchView(v){
   if(v==="roles") renderRolesView();
   if(v==="promotions") renderPromotionsView();
   if(v==="settings") renderSettings();
+  if(v==="pos") focusBarcode();
 }
 
 var navBtns = document.querySelectorAll("#mainNav .nav-btn");
