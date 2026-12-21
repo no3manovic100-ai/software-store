@@ -7,7 +7,7 @@ import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { autoPrint } from "../print.js";
 import { switchView } from "../router.js";
-import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, parseNum, parseQty, qtyLabel, toast, uid, focusBarcode } from "../util.js";
+import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, parseNum, searchMatch, parseQty, qtyLabel, toast, uid, focusBarcode } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
 import { renderReports } from "./reports.js";
 import { renderShiftBanner, renderShiftChip } from "./shift.js";
@@ -1160,12 +1160,10 @@ function exNewTotals(){
 
 function renderExPick(){
   var ex = exState();
-  var q = normalizeDigits(($("exSearch").value||"").trim());
+  var q = ($("exSearch").value||"").trim();
   if(!ex.sale || !q){ $("exPick").innerHTML=""; return; }
   var hits = S.products.filter(function(p){
-    return p.name.indexOf(q)>=0 || String(p.barcode||"").indexOf(q)>=0
-      || String(p.code||"").indexOf(q)>=0 || String(p.item_code||"").indexOf(q)>=0
-      || String(p.size||"").indexOf(q)>=0 || String(p.color||"").indexOf(q)>=0;
+    return searchMatch(q, p.name, p.barcode, p.code, p.item_code, p.size, p.color, p.brand);
   }).slice(0,12);
   $("exPick").innerHTML = hits.map(function(p){
     return '<button type="button" class="btn-ghost btn-sm" data-expick="'+esc(p.id)+'" style="margin:0 6px 6px 0">'

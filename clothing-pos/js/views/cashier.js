@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { S } from "../config.js";
-import { $, esc, fmtP, normalizeDigits, qtyLabel, toast } from "../util.js";
+import { $, esc, fmtP, normalizeDigits, qtyLabel, searchMatch, toast } from "../util.js";
 import { renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
 import { groupProducts, varSuffix, sortSizes, variantsOf, styleKey } from "../clothing.js";
 
@@ -27,13 +27,9 @@ export function renderCats(){
 
 function matches(g, q){
   q = normalizeDigits(q||"");
-  if(!q) return true;
-  if(String(g.name||"").indexOf(q)>=0) return true;
-  if(String(g.brand||"").indexOf(q)>=0) return true;
-  if(String(g.category||"").indexOf(q)>=0) return true;
-  return g.variants.some(function(v){
-    return String(v.barcode||"").indexOf(q)>=0 || String(v.code||"").indexOf(q)>=0 || String(v.size||"").indexOf(q)>=0 || String(v.color||"").indexOf(q)>=0;
-  });
+  var fields = [g.name, g.brand, g.category];
+  g.variants.forEach(function(v){ fields.push(v.barcode, v.code, v.size, v.color); });
+  return searchMatch(q, fields);
 }
 
 export function renderProducts(){

@@ -4,7 +4,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbDel, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, searchMatch, parseMoney, parseQty, qtyLabel, toast, uid } from "../util.js";
 import { COLORS, colorHex, groupProducts, nextBarcode, nextStyleCode, sortSizes, varSuffix } from "../clothing.js";
 import { loadProducts, auditRecord } from "../api.js";
 import { renderCats, renderProducts } from "./cashier.js";
@@ -50,7 +50,7 @@ async function refresh(){
 export async function renderItems(){
   await refresh();
   var groups = groupProducts(S.products);
-  var q = normalizeDigits((($("itemsSearch")||{}).value||"").trim());
+  var q = (($("itemsSearch")||{}).value||"").trim();
   var cat = (($("itemsCatFilter")||{}).value||"");
 
   if($("itemsCatFilter")){
@@ -78,9 +78,9 @@ export async function renderItems(){
 
   var list = groups.filter(function(g){
     if(cat && g.category!==cat) return false;
-    if(!q) return true;
-    if(String(g.name).indexOf(q)>=0 || String(g.brand||"").indexOf(q)>=0) return true;
-    return g.variants.some(function(v){ return String(v.barcode||"").indexOf(q)>=0; });
+    var fields = [g.name, g.brand, g.category];
+    g.variants.forEach(function(v){ fields.push(v.barcode, v.code, v.size, v.color); });
+    return searchMatch(q, fields);
   });
 
   $("itemsBody").innerHTML = list.map(function(g){

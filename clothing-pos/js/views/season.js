@@ -4,7 +4,7 @@
 
 import { S } from "../config.js";
 import { dbAll } from "../db.js";
-import { $, esc, fmtN, fmtP, dateStr, toast } from "../util.js";
+import { $, esc, fmtN, fmtP, dateStr, searchMatch, toast } from "../util.js";
 import { groupProducts, styleKey } from "../clothing.js";
 
 var PERIOD = 30;
@@ -54,7 +54,11 @@ export async function renderSeason(){
   var q = (($("seasonSearch")||{}).value||"").trim();
   var onlySlow = $("seasonOnlySlow") && $("seasonOnlySlow").checked;
   var list = rows.filter(function(r){
-    if(q && String(r.g.name).indexOf(q)<0) return false;
+    if(q){
+      var fields = [r.g.name, r.g.brand];
+      r.g.variants.forEach(function(v){ fields.push(v.barcode, v.code, v.size, v.color); });
+      if(!searchMatch(q, fields)) return false;
+    }
     if(onlySlow && r.status!=="راكد" && r.status!=="بطيء") return false;
     return true;
   }).sort(function(a,b){ return a.qty - b.qty; });

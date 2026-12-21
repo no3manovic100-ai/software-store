@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { S, can } from "../config.js";
-import { $, esc, fmtN, fmtP, normalizeDigits, parseIntNum, toast } from "../util.js";
+import { $, esc, fmtN, fmtP, normalizeDigits, parseIntNum, searchMatch, toast } from "../util.js";
 import { groupProducts, sortSizes } from "../clothing.js";
 import { barcodeSVG, printDoc } from "../print.js";
 
@@ -84,11 +84,11 @@ function selectStyle(key){
 
 function renderStyleList(){
   if(!$("lblStyleList")) return;
-  var q = normalizeDigits((($("lblSearch")||{}).value||"").trim());
+  var q = (($("lblSearch")||{}).value||"").trim();
   var list = GROUPS.filter(function(g){
-    if(!q) return true;
-    return String(g.name).indexOf(q)>=0 || String(g.brand||"").indexOf(q)>=0
-      || g.variants.some(function(v){ return String(v.barcode||"").indexOf(q)>=0; });
+    var fields = [g.name, g.brand];
+    g.variants.forEach(function(v){ fields.push(v.barcode, v.code, v.size, v.color); });
+    return searchMatch(q, fields);
   }).slice(0, 40);
   $("lblStyleList").innerHTML = list.map(function(g){
     return '<button type="button" class="btn-ghost btn-sm'+(SEL&&SEL.key===g.key?' active':'')+'" data-lstyle="'+esc(g.key)+'" style="margin:0 6px 6px 0">'

@@ -5,7 +5,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, toast, uid, dateStr } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, searchMatch, toast, uid, dateStr } from "../util.js";
 import { COLORS, colorHex, groupProducts, nextBarcode, sortSizes } from "../clothing.js";
 import { auditRecord, loadProducts } from "../api.js";
 import { renderCats, renderProducts } from "./cashier.js";
@@ -108,11 +108,12 @@ function updateTotals(){
 
 /* بحث الأصناف */
 function renderPick(){
-  var q = normalizeDigits(($("rcSearch").value||"").trim());
+  var q = ($("rcSearch").value||"").trim();
   if(!q){ $("rcPick").innerHTML=""; return; }
   var hits = GROUPS.filter(function(g){
-    return String(g.name).indexOf(q)>=0 || String(g.brand||"").indexOf(q)>=0
-      || g.variants.some(function(v){ return String(v.barcode||"").indexOf(q)>=0; });
+    var fields = [g.name, g.brand];
+    g.variants.forEach(function(v){ fields.push(v.barcode, v.code, v.size, v.color); });
+    return searchMatch(q, fields);
   }).slice(0,10);
   $("rcPick").innerHTML = hits.map(function(g){
     return '<button type="button" class="btn-ghost btn-sm" data-pick="'+esc(g.key)+'" style="margin:0 6px 6px 0">'+esc(g.name)+'</button>';

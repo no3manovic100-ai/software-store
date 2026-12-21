@@ -1,6 +1,6 @@
 import { isCloud, loadProducts, sbRpc } from "../api.js";
 import { S, can } from "../config.js";
-import { $, esc, fmtP, fmtPnum, isoDay, parseQty, qtyLabel, toast } from "../util.js";
+import { $, esc, fmtP, fmtPnum, isoDay, parseQty, qtyLabel, searchMatch, toast } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
 
 
@@ -17,7 +17,7 @@ function renderPick(){
   var q = ($("stkSearch").value||"").trim();
   if(!q){ $("stkPick").innerHTML=""; return; }
   var hits = S.products.filter(function(p){
-    return p.name.indexOf(q)>=0 || String(p.barcode||"").indexOf(q)>=0;
+    return searchMatch(q, p.name, p.barcode, p.code, p.size, p.color, p.brand);
   }).slice(0,8);
   $("stkPick").innerHTML = hits.map(function(p){
     return '<button type="button" class="btn-ghost btn-sm" data-stkpick="'+esc(p.id)+'" style="margin:0 6px 6px 0">'
@@ -155,7 +155,7 @@ function renderTrLines(){
 $("trSearch").addEventListener("input", function(){
   var q = (this.value||"").trim();
   if(!q){ $("trPick").innerHTML=""; return; }
-  var hits = S.products.filter(function(p){ return p.name.indexOf(q)>=0 || String(p.barcode||"").indexOf(q)>=0; }).slice(0,8);
+  var hits = S.products.filter(function(p){ return searchMatch(q, p.name, p.barcode, p.code, p.size, p.color, p.brand); }).slice(0,8);
   $("trPick").innerHTML = hits.map(function(p){
     return '<button type="button" class="btn-ghost btn-sm" data-trpick="'+esc(p.id)+'" style="margin:0 6px 6px 0">'
       + esc(p.name) + ' · متاح ' + qtyLabel(p.stock_milli||0,p.unit) + '</button>';

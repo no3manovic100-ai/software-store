@@ -5,7 +5,7 @@
 
 import { S, can } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
-import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, toast, uid, dateStr, isoDay } from "../util.js";
+import { $, esc, fmtN, fmtP, fmtPnum, normalizeDigits, parseIntNum, parseMoney, searchMatch, toast, uid, dateStr, isoDay } from "../util.js";
 import { groupProducts, varSuffix, colorHex } from "../clothing.js";
 import { auditRecord, loadProducts, claimRegister } from "../api.js";
 import { calcTotals } from "../money.js";
@@ -64,7 +64,8 @@ export async function renderReservations(){
   var rows = LIST.filter(function(r){
     if(only!=="all" && r.status!==only) return false;
     if(!q) return true;
-    return String(r.code||"").indexOf(q)>=0 || String(r.customer_name||"").indexOf(q)>=0 || String(r.customer_phone||"").indexOf(q)>=0;
+    return searchMatch(q, r.code, r.customer_name, r.customer_phone,
+      (r.items||[]).map(function(it){ return it.name; }));
   });
 
   var active = LIST.filter(function(r){ return r.status==="active"; });
@@ -140,12 +141,12 @@ function openNew(){
     + '<div class="full"><label>ملاحظات</label><input id="resNotes" placeholder="اختياري" /></div>'
     + '</div>'
     + '<div class="setup-section"><h3 style="font-size:14px">الصنف المحجوز</h3>'
-    + '<input id="resSearch" placeholder="ابحث بالاسم أو الباركود…" />'
+    + '<input id="resSearch" placeholder="بحث بالباركود أو جزء من الاسم…" />'
     + '<div id="resPick" style="margin-top:8px"></div>'
     + '<div id="resLines" style="margin-top:8px"></div>'
     + '<div class="mini" style="margin-top:8px">المتغيّر المحجوز بيتشال من المتاح للبيع لحد ما يتحصّل أو يتلغي أو تنتهي المدة.</div></div>';
   renderLines(); renderPick();
-  $("resSearch").addEventListener("input", function(){ PICKQ = normalizeDigits(this.value.trim()); renderPick(); });
+  $("resSearch").addEventListener("input", function(){ PICKQ = this.value.trim(); renderPick(); });
   $("resModal").classList.remove("hidden");
 }
 
@@ -155,11 +156,11 @@ function renderPick(){
   var groups = groupProducts(S.products);
   var hits = [];
   groups.forEach(function(g){
-    if(String(g.name).indexOf(PICKQ)>=0 || String(g.brand||"").indexOf(PICKQ)>=0){
+    if(searchMatch(PICKQ, g.name, g.brand)){
       g.variants.forEach(function(v){ if((v.stock_milli||0)>0) hits.push(v); });
     } else {
       g.variants.forEach(function(v){
-        if(String(v.barcode||"").indexOf(PICKQ)>=0 && (v.stock_milli||0)>0) hits.push(v);
+        if(searchMatch(PICKQ, v.barcode, v.code, v.size, v.color) && (v.stock_milli||0)>0) hits.push(v);
       });
     }
   });

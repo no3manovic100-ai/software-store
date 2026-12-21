@@ -225,8 +225,8 @@
         <div>
           <div class="card" style="margin-bottom:16px">
             <div class="search-row">
-              <div class="grow"><label for="searchInput">بحث بالاسم أو الكود</label><input id="searchInput" placeholder="اكتب اسم الصنف…" /></div>
-              <div class="grow"><label for="barcodeInput">الباركود (قارئ الباركود بيكتب هنا)</label><input id="barcodeInput" placeholder="امسح الباركود أو اكتبه واضغط Enter" style="direction:ltr;text-align:left" /></div>
+              <div class="grow"><label for="searchInput">بحث بالباركود أو جزء من الاسم</label><input id="searchInput" placeholder="بحث بالباركود أو جزء من الاسم…" /></div>
+              <div class="grow"><label for="barcodeInput">الباركود (قارئ الباركود بيكتب هنا)</label><input id="barcodeInput" placeholder="امسح الباركود أو اكتب جزء منه واضغط Enter" style="direction:ltr;text-align:left" /></div>
             </div>
             <div class="cat-chips" id="catChips"></div>
             <div class="prod-grid" id="prodGrid"></div>
@@ -340,7 +340,7 @@
             <div id="exNewBox" class="hidden">
               <label style="margin-top:10px">الصنف الجديد</label>
               <div class="invoice-pick">
-                <div class="grow"><input id="exSearch" placeholder="اكتب اسم الصنف أو الباركود" /></div>
+                <div class="grow"><input id="exSearch" placeholder="بحث بالباركود أو جزء من الاسم…" /></div>
               </div>
               <div id="exPick"></div>
               <div id="exNewLines"></div>
@@ -371,7 +371,7 @@
         <div class="toolbar">
           <h3 style="margin:0;font-size:17px">الأصناف</h3>
           <div class="spacer"></div>
-          <input id="itemsSearch" placeholder="بحث بالاسم أو الباركود…" style="max-width:230px" />
+          <input id="itemsSearch" placeholder="بحث بالباركود أو جزء من الاسم…" style="max-width:230px" />
           <select id="itemsCatFilter" style="max-width:170px"><option value="">كل الأقسام</option></select>
           <button class="btn-ghost" id="importItemsBtn">استيراد Excel</button>
           <button class="btn-green" id="addStyleBtn">+ صنف جديد</button>
@@ -507,7 +507,7 @@
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:16px">تسجيل حركة مخزون</h3>
           <form id="stkMoveForm">
-            <div class="field"><label for="stkSearch">الصنف</label><input id="stkSearch" placeholder="اسم الصنف أو الباركود" /></div>
+            <div class="field"><label for="stkSearch">الصنف</label><input id="stkSearch" placeholder="بحث بالباركود أو جزء من الاسم…" /></div>
             <div id="stkPick" style="margin-top:6px"></div>
             <div id="stkPicked" style="margin:6px 0"></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -542,7 +542,7 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
           <div class="field" style="flex:1;min-width:180px"><label for="trBranch">الفرع المستلم</label><input id="trBranch" placeholder="فرع المنيا" /></div>
           <div class="field" style="flex:1;min-width:180px"><label for="trNotes">ملاحظات</label><input id="trNotes" /></div>
-          <div class="field" style="flex:2;min-width:200px"><label for="trSearch">بحث عن صنف</label><input id="trSearch" /></div>
+          <div class="field" style="flex:2;min-width:200px"><label for="trSearch">بحث عن صنف</label><input id="trSearch" placeholder="بحث بالباركود أو جزء من الاسم…" /></div>
         </div>
         <div id="trPick" style="margin-top:8px"></div>
         <div style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>الكمية</th><th>المتاح</th><th></th></tr></thead><tbody id="trLines"></tbody></table></div>
@@ -582,7 +582,7 @@
 
       <div class="card" style="margin-bottom:14px">
         <label for="rcSearch">ضيف صنف للاستلام</label>
-        <input id="rcSearch" placeholder="اسم الصنف أو الباركود…" />
+        <input id="rcSearch" placeholder="بحث بالباركود أو جزء من الاسم…" />
         <div id="rcPick" style="margin-top:8px"></div>
         <div id="rcLines" style="margin-top:10px"></div>
       </div>
@@ -623,7 +623,7 @@
         <div class="toolbar" style="margin-bottom:10px">
           <h3 style="margin:0;font-size:17px">طباعة تيكت الباركود</h3>
           <div class="spacer"></div>
-          <input id="lblSearch" placeholder="بحث عن صنف…" style="max-width:200px" />
+          <input id="lblSearch" placeholder="بحث بالباركود أو جزء من الاسم…" style="max-width:200px" />
           <select id="lblSize" style="max-width:150px">
             <option value="40x30">تيكت 40×30 مم</option>
             <option value="25x50">تيكت 25×50 مم</option>
@@ -656,7 +656,7 @@
         <div class="toolbar">
           <h3 style="margin:0;font-size:17px">الحجوزات والعربون</h3>
           <div class="spacer"></div>
-          <input id="resSearch" placeholder="بحث بالاسم أو الكود…" style="max-width:200px" />
+          <input id="resSearch" placeholder="بحث بالاسم أو الكود أو الصنف…" style="max-width:200px" />
           <select id="resStatus" style="max-width:170px">
             <option value="active">الشغالة</option>
             <option value="collected">المحصّلة</option>
@@ -717,7 +717,7 @@
         <div class="toolbar">
           <h3 style="margin:0;font-size:17px">الموسم والراكد</h3>
           <div class="spacer"></div>
-          <input id="seasonSearch" placeholder="بحث عن صنف…" style="max-width:200px" />
+          <input id="seasonSearch" placeholder="بحث بالباركود أو جزء من الاسم…" style="max-width:200px" />
           <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px"><input type="checkbox" id="seasonOnlySlow" style="width:18px;height:18px;min-height:18px" /> الراكد والبطيء بس</label>
         </div>
         <div class="tabs" style="margin-bottom:10px">

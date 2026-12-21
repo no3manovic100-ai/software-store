@@ -35,6 +35,33 @@ function normalizeDigits(v){
     .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0)-0x06F0); })
     .replace(/\u066B/g, ".").replace(/\u066C/g, "").replace(/\u2212/g, "-");
 }
+/* بحث الأصناف الموحّد: بالباركود أو جزء من الاسم في أي شاشة.
+   بنوحّد شكل النص قبل المقارنة: أرقام عربية -> لاتينية، تشكيل وتطويل
+   يتشالوا، وة/ه وى/ي والهمزات تتساوى، عشان جزء من الاسم أو الباركود
+   يلاقي الصنف مهما اتكتب إزاي. */
+function normalizeSearch(v){
+  return normalizeDigits(v)
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .trim();
+}
+/* searchMatch(query, field1, field2, ...) — الحقول ممكن تكون مصفوفات.
+   فاضي = يطابق الكل. كل كلمة في البحث لازم تظهر في أي حقل. */
+function searchMatch(q){
+  var nq = normalizeSearch(q);
+  if(!nq) return true;
+  var hay = [];
+  for(var i=1;i<arguments.length;i++){
+    var f = arguments[i];
+    if(Array.isArray(f)) f.forEach(function(x){ hay.push(normalizeSearch(x)); });
+    else hay.push(normalizeSearch(f));
+  }
+  var joined = hay.join(" ");
+  return nq.split(/\s+/).every(function(w){ return joined.indexOf(w) >= 0; });
+}
 function parseNum(v){
   if(typeof v === "number") return isFinite(v) ? v : 0;
   var s = normalizeDigits(v).replace(/[\s\u00A0%\u066A]/g, "");
@@ -169,4 +196,4 @@ function focusBarcode(){
   }catch(err){}
 }
 
-export { focusBarcode, $, enc, fmtP, fmtPnum, fmtN, normalizeDigits, parseNum, parseIntNum, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
+export { focusBarcode, normalizeSearch, searchMatch, $, enc, fmtP, fmtPnum, fmtN, normalizeDigits, parseNum, parseIntNum, parseMoney, parseQty, qtyLabel, unitLabel, timeStr, dateStr, dateTimeStr, isoDay, esc, uid, toastTimer, toast, b64, unb64, hashSecret, makeHash, verifyHash, genModal };
