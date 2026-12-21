@@ -1018,6 +1018,15 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <label class="f-label" for="pfTenant">Tenant / store code</label>
               <input class="field-input" id="pfTenant" dir="ltr" />
             </div>
+            <div class="full" id="pfPackageRow" hidden>
+              <label class="f-label" for="pfPackage">Supermarket package</label>
+              <select class="field-input" id="pfPackage" style="width:100%;">
+                <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
+                <option value="professional">Professional — 169 EGP/mo · 1690 EGP/yr</option>
+                <option value="complete">Complete — 250 EGP/mo · 2500 EGP/yr</option>
+              </select>
+              <p class="f-help">Package is a preset only — open Choose features below to toggle any feature on/off for this customer, at the price you set.</p>
+            </div>
             <div>
               <label class="f-label" for="pfPlan">Plan</label>
               <select class="field-input" id="pfPlan" style="width:100%;">
@@ -1050,13 +1059,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
               </button>
               <div id="pfFeaturesPanel" hidden style="margin-top:10px;">
             <div id="pfPackageWrap" hidden>
-              <label class="f-label" for="pfPackage">Supermarket package</label>
-              <select class="field-input" id="pfPackage" style="width:100%;">
-                <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
-                <option value="professional">Professional — 169 EGP/mo · 1690 EGP/yr</option>
-                <option value="complete">Complete — 250 EGP/mo · 2500 EGP/yr</option>
-              </select>
-              <p class="f-help">Package is a preset only — toggle any feature on/off for this customer at any time, at the price you set below.</p>
+              <p class="f-help">Features for the selected package — toggle any of them on/off for this customer at any time, at the price you set below.</p>
               <div class="pf-feat-grid">
                 <label class="switch"><input type="checkbox" data-pf-feat="labels" /><span class="track"></span>Price labels</label>
                 <label class="switch"><input type="checkbox" data-pf-feat="cash_expenses" /><span class="track"></span>Cash expenses</label>
@@ -2286,6 +2289,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       }
       function pfSyncPackageUI(features){
         var sm = pfIsSupermarket();
+        $("pfPackageRow").hidden = !sm;
         $("pfPackageWrap").hidden = !sm;
         $("pfGenericWrap").hidden = sm;
         if(!sm){ pfRenderGenericFeatures(features || null); pfUpdateSummary(); return; }
