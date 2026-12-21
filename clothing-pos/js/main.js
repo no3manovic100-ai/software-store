@@ -67,6 +67,11 @@ async function boot(){
        المزامنة هنا cl_ من cloud.js دايماً، فبنرجّع أي جهاز اتبدّل لـ supabase للمحلي */
     try{ await metaSet("mode", "local"); }catch(e){}
     S.cfg = Object.assign({}, DEFAULT_CFG, await metaGet("cfg",{}) || {});
+    /* نقل 2026-12-21: أي جهاز لسه مربوط بمشروع جاهز القديم يتحول لمشروع الملابس المستقل */
+    if(String(S.cfg.sb_url||"").indexOf("usvjempuolhcfqokssby") !== -1){
+      S.cfg.sb_url = DEFAULT_CFG.sb_url; S.cfg.sb_key = DEFAULT_CFG.sb_key;
+      try{ await metaSet("cfg", S.cfg); }catch(e){}
+    }
     bootMark("قراءة المحلات المحفوظة");
     var stores = await dbAll("stores");
     var cloud = false;   /* وضع السوبر ماركت السحابي مش مستخدم هنا؛ المزامنة في cloud.js */
