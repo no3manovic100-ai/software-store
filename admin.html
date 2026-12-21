@@ -955,19 +955,37 @@ create policy "auth manage settings" on settings for all to authenticated using 
          مش متعلمة = الجلسة في sessionStorage بس وتنتهي بقفل التبويب/المتصفح. */
       function getRememberPref(){ try { return localStorage.getItem("admin_remember_me") !== "0"; } catch (e) { return true; } }
       function setRememberPref(v){ try { localStorage.setItem("admin_remember_me", v ? "1" : "0"); } catch (e) {} }
-      function clearStaleSbToken(remember){
+      /* عميل Supabase واحد بس طول عمر الصفحة: إنشاء عميل تاني عند تسجيل
+         الدخول بيخلي عميلين يتشاركوا نفس مفتاح الجلسة ويتسابقوا على
+         تجديد التوكن، وواحد فيهم ممكن يمسح الجلسة فالريفريش يخرّج الأدمن.
+         "تذكرني" بتتقرأ لحظة الحفظ: متعلمة = localStorage،
+         مش متعلمة = sessionStorage. */
+      var adminAuthStorage = {
+        getItem: function(k){
+          try { return (getRememberPref() ? window.localStorage : window.sessionStorage).getItem(k); }
+          catch (e) { return null; }
+        },
+        setItem: function(k, v){
+          try { (getRememberPref() ? window.localStorage : window.sessionStorage).setItem(k, v); } catch (e) {}
+        },
+        removeItem: function(k){
+          try { window.localStorage.removeItem(k); } catch (e) {}
+          try { window.sessionStorage.removeItem(k); } catch (e) {}
+        }
+      };
+      function clearOtherStoreSbToken(remember){
         var store = remember ? window.sessionStorage : window.localStorage;
         try { for (var i = store.length - 1; i >= 0; i--){ var k = store.key(i); if (k && k.indexOf("sb-") === 0) store.removeItem(k); } } catch (e) {}
       }
-      function createSbClient(remember){
+      function createSbClient(){
         if (!window.supabase || !window.supabase.createClient) return null;
         try {
           return window.supabase.createClient(SB_URL, SB_ANON_KEY, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.localStorage }
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: adminAuthStorage }
           });
         } catch (e) { return null; }
       }
-      var sb = createSbClient(getRememberPref());
+      var sb = createSbClient();
       function setSbStatus(txt, ok){ var el = document.getElementById("sbStatus"); if (!el) return; el.textContent = txt; el.className = "badge " + (ok ? "badge-on" : "badge-off"); }
       function sbToastErr(){ toast("Could not save to Supabase — run the permissions SQL from Backup & export"); setSbStatus("Save error — check permissions", false); }
       var ADMIN_ID_FOR_SLUG = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobile:"mobiles", gym:"gym", beauty:"salon", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", library:"bookstore" };
@@ -1137,8 +1155,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var rememberBox = document.getElementById("authRemember");
         var remember = rememberBox ? rememberBox.checked : true;
         setRememberPref(remember);
-        var fresh = createSbClient(remember);
-        if (fresh){ sb = fresh; clearStaleSbToken(remember); }
+        clearOtherStoreSbToken(remember);
         if (!sb) return;
         var username = normalizeUsername(document.getElementById("authUsername").value);
         var pass = document.getElementById("authPassword").value;
