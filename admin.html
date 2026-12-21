@@ -1181,6 +1181,7 @@ create policy "auth manage settings" on settings for all to authenticated using 
       }
       var sb = createSbClient();
       function setSbStatus(txt, ok){ var el = document.getElementById("sbStatus"); if (!el) return; el.textContent = txt; el.className = "badge " + (ok ? "badge-on" : "badge-off"); }
+      function withTimeout(promise, ms, label){ return Promise.race([promise, new Promise(function(_, reject){ setTimeout(function(){ reject(new Error((label || "Request") + " timed out")); }, ms || 8000); })]); }
       function sbToastErr(){ toast("Could not save to Supabase — run the permissions SQL from Backup & export"); setSbStatus("Save error — check permissions", false); }
       var ADMIN_ID_FOR_SLUG = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobile:"mobiles", gym:"gym", beauty:"salon", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", library:"bookstore" };
       var SLUG_FOR_ADMIN_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
@@ -1246,10 +1247,16 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         } catch (err) { sbToastErr(); }
       }
       function fmtDbDate(iso){ if (!iso) return ""; try { return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return ""; } }
-      async function loadFromSupabase(){
-        if (!sb){ setSbStatus("Offline — local data", false); return; }
+      var _loadPromise = null;
+      function loadFromSupabase(){
+        if (_loadPromise) return _loadPromise;
+        _loadPromise = loadFromSupabaseInner().then(function(r){ _loadPromise = null; return r; }, function(e){ _loadPromise = null; throw e; });
+        return _loadPromise;
+      }
+      async function loadFromSupabaseInner(){
+        if (!sb){ setSbStatus("Offline — local data", false); if (!state.systems.length) state.systems = defaultSystems(); refresh(); return; }
         try {
-          var sysRes = await sb.from("systems").select("*").order("created_at", { ascending: true });
+          var sysRes = await withTimeout(sb.from("systems").select("*").order("created_at", { ascending: true }), 8000, "Systems load");
           if (sysRes.error) throw sysRes.error;
           if (!sysRes.data || !sysRes.data.length){ state.systems = defaultSystems(); }
           if (sysRes.data && sysRes.data.length){
@@ -1258,7 +1265,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
               return { id: row.id, slug: row.slug, name: row.name, cat: row.category || fb.cat || "General", monthly: Number(row.monthly_price) || 0, yearly: Number(row.yearly_price) || Number(row.one_time_price) || (Number(row.monthly_price) || 0) * 10, desc: row.description || fb.desc || ("Ready-made system for " + row.name), icon: row.icon || fb.icon || "", features: (Array.isArray(row.features) && row.features.length) ? row.features : (fb.features || []), visible: row.visible !== false, sort: Number(row.sort_order) || 0, trialDays: Number(row.trial_days) || 14, screenshots: normShots(row.screenshots), appUrl: row.app_url || '', backendRef: row.backend_ref || '', version: row.current_version || '', productStatus: row.product_status || 'active', _db: true };
             });
           }
-          var reqRes = await sb.from("trial_requests").select("*").order("created_at", { ascending: false });
+          var reqRes = await withTimeout(sb.from("trial_requests").select("*").order("created_at", { ascending: false }), 8000, "Requests load").catch(function(){ return { data: null, error: true }; });
           if (!reqRes.error && reqRes.data){
             var ex = reqExtras();
             state.requests = reqRes.data.map(function(row){
@@ -1266,14 +1273,14 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
               return { id: row.id, name: row.name, phone: row.phone, email: row.email || "", systemId: ADMIN_ID_FOR_SLUG[row.system_slug] || row.system_slug, source: extra.source || "Website", plan: row.preferred_plan || extra.plan || "Still deciding", status: row.status || "new", notes: extra.notes || "", date: fmtDbDate(row.created_at), _db: true };
             });
           }
-          var setRes = await sb.from("settings").select("*");
+          var setRes = await withTimeout(sb.from("settings").select("*"), 8000, "Settings load").catch(function(){ return { data: null, error: true }; });
           if (!setRes.error && setRes.data && setRes.data.length){
             var s = Object.assign({}, defaultSettings());
             setRes.data.forEach(function(r){ if (r.key === "trialDays") s.trialDays = Number(r.value) || 14; else if (r.key in s) s[r.key] = (r.key === "storeName" && (r.value === "متجر البرامج" || r.value === "شغال")) ? "جاهز" : r.value; });
             state.settings = s;
             fillSettings();
           }
-          var stRes = await sb.from("stores").select("*").order("created_at", { ascending: false });
+          var stRes = await withTimeout(sb.from("stores").select("*").order("created_at", { ascending: false }), 8000, "Stores load").catch(function(){ return { data: null, error: true }; });
           if (!stRes.error && stRes.data){
             var localOnly = state.clients.filter(function (c) { return !c._db; });
             state.clients = stRes.data.map(function (row){
@@ -1317,9 +1324,10 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         });
       })();
       async function checkAuth(){
-        if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "Supabase library failed to load. Check your internet connection."; return; }
-        for (var i=0;i<5;i++){ var sess = await sb.auth.getSession(); if (sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); return; } await new Promise(function(r){setTimeout(r,700)}); }
+        if (!sb){ var ae0 = document.getElementById("authError"); if (ae0) ae0.textContent = "Supabase library failed to load. Check your internet connection."; setSbStatus("Offline — local data", false); refresh(); return; }
+        for (var i=0;i<5;i++){ var sess = null; try { sess = await withTimeout(sb.auth.getSession(), 3000, "Session check"); } catch (e) { sess = null; } if (sess && sess.data && sess.data.session){ document.body.classList.remove("locked"); await loadFromSupabase(); return; } await new Promise(function(r){setTimeout(r,700)}); }
         document.body.classList.add("locked");
+        refresh();
       }
       function normalizeUsername(v){
         var u = String(v || "").trim().toLowerCase();
@@ -1417,7 +1425,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       }
       if (/type=recovery/.test(window.location.hash || "")) showRecovery();
       if (sb && sb.auth && sb.auth.onAuthStateChange){
-        sb.auth.onAuthStateChange(function(event,session){ if (event === "PASSWORD_RECOVERY") showRecovery(); else if (session){ document.body.classList.remove("locked"); } });
+        sb.auth.onAuthStateChange(function(event,session){ if (event === "PASSWORD_RECOVERY") showRecovery(); else if (session){ document.body.classList.remove("locked"); loadFromSupabase(); } });
       }
       document.getElementById("recoveryForm").addEventListener("submit", async function(e){
         e.preventDefault();
@@ -1448,7 +1456,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
 
       function defaultSystems() {
         return [
-          { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 299, yearly: 2990, visible: true,
+          { id: "supermarket", name: "كاشير سوبر ماركت", cat: "تجزئة", monthly: 250, yearly: 2500, visible: true,
             desc: "نقطة بيع سريعة وإدارة مخزون وفواتير لمحلات السوبر ماركت والبقالة.",
             features: ["نقطة بيع بالباركود", "إدارة مخزون وتنبيهات النواقص", "حسابات موردين وآجل", "تقارير مبيعات وأرباح days leftية", "دعم أكثر من فرع ومخزن"] },
           { id: "cafe", name: "كاشير كافيه ومطعم", cat: "أغذية ومشروبات", monthly: 349, yearly: 3490, visible: true,
@@ -1457,7 +1465,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           { id: "pharmacy", name: "إدارة صيدلية", cat: "صحة", monthly: 399, yearly: 3990, visible: true,
             desc: "مخزون أدوية بتواريخ صلاحية وبدائل، وبيع سريع وآمن للصيدليات.",
             features: ["تنبيهات انتهاء الصلاحية", "البحث بالاسم التجاري والعلمي والبدائل", "إدارة شركات التأمين والروشتات", "جرد سريع بالباركود", "تقارير حركة الأصناف والشراء"] },
-          { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 279, yearly: 2790, visible: true,
+          { id: "clothes", name: "محلات ملابس", cat: "تجزئة", monthly: 399, yearly: 3990, visible: true,
             desc: "مقاسات وألوان وموديلات، وبيع ومرتجعات من غير لخبطة في المخزون.",
             features: ["أصناف بمقاسات وألوان", "طباعة باركود وملصقات أسعار", "مرتجعات واستبدالات", "خصومات ومواسم وعروض", "تقارير مبيعات كل فرع"] },
           { id: "mobiles", name: "محلات Mobileات", cat: "تجزئة", monthly: 329, yearly: 3290, visible: true,
@@ -1484,7 +1492,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           { id: "bookstore", name: "مكتبة وأدوات مكتبية", cat: "تجزئة", monthly: 199, yearly: 1990, visible: true,
             desc: "بيع كتب وأدوات وتصوير وطباعة، ومخزون بسيط وسريع للمكتبات.",
             features: ["نقطة بيع سريعة", "خدمات تصوير وطباعة بأسعارها", "مخزون كتب وأدوات", "طلبات المدارس والحجز", "تقارير مبيعات days leftية"] }
-        ];
+        ].map(function (s) { s.slug = (typeof SLUG_FOR_ADMIN_ID !== "undefined" && SLUG_FOR_ADMIN_ID[s.id]) || s.id; return s; });
       }
 
       function defaultSettings() {
@@ -1503,7 +1511,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       }
 
       var state = {
-        systems: [],
+        systems: defaultSystems(),
         requests: [],
         clients: [],
         settings: defaultSettings(),
@@ -1973,7 +1981,7 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var active = state.clients.filter(function (c) { return c.active && clientDaysLeft(c) > 0; }).length;
         var expired = state.clients.filter(function (c) { return c.active && clientDaysLeft(c) <= 0; }).length;
         var stopped = state.clients.filter(function (c) { return !c.active; }).length;
-        $("navClientCount").textContent = fmt(state.clients.length);
+        var _ncc = $("navClientCount"); if (_ncc) _ncc.textContent = fmt(state.clients.length);
         $("clientSummary").textContent = state.clients.length
           ? ("Total " + fmt(state.clients.length) + " clients · " + fmt(active) + " active · " + fmt(expired) + " Expired · " + fmt(stopped) + " Suspended")
           : "";
@@ -2444,7 +2452,7 @@ async function loadPlatform(){
       }
       fillSettings();
       renderLog();
-      refresh();
+      try { refresh(); } catch (e) { console.warn("Initial render failed", e); }
       checkAuth();
     </script>
   </body>
