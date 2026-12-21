@@ -393,8 +393,6 @@
       .pf-badges{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle;margin-inline-start:8px}
       .pf-feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:4px 14px;margin:8px 0 4px}
       .pf-price-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
-      .pf-pay-box{display:flex;gap:8px;flex-wrap:wrap;align-items:center;grid-column:1/-1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}
-      .pf-pay-box .field-input{width:160px}
       #pfAddModal .modal{max-width:720px}
       @media(max-width:760px){.pf-tabs{display:flex;flex-wrap:wrap}.pf-price-grid{grid-template-columns:1fr}}
       @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.sidenav{position:static;flex-direction:row;overflow-x:auto}.nav-btn{width:auto;white-space:nowrap}.stats{grid-template-columns:repeat(2,1fr)}}
@@ -1085,6 +1083,32 @@ create policy "auth manage settings" on settings for all to authenticated using 
             <button class="btn" type="button" id="pfReload">Reload</button>
             <button class="btn btn-primary" type="submit">Save subscription</button>
           </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ ADD PAYMENT MODAL ============ -->
+    <div class="modal-backdrop" id="pfPayModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pfPayTitle" style="max-width:460px;">
+        <h3 id="pfPayTitle">Add payment</h3>
+        <p class="hint" id="pfPayFor"></p>
+        <form id="pfPayForm">
+          <div class="form-grid">
+            <div>
+              <label class="f-label" for="pfPayAmount">Amount (EGP) *</label>
+              <input class="field-input" id="pfPayAmount" type="number" min="0" step="any" dir="ltr" required />
+            </div>
+            <div>
+              <label class="f-label" for="pfPayMethod">Method</label>
+              <input class="field-input" id="pfPayMethod" type="text" placeholder="Cash, transfer…" />
+            </div>
+          </div>
+          <p class="f-help" id="pfPaySaved" role="status"></p>
+          <div class="modal-actions">
+            <button class="btn" type="button" id="pfPayDone">Done</button>
+            <button class="btn btn-primary" type="submit">Save payment</button>
+          </div>
+          <p class="f-help">Save adds the payment and keeps this form open, cleared and ready for the next one. Press Done when you finish.</p>
         </form>
       </div>
     </div>
@@ -2290,9 +2314,41 @@ async function loadPlatform(){
       document.addEventListener("click",function(e){if(e.target.closest('[data-nav="platform"]')||e.target.id==="pfReload")setTimeout(loadPlatform,50);});
       document.addEventListener("click",async function(e){
         var ed=e.target.closest("[data-pf-edit]"),del=e.target.closest("[data-pf-del]"),pay=e.target.closest("[data-pf-pay]"); var tk=e.target.closest("[data-tk-close]"); if(tk){await sb.from("support_tickets").update({status:"closed"}).eq("id",tk.getAttribute("data-tk-close"));loadPlatform();}
-        if(pay){var box=document.createElement("div");box.className="pf-pay-box";box.innerHTML='<input class="field-input" placeholder="Amount EGP" type="number"> <input class="field-input" placeholder="Method"> <button class="btn btn-sm btn-primary" type="button">Save payment</button>';(pay.closest(".req-card")||pay.parentNode).appendChild(box);box.querySelector("button").onclick=async function(){var v=box.querySelectorAll("input");var pr=await sb.from("platform_payments").insert({customer_product_id:pay.getAttribute("data-pf-pay"),amount:Number(v[0].value)||0,method:v[1].value||null});toast(pr.error?pr.error.message:"Payment saved");if(!pr.error)loadPlatform();};}
+        if(pay){
+          window._pfPaySubId=pay.getAttribute("data-pf-pay");
+          window._pfPayCount=0; window._pfPayTotal=0;
+          var prow=(window._platformRows||[]).find(function(r){return r.id===window._pfPaySubId});
+          var pname=prow&&prow.platform_customers?prow.platform_customers.name:"";
+          $("pfPayFor").textContent=pname?("For "+pname+(prow.system_slug?" · "+prow.system_slug:"")):"";
+          $("pfPayAmount").value=""; $("pfPayMethod").value=""; $("pfPaySaved").textContent="";
+          document.getElementById("pfPayModal").classList.add("open");
+          setTimeout(function(){$("pfPayAmount").focus();},50);
+        }
         if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); pfSyncPackageUI(x.features||{}); $("pfModalTitle").textContent="Edit customer subscription"; document.getElementById("pfAddModal").classList.add("open"); toast("Editing subscription — save to apply");}
         if(del&&confirm("Delete this subscription?")){var r=await sb.from("customer_products").delete().eq("id",del.getAttribute("data-pf-del")); if(r.error)toast(r.error.message); else{toast("Deleted");loadPlatform();}}
+      });
+      window.pfClosePayModal = function(){
+        document.getElementById("pfPayModal").classList.remove("open");
+        if(window._pfPayCount) loadPlatform();
+        window._pfPaySubId=null;
+      };
+      document.addEventListener("click", function(e){
+        if(e.target.id === "pfPayDone" || e.target.id === "pfPayModal") pfClosePayModal();
+      });
+      document.addEventListener("submit", async function(e){
+        if(e.target.id !== "pfPayForm") return;
+        e.preventDefault();
+        if(!window._pfPaySubId) return;
+        var amount=Number($("pfPayAmount").value)||0;
+        if(amount<=0){ toast("Enter a payment amount"); $("pfPayAmount").focus(); return; }
+        var pr=await sb.from("platform_payments").insert({customer_product_id:window._pfPaySubId,amount:amount,method:$("pfPayMethod").value.trim()||null});
+        if(pr.error){ toast(pr.error.message); return; }
+        window._pfPayCount=(window._pfPayCount||0)+1;
+        window._pfPayTotal=(window._pfPayTotal||0)+amount;
+        $("pfPaySaved").textContent="✓ Saved "+window._pfPayCount+" payment"+(window._pfPayCount>1?"s":"")+" · total "+window._pfPayTotal+" EGP — add another or press Done.";
+        toast("Payment saved");
+        $("pfPayAmount").value="";
+        $("pfPayAmount").focus();
       });
       document.addEventListener("submit",async function(e){
         if(e.target.id==="ticketForm"){e.preventDefault();var ti=await sb.from("support_tickets").insert({title:$("tkTitle").value.trim(),system_slug:$("tkSlug").value.trim()||null});toast(ti.error?ti.error.message:"Ticket added");e.target.reset();loadPlatform();return;}
