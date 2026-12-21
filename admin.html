@@ -1043,11 +1043,13 @@ create policy "auth manage settings" on settings for all to authenticated using 
               <label class="f-label" for="pfEnd">Ends</label>
               <input class="field-input" id="pfEnd" type="date" />
             </div>
-            <div class="full" id="pfFeaturesWrap">
-              <label class="f-label" for="pfFeatures">Features JSON</label>
-              <input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}' />
-            </div>
-            <div class="full" id="pfPackageWrap" hidden>
+            <div class="full">
+              <label class="f-label">Features</label>
+              <button class="btn" type="button" id="pfFeaturesBtn" style="width:100%;justify-content:space-between;display:flex;">
+                <span>Choose features</span><span id="pfFeaturesSummary" class="hint"></span>
+              </button>
+              <div id="pfFeaturesPanel" hidden style="margin-top:10px;">
+            <div id="pfPackageWrap" hidden>
               <label class="f-label" for="pfPackage">Supermarket package</label>
               <select class="field-input" id="pfPackage" style="width:100%;">
                 <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
@@ -1076,6 +1078,12 @@ create policy "auth manage settings" on settings for all to authenticated using 
                 </div>
               </div>
               <p class="f-help">Always included: sales, inventory, customers, suppliers, shifts, basic reports. Basic = 1 machine. Complete adds priority support.</p>
+            </div>
+              <div id="pfGenericWrap" hidden>
+                <p class="f-help">Turn each feature on or off for this customer. No typing needed.</p>
+                <div class="pf-feat-grid" id="pfGenericGrid"></div>
+              </div>
+              </div>
             </div>
           </div>
           <div class="modal-actions">
@@ -2224,17 +2232,63 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         complete:     { price_monthly:250, price_yearly:2500, feats:{ labels:true,  cash_expenses:true,  customer_statement:true,  excel_import:true,  scale_barcode:true,  camera_barcode:true,  multi_machine:true,  profit_reports:true  } }
       };
       function pfIsSupermarket(){ return $("pfProduct") && $("pfProduct").value === "supermarket"; }
+      var PF_SLUG_FOR_ID = { supermarket:"supermarket", cafe:"cafe", pharmacy:"pharmacy", clothes:"clothes", mobiles:"mobile", gym:"gym", salon:"beauty", laundry:"laundry", clinic:"clinic", center:"center", workshop:"workshop", bookstore:"library" };
+      function pfSystemsList(){
+        var list = (state.systems && state.systems.length) ? state.systems : defaultSystems();
+        return list.map(function(x){ return { slug: x.slug || PF_SLUG_FOR_ID[x.id] || x.id, name: x.name, features: x.features || [] }; });
+      }
+      function pfPopulateProducts(keep){
+        var sel = $("pfProduct"); if(!sel) return;
+        var prev = keep || sel.value;
+        var list = pfSystemsList();
+        sel.innerHTML = list.map(function(x){ return '<option value="'+esc(x.slug)+'">'+esc(x.name)+'</option>'; }).join("");
+        var has = list.some(function(x){ return x.slug === prev; });
+        sel.value = has ? prev : (list.some(function(x){ return x.slug === "supermarket"; }) ? "supermarket" : (list[0] ? list[0].slug : ""));
+      }
+      function pfFeatKey(text){
+        var h = 5381; for(var i=0;i<text.length;i++){ h = ((h<<5)+h+text.charCodeAt(i))>>>0; }
+        return "feat_" + h.toString(36);
+      }
+      function pfCurrentSystem(){
+        var slug = $("pfProduct") ? $("pfProduct").value : "";
+        var list = pfSystemsList();
+        for(var i=0;i<list.length;i++){ if(list[i].slug === slug) return list[i]; }
+        var fb = fallbackForSlug(slug);
+        return fb ? { slug: slug, name: fb.name, features: fb.features || [] } : { slug: slug, name: slug, features: [] };
+      }
+      function pfRenderGenericFeatures(saved){
+        var grid = $("pfGenericGrid"); if(!grid) return;
+        var sys = pfCurrentSystem();
+        var seen = {}, html = "";
+        (sys.features || []).forEach(function(text){
+          var key = pfFeatKey(String(text)); seen[key] = true;
+          var on = saved ? saved[key] === true : true;
+          html += '<label class="switch"><input type="checkbox" data-pf-genfeat="'+key+'"'+(on?" checked":"")+' /><span class="track"></span>'+esc(String(text))+'</label>';
+        });
+        if(saved) Object.keys(saved).forEach(function(key){
+          if(seen[key] || typeof saved[key] !== "boolean") return;
+          html += '<label class="switch"><input type="checkbox" data-pf-genfeat="'+esc(key)+'"'+(saved[key]?" checked":"")+' /><span class="track"></span>'+esc(key)+'</label>';
+        });
+        grid.innerHTML = html || '<p class="f-help">No features listed for this product yet.</p>';
+      }
+      function pfUpdateSummary(){
+        var el = $("pfFeaturesSummary"); if(!el) return;
+        var boxes = document.querySelectorAll(pfIsSupermarket() ? "[data-pf-feat]" : "[data-pf-genfeat]");
+        var on = 0; boxes.forEach(function(c){ if(c.checked) on++; });
+        el.textContent = boxes.length ? (on + " of " + boxes.length + " on") : "";
+      }
       function pfApplyPackage(pkg){
         var p = PF_PACKAGES[pkg] || PF_PACKAGES.basic;
         document.querySelectorAll("[data-pf-feat]").forEach(function(c){ c.checked = !!p.feats[c.getAttribute("data-pf-feat")]; });
         $("pfPriceMonthly").value = p.price_monthly;
         $("pfPriceYearly").value = p.price_yearly;
+        pfUpdateSummary();
       }
       function pfSyncPackageUI(features){
         var sm = pfIsSupermarket();
         $("pfPackageWrap").hidden = !sm;
-        $("pfFeaturesWrap").hidden = sm;
-        if(!sm) return;
+        $("pfGenericWrap").hidden = sm;
+        if(!sm){ pfRenderGenericFeatures(features || null); pfUpdateSummary(); return; }
         var f = features || {};
         var pkg = PF_PACKAGES[f.package] ? f.package : "basic";
         $("pfPackage").value = pkg;
@@ -2242,14 +2296,18 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           document.querySelectorAll("[data-pf-feat]").forEach(function(c){ var k=c.getAttribute("data-pf-feat"); c.checked = (k in f) ? !!f[k] : !!PF_PACKAGES[pkg].feats[k]; });
           $("pfPriceMonthly").value = (f.price_monthly != null ? f.price_monthly : PF_PACKAGES[pkg].price_monthly);
           $("pfPriceYearly").value = (f.price_yearly != null ? f.price_yearly : PF_PACKAGES[pkg].price_yearly);
+          pfUpdateSummary();
         } else pfApplyPackage(pkg);
       }
       window.pfOpenAdd = function(){
         window._pfEditId = null;
+        window._pfSavedFeatures = null;
         var f = document.getElementById("platformForm");
         if(f) f.reset();
+        pfPopulateProducts("supermarket");
         var today = new Date(); var iso = today.toISOString().slice(0,10);
         if($("pfStart")) $("pfStart").value = iso;
+        $("pfFeaturesPanel").hidden = true;
         pfSyncPackageUI();
         $("pfModalTitle").textContent = "Add customer subscription";
         document.getElementById("pfAddModal").classList.add("open");
@@ -2257,9 +2315,18 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
       window.pfCloseModal = function(){ document.getElementById("pfAddModal").classList.remove("open"); };
       document.addEventListener("click", function(e){
         if(e.target.id === "pfCancel" || e.target.id === "pfAddModal") pfCloseModal();
+        if(e.target.closest && e.target.closest("#pfFeaturesBtn")){
+          var panel = $("pfFeaturesPanel"); panel.hidden = !panel.hidden;
+        }
       });
       function pfCollectFeatures(){
-        if(!pfIsSupermarket()){ try{ return JSON.parse($("pfFeatures").value || "{}"); }catch(e){ return {}; } }
+        if(!pfIsSupermarket()){
+          var out = {};
+          var saved = window._pfSavedFeatures || {};
+          Object.keys(saved).forEach(function(k){ if(typeof saved[k] !== "boolean") out[k] = saved[k]; });
+          document.querySelectorAll("[data-pf-genfeat]").forEach(function(c){ out[c.getAttribute("data-pf-genfeat")] = !!c.checked; });
+          return out;
+        }
         var pkg = $("pfPackage").value;
         var f = { package:pkg,
           price_monthly:Number($("pfPriceMonthly").value) || 0,
@@ -2270,15 +2337,17 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         return f;
       }
       document.addEventListener("change", function(e){
-        if(e.target.id === "pfProduct") pfSyncPackageUI();
+        if(e.target.id === "pfProduct"){ window._pfSavedFeatures = null; pfSyncPackageUI(); }
         if(e.target.id === "pfPackage") pfApplyPackage(e.target.value);
+        if(e.target.hasAttribute && (e.target.hasAttribute("data-pf-feat") || e.target.hasAttribute("data-pf-genfeat"))) pfUpdateSummary();
       });
       document.addEventListener("input", function(e){
         if(e.target.id === "pfPriceMonthly") $("pfPriceYearly").value = (Number(e.target.value) || 0) * 10;
       });
 async function loadPlatform(){
-        var list=$("platformList"); if(!list||!sb) return;
-        var sel=$("pfProduct"); var _prev=sel.value; sel.innerHTML=state.systems.map(function(x){return '<option value="'+(x.slug||x.id)+'">'+x.name+'</option>'}).join(""); if(_prev) sel.value=_prev; pfSyncPackageUI();
+        pfPopulateProducts();
+        var list=$("platformList"); if(!list||!sb){ pfSyncPackageUI(); return; }
+        pfSyncPackageUI(window._pfSavedFeatures || undefined);
         var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
         if(r.error){list.textContent="Could not load: "+r.error.message;return;}
         window._platformRows=r.data; var pay=await sb.from("platform_payments").select("amount"); var total=pay.error?0:pay.data.reduce(function(a,x){return a+Number(x.amount||0)},0);
@@ -2324,7 +2393,7 @@ async function loadPlatform(){
           document.getElementById("pfPayModal").classList.add("open");
           setTimeout(function(){$("pfPayAmount").focus();},50);
         }
-        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); pfSyncPackageUI(x.features||{}); $("pfModalTitle").textContent="Edit customer subscription"; document.getElementById("pfAddModal").classList.add("open"); toast("Editing subscription — save to apply");}
+        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; window._pfSavedFeatures=x.features||{}; pfPopulateProducts(x.system_slug); $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; pfSyncPackageUI(x.features||{}); $("pfModalTitle").textContent="Edit customer subscription"; document.getElementById("pfAddModal").classList.add("open"); toast("Editing subscription — save to apply");}
         if(del&&confirm("Delete this subscription?")){var r=await sb.from("customer_products").delete().eq("id",del.getAttribute("data-pf-del")); if(r.error)toast(r.error.message); else{toast("Deleted");loadPlatform();}}
       });
       window.pfClosePayModal = function(){
