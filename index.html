@@ -1457,7 +1457,8 @@ function smPackagesHtml(){
       + '<div class="plan-price"><b>' + fmt(pk.monthly) + '</b><span>ج.م / شهرياً</span></div>'
       + '<p class="plan-note">أو ' + fmt(pk.yearly) + ' ج.م سنوياً — شهرين مجاناً.</p>'
       + '<ul class="plan-feats">' + pk.feats.map(function(f){ return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>';
-  }).join('');
+  }).join('')
+    + '<p class="plan-note" style="grid-column:1/-1">المتجر الأونلاين والدليفري إضافة اختيارية على أي باقة، بسعر إضافي يحدد عند الاشتراك.</p>';
 }
 
 /* ---------------- card ---------------- */

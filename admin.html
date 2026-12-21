@@ -1070,6 +1070,14 @@ create policy "auth manage settings" on settings for all to authenticated using 
                 <label class="switch"><input type="checkbox" data-pf-feat="multi_machine" /><span class="track"></span>Multiple machines</label>
                 <label class="switch"><input type="checkbox" data-pf-feat="profit_reports" /><span class="track"></span>Advanced profit reports</label>
               </div>
+              <div style="margin-top:12px;border-top:1px solid var(--line,#e3eae6);padding-top:12px;">
+                <label class="switch"><input type="checkbox" id="pfOnlineDelivery" /><span class="track"></span>Online store &amp; delivery (add-on)</label>
+                <p class="f-help">Optional add-on on top of any package — not included in Basic, Professional or Complete. Set its price yourself when you turn it on.</p>
+                <div id="pfOnlinePriceWrap" hidden style="max-width:240px;">
+                  <label class="f-label" for="pfOnlinePrice">Add-on price (EGP / month)</label>
+                  <input class="field-input" id="pfOnlinePrice" type="number" min="0" dir="ltr" placeholder="You set the price" />
+                </div>
+              </div>
               <div class="pf-price-grid">
                 <div>
                   <label class="f-label" for="pfPriceMonthly">Price monthly (EGP)</label>
@@ -2282,6 +2290,10 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         });
         grid.innerHTML = html || '<p class="f-help">No features listed for this product yet.</p>';
       }
+      function pfSyncOnlineUI(){
+        var on = $("pfOnlineDelivery") && $("pfOnlineDelivery").checked;
+        if($("pfOnlinePriceWrap")) $("pfOnlinePriceWrap").hidden = !on;
+      }
       function pfUpdateSummary(){
         var el = $("pfFeaturesSummary"); if(!el) return;
         var boxes = document.querySelectorAll(pfIsSupermarket() ? "[data-pf-feat]" : "[data-pf-genfeat]");
@@ -2304,6 +2316,9 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var f = features || {};
         var pkg = PF_PACKAGES[f.package] ? f.package : "basic";
         $("pfPackage").value = pkg;
+        if($("pfOnlineDelivery")) $("pfOnlineDelivery").checked = !!(features && f.online_delivery);
+        if($("pfOnlinePrice")) $("pfOnlinePrice").value = (features && f.online_delivery_price != null) ? f.online_delivery_price : "";
+        pfSyncOnlineUI();
         if(features && (f.package || Object.keys(f).length)){
           document.querySelectorAll("[data-pf-feat]").forEach(function(c){ var k=c.getAttribute("data-pf-feat"); c.checked = (k in f) ? !!f[k] : !!PF_PACKAGES[pkg].feats[k]; });
           $("pfPriceMonthly").value = (f.price_monthly != null ? f.price_monthly : PF_PACKAGES[pkg].price_monthly);
@@ -2346,11 +2361,14 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
           sales:true, inventory:true, customers:true, suppliers:true, shifts:true, basic_reports:true,
           priority_support:(pkg === "complete") };
         document.querySelectorAll("[data-pf-feat]").forEach(function(c){ f[c.getAttribute("data-pf-feat")] = !!c.checked; });
+        f.online_delivery = !!($("pfOnlineDelivery") && $("pfOnlineDelivery").checked);
+        f.online_delivery_price = Number($("pfOnlinePrice") ? $("pfOnlinePrice").value : 0) || 0;
         return f;
       }
       document.addEventListener("change", function(e){
         if(e.target.id === "pfProduct"){ window._pfSavedFeatures = null; pfSyncPackageUI(); }
         if(e.target.id === "pfPackage") pfApplyPackage(e.target.value);
+        if(e.target.id === "pfOnlineDelivery") pfSyncOnlineUI();
         if(e.target.hasAttribute && (e.target.hasAttribute("data-pf-feat") || e.target.hasAttribute("data-pf-genfeat"))) pfUpdateSummary();
       });
       document.addEventListener("input", function(e){
@@ -2385,6 +2403,7 @@ async function loadPlatform(){
             '<span class="badge '+stCls+'">'+esc(x.status||"")+'</span>'+
             '<span class="badge badge-off">'+esc(x.plan||"")+'</span>'+
             ((x.features&&x.features.package)?'<span class="badge badge-blue">'+esc(x.features.package)+' pkg</span>':'')+
+            ((x.features&&x.features.online_delivery)?'<span class="badge badge-blue">Delivery add-on'+(x.features.online_delivery_price?(' · '+esc(x.features.online_delivery_price)+' EGP/mo'):'')+'</span>':'')+
             (renewSoon?'<span class="badge badge-warn">⚠ Renewal soon</span>':'')+
             '</span>'+(meta?'<div class="req-meta">'+meta+'</div>':'')+'</div>'+
             '<div class="req-side"><button class="btn btn-sm" type="button" data-pf-pay="'+esc(x.id)+'">Payment</button>'+

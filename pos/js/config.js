@@ -2,7 +2,7 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-21.2";
+var APP_VERSION = "2026-12-21.3";
 
 var DEFAULT_CFG = {
   /* باركود الميزان: إعدادات جهاز محلية بتتحفظ مع cfg وبتتعدّل من الإعدادات */
@@ -47,7 +47,7 @@ var S = {
 /* مميزات الباقة من ترخيص جاهز (S.features): لو مفيش باقة/مميزات
    مسجلة (محل لسه مش مربوط بجاهز) كل حاجة مفتوحة زي ما هي.
    لو فيه باقة، الميزة المقفولة أو غير المذكورة تبقى مقفولة. */
-var GATED_FEATURES = ["labels","cash_expenses","customer_statement","excel_import","scale_barcode","camera_barcode","multi_machine","profit_reports"];
+var GATED_FEATURES = ["labels","cash_expenses","customer_statement","excel_import","scale_barcode","camera_barcode","multi_machine","profit_reports","online_delivery"];
 var FEATURE_UPGRADE_MSG = "الميزة دي مش مفعّلة في باقتك — تواصل معنا للترقية";
 function featuresKnown(){
   var f = S.features;

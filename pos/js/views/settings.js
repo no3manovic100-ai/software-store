@@ -11,6 +11,7 @@ import * as PM from "../paymethods.js";
 import * as SPM from "../supplierpaymethods.js";
 import { posDesign, renderPayButtons, setPosDesign } from "./cashier.js";
 import { renderShiftChip } from "./shift.js";
+import { renderOnlinePanel } from "./delivery.js";
 
 
 
@@ -32,6 +33,7 @@ var SETTINGS_SECTIONS = [
   { id:"pay",      label:"طرق الدفع" },
   { id:"machines", label:"الماكينات والميزان" },
   { id:"backup",   label:"النسخة الاحتياطية" },
+  { id:"online",   label:"الدليفري والأونلاين" },
   { id:"security", label:"أرقام سرية" }
 ];
 var _settingsSection = null;
@@ -544,6 +546,10 @@ function renderSettings(){
   renderBackupPanel();
   renderRegistersPanel().catch(function(){});
   renderPayMethodsPanel().then(function(){ return renderSupplierPayMethodsPanel(); }).catch(function(){});
+  var _onBtn = document.querySelector('.settings-nav-btn[data-setsec="online"]');
+  if(_onBtn) _onBtn.classList.toggle("hidden", !featureOn("online_delivery"));
+  if(featureOn("online_delivery")) renderOnlinePanel();
+  else if($("setSec-online")) $("setSec-online").innerHTML = "";
 }
 
 document.querySelectorAll(".tab[data-mode]").forEach(function(b){
