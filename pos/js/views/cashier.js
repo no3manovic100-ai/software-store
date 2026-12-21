@@ -8,21 +8,21 @@ import { ensureCarts, renderCart, setPayMethod, setSplitMode, updateChange } fro
    غامقة (بحث + أقسام + كروت سعرها كبير) ولوحة فاتورة فاتحة (سطور جدول +
    إجمالي كبير + دفع). التبديل من زرار في الشريط العلوي وبيتحفظ على الجهاز،
    ونفس المنطق والعناصر شغالة في الشكلين. */
-/* التصميم الجديد (26 شاشة) هو الافتراضي، والتصميمان الحاليان محفوظان
-   للتبديل من الإعدادات أو زرار الشريط العلوي — من غير حذف أي شكل. */
+/* التصميم الجديد اتشال بطلب صاحب النظام — المتاح الأول والتاني بس،
+   والأول هو الافتراضي. أي جهاز كان على "new" بيتحول للأول. */
 function posDesign(){
-  try{ var d = localStorage.getItem("pos_design"); if(d==="new"||d==="1"||d==="2") return d; }catch(e){}
-  return "new";
+  try{ var d = localStorage.getItem("pos_design"); if(d==="1"||d==="2") return d; }catch(e){}
+  return "1";
 }
 function posLayout2(){ return posDesign() !== "1"; }
 function applyPosLayout(){
   var d = posDesign();
   document.body.classList.toggle("pos2", d !== "1");
-  document.body.classList.toggle("design-new", d === "new");
+  document.body.classList.remove("design-new");
   document.body.setAttribute("data-design", d);
   var b = $("layoutBtn");
   if(b){
-    b.textContent = d==="new" ? "⇄ التصميم الأول" : d==="1" ? "⇄ التصميم التاني" : "⇄ التصميم الجديد";
+    b.textContent = d==="1" ? "⇄ التصميم التاني" : "⇄ التصميم الأول";
     b.setAttribute("title", "تبديل تصميم الشاشة");
     b.setAttribute("aria-pressed", d!=="1" ? "true" : "false");
   }
@@ -266,7 +266,7 @@ for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", fun
     lb.type = "button"; lb.id = "layoutBtn"; lb.className = "chip";
     lb.addEventListener("click", function(){
       var cur = posDesign();
-      setPosDesign(cur==="new" ? "1" : cur==="1" ? "2" : "new");
+      setPosDesign(cur==="1" ? "2" : "1");
     });
     var theme = $("themeBtn");
     if(theme && theme.parentNode === actions) actions.insertBefore(lb, theme);

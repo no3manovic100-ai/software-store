@@ -89,9 +89,9 @@ function ensureSettingsLayout(){
   var dcard = document.createElement("div");
   dcard.className = "card"; dcard.id = "designPickerCard";
   dcard.innerHTML = '<h3 style="margin-top:0">تصميم الشاشة</h3>'
-    + '<p class="hint-line">التصميم الجديد هو الافتراضي. التصميمان الحاليان محفوظان وتقدر ترجع لأي واحد فيهم في أي وقت — التبديل بيتحفظ على الجهاز ده بس ومش بيأثر على البيانات.</p>'
+    + '<p class="hint-line">التصميم الأول هو الافتراضي، وتقدر تبدّل للتاني في أي وقت — التبديل بيتحفظ على الجهاز ده بس ومش بيأثر على البيانات.</p>'
     + '<div class="design-picker" role="radiogroup" aria-label="اختيار التصميم">'
-    + [["new","التصميم الجديد","كحلي غامق وأخضر مزرق — الافتراضي"],["1","التصميم الأول","الشكل الأصلي"],["2","التصميم التاني","لوحة منتجات غامقة وفاتورة فاتحة"]].map(function(o){
+    + [["1","التصميم الأول","الشكل الأصلي — الافتراضي"],["2","التصميم التاني","لوحة منتجات غامقة وفاتورة فاتحة"]].map(function(o){
         return '<button type="button" class="design-opt" data-design="'+o[0]+'" role="radio"><b>'+o[1]+'</b><small>'+o[2]+'</small></button>';
       }).join("")
     + '</div>';
