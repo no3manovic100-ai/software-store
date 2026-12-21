@@ -238,7 +238,7 @@
       .switch .track { width: 40px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; flex: none; }
       .switch .track::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
       .switch input:checked + .track { background: var(--brand); }
-      .switch input:checked + .track::after { transform: translateX(-18px); }
+      .switch input:checked + .track::after { transform: translateX(18px); }
       .switch input:focus-visible + .track { outline: 2px solid var(--brand); outline-offset: 2px; }
 
       /* ---------- Requests ---------- */
@@ -377,9 +377,26 @@
       .nav-btn[aria-pressed="true"]{background:var(--brand);color:#fff}
       .panel-head{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow)}
       .card{border-radius:18px}
-      #panel-platform .card{margin-bottom:16px}
-      #platformList>div,#ticketList>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface-2);border:1px solid var(--line)!important;border-radius:14px;padding:14px!important;margin-bottom:10px}
-      #platformReport{font-size:1.05rem;line-height:2}
+      /* Platform customers: same visual language as the rest of the panel */
+      .pf-tabs{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:var(--shadow)}
+      .pf-tabs .btn{border-color:transparent;background:transparent;min-height:2.4rem}
+      .pf-tabs .btn:hover{background:var(--surface-2)}
+      .pf-tabs .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+      .pf-tabs .btn-primary:hover{background:var(--brand-strong)}
+      .card-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+      .card-head .grow{flex:1;min-width:200px}
+      .card-head h3{margin-bottom:2px}
+      .card-head .hint{margin:0}
+      .badge-warn{background:var(--accent-soft);color:var(--accent)}
+      .badge-danger{background:var(--danger-soft);color:var(--danger)}
+      .badge-blue{background:var(--blue-soft);color:var(--blue)}
+      .pf-badges{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle;margin-inline-start:8px}
+      .pf-feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:4px 14px;margin:8px 0 4px}
+      .pf-price-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+      .pf-pay-box{display:flex;gap:8px;flex-wrap:wrap;align-items:center;grid-column:1/-1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px}
+      .pf-pay-box .field-input{width:160px}
+      #pfAddModal .modal{max-width:720px}
+      @media(max-width:760px){.pf-tabs{display:flex;flex-wrap:wrap}.pf-price-grid{grid-template-columns:1fr}}
       @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.sidenav{position:static;flex-direction:row;overflow-x:auto}.nav-btn{width:auto;white-space:nowrap}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
   </head>
@@ -464,7 +481,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           Overview
         </button>
-        <button class="nav-btn" type="button" data-nav="platform" aria-pressed="false">👥 Platform customers</button>
+        <button class="nav-btn" type="button" data-nav="platform" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Platform customers
+        </button>
         <button class="nav-btn" type="button" data-nav="systems" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
           Systems
@@ -666,43 +686,67 @@
           <p class="hint" style="margin-top:12px">Each client's login (code and password), contact details, and suspension status are stored in the <span dir="ltr">stores</span> table in Supabase and shown here from the database.</p>
         </section>
 
-        <section class="panel" id="panel-platform"><div class="panel-head"><h2>Platform customers & subscriptions</h2><p>Central Jahiz registry: one customer can subscribe to multiple independent products.</p></div>
-<div class="toolbar" id="pfTabs"><button class="btn btn-primary" data-pf-tab="subs">Subscriptions</button><button class="btn" data-pf-tab="support">Support</button><button class="btn" onclick="document.querySelector('[data-nav=requests]').click()">Trial requests</button><button class="btn" data-pf-tab="report">Report</button></div><div data-pf-section="subs"><button class="btn btn-primary" onclick="pfOpenAdd()">+ Add customer subscription</button><div id="pfAddModal" style="display:none;position:fixed;inset:0;background:#0008;z-index:99;place-items:center;padding:16px" onclick="if(event.target===this)this.style.display='none'"><div class="card" style="max-width:720px;width:100%;max-height:90vh;overflow:auto"><button class="btn" style="float:right" onclick="document.getElementById('pfAddModal').style.display='none'">✕</button><h3>Add customer subscription</h3><form id="platformForm"><div class="form-grid">
-<div><label class="f-label">Customer name *</label><input class="field-input" id="pfName" required></div>
-<div><label class="f-label">Mobile</label><input class="field-input" id="pfPhone" dir="ltr"></div>
-<div><label class="f-label">Product</label><select class="field-input" id="pfProduct"></select></div>
-<div><label class="f-label">Tenant / store code</label><input class="field-input" id="pfTenant" dir="ltr"></div>
-<div><label class="f-label">Plan</label><select class="field-input" id="pfPlan"><option value="trial">Trial</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
-<div><label class="f-label">Status</label><select class="field-input" id="pfStatus"><option value="trial">Trial</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option></select></div>
-<div><label class="f-label">Starts</label><input class="field-input" id="pfStart" type="date"></div>
-<div class="full" id="pfFeaturesWrap"><label class="f-label">Features JSON</label><input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}'></div>
-<div class="full" id="pfPackageWrap" hidden>
-  <label class="f-label">Supermarket package</label>
-  <select class="field-input" id="pfPackage">
-    <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
-    <option value="professional">Professional — 169 EGP/mo · 1690 EGP/yr</option>
-    <option value="complete">Complete — 250 EGP/mo · 2500 EGP/yr</option>
-  </select>
-  <p class="f-help">Package is a preset only — toggle any feature on/off for this customer at any time, at the price you set below.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0">
-    <label><input type="checkbox" data-pf-feat="labels"> Price labels</label>
-    <label><input type="checkbox" data-pf-feat="cash_expenses"> Cash expenses</label>
-    <label><input type="checkbox" data-pf-feat="customer_statement"> Customer statement</label>
-    <label><input type="checkbox" data-pf-feat="excel_import"> Excel import</label>
-    <label><input type="checkbox" data-pf-feat="scale_barcode"> Scale barcode</label>
-    <label><input type="checkbox" data-pf-feat="camera_barcode"> Camera barcode</label>
-    <label><input type="checkbox" data-pf-feat="multi_machine"> Multiple machines</label>
-    <label><input type="checkbox" data-pf-feat="profit_reports"> Advanced profit reports</label>
-  </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-    <div><label class="f-label">Price monthly (EGP)</label><input class="field-input" id="pfPriceMonthly" type="number" min="0" dir="ltr"></div>
-    <div><label class="f-label">Price yearly (EGP)</label><input class="field-input" id="pfPriceYearly" type="number" min="0" dir="ltr"></div>
-  </div>
-  <p class="f-help">Always included: sales, inventory, customers, suppliers, shifts, basic reports. Basic = 1 machine. Complete adds priority support.</p>
-</div><div><label class="f-label">Ends</label><input class="field-input" id="pfEnd" type="date"></div>
-</div><div style="margin-top:14px"><button class="btn btn-primary" type="submit">Save subscription</button> <button class="btn" type="button" id="pfReload">Reload</button></div></form></div>
-</div><div data-pf-section="report" hidden><div class="card"><h3>Platform report</h3><div id="platformReport">Loading…</div></div></div><div data-pf-section="support" hidden><div class="card"><h3>Support tickets</h3><form id="ticketForm"><div class="form-grid"><div><label class="f-label">Title *</label><input class="field-input" id="tkTitle" required></div><div><label class="f-label">Product slug</label><input class="field-input" id="tkSlug" dir="ltr"></div></div><div style="margin-top:12px"><button class="btn btn-primary">Add ticket</button></div></form><div id="ticketList" style="margin-top:12px"></div></div></div><div data-pf-section="subs"><div class="card"><h3>Subscriptions</h3><div id="platformList">Loading…</div></div></section>
-<!-- ============ SETTINGS ============ -->
+        <section class="panel" id="panel-platform">
+          <div class="panel-head">
+            <h2>Platform customers &amp; subscriptions</h2>
+            <p>Central Jahiz registry: one customer can subscribe to multiple independent products.</p>
+          </div>
+          <div class="toolbar">
+            <div class="pf-tabs" id="pfTabs" role="group" aria-label="Platform customers sections">
+              <button class="btn btn-primary" type="button" data-pf-tab="subs">Subscriptions</button>
+              <button class="btn" type="button" data-pf-tab="support">Support</button>
+              <button class="btn" type="button" onclick="document.querySelector('[data-nav=requests]').click()">Trial requests</button>
+              <button class="btn" type="button" data-pf-tab="report">Report</button>
+            </div>
+          </div>
+
+          <div data-pf-section="subs">
+            <div class="card">
+              <div class="card-head">
+                <div class="grow">
+                  <h3>Subscriptions</h3>
+                  <p class="hint">Every customer subscription across all products, with its package and renewal date.</p>
+                </div>
+                <button class="btn btn-primary" type="button" onclick="pfOpenAdd()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  Add customer subscription
+                </button>
+              </div>
+              <div class="req-list" id="platformList"><p class="empty-note">Loading…</p></div>
+            </div>
+          </div>
+
+          <div data-pf-section="support" hidden>
+            <div class="card">
+              <h3>Support tickets</h3>
+              <p class="hint">Customer support requests, newest first.</p>
+              <form id="ticketForm">
+                <div class="form-grid">
+                  <div>
+                    <label class="f-label" for="tkTitle">Title *</label>
+                    <input class="field-input" id="tkTitle" required />
+                  </div>
+                  <div>
+                    <label class="f-label" for="tkSlug">Product slug</label>
+                    <input class="field-input" id="tkSlug" dir="ltr" />
+                  </div>
+                </div>
+                <div class="modal-actions">
+                  <button class="btn btn-primary" type="submit">Add ticket</button>
+                </div>
+              </form>
+            </div>
+            <div class="req-list" id="ticketList"><p class="empty-note">Loading…</p></div>
+          </div>
+
+          <div data-pf-section="report" hidden>
+            <div class="stats" id="platformReport">
+              <div class="stat"><span class="label">Subscriptions</span><div class="value">–</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SETTINGS ============ -->
         <section class="panel" id="panel-settings">
           <div class="panel-head">
             <h2>Store settings</h2>
@@ -949,6 +993,97 @@ create policy "auth manage settings" on settings for all to authenticated using 
           <div class="modal-actions">
             <button class="btn" type="button" id="reqCancel">Cancel</button>
             <button class="btn btn-primary" type="submit">Save request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ PLATFORM SUBSCRIPTION MODAL ============ -->
+    <div class="modal-backdrop" id="pfAddModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pfModalTitle">
+        <h3 id="pfModalTitle">Add customer subscription</h3>
+        <form id="platformForm">
+          <div class="form-grid">
+            <div>
+              <label class="f-label" for="pfName">Customer name *</label>
+              <input class="field-input" id="pfName" required />
+            </div>
+            <div>
+              <label class="f-label" for="pfPhone">Mobile</label>
+              <input class="field-input" id="pfPhone" type="tel" dir="ltr" />
+            </div>
+            <div>
+              <label class="f-label" for="pfProduct">Product</label>
+              <select class="field-input" id="pfProduct" style="width:100%;"></select>
+            </div>
+            <div>
+              <label class="f-label" for="pfTenant">Tenant / store code</label>
+              <input class="field-input" id="pfTenant" dir="ltr" />
+            </div>
+            <div>
+              <label class="f-label" for="pfPlan">Plan</label>
+              <select class="field-input" id="pfPlan" style="width:100%;">
+                <option value="trial">Trial</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div>
+              <label class="f-label" for="pfStatus">Status</label>
+              <select class="field-input" id="pfStatus" style="width:100%;">
+                <option value="trial">Trial</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+                <option value="expired">Expired</option>
+              </select>
+            </div>
+            <div>
+              <label class="f-label" for="pfStart">Starts</label>
+              <input class="field-input" id="pfStart" type="date" />
+            </div>
+            <div>
+              <label class="f-label" for="pfEnd">Ends</label>
+              <input class="field-input" id="pfEnd" type="date" />
+            </div>
+            <div class="full" id="pfFeaturesWrap">
+              <label class="f-label" for="pfFeatures">Features JSON</label>
+              <input class="field-input" id="pfFeatures" dir="ltr" placeholder='{"labels":true}' />
+            </div>
+            <div class="full" id="pfPackageWrap" hidden>
+              <label class="f-label" for="pfPackage">Supermarket package</label>
+              <select class="field-input" id="pfPackage" style="width:100%;">
+                <option value="basic">Basic — 99 EGP/mo · 990 EGP/yr</option>
+                <option value="professional">Professional — 169 EGP/mo · 1690 EGP/yr</option>
+                <option value="complete">Complete — 250 EGP/mo · 2500 EGP/yr</option>
+              </select>
+              <p class="f-help">Package is a preset only — toggle any feature on/off for this customer at any time, at the price you set below.</p>
+              <div class="pf-feat-grid">
+                <label class="switch"><input type="checkbox" data-pf-feat="labels" /><span class="track"></span>Price labels</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="cash_expenses" /><span class="track"></span>Cash expenses</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="customer_statement" /><span class="track"></span>Customer statement</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="excel_import" /><span class="track"></span>Excel import</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="scale_barcode" /><span class="track"></span>Scale barcode</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="camera_barcode" /><span class="track"></span>Camera barcode</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="multi_machine" /><span class="track"></span>Multiple machines</label>
+                <label class="switch"><input type="checkbox" data-pf-feat="profit_reports" /><span class="track"></span>Advanced profit reports</label>
+              </div>
+              <div class="pf-price-grid">
+                <div>
+                  <label class="f-label" for="pfPriceMonthly">Price monthly (EGP)</label>
+                  <input class="field-input" id="pfPriceMonthly" type="number" min="0" dir="ltr" />
+                </div>
+                <div>
+                  <label class="f-label" for="pfPriceYearly">Price yearly (EGP)</label>
+                  <input class="field-input" id="pfPriceYearly" type="number" min="0" dir="ltr" />
+                </div>
+              </div>
+              <p class="f-help">Always included: sales, inventory, customers, suppliers, shifts, basic reports. Basic = 1 machine. Complete adds priority support.</p>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn" type="button" id="pfCancel">Cancel</button>
+            <button class="btn" type="button" id="pfReload">Reload</button>
+            <button class="btn btn-primary" type="submit">Save subscription</button>
           </div>
         </form>
       </div>
@@ -2092,8 +2227,13 @@ function sbRowFromSys(s){ var y = Number(s.yearly) || (Number(s.monthly) || 0) *
         var today = new Date(); var iso = today.toISOString().slice(0,10);
         if($("pfStart")) $("pfStart").value = iso;
         pfSyncPackageUI();
-        document.getElementById("pfAddModal").style.display = "grid";
+        $("pfModalTitle").textContent = "Add customer subscription";
+        document.getElementById("pfAddModal").classList.add("open");
       };
+      window.pfCloseModal = function(){ document.getElementById("pfAddModal").classList.remove("open"); };
+      document.addEventListener("click", function(e){
+        if(e.target.id === "pfCancel" || e.target.id === "pfAddModal") pfCloseModal();
+      });
       function pfCollectFeatures(){
         if(!pfIsSupermarket()){ try{ return JSON.parse($("pfFeatures").value || "{}"); }catch(e){ return {}; } }
         var pkg = $("pfPackage").value;
@@ -2118,26 +2258,51 @@ async function loadPlatform(){
         var r=await sb.from("customer_products").select("*,platform_customers(name,phone)").order("created_at",{ascending:false});
         if(r.error){list.textContent="Could not load: "+r.error.message;return;}
         window._platformRows=r.data; var pay=await sb.from("platform_payments").select("amount"); var total=pay.error?0:pay.data.reduce(function(a,x){return a+Number(x.amount||0)},0);
-        $("platformReport").innerHTML="Subscriptions: <b>"+r.data.length+"</b> · Active: <b>"+r.data.filter(function(x){return x.status==="active"}).length+"</b> · Trial: <b>"+r.data.filter(function(x){return x.status==="trial"}).length+"</b> · Payments total: <b>"+total+" EGP</b>";
-        var tr=await sb.from("support_tickets").select("*").order("created_at",{ascending:false}); if(!tr.error)$("ticketList").innerHTML=tr.data.length?tr.data.map(function(t){return '<div style="padding:8px;border-bottom:1px solid var(--line)"><b>'+t.title+'</b> · '+(t.system_slug||'')+' · '+t.status+' <button class="btn btn-sm" data-tk-close="'+t.id+'">Close</button></div>'}).join(""):"No tickets.";
-        list.innerHTML=r.data.length?r.data.map(function(x){var c=x.platform_customers||{};return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+c.name+'</b> — '+x.system_slug+' · '+x.plan+' · '+x.status+(x.tenant_ref?' · '+x.tenant_ref:'')+((x.features&&x.features.package)?' · '+x.features.package+' pkg':'')+(x.ends_at?' · ends '+x.ends_at:'')+(x.ends_at&&((new Date(x.ends_at)-Date.now())/864e5<=14)?' <b style="color:var(--danger)">⚠ Renewal soon</b>':'')+' <button class="btn btn-sm" data-pf-pay="'+x.id+'">Payment</button> <button class="btn btn-sm" data-pf-edit="'+x.id+'">Edit</button> <button class="btn btn-sm btn-danger" data-pf-del="'+x.id+'">Delete</button></div>'}).join(""):"No subscriptions yet.";
+        var pfStat=function(label,value,sub){return '<div class="stat"><span class="label">'+label+'</span><div class="value">'+value+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';};
+        $("platformReport").innerHTML=
+          pfStat("Subscriptions",r.data.length,"Across all products")+
+          pfStat("Active",r.data.filter(function(x){return x.status==="active"}).length,"")+
+          pfStat("Trial",r.data.filter(function(x){return x.status==="trial"}).length,"")+
+          pfStat("Payments total",total+" EGP","Recorded payments");
+        var tr=await sb.from("support_tickets").select("*").order("created_at",{ascending:false});
+        if(!tr.error)$("ticketList").innerHTML=tr.data.length?tr.data.map(function(t){
+          var stCls=t.status==="closed"?"badge-off":(t.status==="open"?"badge-warn":"badge-blue");
+          return '<div class="req-card"><div class="req-main"><h3>'+esc(t.title)+'</h3><span class="pf-badges"><span class="badge '+stCls+'">'+esc(t.status||"open")+'</span></span>'+
+            (t.system_slug?'<div class="req-meta">'+esc(t.system_slug)+'</div>':'')+'</div>'+
+            '<div class="req-side"><button class="btn btn-sm" type="button" data-tk-close="'+esc(t.id)+'">Close</button></div></div>';
+        }).join(""):'<div class="empty-state"><h3>No support tickets</h3><p>New customer support requests will appear here.</p></div>';
+        list.innerHTML=r.data.length?r.data.map(function(x){
+          var c=x.platform_customers||{};
+          var stCls=x.status==="active"?"badge-on":(x.status==="trial"?"badge-blue":(x.status==="expired"?"badge-danger":"badge-off"));
+          var renewSoon=x.ends_at&&((new Date(x.ends_at)-Date.now())/864e5<=14)&&x.status!=="expired";
+          var meta=[x.system_slug,x.tenant_ref,c.phone,x.ends_at?("ends "+x.ends_at):""].filter(Boolean).map(esc).join(" · ");
+          return '<div class="req-card"><div class="req-main"><h3>'+esc(c.name||"—")+'</h3><span class="pf-badges">'+
+            '<span class="badge '+stCls+'">'+esc(x.status||"")+'</span>'+
+            '<span class="badge badge-off">'+esc(x.plan||"")+'</span>'+
+            ((x.features&&x.features.package)?'<span class="badge badge-blue">'+esc(x.features.package)+' pkg</span>':'')+
+            (renewSoon?'<span class="badge badge-warn">⚠ Renewal soon</span>':'')+
+            '</span>'+(meta?'<div class="req-meta">'+meta+'</div>':'')+'</div>'+
+            '<div class="req-side"><button class="btn btn-sm" type="button" data-pf-pay="'+esc(x.id)+'">Payment</button>'+
+            '<button class="btn btn-sm" type="button" data-pf-edit="'+esc(x.id)+'">Edit</button>'+
+            '<button class="btn btn-sm btn-danger" type="button" data-pf-del="'+esc(x.id)+'">Delete</button></div></div>';
+        }).join(""):'<div class="empty-state"><h3>No subscriptions yet</h3><p>Add your first customer subscription and it will appear here with its package and renewal date.</p></div>';
       }
       document.addEventListener("click",function(e){if(e.target.closest('[data-nav="platform"]')||e.target.id==="pfReload")setTimeout(loadPlatform,50);});
       document.addEventListener("click",async function(e){
         var ed=e.target.closest("[data-pf-edit]"),del=e.target.closest("[data-pf-del]"),pay=e.target.closest("[data-pf-pay]"); var tk=e.target.closest("[data-tk-close]"); if(tk){await sb.from("support_tickets").update({status:"closed"}).eq("id",tk.getAttribute("data-tk-close"));loadPlatform();}
-        if(pay){var box=document.createElement("div");box.innerHTML='<input class="field-input" placeholder="Amount EGP" type="number" style="width:140px;display:inline-block"> <input class="field-input" placeholder="Method" style="width:140px;display:inline-block"> <button class="btn btn-sm btn-primary">Save payment</button>';pay.after(box);box.querySelector("button").onclick=async function(){var v=box.querySelectorAll("input");var pr=await sb.from("platform_payments").insert({customer_product_id:pay.getAttribute("data-pf-pay"),amount:Number(v[0].value)||0,method:v[1].value||null});toast(pr.error?pr.error.message:"Payment saved");if(!pr.error)loadPlatform();};}
-        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); pfSyncPackageUI(x.features||{}); document.getElementById('pfAddModal').style.display='grid'; toast("Editing subscription — save to apply");}
+        if(pay){var box=document.createElement("div");box.className="pf-pay-box";box.innerHTML='<input class="field-input" placeholder="Amount EGP" type="number"> <input class="field-input" placeholder="Method"> <button class="btn btn-sm btn-primary" type="button">Save payment</button>';(pay.closest(".req-card")||pay.parentNode).appendChild(box);box.querySelector("button").onclick=async function(){var v=box.querySelectorAll("input");var pr=await sb.from("platform_payments").insert({customer_product_id:pay.getAttribute("data-pf-pay"),amount:Number(v[0].value)||0,method:v[1].value||null});toast(pr.error?pr.error.message:"Payment saved");if(!pr.error)loadPlatform();};}
+        if(ed){var x=(window._platformRows||[]).find(function(r){return r.id===ed.getAttribute("data-pf-edit")}); if(!x)return; window._pfEditId=x.id; $("pfName").value=(x.platform_customers||{}).name||""; $("pfPhone").value=(x.platform_customers||{}).phone||""; $("pfProduct").value=x.system_slug; $("pfTenant").value=x.tenant_ref||""; $("pfPlan").value=x.plan; $("pfStatus").value=x.status; $("pfStart").value=x.starts_at||""; $("pfEnd").value=x.ends_at||""; $("pfFeatures").value=JSON.stringify(x.features||{}); pfSyncPackageUI(x.features||{}); $("pfModalTitle").textContent="Edit customer subscription"; document.getElementById("pfAddModal").classList.add("open"); toast("Editing subscription — save to apply");}
         if(del&&confirm("Delete this subscription?")){var r=await sb.from("customer_products").delete().eq("id",del.getAttribute("data-pf-del")); if(r.error)toast(r.error.message); else{toast("Deleted");loadPlatform();}}
       });
       document.addEventListener("submit",async function(e){
         if(e.target.id==="ticketForm"){e.preventDefault();var ti=await sb.from("support_tickets").insert({title:$("tkTitle").value.trim(),system_slug:$("tkSlug").value.trim()||null});toast(ti.error?ti.error.message:"Ticket added");e.target.reset();loadPlatform();return;}
         if(e.target.id!=="platformForm")return; e.preventDefault();
-        if(window._pfEditId){var slug2=$("pfProduct").value,sys2=state.systems.find(function(x){return (x.slug||x.id)===slug2});var up=await sb.from("customer_products").update({system_id:sys2&&sys2._db?sys2.id:null,system_slug:slug2,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:pfCollectFeatures()}).eq("id",window._pfEditId); if(up.error){toast(up.error.message);return;} window._pfEditId=null; toast("Subscription updated"); e.target.reset(); loadPlatform(); return;}
+        if(window._pfEditId){var slug2=$("pfProduct").value,sys2=state.systems.find(function(x){return (x.slug||x.id)===slug2});var up=await sb.from("customer_products").update({system_id:sys2&&sys2._db?sys2.id:null,system_slug:slug2,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:pfCollectFeatures()}).eq("id",window._pfEditId); if(up.error){toast(up.error.message);return;} window._pfEditId=null; toast("Subscription updated"); e.target.reset(); pfCloseModal(); loadPlatform(); return;}
         var c=await sb.from("platform_customers").insert({name:$("pfName").value.trim(),phone:$("pfPhone").value.trim()||null}).select().single();
         if(c.error){toast(c.error.message);return;}
         var slug=$("pfProduct").value, sys=state.systems.find(function(x){return (x.slug||x.id)===slug});
         var r=await sb.from("customer_products").insert({customer_id:c.data.id,system_id:sys&&sys._db?sys.id:null,system_slug:slug,tenant_ref:$("pfTenant").value.trim()||null,plan:$("pfPlan").value,status:$("pfStatus").value,starts_at:$("pfStart").value||null,ends_at:$("pfEnd").value||null,features:pfCollectFeatures()});
-        if(r.error){toast(r.error.message);return;} toast("Subscription saved"); e.target.reset(); loadPlatform();
+        if(r.error){toast(r.error.message);return;} toast("Subscription saved"); e.target.reset(); pfCloseModal(); loadPlatform();
       });
       function refresh() {
         renderStats();
