@@ -309,7 +309,10 @@ function cardHTML(o){
     (o.notes ? '<div class="dlv-line"><b>ملاحظات:</b> ' + esc(o.notes) + "</div>" : "") +
     '<div class="dlv-items">' + items + "</div>" +
     '<div class="dlv-line">الدفع: ' + esc(o.pay_label || "—") + (o.driver_name ? " — الطيار: " + esc(o.driver_name) : "") + "</div>" +
-    '<div class="dlv-tot"><span>الإجمالي</span><span>' + money(o.total) + "</span></div>" +
+    '<div class="dlv-line" style="display:flex;justify-content:space-between"><span>الإجمالي قبل العروض</span><span>' + money(o.subtotal) + "</span></div>" +
+    '<div class="dlv-line" style="display:flex;justify-content:space-between;color:#c2410c"><span>قيمة العروض والخصومات</span><span>− ' + money(o.discount || 0) + "</span></div>" +
+    '<div class="dlv-tot" style="font-size:17px"><span>الإجمالي بعد العروض</span><span>' + money((o.subtotal||0) - (o.discount||0)) + "</span></div>" +
+    '<div class="dlv-tot"><span>الإجمالي + التوصيل</span><span>' + money(o.total) + "</span></div>" +
     '<div class="dlv-acts">' + acts + "</div></div>";
 }
 
@@ -376,7 +379,7 @@ function orderReceipt(o){
     cashier_name: (S.user && S.user.name) || "",
     register_id: (S.store && S.store.register_id) || "1",
     type: "sale", void: o.status === "cancelled",
-    subtotal: o.subtotal, discount: 0, promo_disc: 0,
+    subtotal: o.subtotal, discount: o.discount || 0, promo_disc: o.discount || 0,
     vat: o.vat, vat_bp: o.vat_bp || 0, vat_mode: o.vat_mode || "included",
     total: o.total, pay_method: o.pos_method || "cash",
     customer_name: o.customer_name || "", paid: 0, change: 0

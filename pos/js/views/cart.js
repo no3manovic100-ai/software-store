@@ -321,6 +321,7 @@ function renderCart(){
   S.lastTotals = tot;
   $("tSub").textContent = fmtP(tot.subtotal);
   $("tDisc").textContent = "− " + fmtP(tot.disc);
+  if($("tAfter")) $("tAfter").textContent = fmtP(tot.subtotal - tot.disc);
   $("tVatLbl").textContent = "ضريبة القيمة المضافة ("+vatPctLabel()+(vatMode()==="included"?" — مشمولة":"")+")";
   $("tVat").textContent = fmtP(tot.vat);
   $("tGrand").textContent = fmtP(tot.total);
