@@ -113,3 +113,45 @@ button{font-family:inherit}
 .loading{display:flex;justify-content:center;padding:28px}
 .spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== 2026-12-22 redesign: cleaner mobile storefront ===== */
+:root{--brand:#0e8a5f;--brand-dark:#0a6b49;--brand-soft:#e7f5ee;--bg:#f4f7f5;--line:#e6ede9;--radius:18px}
+body{font-size:15px;padding-bottom:110px}
+.hero{background:linear-gradient(135deg,#0e8a5f,#0a6b49 60%,#08573c);padding:20px 16px 26px;border-radius:0 0 28px 28px;box-shadow:0 10px 24px -14px rgba(10,107,73,.55)}
+.hero-logo{width:60px;height:60px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.hero h1{font-size:21px;letter-spacing:-.2px}
+.hero .meta{font-size:12.5px;gap:8px;align-items:center}
+.badge{background:#fff;color:#0a6b49;padding:3px 10px}
+.badge.off{background:#f4c8b6;color:#5a2410}
+.tools{max-width:860px;margin:-16px auto 0;padding:0 12px 8px;background:transparent;box-shadow:none;top:8px}
+.search{border:0;border-radius:16px;padding:13px 14px;box-shadow:0 8px 22px -12px rgba(20,33,28,.35)}
+.search input{font-size:15.5px}
+.cats{padding:12px 2px 2px;gap:8px}
+.cat{border:0;background:#fff;padding:9px 16px;font-size:13.5px;font-weight:600;box-shadow:0 2px 8px -4px rgba(20,33,28,.25)}
+.cat.on{background:var(--brand);color:#fff;box-shadow:0 6px 14px -6px rgba(14,138,95,.7)}
+.wrap{max-width:860px;margin:0 auto;padding:4px 12px 0}
+.grid{grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+.item{border:0;border-radius:18px;padding:10px;gap:7px;box-shadow:0 4px 16px -10px rgba(20,33,28,.28)}
+.item-img{height:96px;border-radius:14px;background:linear-gradient(145deg,#eef7f2,#dcefe4);font-size:34px;font-weight:800;color:var(--brand-dark)}
+.item-name{font-size:14.5px;min-height:40px}
+.item-price{font-size:16px}
+.item-unit{font-size:11px}
+.item-foot{justify-content:flex-end}
+.add{width:auto;height:38px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:800;box-shadow:0 6px 14px -6px rgba(14,138,95,.75)}
+.add:active{transform:scale(.96)}
+.qty-pill{border-radius:12px;padding:5px 6px;gap:10px}
+.qty-pill button{width:30px;height:30px;border-radius:9px;font-size:17px;font-weight:800}
+.cartbar{inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));border:0;border-radius:18px;padding:12px 14px;background:#10201a;color:#fff;box-shadow:0 16px 34px -14px rgba(16,32,26,.65);max-width:836px;margin:0 auto}
+.cartbar .info span{color:#b9cdc4}
+.cartbar .btn{background:var(--brand);border-radius:14px;padding:13px 22px}
+.sheet{border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:19px}
+.field input,.field textarea,.field select{border-radius:14px;padding:13px 14px;background:#f7faf8}
+.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--brand);border-color:transparent;background:#fff}
+.btn{border-radius:14px;padding:14px 20px}
+.pay-opt{border-radius:14px;padding:14px}
+.summary{border-radius:16px;background:#f7faf8}
+.empty{background:#fff;border-radius:18px;margin-top:8px;box-shadow:0 4px 16px -10px rgba(20,33,28,.25)}
+.toast{bottom:104px;border-radius:999px;padding:11px 18px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}

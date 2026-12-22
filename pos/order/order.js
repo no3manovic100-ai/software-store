@@ -176,14 +176,14 @@
     var out = !p.in_stock;
     var img = p.image
       ? '<div class="item-img"><img src="' + esc(p.image) + '" alt="" loading="lazy"></div>'
-      : '<div class="item-img">' + CART_SVG + '</div>';
+      : '<div class="item-img">' + esc(String(p.name||"؟").trim().charAt(0)) + '</div>';
     var foot;
     if(out){
       foot = '<span class="item-unit" style="color:#b4451a;font-weight:800">خلصان</span>';
     } else if(inCart > 0){
       foot = '<div class="qty-pill"><button data-act="dec" data-id="' + p.id + '" aria-label="أقل">−</button><b>' + esc(qtyText(inCart, p.unit)) + '</b><button data-act="inc" data-id="' + p.id + '" aria-label="أكتر">+</button></div>';
     } else {
-      foot = '<button class="add" data-act="add" data-id="' + p.id + '" aria-label="ضيف">+</button>';
+      foot = '<button class="add" data-act="add" data-id="' + p.id + '" aria-label="ضيف">+ ضيف</button>';
     }
     return '<div class="item' + (out ? " out" : "") + '">' +
       '<div data-act="open" data-id="' + p.id + '" style="cursor:pointer">' + img +

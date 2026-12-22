@@ -127,7 +127,8 @@ returns uuid language sql stable security definer set search_path to 'public','e
   select s.store_id
     from public.online_settings s
     join public.stores st on st.id = s.store_id
-   where lower(coalesce(s.slug,'')) = lower(trim(coalesce(p_slug,'')))
+   where (lower(coalesce(s.slug,'')) = lower(trim(coalesce(p_slug,'')))
+       or lower(st.code) = lower(trim(coalesce(p_slug,''))))
      and s.enabled
      and st.is_active
      -- إضافة الدليفري المدفوعة: لو المحل مربوط باشتراك جاهز لازم الميزة
@@ -416,7 +417,13 @@ begin
     select slug into v_slug from public.online_settings where store_id = v_store;
   end if;
   if v_slug is null then
-    v_slug := 'shop-' || substr(md5(random()::text || v_store::text), 1, 8);
+    -- اللينك الافتراضي = كود المحل نفسه، مش اسم عشوائي
+    select lower(regexp_replace(code, '[^a-zA-Z0-9_-]', '-', 'g')) into v_slug
+      from public.stores where id = v_store;
+    if v_slug is null or exists (select 1 from public.online_settings
+        where lower(slug) = v_slug and store_id <> v_store) then
+      v_slug := 'shop-' || substr(md5(random()::text || v_store::text), 1, 8);
+    end if;
   end if;
   update public.online_settings set
     enabled = coalesce((s->>'enabled')::boolean, enabled),
