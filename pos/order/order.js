@@ -96,12 +96,35 @@
     for(var i=0;i<ps.length;i++){ if(ps[i].id === S.payId) return ps[i]; }
     return null;
   }
+
+  function promoDisc(p, milli, gross){
+    var pr = p && p.promo; if(!pr) return 0;
+    var d = 0;
+    if(pr.kind === "percent") d = Math.round(gross * (pr.value_bp||0) / 10000);
+    else if(pr.kind === "amount") d = Math.min(pr.value_amount||0, gross);
+    else if(pr.kind === "qty_break" && pr.min_qty_milli > 0 && milli >= pr.min_qty_milli){
+      var b = Math.floor(milli / pr.min_qty_milli);
+      d = gross - (b * (pr.bundle_price||0) + Math.round((milli % pr.min_qty_milli) * p.price / 1000));
+    }
+    else if(pr.kind === "bxgy" && pr.buy_milli > 0 && pr.free_milli > 0){
+      d = Math.round(Math.floor(milli / (pr.buy_milli + pr.free_milli)) * pr.free_milli * p.price / 1000);
+    }
+    return Math.max(0, Math.min(d, gross));
+  }
+  function promoLabel(p){
+    var pr = p && p.promo; if(!pr) return "";
+    if(pr.kind === "percent") return "خصم " + Math.round((pr.value_bp||0)/100) + "%";
+    if(pr.kind === "amount") return "خصم " + money(pr.value_amount||0);
+    return pr.name || "عرض";
+  }
   function totals(){
-    var sub = 0;
+    var sub = 0, disc = 0;
     S.cart.forEach(function(l){
       var p = prodOf(l.id); if(!p) return;
-      sub += Math.round(p.price * l.milli / 1000);
+      var gross = Math.round(p.price * l.milli / 1000);
+      sub += gross; disc += promoDisc(p, l.milli, gross);
     });
+    sub -= disc;
     var z = zoneOf();
     var fee = (z && z.fee) || 0;
     var bp = (S.info && S.info.store && S.info.store.vat_bp) || 1400;
@@ -109,7 +132,7 @@
     var vat, total;
     if(mode === "added"){ vat = Math.round(sub * bp / 10000); total = sub + vat + fee; }
     else { total = sub + fee; vat = Math.round(sub * bp / (10000 + bp)); }
-    return { sub:sub, vat:vat, fee:fee, total:total, count:S.cart.length };
+    return { sub:sub, disc:disc, vat:vat, fee:fee, total:total, count:S.cart.length };
   }
   function minOrder(){
     var z = zoneOf();
@@ -189,7 +212,8 @@
     return '<div class="item' + (out ? " out" : "") + '">' +
       '<div data-act="open" data-id="' + p.id + '" style="cursor:pointer">' + img +
       '<div class="item-name">' + esc(p.name) + '</div></div>' +
-      '<div><div class="item-price">' + money(p.price) + '</div>' +
+      (p.promo ? '<span class="promo-badge">🔥 ' + esc(promoLabel(p)) + '</span>' : '') +
+      '<div><div class="item-price">' + money(p.price - promoDisc(p, 1000, p.price)) + (p.promo && promoDisc(p,1000,p.price) > 0 ? ' <s class="old-price">' + money(p.price) + '</s>' : '') + '</div>' +
       '<div class="item-unit">' + esc(unitLabel(p.unit)) + '</div></div>' +
       '<div class="item-foot">' + foot + '</div></div>';
   }
@@ -198,7 +222,7 @@
     var info = S.info, st = info.store || {};
     var closed = info.open === false;
     var cats = ["الكل","العروض"].concat(S.cats || []);
-    var offers = S.items.filter(function(p){ return p.in_stock; }).slice(0,8);
+    var offers = S.items.filter(function(p){ return p.in_stock && p.promo; });
     var list = S.cat === "العروض" ? offers : filtered();
     var t = totals();
     var html = "";
