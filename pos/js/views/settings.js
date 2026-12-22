@@ -504,6 +504,7 @@ function renderLogoPanel(){
       if(!data){ toast("مش قادر أصغّر الصورة دي — جرّب صورة أبسط أو أصغر."); return; }
       await saveStoreRecord(Object.assign({}, S.store, { logo:data }));
       renderLogoPanel();
+  renderInvoiceShowToggles();
       toast("اتحفظ شعار المحل وهيتطبع فوق الفاتورة.");
     }catch(e){
       toast("مش قادر أقرأ الصورة دي — جرّب صورة تانية.");
@@ -520,6 +521,40 @@ function renderLogoPanel(){
     });
   });
 }
+
+
+/* إظهار/إخفاء عناصر الفاتورة */
+var INV_SHOW_EXTRA = [["logo","الشعار"],["invoice_no","رقم الفاتورة"],["date","التاريخ"],["time","الوقت"],["cashier","اسم الكاشير"],["subtotal","الإجمالي الفرعي"],["pay_method","طريقة الدفع"],["customer","اسم العميل"],["thanks","رسالة الشكر"]];
+function invShowState(){
+  if(!S._invShow) S._invShow = Object.assign({}, (S.store && S.store.invoice_show) || {});
+  return S._invShow;
+}
+function paintInvShow(){
+  var st = invShowState();
+  document.querySelectorAll("[data-inv-show]").forEach(function(b){
+    var on = st[b.getAttribute("data-inv-show")] !== false;
+    b.classList.toggle("off", !on);
+    b.textContent = on ? "👁" : "🚫";
+    b.title = on ? "ظاهر في الفاتورة — دوس للإخفاء" : "مخفي من الفاتورة — دوس للإظهار";
+  });
+}
+function renderInvoiceShowToggles(){
+  S._invShow = Object.assign({}, (S.store && S.store.invoice_show) || {});
+  var host = $("invShowExtra");
+  if(host){
+    host.innerHTML = '<p class="hint-line" style="margin:0 0 8px">عناصر تانية في الفاتورة — 👁 ظاهر، 🚫 مخفي:</p><div style="display:flex;flex-wrap:wrap;gap:8px">'
+      + INV_SHOW_EXTRA.map(function(x){ return '<span class="inv-chip">'+x[1]+' <button type="button" class="eye-btn" data-inv-show="'+x[0]+'">👁</button></span>'; }).join("")
+      + '</div>';
+  }
+  paintInvShow();
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-inv-show]") : null;
+  if(!b) return;
+  var st = invShowState(), k = b.getAttribute("data-inv-show");
+  st[k] = st[k] === false ? true : false;
+  paintInvShow();
+});
 
 function renderSettings(){
   ensureSettingsLayout();
@@ -594,7 +629,8 @@ $("saveStoreBtn").addEventListener("click", async function(){
     vat_bp: Math.round((parseFloat($("stVat").value)||0)*100), vat_mode:$("stVatMode").value,
     qr_payload:$("stQr").value.trim(),
     loyalty_earn_per: Math.round((parseFloat($("stLoyaltyEarn").value)||0)*100),
-    loyalty_point_value: Math.round((parseFloat($("stLoyaltyValue").value)||0)*100)
+    loyalty_point_value: Math.round((parseFloat($("stLoyaltyValue").value)||0)*100),
+    invoice_show: invShowState()
   });
   gateEdit("حفظ بيانات المحل والفاتورة — محتاج رقم سر المدير", async function(){
     await saveStoreRecord(rec);

@@ -810,17 +810,18 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">بيانات المحل والفاتورة</h3>
         <div class="form-grid">
-          <div><label for="stName">اسم المحل</label><input id="stName" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div><label for="stPhone">تليفون</label><input id="stPhone" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div class="full"><label for="stAddress">العنوان</label><input id="stAddress" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div><label for="stTax">الرقم الضريبي</label><input id="stTax" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div><label for="stRegister">رقم الكاشير / الماكينة</label><input id="stRegister" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div><label for="stVat">نسبة الضريبة %</label><input id="stVat" type="number" min="0" max="100" step="0.5" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+          <div><label for="stName" class="lbl-eye">اسم المحل</label><button type="button" class="eye-btn" data-inv-show="name" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stName" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stPhone" class="lbl-eye">تليفون</label><button type="button" class="eye-btn" data-inv-show="phone" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stPhone" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div class="full"><label for="stAddress" class="lbl-eye">العنوان</label><button type="button" class="eye-btn" data-inv-show="address" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stAddress" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stTax" class="lbl-eye">الرقم الضريبي</label><button type="button" class="eye-btn" data-inv-show="tax" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stTax" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stRegister" class="lbl-eye">رقم الكاشير / الماكينة</label><button type="button" class="eye-btn" data-inv-show="register" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stRegister" dir="ltr" style="text-align:left" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stVat" class="lbl-eye">نسبة الضريبة %</label><button type="button" class="eye-btn" data-inv-show="vat" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stVat" type="number" min="0" max="100" step="0.5" dir="ltr" style="text-align:left" autocomplete="off" /></div>
           <div><label for="stVatMode">طريقة الضريبة</label><select id="stVatMode" autocomplete="off"><option value="included">شاملة (مستخرجة من السعر)</option><option value="added">تتحسب فوق السعر</option></select></div>
-          <div><label for="stQr">نص الـ QR في الفاتورة</label><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+          <div><label for="stQr" class="lbl-eye">نص الـ QR في الفاتورة</label><button type="button" class="eye-btn" data-inv-show="qr" title="إظهار/إخفاء في الفاتورة">👁</button><input id="stQr" dir="ltr" style="text-align:left" placeholder="مثال: https://…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
           <div><label for="stLoyaltyEarn">كل كام جنيه = نقطة</label><input id="stLoyaltyEarn" type="number" min="0" step="0.5" dir="ltr" style="text-align:left" placeholder="10" autocomplete="off" /></div>
           <div><label for="stLoyaltyValue">قيمة النقطة بالجنيه</label><input id="stLoyaltyValue" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" placeholder="1" autocomplete="off" /></div>
         </div>
+        <div id="invShowExtra" style="margin-top:12px"></div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-green btn-sm" id="saveStoreBtn">حفظ بيانات المحل</button></div>
       </div>
       <div class="card" style="margin-bottom:16px">

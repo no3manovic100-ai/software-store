@@ -1313,3 +1313,9 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .denom-cell{display:flex;flex-direction:column;gap:4px;border:1px solid var(--border,#ddd);border-radius:10px;padding:8px}
 .denom-cell span{font-weight:800}
 .denom-cell b{color:var(--teal,#0f766e)}
+
+/* invoice show/hide eye toggles */
+.lbl-eye{display:inline-block}
+.eye-btn{border:1px solid var(--line,#ddd);background:#fff;border-radius:8px;width:30px;height:26px;margin-inline-start:6px;cursor:pointer;font-size:13px;vertical-align:middle;padding:0}
+.eye-btn.off{opacity:.45;background:#f3f3f3}
+.inv-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line,#ddd);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;background:#fff}
