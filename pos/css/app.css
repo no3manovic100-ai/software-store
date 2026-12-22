@@ -1319,3 +1319,5 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .eye-btn{border:1px solid var(--line,#ddd);background:#fff;border-radius:8px;width:30px;height:26px;margin-inline-start:6px;cursor:pointer;font-size:13px;vertical-align:middle;padding:0}
 .eye-btn.off{opacity:.45;background:#f3f3f3}
 .inv-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line,#ddd);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;background:#fff}
+.sidebar .brand .mark img,.mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.mark:has(img){background:#fff;overflow:hidden;padding:0}
