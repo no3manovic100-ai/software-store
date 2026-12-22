@@ -65,6 +65,3 @@ $function$;
 revoke execute on function public.pos_login_locked(text) from public, anon, authenticated;
 revoke execute on function public.pos_login_fail(text, integer) from public, anon, authenticated;
 revoke execute on function public.pos_login_ok(text) from public, anon, authenticated;
-
--- 2) الجلسة لمستخدم نشط بس
-CREATE OR REPLACE FUNCTION public.require_session(p_token uuid)
