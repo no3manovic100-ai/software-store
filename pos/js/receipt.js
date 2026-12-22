@@ -27,17 +27,18 @@ function receiptHTML(sale, items){
   }).join("");
   var itemsCount = items.length;
   return '<div class="receipt-v2">'
-    +(store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')
+    +'<img class="store-logo" src="'+esc(store.logo || 'assets/store-logo.png')+'" alt="" onerror="this.remove()" />'
     +(show("name") ? '<h4>'+esc(store.name)+'</h4>' : '')
     +(show("tax") && store.tax_reg_no ? '<div class="c small">الرقم الضريبي: '+esc(store.tax_reg_no)+'</div>' : '')
     +'<div class="sep"></div>'
     +(sale.void ? '<div class="voidmark">فاتورة ملغاة</div>' : '')
     +(sale.type==="return" ? '<div class="c" style="font-weight:900">إيصال مرتجع</div>' : '')
-    +'<div class="r">'+(show("invoice_no") ? '<span>رقم العملية <b>'+fmtN(sale.invoice_no)+'</b></span>' : '<span></span>')
+    +'<div class="r">'+(show("invoice_no") ? '<span>رقم العملية <b>'+(sale.delivery ? 'D-' : '')+fmtN(sale.invoice_no)+'</b></span>' : '<span></span>')
     +(show("pay_method") ? '<span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span>' : '')+'</div>'
     +'<div class="r">'+(show("date") ? '<span>التاريخ <b>'+dateStr(sale.created_at)+'</b></span>' : '<span></span>')
     +(show("time") ? '<span>'+timeStr(sale.created_at)+'</span>' : '')+'</div>'
     +(show("cashier") && sale.cashier_name ? '<div class="r"><span>الكاشير</span><span>'+esc(sale.cashier_name)+'</span></div>' : '')
+    +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
     +(show("register") ? '<div class="r"><span>الماكينة</span><span>'+esc(String(sale.register_id||"1"))+'</span></div>' : '')
     +(sale.type==="return" && sale.ref_invoice_id ? '<div class="r"><span>مرجع الفاتورة</span><span>'+esc(String(sale.ref_no||""))+'</span></div>' : '')
     +'<table class="rc-tbl"><thead><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'
@@ -47,9 +48,9 @@ function receiptHTML(sale, items){
     +(show("subtotal") ? '<div class="r"><span>قيمة العروض والخصومات</span><span>-'+fmtPnum(sale.discount||0)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="tot r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
     +(show("vat") ? '<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>' : '')
+    +(sale.delivery_fee ? '<div class="r"><span>سعر الدليفري</span><span>'+fmtPnum(sale.delivery_fee)+'</span></div>' : '')
     +'<div class="r"><span>عدد الأصناف</span><span>'+fmtN(itemsCount)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"المجموع الكلي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
-    +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
     +(sale.credit_amount>0 ? '<div class="r"><span>'+(sale.type==="return"?"آجل اتخصم من المستحق":"آجل على العميل")+'</span><span>'+fmtPnum(sale.credit_amount)+'</span></div>' : '')
     +(sale.customer_balance!=null ? '<div class="r"><span>المستحق بعد الفاتورة</span><span>'+fmtPnum(sale.customer_balance)+'</span></div>' : '')
     +(sale.points_used>0 ? '<div class="r"><span>نقاط مستخدمة</span><span>'+fmtN(sale.points_used)+'</span></div>' : '')
@@ -104,7 +105,7 @@ for(var pi=0;pi<prBtns.length;pi++){
 
 async function reportHTML(kind){
   var store = S.store, ts = (await todaySales()).filter(function(s){ return !s.void; });
-  var head = '<div class="receipt-v2">'+(store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')+'<h4>'+esc(store.name)+'</h4><div class="c small">'+dateStr(new Date())+' — '+timeStr(new Date())+' — '+esc(S.user.name)+'</div><div class="sep"></div>';
+  var head = '<div class="receipt-v2">'+'<img class="store-logo" src="'+esc(store.logo || 'assets/store-logo.png')+'" alt="" onerror="this.remove()" />'+'<h4>'+esc(store.name)+'</h4><div class="c small">'+dateStr(new Date())+' — '+timeStr(new Date())+' — '+esc(S.user.name)+'</div><div class="sep"></div>';
   if(kind==="today"){
     var t = shiftTotals(ts);
     return head+'<div class="c" style="font-weight:900">تقرير مبيعات اليوم</div><div class="sep"></div>'
