@@ -282,7 +282,8 @@ function cardHTML(o){
     acts += '<button class="dlv-btn" data-act="edit" data-id="' + o.id + '">تعديل الأوردر</button>';
     acts += '<button class="dlv-btn warn" data-act="delete" data-id="' + o.id + '">حذف الأوردر</button>';
   }
-  acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة الأوردر</button>';
+  acts += '<button class="dlv-btn" data-act="prep" data-id="' + o.id + '">طباعة الأوردر</button>';
+  acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة الفاتورة</button>';
   if(o.invoice_no) acts += '<span class="dlv-time">فاتورة رقم ' + esc(o.invoice_no) + "</span>";
   return '<div class="dlv-card">' +
     '<div class="dlv-top"><span class="dlv-no" dir="ltr">#' + esc(o.order_no) + '</span>' +
@@ -298,8 +299,6 @@ function cardHTML(o){
     '<div class="dlv-tot" style="font-size:17px"><span>الإجمالي بعد العروض</span><span>' + money((o.subtotal||0) - (o.discount||0)) + "</span></div>" +
     '<div class="dlv-tot"><span>الإجمالي + التوصيل</span><span>' + money(o.total) + "</span></div>" +
     '<div class="dlv-acts">' + acts + "</div>" +
-    ((S.store && S.store.invoice_show && S.store.invoice_show.prep_invoice === true)
-      ? '<div class="dlv-acts"><button class="dlv-btn" style="flex:1" data-act="prep" data-id="' + o.id + '">طباعة فاتورة تجهيز</button></div>' : "") +
     "</div>";
 }
 
@@ -338,9 +337,9 @@ function act(a, id, btn){
       })
       .catch(function(e){ toast("مش قادر أعمل الفاتورة: " + (e.message || e)); if(btn) btn.disabled = false; });
   } else if(a === "print"){
-    openPrintPreview("أوردر دليفري #" + o.order_no, orderReceipt(o), "receipt");
+    openPrintPreview("فاتورة أوردر دليفري #" + o.order_no, orderReceipt(o), "receipt");
   } else if(a === "prep"){
-    openPrintPreview("فاتورة تجهيز — أوردر #" + o.order_no, prepSlip(o), "receipt");
+    openPrintPreview("أوردر #" + o.order_no + " — من غير أسعار", prepSlip(o), "receipt");
   } else if(a === "edit"){
     openEdit(o);
   } else if(a === "delete"){
@@ -392,8 +391,10 @@ function prepSlip(o){
   var items = (o.items || []).map(function(i){
     return '<div class="sl-row" style="font-size:15px;padding:4px 0"><span>☐ ' + esc(i.name) + '</span><b>' + esc(qtyText(i.milli, i.unit)) + "</b></div>";
   }).join("");
-  return '<div class="slip" style="font-family:inherit">' +
-    '<div class="slip-h"><b>فاتورة تجهيز</b><br>أوردر دليفري رقم ' + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div>" +
+  return '<div class="slip" style="font-family:inherit;text-align:center">' +
+    ((S.store && S.store.logo) ? '<img src="' + esc(S.store.logo) + '" alt="" style="height:64px;width:auto;max-width:70%;object-fit:contain;display:block;margin:0 auto 4px">' : "") +
+    '<div class="slip-h"><b>' + esc((S.store && S.store.name) || "") + '</b><br><b>أوردر دليفري</b> رقم ' + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div></div>" +
+    '<div class="slip" style="font-family:inherit">' +
     '<div class="sl-row"><span>العميل</span><span>' + esc(o.customer_name || "") + "</span></div>" +
     '<div class="sl-row"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>" +
     '<div class="sl-row"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>" +
