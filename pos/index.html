@@ -33,7 +33,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 <section id="bootScreen" class="auth-wrap">
   <div class="auth-card" style="text-align:center">
     <div class="auth-logo" style="justify-content:center">
-      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div class="mark store-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div><h1>كاشير السوبر ماركت</h1></div>
     </div>
     <p class="auth-sub">جاري تحميل بيانات المحل…</p>
@@ -50,7 +50,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <button type="button" class="btn-green" id="toStoreLoginBtn" style="width:100%;margin-bottom:12px">عندي محل بالفعل — تسجيل الدخول</button>
       <p class="auth-sub" style="margin:0 0 12px">لو المحل متسجل قبل كده، ادخل بكود المحل وكلمة السر من هناك. الفورم اللي تحت للتهيئة الأولى بس.</p>
     <div class="auth-logo">
-      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div class="mark store-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div><h1>تهيئة المحل — أول مرة</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">مفيش بيانات محفوظة على الجهاز ده</div></div>
     </div>
     <p class="auth-sub">املأ البيانات دي مرة واحدة بس. كلمة السر والرقم السري بيتحفظوا مشفّرين (PBKDF2) في قاعدة بيانات المتصفح، ومش هيتخزنوا نص صريح في الكود ولا في الشاشة.</p>
@@ -112,7 +112,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 <section id="storeLogin" class="auth-wrap hidden">
   <div class="auth-card">
     <div class="auth-logo">
-      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div class="mark store-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div><h1>كاشير السوبر ماركت</h1><div style="color:var(--ink2);font-size:13px;font-weight:700">خطوة ١ من ٢ — دخول المحل</div></div>
     </div>
     <p class="auth-sub">ادخل كود المحل وكلمة السر. التحقق من كلمة السر بيتم على الهاش المحفوظ، وفي وضع Supabase بيتم على السيرفر.</p>
@@ -184,7 +184,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 <div id="app" class="app hidden">
   <aside class="sidebar">
     <div class="brand">
-      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
+      <div class="mark store-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></div>
       <div class="brand-txt">
         <b id="sideStoreName">المحل</b>
         <span id="sideUserName"></span>
