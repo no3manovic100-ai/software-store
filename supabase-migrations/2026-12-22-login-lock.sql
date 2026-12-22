@@ -65,3 +65,4 @@ $function$;
 revoke execute on function public.pos_login_locked(text) from public, anon, authenticated;
 revoke execute on function public.pos_login_fail(text, integer) from public, anon, authenticated;
 revoke execute on function public.pos_login_ok(text) from public, anon, authenticated;
+commit;
