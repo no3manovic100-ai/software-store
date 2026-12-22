@@ -876,7 +876,7 @@ body{background:var(--bg)}
   box-shadow:var(--shadow);min-height:0;gap:0;text-align:right}
 .prod::before{display:none}
 .prod:hover{border-color:var(--teal2);transform:translateY(-3px);box-shadow:var(--shadow)}
-.pthumb{height:86px;border-radius:14px;display:grid;place-items:center;position:relative;
+.pthumb{height:86px;border-radius:14px;display:grid;place-items:center;position:relative;overflow:hidden;flex:none;width:100%}
   font-size:30px;font-weight:800;color:rgba(255,255,255,.95);margin-bottom:12px;font-family:var(--font-head)}
 .pstock-badge{position:absolute;top:8px;inset-inline-start:8px;background:rgba(0,0,0,.35);color:#fff;
   font-size:11px;padding:2px 9px;border-radius:999px;font-weight:700;direction:ltr;unicode-bidi:isolate}
@@ -1327,3 +1327,9 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .inv-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line,#ddd);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;background:#fff}
 .sidebar .brand .mark img,.mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .mark:has(img){background:#fff;overflow:hidden;padding:0}
+
+.pthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pthumb .pstock-badge{z-index:2}
+.receipt-v2 .sl-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.slip{width:80mm;max-width:100%}
+@media print{#printArea .slip{width:80mm!important}}
