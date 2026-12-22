@@ -241,7 +241,7 @@ function ensureSalesFilters(){
     + '<button type="button" class="btn-ghost btn-sm" id="sfReset">مسح الفلاتر</button>'
     + '</div>'
     + '<div id="salesFilterTotals" style="margin-bottom:10px"></div>'
-    + '<div class="mini" style="margin-bottom:10px">البحث في الفواتير المحفوظة على الجهاز ده.</div>';
+    + '<div class="mini" style="margin-bottom:10px">البحث في فواتير المحل من السيرفر (والمحفوظة على الجهاز لو مفيش نت).</div>';
   var tableWrap = card.querySelector(".table-wrap");
   if(tableWrap) card.insertBefore(wrap, tableWrap); else card.appendChild(wrap);
   resetSalesFilters(false);
@@ -370,6 +370,19 @@ async function renderReports(){
   SALES_ALL = (await dbAll("sales"))
     .filter(function(s){ return s.store_id===S.store.id && !s.deleted_at; })
     .sort(function(a,b){ return a.created_at<b.created_at?1:-1; });
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var _from = new Date(Date.now() - 90*86400000).toISOString();
+      var _to = new Date(Date.now() + 86400000).toISOString();
+      var _srv = await sbRpc("pos_sales_list", { p_token:S.sbToken, p_from:_from, p_to:_to });
+      if(Array.isArray(_srv) && _srv.length){
+        var _seen = {};
+        SALES_ALL.forEach(function(x){ _seen[x.id] = 1; });
+        _srv.forEach(function(x){ if(!_seen[x.id]) SALES_ALL.push(x); });
+        SALES_ALL.sort(function(a,b){ return a.created_at<b.created_at?1:-1; });
+      }
+    }catch(e){}
+  }
   var _today = isoDay(new Date());
   var ts = SALES_ALL.filter(function(s){ return isoDay(s.created_at)===_today; });
   var live = ts.filter(function(s){ return !s.void; });
