@@ -367,7 +367,7 @@ function orderReceipt(o){
     type: "sale", void: o.status === "cancelled",
     subtotal: o.subtotal, discount: o.discount || 0, promo_disc: o.discount || 0,
     vat: o.vat, vat_bp: o.vat_bp || 0, vat_mode: o.vat_mode || "included",
-    total: o.total, pay_method: o.pos_method || "cash",
+    total: o.total, delivery: true, delivery_fee: o.delivery_fee || 0, pay_method: o.pos_method || "cash",
     customer_name: o.customer_name || "", paid: 0, change: 0
   };
   var items = (o.items || []).map(function(i){
@@ -379,7 +379,6 @@ function orderReceipt(o){
     + '<div class="r"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>"
     + (o.zone_name ? '<div class="r"><span>المنطقة</span><span>' + esc(o.zone_name) + "</span></div>" : "")
     + (o.notes ? '<div class="r"><span>ملاحظات</span><span>' + esc(o.notes) + "</span></div>" : "")
-    + '<div class="r"><span>رسوم التوصيل</span><span>' + money(o.delivery_fee) + "</span></div>"
     + '<div class="r"><span>الدفع</span><span>' + esc(o.pay_label || "") + "</span></div>"
     + (o.driver_name ? '<div class="r"><span>الطيار</span><span>' + esc(o.driver_name) + "</span></div>" : "")
     + "</div>";
@@ -391,10 +390,10 @@ function prepSlip(o){
   var items = (o.items || []).map(function(i){
     return '<div class="sl-row" style="font-size:15px;padding:4px 0"><span>☐ ' + esc(i.name) + '</span><b>' + esc(qtyText(i.milli, i.unit)) + "</b></div>";
   }).join("");
-  return '<div class="slip" style="font-family:inherit;text-align:center">' +
-    ((S.store && S.store.logo) ? '<img src="' + esc(S.store.logo) + '" alt="" style="height:64px;width:auto;max-width:70%;object-fit:contain;display:block;margin:0 auto 4px">' : "") +
+  return '<div class="receipt-v2 slip" style="text-align:center">' +
+    '<img src="' + esc((S.store && S.store.logo) || 'assets/store-logo.png') + '" alt="" onerror="this.remove()" style="height:64px;width:auto;max-width:70%;object-fit:contain;display:block;margin:0 auto 4px">' +
     '<div class="slip-h"><b>' + esc((S.store && S.store.name) || "") + '</b><br><b>أوردر دليفري</b> رقم ' + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div></div>" +
-    '<div class="slip" style="font-family:inherit">' +
+    '<div class="receipt-v2 slip">' +
     '<div class="sl-row"><span>العميل</span><span>' + esc(o.customer_name || "") + "</span></div>" +
     '<div class="sl-row"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>" +
     '<div class="sl-row"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>" +

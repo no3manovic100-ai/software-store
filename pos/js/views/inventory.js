@@ -454,7 +454,7 @@ $("prodForm").addEventListener("submit", async function(e){
     unit: $("pfUnit").value, carton_factor: ($("pfUnit").value==="kg" ? 1 : Math.max(1, parseInt($("pfFactor").value,10)||1)),
     buy_price: parseMoney($("pfBuy").value), sell_price: parseMoney($("pfSell").value),
     stock_milli: parseQty($("pfQty").value), min_milli: parseQty($("pfMin").value),
-    expiry_date: null, image_url: ($("pfImage") ? $("pfImage").value.trim() : "") || null, active:true, updated_at:new Date().toISOString()
+    expiry_date: null, online_ok: true, image_url: ($("pfImage") ? $("pfImage").value.trim() : "") || null, active:true, updated_at:new Date().toISOString()
   };
   if(!data.name || !data.barcode){ toast("اسم الصنف والباركود مطلوبين."); return; }
   if(isCloud() && !catId && !_skipCatCheck){ toast("اختار القسم — لو مفيش أقسام ضيفها من كارت «الأقسام» الأول."); return; }
