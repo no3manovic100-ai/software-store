@@ -30,11 +30,12 @@ async function checkPlatformLicense(){
   if(lic.status!=="unknown"&&!lic.active){ document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;background:var(--bg,#eef6f5);font-family:system-ui;padding:20px;direction:rtl"><div style="background:#fff;border-radius:20px;padding:36px;max-width:480px;text-align:center;box-shadow:0 20px 50px #0002"><div style="font-size:52px">⏰</div><h1 style="color:var(--teal,#0f766e)">انتهى الاشتراك</h1><p>اشتراك المحل انتهى يوم <b>'+(lic.ends_at||'')+'</b></p><p>لتجديد الاشتراك تواصل معنا على <b dir="ltr">01000064045</b></p><button onclick="location.reload()" style="background:var(--teal,#0f766e);color:#fff;border:0;border-radius:12px;padding:12px 28px;font-weight:700;cursor:pointer">إعادة المحاولة بعد التجديد</button></div></div>'; return; }
  }catch(e){}
 }
+function paintStoreLogo(){ var logo=(S.store&&S.store.logo)||""; document.querySelectorAll(".store-mark").forEach(function(el){ if(logo){ el.innerHTML='<img src="'+logo+'" alt="شعار المحل">'; } }); }
 async function startSession(){
   S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.split=false; S.cat="الكل";
   ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
   $("app").classList.remove("hidden");
-  $("sideStoreName").textContent = S.store.name;
+  $("sideStoreName").textContent = S.store.name; paintStoreLogo();
   $("sideUserName").textContent = S.user.name + " · " + (S.user.role==="manager"?"مدير المحل":"كاشير");
   $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)");
   /* التطبيق ظاهر خلاص بالبيانات المحفوظة: أي نداء سيرفر هنا بسقف زمني
@@ -55,7 +56,7 @@ async function startSession(){
   if(isCloud() && S.sbToken && S.store && S.store.vat_bp === undefined){
     try {
       var _st = await withTimeout(sbRpc("pos_store_get", { p_token:S.sbToken }), 5000);
-      if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; }
+      if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; paintStoreLogo(); }
     } catch(e){ console.error("[auth:startSession:refresh-store-row]", e); }
   }
   applyPermUI();
@@ -82,7 +83,7 @@ async function refreshBranchUI(){
   if(!bs.length){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   /* الفرع المحفوظ ممكن يكون اتمسح أو اتغير: نرجع لفرع أول نظيف بدل شاشة فاضية */
   if(S.store && !bs.some(function(b){ return b.id === S.store.id; })){
-    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; } catch(e){ console.error("[auth:refreshBranchUI:auto-switch-branch]", e); toast("الفرع المحفوظ مش متاح، ومش قادر أنقلك لفرع تاني — اختار الفرع يدوي."); }
+    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; paintStoreLogo(); } catch(e){ console.error("[auth:refreshBranchUI:auto-switch-branch]", e); toast("الفرع المحفوظ مش متاح، ومش قادر أنقلك لفرع تاني — اختار الفرع يدوي."); }
   }
   if(bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   sel.innerHTML = bs.map(function(b){ return '<option value="'+b.id+'"'+(b.is_current?" selected":"")+'>'+esc(b.name)+'</option>'; }).join("");
@@ -99,7 +100,7 @@ function wireBranchSwitch(){
       S.cart = []; S.ret = null; S.retSel = {}; S.ex = null;
       await switchBranch(id);
       rememberStore();
-      $("sideStoreName").textContent = S.store.name;
+      $("sideStoreName").textContent = S.store.name; paintStoreLogo();
       switchView("pos");
       focusBarcode();
       toast("اتحوّل للفرع: " + S.store.name);
