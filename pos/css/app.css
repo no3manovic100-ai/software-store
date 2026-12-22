@@ -1333,3 +1333,8 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .receipt-v2 .sl-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .slip{width:80mm;max-width:100%}
 @media print{#printArea .slip{width:80mm!important}}
+
+.pstock-line{display:block;text-align:center;font-size:12.5px;font-weight:800;color:var(--ink2);margin:-6px 0 8px;direction:ltr;unicode-bidi:isolate}
+.pstock-line.low{color:var(--red)}
+.pthumb-qty{font-size:22px;direction:ltr;unicode-bidi:isolate}
+.pthumb-qty.low{background:var(--red)!important}
