@@ -27,7 +27,7 @@ function receiptHTML(sale, items){
   }).join("");
   var itemsCount = items.length;
   return '<div class="receipt-v2">'
-    +(show("logo") && store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')
+    +(store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')
     +(show("name") ? '<h4>'+esc(store.name)+'</h4>' : '')
     +(show("tax") && store.tax_reg_no ? '<div class="c small">الرقم الضريبي: '+esc(store.tax_reg_no)+'</div>' : '')
     +'<div class="sep"></div>'
