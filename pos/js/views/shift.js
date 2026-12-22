@@ -138,6 +138,15 @@ async function renderShift(){
   if($("shiftCashLabel")) $("shiftCashLabel").textContent = "كاش في الدرج";
   $("shiftFloat").textContent = open ? fmtP(S.shift.opening_float||0) : "—";
   var shifts = (await dbAll("shifts")).filter(function(sh){ return sh.store_id===S.store.id && sh.status==="closed"; });
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var _srvSh = await sbRpc("pos_shifts_list", { p_token:S.sbToken });
+      if(Array.isArray(_srvSh)){
+        var _seenSh = {}; shifts.forEach(function(x){ _seenSh[x.id]=1; });
+        _srvSh.forEach(function(x){ if(!_seenSh[x.id]) shifts.push(x); });
+      }
+    }catch(e){}
+  }
   shifts.sort(function(a,b){ return a.closed_at<b.closed_at?1:-1; });
   $("closedShifts").innerHTML = shifts.length ? '<div class="table-wrap"><table><thead><tr><th>الوردية</th><th>فتحها</th><th>اتفتحت</th><th>اتقفلت</th><th>قفلها</th><th>الفواتير</th><th>الصافي</th><th>العُهدة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th></tr></thead><tbody>'
     + shifts.slice(0,20).map(function(z){

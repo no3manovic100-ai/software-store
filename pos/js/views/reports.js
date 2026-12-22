@@ -361,6 +361,15 @@ async function todaySales(){
 
 async function deletedSales(){
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id && s.deleted_at; });
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var srv = await sbRpc("pos_deleted_sales", { p_token:S.sbToken });
+      if(Array.isArray(srv)){
+        var seen = {}; sales.forEach(function(x){ seen[x.id]=1; });
+        srv.forEach(function(x){ if(!seen[x.id]) sales.push(x); });
+      }
+    }catch(e){}
+  }
   return sales.sort(function(a,b){ return a.deleted_at<b.deleted_at?1:-1; });
 }
 
