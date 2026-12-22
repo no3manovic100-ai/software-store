@@ -70,7 +70,7 @@ begin
 
   -- حركة مخزون تجريبية
   insert into public.stock_moves(store_id,product_id,kind,qty_milli,unit_cost,reason,note)
-  select v_store,p.id,'adjust',10000,p.buy_price,'تجربة','حركة مخزون تجريبية'
+  select v_store,p.id,'adjust_in',10000,p.buy_price,'تجربة','حركة مخزون تجريبية'
   from public.products p where p.store_id=v_store order by p.name limit 1;
 end $do$;
 
