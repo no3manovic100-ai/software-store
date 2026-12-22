@@ -272,8 +272,9 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
               <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" autocomplete="off" /></div>
             </div>
             <div class="totals">
-              <div class="row"><span>الإجمالي الفرعي</span><b id="tSub">٠٫٠٠ ج</b></div>
-              <div class="row"><span>الخصم</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
+              <div class="row"><span>الإجمالي قبل العروض</span><b id="tSub">٠٫٠٠ ج</b></div>
+              <div class="row"><span>قيمة العروض والخصومات</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
+              <div class="row" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
               <div class="row"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
             </div>
