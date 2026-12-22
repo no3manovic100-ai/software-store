@@ -5,8 +5,8 @@
 
 import { S } from "../config.js";
 import { sbRpc } from "../api.js";
-import { $, esc, toast } from "../util.js";
-import { openPrintPreview } from "../receipt.js";
+import { $, esc, toast, genModal } from "../util.js";
+import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { requireManager } from "../auth.js";
 
 var D = {
@@ -249,6 +249,17 @@ function paintList(){
   l.querySelectorAll("[data-act]").forEach(function(b){
     b.onclick = function(){ act(b.getAttribute("data-act"), b.getAttribute("data-id"), b); };
   });
+  l.querySelectorAll("[data-status]").forEach(function(sel){
+    sel.onchange = function(){
+      var o = D.orders.filter(function(x){ return x.id === sel.getAttribute("data-status"); })[0];
+      if(!o) return;
+      if(sel.value === "cancelled"){
+        var reason = prompt("سبب الإلغاء (هيوصل للعميل):", "صنف خلص");
+        if(reason === null){ paintList(); return; }
+        setStatus(o, { status:"cancelled", cancel_reason:reason });
+      } else setStatus(o, { status:sel.value });
+    };
+  });
 }
 
 function cardHTML(o){
@@ -278,7 +289,16 @@ function cardHTML(o){
     acts += '<button class="dlv-btn pri" data-act="done" data-id="' + o.id + '">اتسلّم للعميل</button>';
     acts += '<button class="dlv-btn" data-act="invoice" data-id="' + o.id + '">تحويل لفاتورة</button>';
   }
-  acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة</button>';
+  if(!o.invoice_no){
+    acts += '<button class="dlv-btn" data-act="edit" data-id="' + o.id + '">تعديل الأوردر</button>';
+    acts += '<select class="dlv-sel" data-status="' + o.id + '" title="تغيير الحالة">' +
+      Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") + "</select>";
+    acts += '<button class="dlv-btn warn" data-act="delete" data-id="' + o.id + '">حذف الأوردر</button>';
+  }
+  acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة الأوردر</button>';
+  if(S.store && S.store.invoice_show && S.store.invoice_show.prep_invoice === true){
+    acts += '<button class="dlv-btn" data-act="prep" data-id="' + o.id + '">طباعة فاتورة تجهيز</button>';
+  }
   if(o.invoice_no) acts += '<span class="dlv-time">فاتورة رقم ' + esc(o.invoice_no) + "</span>";
   return '<div class="dlv-card">' +
     '<div class="dlv-top"><span class="dlv-no" dir="ltr">#' + esc(o.order_no) + '</span>' +
@@ -328,7 +348,16 @@ function act(a, id, btn){
       })
       .catch(function(e){ toast("مش قادر أعمل الفاتورة: " + (e.message || e)); if(btn) btn.disabled = false; });
   } else if(a === "print"){
-    openPrintPreview("أوردر #" + o.order_no, orderSlip(o), "receipt");
+    openPrintPreview("أوردر دليفري #" + o.order_no, orderReceipt(o), "receipt");
+  } else if(a === "prep"){
+    openPrintPreview("فاتورة تجهيز — أوردر #" + o.order_no, prepSlip(o), "receipt");
+  } else if(a === "edit"){
+    openEdit(o);
+  } else if(a === "delete"){
+    if(!confirm("حذف الأوردر رقم " + o.order_no + " نهائياً بأصنافه؟ مش هيظهر تاني ولا في التقارير.")) return;
+    sbRpc("pos_online_order_delete", { p_token:S.sbToken, p_order_id:o.id })
+      .then(function(){ toast("اتحذف الأوردر رقم " + o.order_no); loadOrders(true); })
+      .catch(function(e){ toast(e.message || "مش قادر أحذف الأوردر"); });
   }
 }
 
@@ -338,23 +367,101 @@ function setStatus(o, patch){
     .catch(function(e){ toast(e.message || "مش قادر أعدل الأوردر"); });
 }
 
-function orderSlip(o){
+/* طباعة الأوردر = نفس فاتورة الكاشير (receiptHTML) بإعدادات الظهور/الإخفاء
+   من تاب «المحل والفاتورة»، وبيتزود عليها بيانات التوصيل تحت. */
+function orderReceipt(o){
+  var sale = {
+    invoice_no: o.invoice_no || o.order_no,
+    created_at: o.created_at,
+    cashier_name: (S.user && S.user.name) || "",
+    register_id: (S.store && S.store.register_id) || "1",
+    type: "sale", void: o.status === "cancelled",
+    subtotal: o.subtotal, discount: 0, promo_disc: 0,
+    vat: o.vat, vat_bp: o.vat_bp || 0, vat_mode: o.vat_mode || "included",
+    total: o.total, pay_method: o.pos_method || "cash",
+    customer_name: o.customer_name || "", paid: 0, change: 0
+  };
   var items = (o.items || []).map(function(i){
-    return '<div class="sl-row"><span>' + esc(i.name) + " × " + esc(qtyText(i.milli, i.unit)) + "</span><span>" + money(i.total) + "</span></div>";
+    return { name:i.name, milli:i.milli, unit:i.unit, unit_price:i.price, line_total:i.total, discount:0 };
+  });
+  var extra = '<div class="receipt-v2"><div class="sep"></div>'
+    + '<div class="c" style="font-weight:900">أوردر دليفري رقم ' + esc(o.order_no) + " — " + esc((STATUS[o.status]||{}).label || "") + "</div>"
+    + '<div class="r"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>"
+    + '<div class="r"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>"
+    + (o.zone_name ? '<div class="r"><span>المنطقة</span><span>' + esc(o.zone_name) + "</span></div>" : "")
+    + (o.notes ? '<div class="r"><span>ملاحظات</span><span>' + esc(o.notes) + "</span></div>" : "")
+    + '<div class="r"><span>رسوم التوصيل</span><span>' + money(o.delivery_fee) + "</span></div>"
+    + '<div class="r"><span>الدفع</span><span>' + esc(o.pay_label || "") + "</span></div>"
+    + (o.driver_name ? '<div class="r"><span>الطيار</span><span>' + esc(o.driver_name) + "</span></div>" : "")
+    + "</div>";
+  return receiptHTML(sale, items) + extra;
+}
+
+/* فاتورة التجهيز: أصناف وكميات بس من غير أسعار، للي بيجهز الأوردر */
+function prepSlip(o){
+  var items = (o.items || []).map(function(i){
+    return '<div class="sl-row" style="font-size:15px;padding:4px 0"><span>☐ ' + esc(i.name) + '</span><b>' + esc(qtyText(i.milli, i.unit)) + "</b></div>";
   }).join("");
   return '<div class="slip" style="font-family:inherit">' +
-    '<div class="slip-h"><b>' + esc((S.store && S.store.name) || "") + "</b><br>أوردر دليفري رقم " + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div>" +
+    '<div class="slip-h"><b>فاتورة تجهيز</b><br>أوردر دليفري رقم ' + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div>" +
     '<div class="sl-row"><span>العميل</span><span>' + esc(o.customer_name || "") + "</span></div>" +
     '<div class="sl-row"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>" +
     '<div class="sl-row"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>" +
     (o.zone_name ? '<div class="sl-row"><span>المنطقة</span><span>' + esc(o.zone_name) + "</span></div>" : "") +
     (o.notes ? '<div class="sl-row"><span>ملاحظات</span><span>' + esc(o.notes) + "</span></div>" : "") +
-    "<hr>" + items +
-    '<div class="sl-row"><span>الضريبة</span><span>' + money(o.vat) + "</span></div>" +
-    '<div class="sl-row"><span>التوصيل</span><span>' + money(o.delivery_fee) + "</span></div>" +
-    '<div class="sl-row"><b>الإجمالي</b><b>' + money(o.total) + "</b></div>" +
-    '<div class="sl-row"><span>الدفع</span><span>' + esc(o.pay_label || "") + "</span></div>" +
-    "</div>";
+    "<hr>" + items + "</div>";
+}
+
+/* تعديل الأوردر: كميات، حذف أصناف، بيانات العميل، الحالة */
+function openEdit(o){
+  var rows = (o.items || []).map(function(i, idx){
+    return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f0" data-erow="' + idx + '">' +
+      '<span style="flex:1">' + esc(i.name) + ' <small style="color:#6b7a74">(' + money(i.price) + ")</small></span>" +
+      '<input data-eqty="' + idx + '" inputmode="decimal" value="' + (Number(i.milli||0)/1000) + '" style="width:80px;border:1px solid #dbe4df;border-radius:8px;padding:6px;text-align:center">' +
+      '<span style="color:#6b7a74;font-size:12px">' + esc(unitLabel(i.unit)) + "</span>" +
+      '<button type="button" class="dlv-btn warn" data-edel="' + idx + '">حذف</button></div>';
+  }).join("");
+  var body =
+    '<div class="form-grid">' +
+    '<div><label>اسم العميل</label><input id="eoName" value="' + esc(o.customer_name || "") + '"></div>' +
+    '<div><label>الموبايل</label><input id="eoPhone" dir="ltr" value="' + esc(o.phone || "") + '"></div>' +
+    '<div class="full"><label>العنوان</label><input id="eoAddr" value="' + esc(o.address || "") + '"></div>' +
+    '<div class="full"><label>ملاحظات</label><input id="eoNotes" value="' + esc(o.notes || "") + '"></div>' +
+    '<div><label>الحالة</label><select id="eoStatus">' +
+      Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") +
+    "</select></div></div>" +
+    '<div style="margin-top:10px"><b>الأصناف</b> <small style="color:#6b7a74">— عدّل الكمية أو احذف صنف، والإجمالي هيتحسب من السيرفر</small>' + rows + "</div>";
+  genModal("تعديل أوردر #" + o.order_no, body, [
+    { label:"حفظ التعديل", cls:"btn-green", cb:function(){
+        var items = [];
+        (o.items || []).forEach(function(i, idx){
+          var row = document.querySelector('[data-erow="' + idx + '"]');
+          if(!row || row.style.display === "none") return;
+          var q = parseFloat(document.querySelector('[data-eqty="' + idx + '"]').value);
+          if(!(q > 0)) return;
+          items.push({ id:i.id, milli:Math.round(q * 1000) });
+        });
+        if(!items.length){ toast("لازم يفضل صنف واحد على الأقل — أو احذف الأوردر كامل"); return false; }
+        if(items.some(function(x){ return !x.id; })){ toast("الأصناف دي من نسخة قديمة — حدّث الصفحة وحاول تاني"); return false; }
+        var patch = {
+          customer_name: document.getElementById("eoName").value.trim(),
+          phone: document.getElementById("eoPhone").value.trim(),
+          address: document.getElementById("eoAddr").value.trim(),
+          notes: document.getElementById("eoNotes").value.trim(),
+          status: document.getElementById("eoStatus").value
+        };
+        sbRpc("pos_online_order_edit", { p_token:S.sbToken, p_order_id:o.id, p_items:items, p_patch:patch })
+          .then(function(){ toast("اتعدل الأوردر رقم " + o.order_no); loadOrders(true); })
+          .catch(function(e){ toast(e.message || "مش قادر أعدل الأوردر"); });
+        return true;
+      } }
+  ]);
+  document.querySelectorAll("[data-edel]").forEach(function(b){
+    b.onclick = function(){
+      var row = document.querySelector('[data-erow="' + b.getAttribute("data-edel") + '"]');
+      if(row) row.style.display = "none";
+    };
+  });
 }
 
 /* ------------------------- قسم الإعدادات ------------------------- */

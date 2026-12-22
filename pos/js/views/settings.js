@@ -544,7 +544,13 @@ function renderInvoiceShowToggles(){
   if(host){
     host.innerHTML = '<p class="hint-line" style="margin:0 0 8px">عناصر تانية في الفاتورة — 👁 ظاهر، 🚫 مخفي:</p><div style="display:flex;flex-wrap:wrap;gap:8px">'
       + INV_SHOW_EXTRA.map(function(x){ return '<span class="inv-chip">'+x[1]+' <button type="button" class="eye-btn" data-inv-show="'+x[0]+'">👁</button></span>'; }).join("")
-      + '</div>';
+      + '</div>'
+      + '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;cursor:pointer">'
+      + '<input type="checkbox" id="prepInvoiceToggle"' + (S._invShow.prep_invoice === true ? ' checked' : '') + '>'
+      + 'طباعة فاتورة تجهيز — لو مفعّلة هيظهر زرار «طباعة فاتورة تجهيز» تحت كل أوردر في أوردرات الدليفري</label>'
+      + '<p class="hint-line" style="margin:4px 0 0">فاتورة التجهيز فيها الأصناف والكميات وبيانات العميل من غير أسعار، للي بيجهز الأوردر. بتتحفظ مع زرار «حفظ بيانات المحل».</p>';
+    var pt = document.getElementById("prepInvoiceToggle");
+    if(pt) pt.onchange = function(){ invShowState().prep_invoice = pt.checked; };
   }
   paintInvShow();
 }
