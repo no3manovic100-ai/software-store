@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
 :root{
   --brand:#0f7b4f; --brand-dark:#0a5b39; --brand-soft:#e8f4ee;
   --ink:#14211c; --muted:#6b7a74; --line:#e3eae6; --bg:#f5f8f6; --card:#fff;
@@ -186,3 +187,38 @@ body{font-size:15px;padding-bottom:110px}
 .old-price{color:var(--muted);font-size:12.5px;font-weight:600}
 
 .crow-promo{color:#c2570b;font-size:12.5px;font-weight:700;margin-top:2px}
+
+/* ===== Stitch design 2026-12-22: Arabic Supermarket Delivery ===== */
+:root{--brand:#006e1c;--brand-dark:#005c17;--brand-soft:#e6f4e8;--accent:#f28c28;--bg:#f7faf6;--line:#e4ede3}
+body{font-family:"Cairo","Tajawal",system-ui,sans-serif}
+.topbar{background:linear-gradient(135deg,#008a24,#006e1c 55%,#005c17)}
+.banner{background:linear-gradient(120deg,#f6a13c,#f28c28 60%,#e56f12);box-shadow:0 14px 28px -16px rgba(229,111,18,.7)}
+.cat.on{background:var(--brand)}
+.item{border-radius:20px}
+.item-img{height:110px;border-radius:16px}
+.promo-badge{background:#e56f12;color:#fff;position:absolute;top:18px;inset-inline-start:18px;z-index:2;box-shadow:0 4px 10px -4px rgba(229,111,18,.8)}
+.item-price{color:var(--brand-dark);font-size:17px}
+.add{background:var(--brand);border-radius:999px;padding:0 18px}
+.cartbar{background:#0d2415}
+.cartbar .btn{background:var(--accent)}
+.sheet h2{color:var(--brand-dark)}
+.summary .total{color:var(--brand-dark)}
+.btn{background:var(--brand)}
+
+/* responsive: laptop + mobile */
+@media(min-width:1024px){
+  .wrap,.topbar-in,.topbar .search{max-width:1120px}
+  .grid{grid-template-columns:repeat(5,1fr);gap:16px}
+  .item-img{height:130px}
+  .banner{padding:28px 32px}
+  .banner h2{font-size:26px}
+  .cartbar{max-width:1096px}
+  .sheet{max-width:560px}
+}
+@media(max-width:480px){
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .item-img{height:92px}
+  .add{padding:0 12px;font-size:13px}
+  .tb-name b{font-size:15px}
+  .banner{padding:16px}
+}

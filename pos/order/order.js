@@ -207,7 +207,7 @@
     } else if(inCart > 0){
       foot = '<div class="qty-pill"><button data-act="dec" data-id="' + p.id + '" aria-label="أقل">−</button><b>' + esc(qtyText(inCart, p.unit)) + '</b><button data-act="inc" data-id="' + p.id + '" aria-label="أكتر">+</button></div>';
     } else {
-      foot = '<button class="add" data-act="add" data-id="' + p.id + '" aria-label="ضيف">+ ضيف</button>';
+      foot = '<button class="add" data-act="add" data-id="' + p.id + '" aria-label="ضيف">أضف للسلة</button>';
     }
     return '<div class="item' + (out ? " out" : "") + '">' +
       '<div data-act="open" data-id="' + p.id + '" style="cursor:pointer">' + img +
