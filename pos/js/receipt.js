@@ -19,36 +19,36 @@ function receiptHTML(sale, items){
   var qrText = (store.qr_payload||"") ? store.qr_payload+" | INV:"+sale.invoice_no+" | "+fmtPnum(sale.total)
     : "INV:"+sale.invoice_no+" | "+sale.created_at.slice(0,10)+" | "+fmtPnum(sale.total)+" EGP";
   var rows = items.map(function(l){
-    return '<div class="item"><div class="nm">'+esc(l.name)+'</div>'
-      +'<div class="calc"><span>'+qtyLabel(l.milli,l.unit)+' × '+fmtPnum(l.unit_price)+'</span><span>'+fmtPnum(l.line_total)+'</span></div>'
-      + (l.discount>0 ? '<div class="calc small"><span>🎁 '+esc(l.promo||"عرض")+'</span><span>−'+fmtPnum(l.discount)+'</span></div>' : '')
-      + (l.override ? '<div class="calc small"><span>سعر معدّل بموافقة المدير</span><span></span></div>' : '')
-      +'</div>';
+    var qty = (Number(l.milli||0)/1000).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:3});
+    return '<tr><td class="nm">'+esc(l.name)
+      + (l.discount>0 ? '<div class="small">🎁 '+esc(l.promo||"عرض")+' −'+fmtPnum(l.discount)+'</div>' : '')
+      + (l.override ? '<div class="small">سعر معدّل بموافقة المدير</div>' : '')
+      + '</td><td class="n">'+qty+'</td><td class="n">'+fmtPnum(l.unit_price)+'</td><td class="n b">'+fmtPnum(l.line_total)+'</td></tr>';
   }).join("");
+  var itemsCount = items.length;
   return '<div class="receipt-v2">'
     +(show("logo") && store.logo ? '<img class="store-logo" src="'+esc(store.logo)+'" alt="" />' : '')
     +(show("name") ? '<h4>'+esc(store.name)+'</h4>' : '')
-    +(show("address") && store.address ? '<div class="c small">'+esc(store.address)+'</div>' : '')
-    +(show("phone") && store.phone ? '<div class="c small">ت: '+esc(store.phone)+'</div>' : '')
     +(show("tax") && store.tax_reg_no ? '<div class="c small">الرقم الضريبي: '+esc(store.tax_reg_no)+'</div>' : '')
     +'<div class="sep"></div>'
     +(sale.void ? '<div class="voidmark">فاتورة ملغاة</div>' : '')
     +(sale.type==="return" ? '<div class="c" style="font-weight:900">إيصال مرتجع</div>' : '')
-    +(show("invoice_no") ? '<div class="r"><span>فاتورة رقم</span><span>'+fmtN(sale.invoice_no)+'</span></div>' : '')
-    +(show("date") ? '<div class="r"><span>التاريخ</span><span>'+dateStr(sale.created_at)+'</span></div>' : '')
-    +(show("time") ? '<div class="r"><span>الوقت</span><span>'+timeStr(sale.created_at)+'</span></div>' : '')
-    +(show("cashier") ? '<div class="r"><span>الكاشير</span><span>'+esc(sale.cashier_name)+'</span></div>' : '')
+    +'<div class="r">'+(show("invoice_no") ? '<span>رقم العملية <b>'+fmtN(sale.invoice_no)+'</b></span>' : '<span></span>')
+    +(show("pay_method") ? '<span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span>' : '')+'</div>'
+    +'<div class="r">'+(show("date") ? '<span>التاريخ <b>'+dateStr(sale.created_at)+'</b></span>' : '<span></span>')
+    +(show("time") ? '<span>'+timeStr(sale.created_at)+'</span>' : '')+'</div>'
+    +(show("cashier") && sale.cashier_name ? '<div class="r"><span>الكاشير</span><span>'+esc(sale.cashier_name)+'</span></div>' : '')
     +(show("register") ? '<div class="r"><span>الماكينة</span><span>'+esc(String(sale.register_id||"1"))+'</span></div>' : '')
     +(sale.type==="return" && sale.ref_invoice_id ? '<div class="r"><span>مرجع الفاتورة</span><span>'+esc(String(sale.ref_no||""))+'</span></div>' : '')
-    +'<div class="sep"></div>'
+    +'<table class="rc-tbl"><thead><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'
     + rows
-    +'<div class="sep"></div>'
+    +'</tbody></table>'
     +(show("subtotal") ? '<div class="r"><span>الإجمالي قبل العروض</span><span>'+fmtPnum(sale.subtotal)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="r"><span>قيمة العروض والخصومات</span><span>-'+fmtPnum(sale.discount||0)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="tot r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
     +(show("vat") ? '<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>' : '')
-    +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
-    +(show("pay_method") ? '<div class="r"><span>طريقة الدفع</span><span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span></div>' : '')
+    +'<div class="r"><span>عدد الأصناف</span><span>'+fmtN(itemsCount)+'</span></div>'
+    +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"المجموع الكلي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
     +(show("customer") && sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
     +(sale.credit_amount>0 ? '<div class="r"><span>'+(sale.type==="return"?"آجل اتخصم من المستحق":"آجل على العميل")+'</span><span>'+fmtPnum(sale.credit_amount)+'</span></div>' : '')
     +(sale.customer_balance!=null ? '<div class="r"><span>المستحق بعد الفاتورة</span><span>'+fmtPnum(sale.customer_balance)+'</span></div>' : '')
@@ -57,11 +57,13 @@ function receiptHTML(sale, items){
     +(pays.list.length>1 ? pays.list.map(function(x){
         return '<div class="r"><span>'+esc(PM.label(x.method))+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
       }).join("") : '')
-    +(pays.cash>0 && sale.type!=="return" ? '<div class="r"><span>المدفوع نقدًا</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>الباقي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
+    +(pays.cash>0 && sale.type!=="return" ? '<div class="r"><span>المطلوب نقدي</span><span>'+fmtPnum(sale.total)+'</span></div><div class="r"><span>نقدي مدفوع</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>المستحق نقدي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
     +(sale.reason ? '<div class="sep"></div><div class="small">السبب: '+esc(sale.reason)+'</div>' : '')
     +'<div class="sep"></div>'
     +(show("qr") ? '<div class="qrbox">QR<br>'+esc(qrText).slice(0,60)+'</div><div class="c small">امسح الكود للتحقق من الفاتورة</div>' : '')
     +'<div class="sep"></div>'
+    +(show("phone") && store.phone ? '<div class="c b" dir="ltr">'+esc(store.phone)+'</div>' : '')
+    +(show("address") && store.address ? '<div class="c small">العنوان: '+esc(store.address)+'</div>' : '')
     +(show("thanks") ? '<div class="c small">شكراً لزيارتكم — نسعد بخدمتكم دائماً</div>' : '')
     +'</div>';
 }
