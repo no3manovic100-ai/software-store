@@ -69,8 +69,10 @@ function paintSales(){
            rb[i].addEventListener("click", async function(){
              var id = this.getAttribute("data-reprint");
              var s = await dbGet("sales", id);
+             if(!s) s = REP_SALES.filter(function(x){ return x.id===id; })[0];
              if(!s) return;
-             var items = (await dbAll("sale_items")).filter(function(x){ return x.sale_id===s.id; });
+             var items = (s.items && s.items.length) ? s.items
+               : (await dbAll("sale_items")).filter(function(x){ return x.sale_id===s.id; });
              openPrintPreview("فاتورة "+fmtN(s.invoice_no), receiptHTML(s, items), "receipt");
            });
          }
