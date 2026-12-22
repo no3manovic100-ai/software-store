@@ -149,6 +149,7 @@
           return;
         }
         S.info = info;
+        if(info.store && info.store.name) document.title = info.store.name + " — طلبات التوصيل";
         S.items = (cat && cat.items) || [];
         S.cats = (cat && cat.categories) || [];
         if(S.info.zones && S.info.zones.length) S.zoneId = S.info.zones[0].id;
