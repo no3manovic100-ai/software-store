@@ -261,15 +261,22 @@ function cardHTML(o){
     acts += '<button class="dlv-btn pri" data-act="accept" data-id="' + o.id + '">قبول الأوردر</button>';
     acts += '<button class="dlv-btn warn" data-act="cancel" data-id="' + o.id + '">رفض</button>';
   }
+  if(o.status === "accepted"){
+    acts += '<button class="dlv-btn pri" data-act="preparing" data-id="' + o.id + '">بدأ التجهيز</button>';
+  }
+  if(o.status === "preparing"){
+    acts += '<button class="dlv-btn pri" data-act="on_way" data-id="' + o.id + '">خرج للتوصيل</button>';
+  }
   if(o.status === "accepted" || o.status === "preparing"){
-    acts += '<button class="dlv-btn pri" data-act="invoice" data-id="' + o.id + '">تحويل لفاتورة</button>';
+    acts += '<button class="dlv-btn" data-act="invoice" data-id="' + o.id + '">تحويل لفاتورة</button>';
     acts += '<select class="dlv-sel" data-drv="' + o.id + '"><option value="">اختار طيار</option>' +
       D.drivers.filter(function(d){ return d.active !== false; }).map(function(d){
         return '<option value="' + d.id + '"' + (d.name === o.driver_name ? " selected" : "") + ">" + esc(d.name) + "</option>";
       }).join("") + "</select>";
   }
   if(o.status === "on_way"){
-    acts += '<button class="dlv-btn pri" data-act="invoice" data-id="' + o.id + '">تحويل لفاتورة</button>';
+    acts += '<button class="dlv-btn pri" data-act="done" data-id="' + o.id + '">اتسلّم للعميل</button>';
+    acts += '<button class="dlv-btn" data-act="invoice" data-id="' + o.id + '">تحويل لفاتورة</button>';
   }
   acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة</button>';
   if(o.invoice_no) acts += '<span class="dlv-time">فاتورة رقم ' + esc(o.invoice_no) + "</span>";
@@ -305,8 +312,8 @@ function act(a, id, btn){
   var o = null;
   for(var i=0;i<D.orders.length;i++){ if(D.orders[i].id === id) o = D.orders[i]; }
   if(!o) return;
-  if(a === "accept"){
-    setStatus(o, { status:"accepted" });
+  if(a === "accept" || a === "preparing" || a === "on_way" || a === "done"){
+    setStatus(o, { status:(a === "accept" ? "accepted" : a) });
   } else if(a === "cancel"){
     var reason = prompt("سبب الرفض (هيوصل للعميل):", "صنف خلص");
     if(reason === null) return;
