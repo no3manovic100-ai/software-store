@@ -33,7 +33,7 @@ function receiptHTML(sale, items){
     +'<div class="sep"></div>'
     +(sale.void ? '<div class="voidmark">فاتورة ملغاة</div>' : '')
     +(sale.type==="return" ? '<div class="c" style="font-weight:900">إيصال مرتجع</div>' : '')
-    +'<div class="r">'+(show("invoice_no") ? '<span>رقم العملية <b>'+(sale.delivery ? 'D-' : '')+fmtN(sale.invoice_no)+'</b></span>' : '<span></span>')
+    +'<div class="r">'+(show("invoice_no") ? '<span>رقم العملية <b>'+(sale.delivery ? 'D-' : '')+String(sale.invoice_no)+'</b></span>' : '<span></span>')
     +(show("pay_method") ? '<span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span>' : '')+'</div>'
     +'<div class="r">'+(show("date") ? '<span>التاريخ <b>'+dateStr(sale.created_at)+'</b></span>' : '<span></span>')
     +(show("time") ? '<span>'+timeStr(sale.created_at)+'</span>' : '')+'</div>'
