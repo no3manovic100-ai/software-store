@@ -249,17 +249,6 @@ function paintList(){
   l.querySelectorAll("[data-act]").forEach(function(b){
     b.onclick = function(){ act(b.getAttribute("data-act"), b.getAttribute("data-id"), b); };
   });
-  l.querySelectorAll("[data-status]").forEach(function(sel){
-    sel.onchange = function(){
-      var o = D.orders.filter(function(x){ return x.id === sel.getAttribute("data-status"); })[0];
-      if(!o) return;
-      if(sel.value === "cancelled"){
-        var reason = prompt("سبب الإلغاء (هيوصل للعميل):", "صنف خلص");
-        if(reason === null){ paintList(); return; }
-        setStatus(o, { status:"cancelled", cancel_reason:reason });
-      } else setStatus(o, { status:sel.value });
-    };
-  });
 }
 
 function cardHTML(o){
@@ -291,14 +280,9 @@ function cardHTML(o){
   }
   if(!o.invoice_no){
     acts += '<button class="dlv-btn" data-act="edit" data-id="' + o.id + '">تعديل الأوردر</button>';
-    acts += '<select class="dlv-sel" data-status="' + o.id + '" title="تغيير الحالة">' +
-      Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") + "</select>";
     acts += '<button class="dlv-btn warn" data-act="delete" data-id="' + o.id + '">حذف الأوردر</button>';
   }
   acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة الأوردر</button>';
-  if(S.store && S.store.invoice_show && S.store.invoice_show.prep_invoice === true){
-    acts += '<button class="dlv-btn" data-act="prep" data-id="' + o.id + '">طباعة فاتورة تجهيز</button>';
-  }
   if(o.invoice_no) acts += '<span class="dlv-time">فاتورة رقم ' + esc(o.invoice_no) + "</span>";
   return '<div class="dlv-card">' +
     '<div class="dlv-top"><span class="dlv-no" dir="ltr">#' + esc(o.order_no) + '</span>' +
@@ -313,7 +297,10 @@ function cardHTML(o){
     '<div class="dlv-line" style="display:flex;justify-content:space-between;color:#c2410c"><span>قيمة العروض والخصومات</span><span>− ' + money(o.discount || 0) + "</span></div>" +
     '<div class="dlv-tot" style="font-size:17px"><span>الإجمالي بعد العروض</span><span>' + money((o.subtotal||0) - (o.discount||0)) + "</span></div>" +
     '<div class="dlv-tot"><span>الإجمالي + التوصيل</span><span>' + money(o.total) + "</span></div>" +
-    '<div class="dlv-acts">' + acts + "</div></div>";
+    '<div class="dlv-acts">' + acts + "</div>" +
+    ((S.store && S.store.invoice_show && S.store.invoice_show.prep_invoice === true)
+      ? '<div class="dlv-acts"><button class="dlv-btn" style="flex:1" data-act="prep" data-id="' + o.id + '">طباعة فاتورة تجهيز</button></div>' : "") +
+    "</div>";
 }
 
 function beep(){
