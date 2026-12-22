@@ -155,3 +155,30 @@ body{font-size:15px;padding-bottom:110px}
 .summary{border-radius:16px;background:#f7faf8}
 .empty{background:#fff;border-radius:18px;margin-top:8px;box-shadow:0 4px 16px -10px rgba(20,33,28,.25)}
 .toast{bottom:104px;border-radius:999px;padding:11px 18px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+
+/* ===== order page v2: marketplace layout ===== */
+.topbar{position:sticky;top:0;z-index:40;background:#0b3d2a;color:#fff;padding:12px 12px 14px;box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}
+.topbar-in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.tb-logo{width:44px;height:44px;border-radius:12px;background:#fff;color:#0a6b49;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}
+.tb-logo img{width:100%;height:100%;object-fit:cover}
+.tb-logo .ico{width:24px;height:24px}
+.tb-name{flex:1;min-width:0}
+.tb-name b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-name span{display:block;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .badge{background:#17b978;color:#fff}
+.topbar .badge.off{background:#f4c8b6;color:#5a2410}
+.topbar .search{max-width:860px;margin:12px auto 0;border-radius:999px;padding:12px 16px;box-shadow:none}
+.banner{margin-top:14px;background:linear-gradient(120deg,#0e8a5f,#0a6b49 55%,#f2a93b 140%);color:#fff;border-radius:20px;padding:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 14px 28px -16px rgba(10,107,73,.7)}
+.banner h2{margin:0 0 6px;font-size:20px}
+.banner p{margin:0;font-size:13.5px;opacity:.94}
+.banner-ico{font-size:52px;line-height:1}
+.cats{position:sticky;top:118px;z-index:30;background:var(--bg);padding:12px 2px 8px;margin:0 -2px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.sec-head h3{margin:0;font-size:16.5px}
+.sec-head span{font-size:12.5px;color:var(--muted)}
+.link-btn{border:0;background:none;color:var(--brand-dark);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
+.offers-row{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.offers-row::-webkit-scrollbar{display:none}
+.offers-row .item{flex:0 0 158px}
+.last-order{background:#eef5f1;color:#2c4a3c;display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:480px){.banner h2{font-size:18px}.banner-ico{font-size:42px}.cats{top:114px}}

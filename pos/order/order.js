@@ -195,69 +195,43 @@
 
   function renderShop(){
     var info = S.info, st = info.store || {};
-    var list = filtered();
-    var t = totals();
     var closed = info.open === false;
-    var cats = ["الكل"].concat(S.cats || []);
+    var cats = ["الكل","العروض"].concat(S.cats || []);
+    var offers = S.items.filter(function(p){ return p.in_stock; }).slice(0,8);
+    var list = S.cat === "العروض" ? offers : filtered();
+    var t = totals();
     var html = "";
-
-    html += '<div class="hero' + (closed ? " closed" : "") + '">';
-    if(st.cover) html += '<div class="hero-cover"><img src="' + esc(st.cover) + '" alt=""></div>';
-    html += '<div class="hero-inner">';
-    html += '<div class="hero-logo">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CART_SVG) + "</div>";
-    html += "<div><h1>" + esc(st.name || "المحل") + "</h1>";
-    html += '<div class="meta">';
-    html += '<span class="badge' + (closed ? " off" : "") + '">' + (closed ? "مقفول دلوقتي" : "مفتوح") + "</span>";
-    if(info.prep_minutes) html += "<span>التوصيل في حدود " + esc(info.prep_minutes) + " دقيقة</span>";
-    if(st.phone) html += '<span dir="ltr">' + esc(st.phone) + "</span>";
-    html += "</div></div></div>";
-    if(closed && info.closed_message) html += '<p class="hero-note">' + esc(info.closed_message) + "</p>";
-    html += "</div>";
-
-    html += '<div class="tools">';
-    html += '<div class="search"><span>🔍</span><input id="q" type="search" placeholder="دور على صنف…" value="' + esc(S.q) + '"></div>';
-    html += '<div class="cats">' + cats.map(function(c){
-      return '<button class="cat' + (c === S.cat ? " on" : "") + '" data-act="cat" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
-    }).join("") + "</div></div>";
-
+    html += '<header class="topbar"><div class="topbar-in">';
+    html += '<div class="tb-logo">' + (st.logo ? '<img src="' + esc(st.logo) + '" alt="">' : CART_SVG) + '</div>';
+    html += '<div class="tb-name"><b>' + esc(st.name || "المحل") + '</b><span>' + (closed ? "مقفول دلوقتي" : "مفتوح — التوصيل في حدود " + esc(info.prep_minutes || 30) + " دقيقة") + '</span></div>';
+    html += '<span class="badge' + (closed ? " off" : "") + '">' + (closed ? "مقفول" : "مفتوح") + '</span>';
+    html += '</div><div class="search"><span>🔍</span><input id="q" type="search" placeholder="دور على منتج…" value="' + esc(S.q) + '"></div></header>';
     html += '<div class="wrap">';
+    if(closed && info.closed_message) html += '<div class="notice">' + esc(info.closed_message) + '</div>';
+    html += '<section class="banner"><div><h2>طلباتك توصلك لحد البيت</h2><p>اختار أصنافك وادفع عند الاستلام' + (info.min_order ? " — حد أدنى " + money(info.min_order) : "") + '</p></div><div class="banner-ico">🛵</div></section>';
+    html += '<nav class="cats">' + cats.map(function(c){
+      return '<button class="cat' + (c === S.cat ? " on" : "") + '" data-act="cat" data-cat="' + esc(c) + '">' + (c === "العروض" ? "🔥 " : "") + esc(c) + '</button>';
+    }).join("") + '</nav>';
     if(S.last && S.last.order_no){
-      html += '<div class="notice" style="background:#eef5f1;color:#2c4a3c;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-        "<span>آخر أوردر ليك رقم " + esc(S.last.order_no) + "</span>" +
-        '<button class="btn sm ghost" data-act="track">تابعه</button></div>';
+      html += '<div class="notice last-order"><span>آخر أوردر ليك رقم ' + esc(S.last.order_no) + '</span><button class="btn sm ghost" data-act="track">تابعه</button></div>';
+    }
+    if(S.cat === "الكل" && !S.q && offers.length){
+      html += '<div class="sec-head"><h3>🔥 عروض اليوم</h3><button class="link-btn" data-act="cat" data-cat="العروض">شوف الكل</button></div>';
+      html += '<div class="offers-row">' + offers.map(itemCard).join("") + '</div>';
+      html += '<div class="sec-head"><h3>كل الأصناف</h3><span>' + list.length + ' صنف</span></div>';
     }
     html += list.length
-      ? '<div class="grid">' + list.map(itemCard).join("") + "</div>"
+      ? '<div class="grid">' + list.map(itemCard).join("") + '</div>'
       : '<div class="empty">مفيش أصناف مطابقة.<br>جرّب كلمة تانية أو قسم تاني.</div>';
-    html += '<div class="foot">الأسعار بالجنيه المصري' + (closed ? "" : " — الطلب متاح دلوقتي") + "</div>";
-    html += "</div>";
-
+    html += '<div class="foot">الأسعار بالجنيه المصري' + (st.phone ? ' — <span dir="ltr">' + esc(st.phone) + '</span>' : '') + '</div>';
+    html += '</div>';
     if(t.count > 0 && !closed){
-      html += '<div class="cartbar"><div class="cartbar-in">' +
-        '<div class="info"><b>' + money(t.total) + "</b><span>" + esc(t.count) + " صنف في السلة</span></div>" +
-        '<button class="btn" data-act="cart">السلة ←</button></div></div>';
+      html += '<div class="cartbar"><div class="cartbar-in"><div class="info"><b>' + money(t.total) + '</b><span>' + esc(t.count) + ' صنف في السلة</span></div><button class="btn" data-act="cart">السلة ←</button></div></div>';
     }
     app.innerHTML = html;
-
     var qi = document.getElementById("q");
     if(qi){
-      qi.addEventListener("input", function(){
-        S.q = this.value;
-        var wrap = app.querySelector(".wrap");
-        var list2 = filtered();
-        if(wrap){
-          var grid = wrap.querySelector(".grid");
-          var empty = wrap.querySelector(".empty");
-          if(list2.length){
-            if(!grid){ wrap.insertAdjacentHTML("beforeend", '<div class="grid"></div>'); grid = wrap.querySelector(".grid"); }
-            if(empty) empty.remove();
-            grid.innerHTML = list2.map(itemCard).join("");
-          } else {
-            if(grid) grid.remove();
-            if(!empty) wrap.insertAdjacentHTML("beforeend", '<div class="empty">مفيش أصناف مطابقة.<br>جرّب كلمة تانية أو قسم تاني.</div>');
-          }
-        }
-      });
+      qi.addEventListener("input", function(){ S.q = this.value; var pos = this.selectionStart; renderShop(); var nq = document.getElementById("q"); if(nq){ nq.focus(); try{ nq.setSelectionRange(pos,pos); }catch(e){} } });
     }
   }
 
