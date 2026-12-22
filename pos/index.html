@@ -868,6 +868,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         <div><label for="pfSell">سعر البيع (ج) <span id="pfSellUnit">للقطعة</span></label>
           <div class="price-row"><input id="pfSell" type="number" min="0" step="0.25" required dir="ltr" style="text-align:left" autocomplete="off" /><button type="button" class="btn-ghost btn-sm price-edit" id="pfSellEdit" title="تعديل سعر البيع">✎ تعديل</button></div></div>
         <div><label for="pfQty">الكمية الحالية (<span id="pfQtyUnit">قطعة</span>)</label><input id="pfQty" type="number" min="0" step="0.001" required dir="ltr" style="text-align:left" autocomplete="off" /></div>
+        <div class="full"><label for="pfImage">لينك صورة الصنف (اختياري)</label><div style="display:flex;gap:10px;align-items:center"><input id="pfImage" type="url" placeholder="https://…" dir="ltr" style="text-align:left;flex:1" autocomplete="off" /><img id="pfImagePrev" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;display:none" /></div><div class="mini" style="margin-top:4px">الصورة هتظهر في الكاشير وفي صفحة الدليفري</div></div>
         <div><label for="pfMin">حد تنبيه النقص (<span id="pfMinUnit">قطعة</span>)</label><input id="pfMin" type="number" min="0" step="1" required dir="ltr" style="text-align:left" autocomplete="off" /></div>
       </div>
       <div class="actions"><button type="submit" class="btn-green">حفظ الصنف</button><button type="button" class="btn-ghost" id="prodCancel">إلغاء</button></div>

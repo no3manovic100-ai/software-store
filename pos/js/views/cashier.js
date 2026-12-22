@@ -82,7 +82,7 @@ function renderProducts(){
     }
     var th = prodThumb(p.name);
     return '<button class="prod'+(out?" out":"")+'" data-pid="'+esc(p.id)+'">'
-      +'<span class="pthumb" style="background:'+th.bg+'"><span class="pstock-badge'+(low?" low":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span>'+esc(th.initial)+'</span>'
+      +'<span class="pthumb" style="background:'+th.bg+'"><span class="pstock-badge'+(low?" low":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span>'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" onerror="this.remove()">':esc(th.initial))+'</span>'
       +'<span class="pname">'+esc(p.name)+'</span>'
       +'<span class="punit">'+esc(unitLabel(p.unit))+'</span>'
       +'<span class="prow"><span class="pprice">'+fmtP(p.sell_price)+'</span><span class="padd" aria-hidden="true">+</span></span></button>';

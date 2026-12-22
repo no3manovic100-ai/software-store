@@ -414,6 +414,7 @@ function openProdModalGo(pid, opts){
   $("pfSell").value = p ? (p.sell_price/100) : "";
   $("pfQty").value = p ? (p.stock_milli/1000) : "";
   $("pfMin").value = p ? (p.min_milli/1000) : 5;
+  if($("pfImage")){ $("pfImage").value = p ? (p.image_url||"") : ""; paintPfImage(); }
 
   if(opts && opts.barcode && !p){ $("pfBarcode").value = String(opts.barcode); }
   if($("pfCat")) $("pfCat").required = !_skipCatCheck;
@@ -453,7 +454,7 @@ $("prodForm").addEventListener("submit", async function(e){
     unit: $("pfUnit").value, carton_factor: ($("pfUnit").value==="kg" ? 1 : Math.max(1, parseInt($("pfFactor").value,10)||1)),
     buy_price: parseMoney($("pfBuy").value), sell_price: parseMoney($("pfSell").value),
     stock_milli: parseQty($("pfQty").value), min_milli: parseQty($("pfMin").value),
-    expiry_date: null, active:true, updated_at:new Date().toISOString()
+    expiry_date: null, image_url: ($("pfImage") ? $("pfImage").value.trim() : "") || null, active:true, updated_at:new Date().toISOString()
   };
   if(!data.name || !data.barcode){ toast("اسم الصنف والباركود مطلوبين."); return; }
   if(isCloud() && !catId && !_skipCatCheck){ toast("اختار القسم — لو مفيش أقسام ضيفها من كارت «الأقسام» الأول."); return; }
@@ -1167,3 +1168,11 @@ async function qcSave(){
   var ncName = document.getElementById("qcNewCatName");
   if(ncName && !ncName._wired){ ncName._wired = true; ncName.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); qcCreateCategory().catch(function(err){ toast(err.message||"مقدرناش"); }); } }); }
 })();
+
+function paintPfImage(){
+  var inp=$("pfImage"), img=$("pfImagePrev"); if(!inp||!img) return;
+  var v=inp.value.trim();
+  if(v){ img.src=v; img.style.display="block"; img.onerror=function(){ img.style.display="none"; }; }
+  else img.style.display="none";
+}
+if($("pfImage")) $("pfImage").addEventListener("input", paintPfImage);
