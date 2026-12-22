@@ -130,7 +130,8 @@ var REP_SECTIONS = [
   { id:"invoices",  label:"فواتير المبيعات" },
   { id:"customers", label:"العملاء والآجل" },
   { id:"stock",     label:"الجرد وقيمة المخزون" },
-  { id:"suppliers", label:"الموردين والمشتريات" }
+  { id:"suppliers", label:"الموردين والمشتريات" },
+  { id:"delivery",  label:"أوردرات الدليفري" }
 ];
 function cardOf(id){ var el = $(id); return el ? el.closest(".card") : null; }
 function ensureReportSections(){
@@ -155,6 +156,8 @@ function ensureReportSections(){
   if(stockCard) sec.host("stock").appendChild(stockCard);
   var sup = $("supReportsCard");
   if(sup) sec.host("suppliers").appendChild(sup);
+  var dlv = $("dlvRepCard");
+  if(dlv) sec.host("delivery").appendChild(dlv);
   return sec;
 }
 
@@ -371,6 +374,32 @@ async function deletedSales(){
     }catch(e){}
   }
   return sales.sort(function(a,b){ return a.deleted_at<b.deleted_at?1:-1; });
+}
+
+
+/* أوردرات الدليفري في تاب منفصلة بالتقارير: من السيرفر مباشرة */
+var DLV_STATUS = { new:"جديد", accepted:"مقبول", preparing:"بيتجهز", on_way:"في الطريق", done:"اتسلم", cancelled:"ملغي" };
+async function renderDeliveryReports(){
+  var host = $("view-reports"); if(!host) return;
+  var box = $("dlvRepCard");
+  if(!box){ box = document.createElement("div"); box.id="dlvRepCard"; box.className="card"; host.appendChild(box); }
+  ensureReportSections();
+  if(!S.sbToken){ box.innerHTML = '<b>أوردرات الدليفري</b><div class="empty-note">محتاج تكون داخل في وضع Supabase عشان تشوف أوردرات الدليفري.</div>'; return; }
+  box.innerHTML = '<b>أوردرات الدليفري</b><div class="empty-note">جاري التحميل…</div>';
+  try{
+    var r = await sbRpc("pos_online_orders", { p_token:S.sbToken, p_days:30 });
+    var list = (r && r.orders) || [];
+    var total = list.filter(function(o){ return o.status!=="cancelled"; }).reduce(function(a,o){ return a+(o.total||0); },0);
+    box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>أوردرات الدليفري</b><span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
+      + (list.length
+        ? '<div class="table-wrap"><table><thead><tr><th>الأوردر</th><th>الوقت</th><th>العميل</th><th>الحالة</th><th>الفاتورة</th><th>الإجمالي</th></tr></thead><tbody>'
+          + list.map(function(o){ return '<tr><td><b dir="ltr">#'+esc(o.order_no)+'</b></td><td><span dir="ltr">'+isoDay(o.created_at)+'</span><br><span class="mini">'+timeStr(o.created_at)+'</span></td><td>'+esc(o.customer_name||"—")+'<br><span class="mini" dir="ltr">'+esc(o.phone||"")+'</span></td><td>'+esc(DLV_STATUS[o.status]||o.status||"")+'</td><td>'+(o.invoice_no?fmtN(o.invoice_no):"—")+'</td><td><b>'+fmtP(o.total||0)+'</b></td></tr>'; }).join("")
+          + '</tbody></table></div>'
+        : '<div class="empty-note">مفيش أوردرات دليفري في آخر 30 يوم.</div>');
+  }catch(e){
+    box.innerHTML = '<b>أوردرات الدليفري</b><div class="empty-note">مش قادر أجيب الأوردرات: '+esc(e.message||e)+'</div>';
+  }
+  ensureReportSections();
 }
 
 async function renderReports(){
@@ -610,6 +639,7 @@ async function renderReportMethods(preRows){
   refreshMachineNames();
   await renderTrash();
   renderSupplierReports();
+  renderDeliveryReports();
 }
 
 
