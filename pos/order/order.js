@@ -132,7 +132,17 @@
     var vat, total;
     if(mode === "added"){ vat = Math.round(sub * bp / 10000); total = sub + vat + fee; }
     else { total = sub + fee; vat = Math.round(sub * bp / (10000 + bp)); }
-    return { sub:sub, disc:disc, vat:vat, fee:fee, total:total, count:S.cart.length };
+    return { gross:sub+disc, sub:sub, disc:disc, vat:vat, fee:fee, total:total, count:S.cart.length };
+  }
+  function offersSummary(gross, disc, after, vat, fee, total){
+    return '<div class="summary">'
+      + '<div><span>الإجمالي قبل العروض</span><b>' + money(gross) + "</b></div>"
+      + '<div><span>قيمة العروض والخصومات</span><b style="color:#c2410c">− ' + money(disc) + "</b></div>"
+      + '<div class="total"><span>الإجمالي بعد العروض</span><b>' + money(after) + "</b></div>"
+      + (vat != null ? '<div><span>الضريبة</span><b>' + money(vat) + "</b></div>" : "")
+      + (fee != null ? '<div><span>التوصيل</span><b>' + money(fee) + "</b></div>" : "")
+      + (total != null ? '<div class="total"><span>الإجمالي</span><b>' + money(total) + "</b></div>" : "")
+      + "</div>";
   }
   function minOrder(){
     var z = zoneOf();
@@ -248,7 +258,7 @@
     html += list.length
       ? '<div class="grid">' + list.map(itemCard).join("") + '</div>'
       : '<div class="empty">مفيش أصناف مطابقة.<br>جرّب كلمة تانية أو قسم تاني.</div>';
-    html += '<div class="foot">الأسعار بالجنيه المصري' + (st.phone ? ' — <span dir="ltr">' + esc(st.phone) + '</span>' : '') + '<div style="font-size:9px;opacity:.55;margin-top:2px" dir="ltr">v2026-12-22.14</div></div>';
+    html += '<div class="foot">الأسعار بالجنيه المصري' + (st.phone ? ' — <span dir="ltr">' + esc(st.phone) + '</span>' : '') + '<div style="font-size:9px;opacity:.55;margin-top:2px" dir="ltr">v2026-12-22.15</div></div>';
     html += '</div>';
     if(t.count > 0 && !closed){
       html += '<div class="cartbar"><div class="cartbar-in"><div class="info"><b>' + money(t.total) + '</b><span>' + esc(t.count) + ' صنف في السلة</span></div><button class="btn" data-act="cart">السلة ←</button></div></div>';
@@ -323,9 +333,8 @@
           '<div class="crow-bot"><span class="s">' + esc(qtyText(l.milli, p.unit)) + " × " + money(p.price) + '</span>' +
           '<div class="qty-pill"><button data-act="cdec" data-id="' + p.id + '">−</button><b>' + esc(qtyText(l.milli, p.unit)) + '</b><button data-act="cinc" data-id="' + p.id + '">+</button></div></div></div>';
       }).join("");
-      html += '<div class="summary"><div><span>الإجمالي قبل التوصيل</span><b>' + money(t.sub) + "</b></div>";
-      if(min > 0) html += "<div><span>الحد الأدنى للأوردر</span><b>" + money(min) + "</b></div>";
-      html += "</div>";
+      html += offersSummary(t.gross, t.disc, t.sub, null, null, null);
+      if(min > 0) html += '<div class="summary"><div><span>الحد الأدنى للأوردر</span><b>' + money(min) + "</b></div></div>";
       if(t.sub < min){
         html += '<div class="notice">أقل من الحد الأدنى بـ ' + money(min - t.sub) + " — كمّل الأوردر الأول.</div>";
       } else {
@@ -361,10 +370,7 @@
       });
       html += "</div>";
     }
-    html += '<div class="summary"><div><span>الطلبات</span><b>' + money(t.sub) + "</b></div>" +
-      "<div><span>الضريبة</span><b>" + money(t.vat) + "</b></div>" +
-      "<div><span>التوصيل</span><b>" + money(t.fee) + "</b></div>" +
-      '<div class="total"><span>الإجمالي</span><b>' + money(t.total) + "</b></div></div>";
+    html += offersSummary(t.gross, t.disc, t.sub, t.vat, t.fee, t.total);
     html += '<div style="margin-top:14px"><button class="btn block" id="placeBtn" data-act="place">تأكيد الأوردر — ' + money(t.total) + "</button></div>";
     html += '<div class="hint" style="text-align:center;margin-top:10px;font-size:12px;color:#93a19b">بالضغط على تأكيد الأوردر أنت بتطلب من المحل ويوصلك تأكيد.</div>';
     openSheet(html);
@@ -415,10 +421,7 @@
     var html = '<div class="ok-card"><div class="big"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#0f7b4f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.6 2.6L16 9.5"/></svg></div><h2>وصلك الأوردر</h2>' +
       '<div class="num" dir="ltr">#' + esc(res.order_no) + "</div>" +
       '<p style="margin:6px 0 0;font-size:13px;color:#3d5a4c">المحل هيكلمك على ' + esc(S._phone || "") + " لو محتاج حاجة.</p></div>";
-    html += '<div class="summary"><div><span>الطلبات</span><b>' + money(res.subtotal) + "</b></div>" +
-      "<div><span>الضريبة</span><b>" + money(res.vat) + "</b></div>" +
-      "<div><span>التوصيل</span><b>" + money(res.delivery_fee) + "</b></div>" +
-      '<div class="total"><span>الإجمالي</span><b>' + money(res.total) + "</b></div></div>";
+    html += offersSummary(res.subtotal, res.discount||0, res.subtotal-(res.discount||0), res.vat, res.delivery_fee, res.total);
     if(res.pay_label) html += '<p style="font-size:13px;color:#6b7a74;margin:10px 2px 0">الدفع: ' + esc(res.pay_label) + "</p>";
     html += '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn" style="flex:1" data-act="track">تابع الأوردر</button>' +
       '<button class="btn ghost" style="flex:1" data-act="closeall">رجوع للمتجر</button></div>';
@@ -450,10 +453,7 @@
         }).join("") + "</ul>";
       }
       if(o.driver_name) html += '<div class="row"><div class="grow"><div class="t">الطيار: ' + esc(o.driver_name) + "</div></div></div>";
-      html += '<div class="summary"><div><span>الطلبات</span><b>' + money(o.subtotal) + "</b></div>" +
-        "<div><span>الضريبة</span><b>" + money(o.vat) + "</b></div>" +
-        "<div><span>التوصيل</span><b>" + money(o.delivery_fee) + "</b></div>" +
-        '<div class="total"><span>الإجمالي</span><b>' + money(o.total) + "</b></div></div>";
+      html += offersSummary(o.subtotal, o.discount||0, o.subtotal-(o.discount||0), o.vat, o.delivery_fee, o.total);
       html += '<div class="sec-title">الأصناف</div>' + (o.items || []).map(function(i){
         return '<div class="row"><div class="grow"><div class="t">' + esc(i.name) + '</div><div class="s">' + esc(qtyText(i.milli, i.unit)) + "</div></div>" +
           '<div style="font-weight:800">' + money(i.total) + "</div></div>";
