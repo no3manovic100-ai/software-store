@@ -43,9 +43,9 @@ function receiptHTML(sale, items){
     +'<div class="sep"></div>'
     + rows
     +'<div class="sep"></div>'
-    +(show("subtotal") ? '<div class="r"><span>الإجمالي الفرعي</span><span>'+fmtPnum(sale.subtotal)+'</span></div>' : '')
-    +(sale.discount - (sale.promo_disc||0) > 0 ? '<div class="r"><span>الخصم</span><span>-'+fmtPnum(sale.discount - (sale.promo_disc||0))+'</span></div>' : '')
-    +(sale.promo_disc ? '<div class="r"><span>خصم العروض</span><span>-'+fmtPnum(sale.promo_disc)+'</span></div>' : '')
+    +(show("subtotal") ? '<div class="r"><span>الإجمالي قبل العروض</span><span>'+fmtPnum(sale.subtotal)+'</span></div>' : '')
+    +(show("subtotal") ? '<div class="r"><span>قيمة العروض والخصومات</span><span>-'+fmtPnum(sale.discount||0)+'</span></div>' : '')
+    +(show("subtotal") ? '<div class="tot r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
     +(show("vat") ? '<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>' : '')
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"الإجمالي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
     +(show("pay_method") ? '<div class="r"><span>طريقة الدفع</span><span>'+esc(sale.mid ? PM.label(sale.mid) : payLabel(sale.pay_method))+'</span></div>' : '')
