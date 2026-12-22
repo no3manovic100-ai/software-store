@@ -265,7 +265,7 @@ function renderCart(){
     var th = prodThumb(l.name);
     return '<div class="cart-line"><span class="cthumb" style="background:'+th.bg+'">'+esc(th.initial)+'</span><div class="nm">'+esc(l.name)
       +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span>'
-      + (lp.disc>0 ? '<span class="promo-tag">🎁 '+esc(lp.name)+' −'+fmtP(lp.disc)+'</span>' : '')
+      + (lp.name ? '<span class="promo-tag">🎁 '+esc(lp.name)+(lp.disc>0?' −'+fmtP(lp.disc):'')+'</span>' : '')
       + (l.override ? '<span class="promo-tag over">سعر معدّل</span>' : '')
       +'</div>'
       +'<div class="qty-ctrl">'

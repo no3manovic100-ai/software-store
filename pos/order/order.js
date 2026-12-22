@@ -315,8 +315,11 @@
     } else {
       html += S.cart.map(function(l){
         var p = prodOf(l.id); if(!p) return "";
+        var gross = Math.round(p.price * l.milli / 1000);
+        var pd = promoDisc(p, l.milli, gross);
         return '<div class="crow"><div class="crow-top"><span class="t">' + esc(p.name) + '</span><b>' +
-          money(Math.round(p.price * l.milli / 1000)) + '</b></div>' +
+          money(gross - pd) + (pd > 0 ? ' <s class="old-price">' + money(gross) + '</s>' : '') + '</b></div>' +
+          (p.promo ? '<div class="crow-promo">🔥 ' + esc(p.promo.name || promoLabel(p)) + ' — ' + esc(promoLabel(p)) + (pd > 0 ? ' (وفّرت ' + money(pd) + ')' : '') + '</div>' : '') +
           '<div class="crow-bot"><span class="s">' + esc(qtyText(l.milli, p.unit)) + " × " + money(p.price) + '</span>' +
           '<div class="qty-pill"><button data-act="cdec" data-id="' + p.id + '">−</button><b>' + esc(qtyText(l.milli, p.unit)) + '</b><button data-act="cinc" data-id="' + p.id + '">+</button></div></div></div>';
       }).join("");

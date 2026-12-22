@@ -52,6 +52,7 @@ function linePromo(line){
   promosFor(line).forEach(function(p){
     var d = promoDiscFor(p, line, gross);
     if(d > best.disc) best = { disc:d, name:p.name, id:p.id };
+    else if(!best.name) best = { disc:0, name:p.name, id:p.id };
   });
   if(best.disc > gross) best.disc = gross;
   if(best.disc < 0) best.disc = 0;
