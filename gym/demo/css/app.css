@@ -1,0 +1,110 @@
+/* متغيرات الثيمين من تصدير Stitch */
+:root,[data-theme="dark"]{
+  --c-primary:163 230 53;
+  --c-on-primary:19 31 0;
+  --c-primary-container:36 59 0;
+  --c-on-primary-container:196 249 107;
+  --c-secondary:38 44 32;
+  --c-on-secondary:226 232 216;
+  --c-secondary-container:30 36 25;
+  --c-on-secondary-container:197 206 184;
+  --c-background:12 14 10;
+  --c-on-background:244 246 240;
+  --c-surface:17 20 14;
+  --c-on-surface:244 246 240;
+  --c-surface-container-lowest:9 11 7;
+  --c-surface-container-low:22 26 19;
+  --c-surface-container:28 33 24;
+  --c-surface-container-high:35 41 30;
+  --c-surface-container-highest:44 51 38;
+  --c-on-surface-variant:168 176 158;
+  --c-outline:114 122 105;
+  --c-outline-variant:43 50 36;
+  --c-success:34 197 94;
+  --c-on-success:5 46 22;
+  --c-success-container:14 46 26;
+  --c-on-success-container:134 239 172;
+  --c-warning:245 158 11;
+  --c-on-warning:39 20 0;
+  --c-warning-container:54 34 5;
+  --c-on-warning-container:252 211 77;
+  --c-error:248 113 113;
+  --c-on-error:43 5 5;
+  --c-error-container:59 18 18;
+  --c-on-error-container:252 165 165;
+}
+[data-theme="light"]{
+  --c-primary:77 124 15;
+  --c-on-primary:255 255 255;
+  --c-primary-container:236 252 203;
+  --c-on-primary-container:26 46 5;
+  --c-secondary:238 242 230;
+  --c-on-secondary:31 38 26;
+  --c-secondary-container:228 234 217;
+  --c-on-secondary-container:49 59 41;
+  --c-background:246 248 243;
+  --c-on-background:20 25 16;
+  --c-surface:255 255 255;
+  --c-on-surface:20 25 16;
+  --c-surface-container-lowest:255 255 255;
+  --c-surface-container-low:255 255 255;
+  --c-surface-container:241 245 236;
+  --c-surface-container-high:232 238 224;
+  --c-surface-container-highest:220 228 209;
+  --c-on-surface-variant:78 88 69;
+  --c-outline:122 133 112;
+  --c-outline-variant:220 227 211;
+  --c-success:21 128 61;
+  --c-on-success:255 255 255;
+  --c-success-container:220 252 231;
+  --c-on-success-container:20 83 45;
+  --c-warning:180 83 9;
+  --c-on-warning:255 255 255;
+  --c-warning-container:254 243 199;
+  --c-on-warning-container:120 53 15;
+  --c-error:185 28 28;
+  --c-on-error:255 255 255;
+  --c-error-container:254 226 226;
+  --c-on-error-container:127 29 29;
+}
+
+*{box-sizing:border-box}html,body{margin:0}body{min-height:100vh}
+.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;font-size:20px}
+.app-shell{display:flex;min-height:100vh}
+#sidebar{width:240px;shrink:0;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40}
+.brand{display:flex;align-items:center;gap:10px;padding:16px}
+.brand-icon{width:36px;height:36px;border-radius:8px;background:rgb(var(--c-primary));color:rgb(var(--c-on-primary));display:flex;align-items:center;justify-content:center}
+.brand-name{font-family:Cairo,sans-serif;font-weight:700}.brand-sub{font-size:12px;color:rgb(var(--c-on-surface-variant))}
+.main-nav{display:flex;flex-direction:column;gap:4px;padding:0 12px;overflow-y:auto;flex:1}
+.nav-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:rgb(var(--c-on-surface-variant));text-decoration:none;font-size:14px}
+.nav-link:hover{background:rgb(var(--c-surface-container));color:rgb(var(--c-on-surface))}
+.nav-link.active{background:rgb(var(--c-primary));color:rgb(var(--c-on-primary));font-weight:600}
+.sidebar-foot{padding:14px 16px;border-top:1px solid rgb(var(--c-outline-variant))}
+.user-row{display:flex;gap:10px;align-items:center}.avatar{width:36px;height:36px;border-radius:50%;background:rgb(var(--c-primary-container));color:rgb(var(--c-on-primary-container));display:flex;align-items:center;justify-content:center;font-weight:700}
+.user-name{font-weight:600;font-size:14px}.user-role,.version{font-size:12px;color:rgb(var(--c-on-surface-variant))}.version{margin-top:10px}
+.content-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 20px;position:sticky;top:0;z-index:30}
+.branch-btn{display:flex;align-items:center;gap:6px;background:rgb(var(--c-surface-container));color:rgb(var(--c-on-surface));border:1px solid rgb(var(--c-outline-variant));border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:14px}
+.global-search{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;background:rgb(var(--c-surface-container));border:1px solid rgb(var(--c-outline-variant));border-radius:8px;padding:6px 12px;color:rgb(var(--c-on-surface-variant))}
+.global-search input{flex:1;background:none;border:0;outline:0;color:rgb(var(--c-on-surface));font:inherit;font-size:14px;min-width:0}
+.theme-toggle{display:flex;background:rgb(var(--c-surface-container));border:1px solid rgb(var(--c-outline-variant));border-radius:999px;padding:3px;margin-inline-start:auto}
+.theme-toggle button{border:0;background:none;color:rgb(var(--c-on-surface-variant));padding:5px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}
+.theme-toggle button.active{background:rgb(var(--c-primary));color:rgb(var(--c-on-primary));font-weight:700}
+.icon-btn{background:none;border:0;color:rgb(var(--c-on-surface));cursor:pointer;padding:6px;border-radius:8px;display:flex}
+.only-mobile{display:none}
+.screen-main{flex:1;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.screen-main table{display:block;overflow-x:auto;max-width:100%}
+#toast{position:fixed;bottom:24px;inset-inline-start:50%;transform:translateX(50%);background:rgb(var(--c-surface-container-highest));color:rgb(var(--c-on-surface));border:1px solid rgb(var(--c-outline-variant));padding:10px 18px;border-radius:10px;z-index:60;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35}
+@media(max-width:900px){
+  .only-mobile{display:flex}
+  #sidebar{position:fixed;inset-inline-start:0;top:0;transform:translateX(105%);transition:transform .25s}
+  [dir="rtl"] #sidebar{transform:translateX(105%)}
+  #sidebar.open{transform:none}
+  #closeSidebar{margin-inline-start:auto}
+  .global-search{display:none}
+  .branch-btn span:nth-child(2){display:none}
+  .screen-main{padding:14px}
+  .screen-main .grid{grid-template-columns:1fr!important}
+  .screen-main [class*="col-span"]{grid-column:auto!important}
+}
