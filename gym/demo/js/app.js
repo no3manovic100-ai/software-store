@@ -11,8 +11,8 @@
     t.textContent = msg; t.hidden = false;
     clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, 2600);
   }
-  function closeSidebar() { sidebar.classList.remove("open"); scrim.hidden = true; }
-  document.getElementById("openSidebar").addEventListener("click", function () { sidebar.classList.add("open"); scrim.hidden = false; });
+  function closeSidebar() { sidebar.classList.remove("open"); scrim.hidden = true; document.body.classList.remove("drawer-open"); }
+  document.getElementById("openSidebar").addEventListener("click", function () { sidebar.classList.add("open"); scrim.hidden = false; document.body.classList.add("drawer-open"); });
   document.getElementById("closeSidebar").addEventListener("click", closeSidebar);
   scrim.addEventListener("click", closeSidebar);
 
