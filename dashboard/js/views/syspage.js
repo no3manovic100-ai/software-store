@@ -36,7 +36,6 @@ function vSysPage(s){
     + '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
     + '<button class="btn orange" onclick="openTrialRequest(\''+s.id+'\',\'pro\')">ابدأ تجربة مجانية '+s.trialDays+' يوم</button>'
     + '<span class="badge b-green" style="align-self:center">يبدأ من '+money(s.priceM)+' /شهر</span>'
-    + '<span class="badge b-blue" style="align-self:center">إصدار '+esc(s.version||"—")+'</span>'
     + (s.visible ? '' : '<span class="badge b-red" style="align-self:center">مخفي من المتجر حاليًا</span>')
     + '</div></div>'
 
@@ -57,8 +56,7 @@ function vSysPage(s){
     + '<div class="grid3">'+planCards+'</div>'
 
     + '<div class="card"><h3>معلومات للإدارة</h3><div class="mut" style="font-size:13.5px;line-height:2">'
-    + 'المسؤول عن النظام: <b>'+esc(s.owner)+'</b> · التصنيف: '+esc(s.category||"—")
-    + '<br>مرجع قاعدة البيانات: <span dir="ltr">'+esc(s.backendRef||"—")+'</span>'
+    + 'التصنيف: '+esc(s.category||"—")
     + '<br>عملاء النظام: '+DB.clients.filter(function(c){return c.system===s.id;}).length
     + ' ('+DB.clients.filter(function(c){return c.system===s.id && c.type==="shared";}).length+' Shared · '
     + DB.clients.filter(function(c){return c.system===s.id && c.type==="dedicated";}).length+' Dedicated)'

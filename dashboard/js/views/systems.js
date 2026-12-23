@@ -7,19 +7,15 @@ function vSystems(){
     + '<div class="grid3">'
     + list.map(function(s){
         var cs = DB.clients.filter(function(c){ return c.system===s.id; });
-        var outdated = cs.filter(function(c){
-          return c.type==="dedicated" && c.version && c.version!==s.version;
-        });
         return '<div class="card"><div class="syscard"><div class="sysicon">'+s.icon+'</div>'
           + '<div style="flex:1;min-width:0"><h3 style="margin:0">'+esc(s.name)+'</h3>'
-          + '<div class="mut">'+esc(s.category||"")+' · المسؤول: '+esc(s.owner)+'</div>'
-          + '<div class="mut">آخر إصدار: <b>'+esc(s.version||"—")+'</b> · يبدأ من '+money(s.priceM)+'/شهر · تجربة '+s.trialDays+' يوم</div>'
+          + '<div class="mut">'+esc(s.category||"")+'</div>'
+          + '<div class="mut">يبدأ من '+money(s.priceM)+'/شهر · تجربة '+s.trialDays+' يوم</div>'
           + '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">'
           + '<span class="badge b-blue">'+cs.filter(function(c){return c.type==="shared";}).length+' Shared</span>'
           + '<span class="badge b-orange">'+cs.filter(function(c){return c.type==="dedicated";}).length+' Dedicated</span>'
           + '<span class="badge b-green">'+cs.filter(function(c){return effStatus(c)==="active";}).length+' اشتراك شغال</span>'
           + (s.visible ? '<span class="badge b-green">ظاهر في المتجر</span>' : '<span class="badge b-gray">مخفي من المتجر</span>')
-          + (outdated.length ? '<span class="badge b-amber">'+outdated.length+' نسخة متأخرة</span>' : "")
           + '</div>'
           + '<div class="act" style="margin-top:12px">'
           + '<button class="btn sm primary" onclick="openSystemPage(\''+s.id+'\')">فتح صفحة النظام</button>'

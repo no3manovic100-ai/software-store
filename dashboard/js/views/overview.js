@@ -59,8 +59,7 @@ function vOverview(){
           +'<span class="bar" style="flex:1"><i style="width:'+Math.round(x.rev/maxRev*100)+'%"></i></span>'
           +'<b>'+money(x.rev)+'</b><span class="mut">'+x.n+' عميل · يبدأ من '+money(x.s.priceM)+'/شهر</span></div>';
       }).join("")
-    + '<div class="mut" style="margin-top:10px">المسؤولين: '
-    + DB.systems.map(function(s){ return esc(s.name)+" مع "+esc(s.owner); }).join(" · ") + '</div></div>'
+    + '</div>'
     + '</div>'
 
     + '<div class="grid2">'

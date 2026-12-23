@@ -37,14 +37,12 @@ function clientRow(c, ded){
     infra = td("البنية والتجهيز",
       '<span class="badge '+pv.c+'">'+pv.n+'</span>'
       + (c.liveUrl ? '<div><a href="'+esc(c.liveUrl)+'" target="_blank">رابط النظام</a></div>' : "")
-      + (c.version ? '<div class="mut">إصدار '+esc(c.version)
-          + (c.version!==s.latest ? ' · متأخر عن '+esc(s.latest) : ' · محدّث') + '</div>' : "")
       + '<div style="margin-top:5px"><button class="btn sm orange" onclick="provision(\''+c.id+'\')">إنشاء المشروع</button></div>');
   }
   return '<tr>'
     + td("العميل", '<b>'+esc(c.name)+'</b><div class="mut" dir="ltr" style="text-align:right">'+esc(c.phone||"")+'</div>'
         + (c.loginCode ? '<div class="mut">كود الدخول: <b dir="ltr">'+esc(c.loginCode)+'</b></div>' : ""))
-    + td("النظام", s.icon+" "+esc(s.name)+'<div class="mut">مع '+esc(s.owner)+'</div>')
+    + td("النظام", s.icon+" "+esc(s.name))
     + td("الباقة", PLANS[c.plan].name
         + '<div class="mut">'+money(clientPrice(c))+'/شهر'
         + ((c.addons||[]).length ? " · +"+c.addons.length+" إضافة" : "")
@@ -74,9 +72,9 @@ function vClients(type){
     + '</tbody></table></div></div>'
     + (ded ? '<div class="card"><h3>إزاي بيشتغل «إنشاء المشروع»؟</h3>'
         + '<div class="mut" style="font-size:13.5px;line-height:1.9">بعد ما تعمل حسابات العميل '
-        + '(Gmail وGitHub وSupabase) وتدعو حسابك الرئيسي Developer، دوس الزرار فيتبعت طلب تجهيز لمسؤول النظام. '
-        + 'هو بينشئ مشروع Supabase عند العميل، يبني جداول النظام من آخر نسخة، ينسخ النظام على GitHub بتاعه وينشره، '
-        + 'وبعدين حالة العميل هنا تبقى «جاهز» بالروابط والإصدار. التوكنات بتستخدم وقت التجهيز بس ومش بتتخزن في الداشبورد.</div></div>' : "");
+        + '(Gmail وGitHub وSupabase) وتدعو حسابك الرئيسي Developer، دوس الزرار فيتبعت طلب تجهيز. '
+        + 'بيتنشئ مشروع Supabase عند العميل، وتتبني جداول النظام من آخر نسخة، ويتنسخ النظام على GitHub بتاعه ويتنشر، '
+        + 'وبعدين حالة العميل هنا تبقى «جاهز» بالروابط. التوكنات بتستخدم وقت التجهيز بس ومش بتتخزن في الداشبورد.</div></div>' : "");
 }
 function toggleSuspend(id){
   var c=DB.clients.find(function(x){return x.id===id;}); if(!c) return;
@@ -89,7 +87,7 @@ function provision(id){
   var c=DB.clients.find(function(x){return x.id===id;}); if(!c) return;
   c.prov="queued"; save(); render();
   logAct("اتبعت طلب تجهيز مشروع "+c.name);
-  toast("اتبعت طلب تجهيز "+c.name+" لمسؤول "+sysById(c.system).name+" ("+sysById(c.system).owner+")");
+  toast("اتبعت طلب تجهيز "+c.name+" ("+sysById(c.system).name+")");
 }
 function generateLogin(id){
   var c=DB.clients.find(function(x){return x.id===id;}); if(!c) return;

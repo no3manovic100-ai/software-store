@@ -7,7 +7,7 @@ function vSupport(){
     return '<tr>'
       + td("التذكرة", '<b>'+esc(t.title)+'</b>')
       + td("العميل", esc(t.client||"—"))
-      + td("النظام", esc(sysById(t.system).name)+'<div class="mut">مع '+esc(sysById(t.system).owner)+'</div>')
+      + td("النظام", esc(sysById(t.system).name))
       + td("التاريخ", t.date)
       + td("الحالة", '<span class="badge '+(t.status==="open"?"b-amber":"b-green")+'">'
           + (t.status==="open" ? "مفتوحة" : "اتقفلت") + '</span>')
