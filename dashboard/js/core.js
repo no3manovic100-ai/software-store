@@ -1,7 +1,7 @@
 "use strict";
 /* ===== جاهز · داشبورد الإدارة (نسخة تجريبية) =====
    البيانات وهمية ومحفوظة في متصفحك بس. كل تبويب في ملف لوحده جوه js/views */
-var VERSION = "2026-12-23.4";
+var VERSION = "2026-12-23.5";
 
 var PLANS = {
   basic:{name:"أساسية",   price:99},
@@ -182,7 +182,7 @@ var VIEWS = [
   {id:"dedicated", name:"عملاء Dedicated",  icon:"🏢", sub:"عملاء بحسابات وبنية مستقلة: Gmail وGitHub وSupabase"},
   {id:"subs",      name:"الاشتراكات",       icon:"📅", sub:"بداية ونهاية كل اشتراك، والتجديد والإيقاف"},
   {id:"trials",    name:"طلبات التجربة",    icon:"🧪", sub:"طلبات جاية من الموقع، حوّلها لعملاء بخطوة واحدة"},
-  {id:"systems",   name:"الأنظمة",          icon:"🧩", sub:"الأنظمة ومسؤول كل نظام وآخر إصدار، ودوس على أي نظام تشوف صفحته"},
+  {id:"systems",   name:"الأنظمة",          icon:"🧩", sub:"الأنظمة المتاحة، ودوس على أي نظام تشوف صفحته"},
   {id:"payments",  name:"المدفوعات",        icon:"💰", sub:"سجل مدفوعات الاشتراكات"},
   {id:"support",   name:"الدعم",            icon:"🎫", sub:"تذاكر دعم العملاء ومتابعتها"},
   {id:"settings",  name:"الإعدادات",        icon:"⚙️", sub:"إعدادات المتجر والنسخ الاحتياطي والتقارير"}
@@ -310,7 +310,6 @@ function init(){
     if(!localStorage.getItem("jahiz_demo_auth") && !sessionStorage.getItem("jahiz_demo_auth"))
       document.getElementById("loginWrap").classList.add("on");
   }catch(e){}
-  document.getElementById("verFoot").textContent = "إصدار الداشبورد " + VERSION;
   document.getElementById("overlay").addEventListener("click", function(e){
     if(e.target===this) closeModal();
   });

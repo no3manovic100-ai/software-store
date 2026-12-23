@@ -41,7 +41,7 @@ function renderClientModal(){
     + field("النظام", '<select class="inp" onchange="draft.system=this.value;applyPlanFeatures();renderClientModal()">'
         + DB.systems.map(function(s){
             return '<option value="'+s.id+'"'+(d.system===s.id?" selected":"")+'>'
-              + s.icon+" "+esc(s.name)+" (مع "+esc(s.owner)+")</option>";
+              + s.icon+" "+esc(s.name)+"</option>";
           }).join("") + '</select>')
     + field("الباقة", '<select class="inp" onchange="draft.plan=this.value;applyPlanFeatures();renderClientModal()">'
         + Object.keys(PLANS).map(function(k){
@@ -79,7 +79,6 @@ function renderClientModal(){
           + field("رابط GitHub", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.github||"")+'" oninput="draft.github=this.value" placeholder="https://github.com/…">')
           + field("رابط مشروع Supabase", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.supabase||"")+'" oninput="draft.supabase=this.value" placeholder="https://supabase.com/dashboard/project/…">')
           + field("رابط النظام المنشور", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.liveUrl||"")+'" oninput="draft.liveUrl=this.value">')
-          + field("إصدار النسخة عند العميل", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.version||"")+'" oninput="draft.version=this.value" placeholder="2026-12-23.1">')
           + field("حالة التجهيز", '<select class="inp" onchange="draft.prov=this.value">'
               + Object.keys(PROV).map(function(k){
                   return '<option value="'+k+'"'+((d.prov||"none")===k?" selected":"")+'>'+PROV[k].n+'</option>';
@@ -209,14 +208,12 @@ function renderSystemModal(){
     + field("رابط الصفحة (slug بالإنجليزي) *",
         '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.id)
         +'" placeholder="pharmacy" oninput="sysDraft.id=this.value.toLowerCase().replace(/[^a-z0-9-]/g,\'\')">')
-    + field("المسؤول عن النظام", '<input class="inp" value="'+esc(d.owner)+'" oninput="sysDraft.owner=this.value" placeholder="روني / Hana / النُص">')
     + field("الأيقونة (إيموجي أو حرف)", '<input class="inp" value="'+esc(d.icon)+'" oninput="sysDraft.icon=this.value">')
     + field("التصنيف", '<input class="inp" value="'+esc(d.category)+'" oninput="sysDraft.category=this.value" placeholder="مثال: صيدليات">')
     + field("ترتيب العرض", '<input type="number" class="inp" value="'+(d.order||1)+'" onchange="sysDraft.order=Number(this.value)">')
     + field("السعر الشهري يبدأ من (جنيه)", '<input type="number" class="inp" value="'+d.priceM+'" onchange="sysDraft.priceM=Number(this.value)">')
     + field("السعر السنوي (جنيه)", '<input type="number" class="inp" value="'+d.priceY+'" onchange="sysDraft.priceY=Number(this.value)">')
     + field("أيام التجربة المجانية", '<input type="number" class="inp" value="'+d.trialDays+'" onchange="sysDraft.trialDays=Number(this.value)">')
-    + field("الإصدار الحالي", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.version)+'" oninput="sysDraft.version=this.value" placeholder="2026-12-23.1">')
     + field("رابط التطبيق", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.appUrl)+'" oninput="sysDraft.appUrl=this.value" placeholder="https://…">')
     + field("مرجع قاعدة البيانات / Supabase", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.backendRef)+'" oninput="sysDraft.backendRef=this.value">')
     + '<div class="full"><label class="f">وصف النظام (بيظهر في صفحته)</label>'
@@ -308,7 +305,7 @@ function openTicket(){
         + '</datalist>')
     + field("النظام", '<select class="inp" onchange="ticketDraft.system=this.value">'
         + DB.systems.map(function(s){
-            return '<option value="'+s.id+'">'+s.icon+" "+esc(s.name)+" (مع "+esc(s.owner)+")</option>";
+            return '<option value="'+s.id+'">'+s.icon+" "+esc(s.name)+"</option>";
           }).join("") + '</select>')
     + '</div><div class="mfoot">'
     + '<button class="btn primary" onclick="saveTicket()">فتح التذكرة</button>'
@@ -321,5 +318,5 @@ function saveTicket(){
     {id:uid(), date:new Date().toISOString().slice(0,10), status:"open"}, ticketDraft));
   save(); closeModal(); render();
   logAct("اتفتحت تذكرة دعم: "+ticketDraft.title);
-  toast("اتفتحت التذكرة واتسندت لمسؤول "+sysById(ticketDraft.system).name);
+  toast("اتفتحت التذكرة ("+sysById(ticketDraft.system).name+")");
 }
