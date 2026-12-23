@@ -16,12 +16,13 @@
     <div class="side-foot">
       <button class="side-btn" onclick="toggleDark()" id="darkBtn" title="الوضع الليلي"><span class="sb-ic">🌙</span><span class="sb-lbl">الوضع الليلي</span></button>
       <button class="side-btn" onclick="signOut()" title="تسجيل الخروج"><span class="sb-ic">🚪</span><span class="sb-lbl">تسجيل الخروج</span></button>
+      <div class="mut-light" id="verFoot"></div>
     </div>
   </aside>
   <main class="main">
     <div class="top">
       <div class="top-title"><h1 id="pageTitle">نظرة عامة</h1><div class="sub" id="pageSub"></div>
-      <span class="badge b-amber">نسخة تجريبية للتصفح — بيانات وهمية، مش مربوطة بقاعدة بيانات</span></div>
+      <span class="badge b-green">مربوطة بقاعدة جاهز الحقيقية</span></div>
       <div class="top-actions">
         <input class="search" id="globalSearch" placeholder="ابحث عن عميل أو رقم موبايل…">
         <button class="btn primary" onclick="openClient()">+ عميل جديد</button>
@@ -39,17 +40,20 @@
 <div class="login-wrap" id="loginWrap">
   <form class="login-card" onsubmit="return doLogin(event)">
     <div class="logo" style="justify-content:center"><div class="mark">ج</div><div><b>جاهز</b><span>داشبورد الإدارة</span></div></div>
-    <p class="mut" style="text-align:center">نسخة تجريبية: ادخل بأي اسم مستخدم وكلمة سر</p>
+    <p class="mut" style="text-align:center">ادخل بنفس اسم المستخدم وكلمة سر صفحة الأدمن</p>
     <label class="f">اسم المستخدم</label>
-    <input class="inp" id="loginUser" value="admin" autocomplete="username">
+    <input class="inp" id="loginUser" autocomplete="username" placeholder="اسم المستخدم">
     <label class="f" style="margin-top:10px">كلمة السر</label>
-    <input class="inp" id="loginPass" type="password" value="demo" autocomplete="current-password">
+    <input class="inp" id="loginPass" type="password" autocomplete="current-password" placeholder="كلمة السر">
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="loginRemember" checked><span><b>تذكرني على الجهاز ده</b></span></label>
     <button class="btn primary" style="width:100%;margin-top:14px;padding:13px">تسجيل الدخول</button>
-    <button type="button" class="btn" style="width:100%;margin-top:8px" onclick="toast('في النسخة الحقيقية هيتبعت لينك إعادة تعيين على إيميل الاسترداد')">نسيت كلمة السر؟</button>
+    <div id="loginError" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center"></div>
+    <button type="button" class="btn" style="width:100%;margin-top:8px" onclick="forgotPassword()">نسيت كلمة السر؟</button>
   </form>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/api.js"></script>
 <script src="js/core.js"></script>
 <script src="js/views/overview.js"></script>
 <script src="js/views/clients.js"></script>
