@@ -31,11 +31,11 @@ function vSupport(){
 }
 function closeTicket(id){
   var t=DB.tickets.find(function(x){return x.id===id;});
-  if(t){ t.status="closed"; save(); logAct("اتقفلت تذكرة دعم: "+t.title); }
+  if(t){ t.status="closed"; apiUpdateTicket(t.id,"closed"); logAct("اتقفلت تذكرة دعم: "+t.title); }
   render(); toast("اتقفلت التذكرة ✅");
 }
 function reopenTicket(id){
   var t=DB.tickets.find(function(x){return x.id===id;});
-  if(t){ t.status="open"; save(); }
+  if(t){ t.status="open"; apiUpdateTicket(t.id,"open"); }
   render();
 }

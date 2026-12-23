@@ -42,7 +42,7 @@ function vTrials(){
 }
 function rejectTrial(id){
   var t=DB.trials.find(function(x){return x.id===id;});
-  if(t){ t.status="rejected"; save(); logAct("اترفض طلب تجربة "+t.name); }
+  if(t){ t.status="rejected"; apiUpdateTrial(t.id,"rejected"); logAct("اترفض طلب تجربة "+t.name); }
   render();
 }
 function followTrial(id){

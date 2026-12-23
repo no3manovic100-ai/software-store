@@ -79,13 +79,16 @@ function vClients(type){
 function toggleSuspend(id){
   var c=DB.clients.find(function(x){return x.id===id;}); if(!c) return;
   c.status = c.status==="suspended" ? "active" : "suspended";
-  save(); render();
+  apiUpdateProduct(c.id, {status:c.status});
+  render();
   logAct((c.status==="suspended" ? "اتوقف اشتراك " : "اتفعّل اشتراك ") + c.name);
   toast(c.status==="suspended" ? "تم إيقاف "+c.name : "تم تفعيل "+c.name);
 }
 function provision(id){
   var c=DB.clients.find(function(x){return x.id===id;}); if(!c) return;
-  c.prov="queued"; save(); render();
+  c.prov="queued";
+  apiUpdateProduct(c.id, {prov_status:"queued"});
+  render();
   logAct("اتبعت طلب تجهيز مشروع "+c.name);
   toast("اتبعت طلب تجهيز "+c.name+" ("+sysById(c.system).name+")");
 }
@@ -95,7 +98,8 @@ function generateLogin(id){
     c.loginCode = c.system + "-" + Math.random().toString(36).slice(2,7);
   }
   var pass = Math.random().toString(36).slice(2,6) + "-" + Math.floor(1000+Math.random()*9000);
-  save(); render();
+  apiUpdateProduct(c.id, {login_code:c.loginCode, tenant_ref:c.loginCode});
+  render();
   logAct("اتولدت بيانات دخول لعميل "+c.name);
   document.getElementById("modalBox").innerHTML =
     '<h2>بيانات دخول '+esc(c.name)+'</h2>'

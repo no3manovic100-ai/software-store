@@ -19,17 +19,15 @@ function vSettings(){
         '<input type="number" min="0" class="inp" value="'+(s.trialDays||14)+'" onchange="DB.settings.trialDays=Number(this.value);save()">')
     + inp("supportHours","مواعيد الدعم")
     + '<div class="full">' + inp("payMethods","طرق الدفع المتاحة") + '</div>'
-    + '</div><div class="mfoot"><button class="btn primary" onclick="logAct(\'اتحفظت إعدادات المتجر\');toast(\'اتحفظت الإعدادات ✅\')">حفظ الإعدادات</button></div></div>'
+    + '</div><div class="mfoot"><button class="btn primary" onclick="apiSaveSettings();logAct(\'اتحفظت إعدادات المتجر\')">حفظ الإعدادات</button></div></div>'
 
     + '<div class="grid2">'
     + '<div class="card"><h3>النسخ الاحتياطي والبيانات</h3>'
-    + '<div class="mut" style="line-height:1.9;margin-bottom:12px">في النسخة التجريبية البيانات في متصفحك. '
-    + 'صدّر نسخة JSON تحتفظ بيها، أو استورد نسخة سابقة، أو ارجع للبيانات التجريبية الافتراضية.</div>'
+    + '<div class="mut" style="line-height:1.9;margin-bottom:12px">البيانات محفوظة في قاعدة جاهز على Supabase. '
+    + 'صدّر نسخة JSON تحتفظ بيها، أو حدّث البيانات من القاعدة لو حد عدّل من صفحة الأدمن.</div>'
     + '<div class="act">'
     + '<button class="btn primary" onclick="exportData()">تنزيل نسخة البيانات (JSON)</button>'
-    + '<label class="btn" style="cursor:pointer">استيراد ملف بيانات'
-    + '<input type="file" accept=".json,application/json" style="display:none" onchange="importData(this)"></label>'
-    + '<button class="btn danger" onclick="restoreDefaults()">استرجاع البيانات الافتراضية</button>'
+    + '<button class="btn" onclick="loadAndRender();toast(\'بيتم تحديث البيانات من القاعدة…\')">تحديث البيانات من القاعدة</button>'
     + '</div></div>'
 
     + '<div class="card"><h3>تقرير الأنظمة والأسعار</h3>'
@@ -41,7 +39,8 @@ function vSettings(){
       }).join("")
     + '</tbody></table></div>'
     + '<div class="mfoot"><button class="btn" onclick="window.print()">🖨️ طباعة التقرير</button></div></div>'
-    + '</div>';
+    + '</div>'
+    + '<div class="mut" style="text-align:center;font-size:11.5px">إصدار الداشبورد ' + VERSION + '</div>';
 }
 function exportData(){
   var blob = new Blob([JSON.stringify(DB,null,2)], {type:"application/json"});
@@ -52,22 +51,4 @@ function exportData(){
   URL.revokeObjectURL(a.href);
   logAct("اتصدّرت نسخة من بيانات الداشبورد");
   toast("اتنزلت نسخة البيانات ✅");
-}
-function importData(input){
-  var file = input.files && input.files[0]; if(!file) return;
-  var reader = new FileReader();
-  reader.onload = function(){
-    try{
-      var data = JSON.parse(reader.result);
-      if(!data.clients || !data.systems) throw new Error("bad file");
-      DB = data; save(); render();
-      toast("اتستوردت البيانات ✅");
-    }catch(e){ toast("الملف ده مش ملف بيانات داشبورد صحيح"); }
-  };
-  reader.readAsText(file);
-}
-function restoreDefaults(){
-  if(!confirm("استرجاع البيانات التجريبية الافتراضية؟ تعديلاتك الحالية في النسخة التجريبية هتتمسح.")) return;
-  DB = seed(); save(); render();
-  toast("رجعنا للبيانات الافتراضية");
 }
