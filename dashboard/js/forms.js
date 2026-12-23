@@ -106,18 +106,20 @@ function toggleFeature(id, on){
   if(on){ if(inPlan) draft.features.push(id); else draft.addons.push(id); }
   renderClientModal();
 }
-function saveClient(andProvision){
+async function saveClient(andProvision){
   if(!draft.name.trim()){ toast("اكتب اسم العميل الأول"); return; }
   var isNew = !draft.id;
-  if(isNew) draft.id = uid();
   var trialId = draft.trialId; delete draft.trialId;
+  try{ await apiSaveClient(draft); }
+  catch(err){ apiErr("مش قادر أحفظ العميل", err); return; }
   var i = DB.clients.findIndex(function(x){ return x.id===draft.id; });
   if(i>=0) DB.clients[i]=draft; else DB.clients.unshift(draft);
   if(trialId){
     var t=DB.trials.find(function(x){ return x.id===trialId; });
     if(t) t.status="converted";
+    apiUpdateTrial(trialId, "converted");
   }
-  save(); closeModal();
+  closeModal();
   logAct((isNew ? "اتضاف عميل " : "اتعدل عميل ") + draft.name
     + " ("+(draft.type==="shared"?"Shared":"Dedicated")+" · "+sysById(draft.system).name+")");
   location.hash = "#/" + draft.type;
@@ -125,10 +127,12 @@ function saveClient(andProvision){
   toast(isNew ? "اتضاف العميل "+draft.name : "اتحفظت تعديلات "+draft.name);
   if(andProvision) provision(draft.id);
 }
-function deleteClient(){
-  if(!confirm("حذف العميل "+draft.name+" نهائيًا من الداشبورد؟ مدفوعاته هتفضل مسجلة.")) return;
+async function deleteClient(){
+  if(!confirm("حذف اشتراك العميل "+draft.name+" نهائيًا؟ مدفوعاته هتفضل مسجلة.")) return;
+  try{ await apiDeleteClient(draft); }
+  catch(err){ apiErr("مش قادر أحذف العميل", err); return; }
   DB.clients = DB.clients.filter(function(x){ return x.id!==draft.id; });
-  save(); closeModal(); render();
+  closeModal(); render();
   logAct("اتحذف عميل "+draft.name);
   toast("اتحذف العميل");
 }
@@ -170,16 +174,20 @@ function renderRenew(){
     + '<button class="btn primary" onclick="doRenew()">تأكيد التجديد وتسجيل الدفع</button>'
     + '<button class="btn" onclick="closeModal()">إلغاء</button></div>';
 }
-function doRenew(){
+async function doRenew(){
   var c=DB.clients.find(function(x){ return x.id===renewDraft.clientId; }); if(!c) return;
   var base=new Date(Math.max(new Date(), new Date(c.end)));
   base.setMonth(base.getMonth()+renewDraft.months);
   c.end = base.toISOString().slice(0,10);
   if(c.status!=="suspended") c.status="active";
-  DB.payments.unshift({id:uid(), clientId:c.id, amount:renewDraft.amount,
+  var pay = {id:uid(), clientId:c.id, amount:renewDraft.amount,
     method:renewDraft.method, date:new Date().toISOString().slice(0,10),
-    note:"تجديد "+renewDraft.months+" شهر"});
-  save(); closeModal(); render();
+    note:"تجديد "+renewDraft.months+" شهر"};
+  DB.payments.unshift(pay);
+  apiUpdateProduct(c.id, {ends_at:c.end, status:c.status});
+  var payId = await apiInsertPayment(pay);
+  if(payId) pay.id = payId;
+  closeModal(); render();
   logAct("اتجدد اشتراك "+c.name+" لحد "+c.end+" ("+money(renewDraft.amount)+")");
   toast("اتجدد اشتراك "+c.name+" لحد "+c.end);
 }
@@ -232,13 +240,16 @@ function renderSystemModal(){
     + (isNew ? "حفظ وتوليد صفحة النظام" : "حفظ التعديلات") + '</button>'
     + '<button class="btn" onclick="closeModal()">إلغاء</button></div>';
 }
-function saveSystem(){
+async function saveSystem(){
   if(!sysDraft.name.trim()){ toast("اكتب اسم النظام"); return; }
   if(!sysDraft.id.trim()){ toast("اكتب رابط الصفحة بالإنجليزي (slug)"); return; }
   var i = DB.systems.findIndex(function(x){ return x.id===sysDraft.id; });
   var isNew = i < 0;
+  if(!isNew) sysDraft.dbId = DB.systems[i].dbId;
+  try{ await apiSaveSystem(sysDraft); }
+  catch(err){ apiErr("مش قادر أحفظ النظام", err); return; }
   if(isNew) DB.systems.push(sysDraft); else DB.systems[i] = sysDraft;
-  save(); closeModal();
+  closeModal();
   logAct((isNew ? "اتضاف نظام جديد: " : "اتعدل نظام ") + sysDraft.name);
   toast(isNew ? "اتولدت صفحة "+sysDraft.name+" ✅" : "اتحفظت تعديلات "+sysDraft.name);
   openSystemPage(sysDraft.id);
@@ -280,12 +291,15 @@ function renderTrialModal(manual){
     + '<button class="btn primary" onclick="saveTrial()">إرسال طلب التجربة</button>'
     + '<button class="btn" onclick="closeModal()">إلغاء</button></div>';
 }
-function saveTrial(){
+async function saveTrial(){
   if(!trialDraft.name.trim() || !trialDraft.phone.trim()){
     toast("اكتب الاسم ورقم الموبايل"); return;
   }
-  DB.trials.unshift(Object.assign({id:uid(), date:new Date().toISOString().slice(0,10), status:"new"}, trialDraft));
-  save(); closeModal();
+  var row = Object.assign({id:uid(), date:new Date().toISOString().slice(0,10), status:"new"}, trialDraft);
+  try{ row.id = await apiSaveTrial(trialDraft); }
+  catch(err){ apiErr("مش قادر أبعت طلب التجربة", err); return; }
+  DB.trials.unshift(row);
+  closeModal();
   logAct("طلب تجربة جديد: "+trialDraft.name+" ("+sysById(trialDraft.system).name+")");
   toast("وصل طلب التجربة ✅ هتلاقيه في تبويب طلبات التجربة");
   if(curView!=="syspage") render();
@@ -312,11 +326,14 @@ function openTicket(){
     + '<button class="btn" onclick="closeModal()">إلغاء</button></div>';
   document.getElementById("overlay").classList.add("on");
 }
-function saveTicket(){
+async function saveTicket(){
   if(!ticketDraft.title.trim()){ toast("اكتب عنوان المشكلة"); return; }
-  DB.tickets.unshift(Object.assign(
-    {id:uid(), date:new Date().toISOString().slice(0,10), status:"open"}, ticketDraft));
-  save(); closeModal(); render();
+  var row = Object.assign(
+    {id:uid(), date:new Date().toISOString().slice(0,10), status:"open"}, ticketDraft);
+  try{ row.id = await apiSaveTicket(ticketDraft); }
+  catch(err){ apiErr("مش قادر أفتح التذكرة", err); return; }
+  DB.tickets.unshift(row);
+  closeModal(); render();
   logAct("اتفتحت تذكرة دعم: "+ticketDraft.title);
   toast("اتفتحت التذكرة ("+sysById(ticketDraft.system).name+")");
 }

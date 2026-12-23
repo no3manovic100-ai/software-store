@@ -1,7 +1,7 @@
 "use strict";
 /* ===== جاهز · داشبورد الإدارة (نسخة تجريبية) =====
    البيانات وهمية ومحفوظة في متصفحك بس. كل تبويب في ملف لوحده جوه js/views */
-var VERSION = "2026-12-23.6";
+var VERSION = "2026-12-23.7";
 
 var PLANS = {
   basic:{name:"أساسية",   price:99},
@@ -61,7 +61,21 @@ var FEATURES = {
     {id:"reports_adv",name:"تقارير متقدمة",desc:"احتفاظ بالأعضاء ونمو الاشتراكات",plan:"full",addonPrice:40}
   ]
 };
-function featuresOf(sysId){ return FEATURES[sysId] || FEATURES.supermarket; }
+FEATURES.clothes = FEATURES.clothing;
+var GENERIC_FEATURES = [
+  {id:"pos",name:"الكاشير ونقطة البيع",desc:"بيع وفواتير وطباعة",plan:"basic"},
+  {id:"inventory",name:"المخزون والأصناف",desc:"أصناف وكميات وتنبيه نفاد",plan:"basic"},
+  {id:"customers",name:"العملاء والأرصدة",desc:"آجل وكشف حساب",plan:"basic"},
+  {id:"reports_basic",name:"تقارير أساسية",desc:"مبيعات اليوم والوردية",plan:"basic"},
+  {id:"suppliers",name:"الموردين والمشتريات",desc:"فواتير شراء ومدفوعات",plan:"pro",addonPrice:40},
+  {id:"offers",name:"العروض والخصومات",desc:"عروض وخصومات تلقائية",plan:"pro",addonPrice:30},
+  {id:"multi_cashier",name:"أكتر من كاشير",desc:"مستخدمين وصلاحيات وورديات",plan:"pro",addonPrice:40},
+  {id:"reports_adv",name:"تقارير متقدمة",desc:"أرباح ومقارنات",plan:"pro",addonPrice:30},
+  {id:"delivery",name:"الدليفري الأونلاين",desc:"صفحة طلبات وتتبع أوردرات",plan:"full",addonPrice:70},
+  {id:"multi_store",name:"أكتر من فرع",desc:"فروع وتحويلات مخزون",plan:"full",addonPrice:60},
+  {id:"loyalty",name:"نقاط ولاء",desc:"نقاط ومكافآت للعملاء",plan:"full",addonPrice:30}
+];
+function featuresOf(sysId){ return FEATURES[sysId] || GENERIC_FEATURES; }
 
 var STATUS = {
   trial:{n:"تجربة",c:"b-blue"}, active:{n:"شغال",c:"b-green"},
@@ -73,73 +87,12 @@ var PROV = {
   working:{n:"بيتجهز",c:"b-blue"}, ready:{n:"جاهز",c:"b-green"}, failed:{n:"التجهيز وقف",c:"b-red"}
 };
 
-function seed(){
-  var t=new Date();
-  function d(off){var x=new Date(t);x.setDate(x.getDate()+off);return x.toISOString().slice(0,10)}
-  return {
-    systems:[
-      {id:"clothing",name:"كاشير الملابس",owner:"روني",icon:"👕",category:"محلات ملابس",
-       priceM:99,priceY:990,trialDays:14,version:"2026-12-22.21",status:"active",visible:true,order:1,
-       desc:"سيستم كاشير ومخزون لمحلات الملابس: موديلات بمقاسات وألوان، بيع ومرتجعات، عملاء وآجل، وتقارير موسمية. بيشتغل على الموبايل والكمبيوتر وبيزامن على السيرفر.",
-       appUrl:"https://no3manovic100-ai.github.io/software-store/clothing-pos/",backendRef:"clothing-pos",
-       shots:["🧾|شاشة الكاشير","👗|الموديلات والمقاسات","📦|المخزون","📊|تقارير الموسم"]},
-      {id:"gym",name:"كاشير الجيم",owner:"Hana",icon:"🏋️",category:"جيمات ونوادي",
-       priceM:99,priceY:990,trialDays:14,version:"2026-12-23.4",status:"active",visible:true,order:2,
-       desc:"سيستم إدارة جيم كامل للإدارة والاستقبال: أعضاء واشتراكات وحضور وتحصيل ومديونيات، جدول كلاسات ومدربين وPT، ورسائل واتساب للأعضاء.",
-       appUrl:"https://no3manovic100-ai.github.io/software-store/gym/",backendRef:"gym-system",
-       shots:["🏠|الشاشة الرئيسية","✅|تسجيل الحضور","👤|ملف العضو","💳|التحصيل والمديونيات","🗓️|جدول الكلاسات","📈|التقارير"]},
-      {id:"supermarket",name:"كاشير السوبر ماركت",owner:"النُص",icon:"🛒",category:"سوبر ماركت وبقالة",
-       priceM:99,priceY:990,trialDays:14,version:"2026-12-23.1",status:"active",visible:true,order:3,
-       desc:"سيستم كاشير سوبر ماركت سريع: بيع بالباركود وطباعة حرارية، مخزون وموردين وعروض، وصفحة دليفري أونلاين العميل يطلب منها وتوصلك الأوردرات على الكاشير.",
-       appUrl:"https://no3manovic100-ai.github.io/software-store/pos/",backendRef:"usvjempuolhcfqokssby",
-       shots:["🧾|شاشة الكاشير","🛵|صفحة الدليفري","🏷️|العروض","📦|المخزون والموردين","📊|التقارير"]}
-    ],
-    clients:[
-      {id:"c1",name:"محل النور للملابس",phone:"01000000001",email:"",type:"shared",system:"clothing",plan:"pro",
-       features:["pos","variants","customers","reports_basic","suppliers","offers","barcode_labels","multi_cashier","season_reports"],
-       addons:[],customPrice:"",start:d(-40),end:d(20),status:"active",graceDays:5,loginCode:"clothing-nour",notes:""},
-      {id:"c2",name:"سوبر ماركت البركة",phone:"01000000002",email:"",type:"dedicated",system:"supermarket",plan:"pro",
-       features:["pos","inventory","customers","reports_basic","suppliers","offers","price_labels","cash_expenses","customer_statement","excel_import","multi_cashier"],
-       addons:["delivery"],customPrice:"",start:d(-25),end:d(5),status:"active",graceDays:5,
-       gmail:"client.supermarket@gmail.com",github:"https://github.com/client-supermarket",
-       supabase:"https://supabase.com/dashboard/project/xxxx",liveUrl:"https://client-supermarket.github.io/pos/",
-       version:"2026-12-22.21",prov:"ready",loginCode:"",notes:""},
-      {id:"c3",name:"جيم باور",phone:"01000000003",email:"",type:"shared",system:"gym",plan:"basic",
-       features:["members","attendance","payments","reports_basic"],addons:["whatsapp"],customPrice:"",
-       start:d(-10),end:d(4),status:"trial",graceDays:3,loginCode:"gym-power",notes:""},
-      {id:"c4",name:"ملابس ستايل",phone:"01000000004",email:"",type:"dedicated",system:"clothing",plan:"full",
-       features:featuresOf("clothing").map(function(f){return f.id}),addons:[],customPrice:"",
-       start:d(-70),end:d(-2),status:"active",graceDays:5,gmail:"",github:"",supabase:"",liveUrl:"",
-       version:"",prov:"queued",loginCode:"",notes:""}
-    ],
-    trials:[
-      {id:"t1",name:"محل السلام",phone:"01000000005",system:"supermarket",plan:"pro",date:d(-1),status:"new",source:"الموقع",notes:"عايز دليفري"},
-      {id:"t2",name:"جيم فتنس",phone:"01000000006",system:"gym",plan:"basic",date:d(-3),status:"new",source:"واتساب",notes:""}
-    ],
-    payments:[
-      {id:"p1",clientId:"c1",amount:169,method:"تحويل",date:d(-40),note:"اشتراك شهري"},
-      {id:"p2",clientId:"c2",amount:239,method:"كاش",date:d(-25),note:"احترافية + دليفري"},
-      {id:"p3",clientId:"c4",amount:250,method:"تحويل",date:d(-70),note:"اشتراك شهري"}
-    ],
-    tickets:[
-      {id:"k1",title:"الطابعة مش بتطبع من الكاشير",system:"supermarket",client:"سوبر ماركت البركة",date:d(-1),status:"open"},
-      {id:"k2",title:"عايز يضيف مدرب جديد",system:"gym",client:"جيم باور",date:d(-4),status:"closed"}
-    ],
-    activity:[
-      {text:"اتضاف عميل Dedicated: سوبر ماركت البركة",date:d(-25)},
-      {text:"طلب تجربة جديد من الموقع: محل السلام",date:d(-1)}
-    ],
-    settings:{storeName:"جاهز",slug:"jahiz",currency:"EGP",desc:"أنظمة كاشير وإدارة جاهزة لنشاطك",
-      whatsapp:"01000064045",email:"",adminUser:"admin",recoveryEmail:"",trialDays:14,
-      supportHours:"يوميًا من 10 صباحًا لـ 10 مساءً",payMethods:"كاش، تحويل بنكي، انستاباي، محفظة"}
-  };
-}
-
-var DB_KEY = "jahiz_dashboard_v2";
-var DB;
-try{ DB = JSON.parse(localStorage.getItem(DB_KEY)) || null; }catch(e){ DB = null; }
-if(!DB || !DB.clients || !DB.systems){ DB = seed(); save(); }
-function save(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){} }
+var DB = {systems:[], clients:[], trials:[], payments:[], tickets:[], activity:[],
+  settings:{storeName:"جاهز",slug:"jahiz",currency:"EGP",desc:"أنظمة كاشير وإدارة جاهزة لنشاطك",
+    whatsapp:"",email:"",adminUser:"",recoveryEmail:"",trialDays:14,
+    supportHours:"",payMethods:""}};
+var LOADED = false;
+function save(){ /* البيانات الحقيقية بتتحفظ في Supabase من js/api.js */ }
 
 function uid(){ return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -164,7 +117,8 @@ function clientPrice(c){
 }
 function logAct(text){
   DB.activity.unshift({text:text, date:new Date().toISOString().slice(0,10)});
-  DB.activity = DB.activity.slice(0,30); save();
+  DB.activity = DB.activity.slice(0,30);
+  if(typeof apiLog === "function") apiLog(text);
 }
 function toast(msg){
   var t=document.getElementById("toast");
@@ -268,7 +222,8 @@ function renderBottomNav(){
         return '<button class="more-item'+(on?" on":"")+'" onclick="closeMore();go(\''+v.id+'\')">'
           + '<span>'+v.icon+' '+v.name+'</span>'
           + (cnt!=="" && cnt>0 ? '<span class="cnt">'+cnt+'</span>' : "") + '</button>';
-      }).join("");
+      }).join("")
+    + '<div class="mut" style="text-align:center;padding:10px 0 2px;font-size:11px">إصدار الداشبورد ' + VERSION + '</div>';
 }
 function toggleMore(){ document.getElementById("moreSheet").classList.toggle("on"); }
 function closeMore(){
@@ -276,23 +231,67 @@ function closeMore(){
   if(ms) ms.classList.remove("on");
 }
 
-/* ===== دخول تجريبي + وضع ليلي ===== */
-function doLogin(e){
+/* ===== تسجيل الدخول الحقيقي (نفس حساب admin) + وضع ليلي ===== */
+function normalizeUsername(v){
+  var u = String(v||"").trim().toLowerCase();
+  if(u.slice(-14)==="@shaghal.local") u = u.slice(0,-14);
+  if(u.slice(-10)==="@gmail.com") u = u.slice(0,-10);
+  return u;
+}
+async function doLogin(e){
   e.preventDefault();
   var remember = document.getElementById("loginRemember").checked;
-  try{ (remember?localStorage:sessionStorage).setItem("jahiz_demo_auth","1"); }catch(err){}
+  try{ localStorage.setItem("jahiz_remember", remember ? "1" : "0"); }catch(err){}
+  initApi();
+  var username = normalizeUsername(document.getElementById("loginUser").value);
+  var pass = document.getElementById("loginPass").value;
+  var errEl = document.getElementById("loginError");
+  errEl.textContent = "جاري تسجيل الدخول…";
+  var emails = [];
+  if(username==="no3manovic") emails.push("no3manovic@gmail.com");
+  emails.push(username + "@shaghal.local");
+  var res = null;
+  for(var i=0;i<emails.length;i++){
+    res = await sb.auth.signInWithPassword({email:emails[i], password:pass});
+    if(!res.error) break;
+  }
+  if(!res || res.error){
+    errEl.textContent = "تسجيل الدخول فشل: اسم المستخدم أو كلمة السر غلط.";
+    return false;
+  }
+  try{ localStorage.setItem("jahiz_admin_username", username); }catch(err){}
   document.getElementById("loginWrap").classList.remove("on");
-  toast("أهلًا بيك في داشبورد جاهز (نسخة تجريبية)");
+  await loadAndRender();
+  toast("أهلًا بيك في داشبورد جاهز");
   return false;
 }
-function signOut(){
-  try{ localStorage.removeItem("jahiz_demo_auth"); sessionStorage.removeItem("jahiz_demo_auth"); }catch(e){}
+async function forgotPassword(){
+  var username = normalizeUsername(document.getElementById("loginUser").value);
+  var errEl = document.getElementById("loginError");
+  if(username !== "no3manovic"){
+    errEl.textContent = "اكتب اسم المستخدم الأول، ولو له إيميل استرداد هيوصله لينك إعادة تعيين.";
+    return;
+  }
+  initApi();
+  await sb.auth.resetPasswordForEmail("no3manovic@gmail.com",
+    {redirectTo: location.href.split("#")[0]});
+  errEl.textContent = "لو البيانات صح، هيوصلك لينك إعادة تعيين كلمة السر على إيميل الاسترداد.";
+}
+async function signOut(){
+  if(sb) await sb.auth.signOut();
   document.getElementById("loginWrap").classList.add("on");
 }
-function setDarkBtn(dark){
-  var b=document.getElementById("darkBtn");
-  if(b) b.innerHTML = '<span class="sb-ic">'+(dark?"☀️":"🌙")+'</span>'
-    + '<span class="sb-lbl">'+(dark?"الوضع النهاري":"الوضع الليلي")+'</span>';
+async function loadAndRender(){
+  document.getElementById("view").innerHTML = '<div class="empty">جاري تحميل البيانات من قاعدة جاهز…</div>';
+  try{
+    await loadAll();
+    LOADED = true;
+    route();
+  }catch(err){
+    document.getElementById("view").innerHTML =
+      '<div class="card"><h3>مش قادر أحمّل البيانات</h3><div class="mut">'+esc(err.message||err)+'</div>'
+      + '<div class="mfoot"><button class="btn primary" onclick="loadAndRender()">حاول تاني</button></div></div>';
+  }
 }
 function toggleDark(){
   document.body.classList.toggle("dark");
@@ -301,15 +300,17 @@ function toggleDark(){
   setDarkBtn(dark);
 }
 
-function init(){
+async function init(){
   try{
     if(localStorage.getItem("jahiz_dark")==="1"){
       document.body.classList.add("dark");
       setDarkBtn(true);
     }
-    if(!localStorage.getItem("jahiz_demo_auth") && !sessionStorage.getItem("jahiz_demo_auth"))
-      document.getElementById("loginWrap").classList.add("on");
+    var savedUser = localStorage.getItem("jahiz_admin_username");
+    if(savedUser) document.getElementById("loginUser").value = savedUser;
   }catch(e){}
+  var vf = document.getElementById("verFoot");
+  if(vf) vf.textContent = "إصدار الداشبورد " + VERSION;
   document.getElementById("overlay").addEventListener("click", function(e){
     if(e.target===this) closeModal();
   });
@@ -317,6 +318,26 @@ function init(){
     if(["shared","dedicated","subs"].indexOf(curView) < 0){ location.hash = "#/subs"; }
     else render();
   });
-  window.addEventListener("hashchange", route);
-  route();
+  window.addEventListener("hashchange", function(){ if(LOADED) route(); });
+  initApi();
+  /* لينك إعادة تعيين كلمة السر */
+  if(/type=recovery/.test(location.hash || "")){
+    document.getElementById("loginWrap").classList.add("on");
+    document.getElementById("loginError").textContent =
+      "ده لينك إعادة تعيين كلمة السر. اكتب كلمة السر الجديدة ودوس تسجيل الدخول بعد ما تغيرها من اللينك.";
+  }
+  var sess = await sb.auth.getSession();
+  if(sess && sess.data && sess.data.session){
+    document.getElementById("loginWrap").classList.remove("on");
+    await loadAndRender();
+  }else{
+    document.getElementById("loginWrap").classList.add("on");
+    /* الأنظمة ظاهرة للعامة، نحمّلها عشان صفحة أي نظام تشتغل قبل الدخول */
+    try{
+      var r = await sb.from("systems").select("*").order("sort_order",{ascending:true});
+      if(!r.error) DB.systems = (r.data||[]).map(mapSystem);
+    }catch(e){}
+    LOADED = true;
+    route();
+  }
 }
