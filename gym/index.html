@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>سيستم إدارة الجيم — جيم الأبطال</title>
+<title>سيستم إدارة الجيم</title>
 <meta name="description" content="سيستم إدارة جيم عربي: أعضاء واشتراكات وحضور وتحصيل وكلاسات ونقطة بيع وتقارير.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0C0E0A">
@@ -114,11 +114,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <script>try{var t=localStorage.getItem('gym-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="bg-background text-on-background font-body antialiased">
-<div class="app-shell">
+<div class="app-shell" id="appShell" hidden>
   <aside id="sidebar" class="bg-surface border-l border-outline-variant">
     <div class="brand">
       <div class="brand-icon"><span class="material-symbols-outlined">fitness_center</span></div>
-      <div><div class="brand-name">جيم الأبطال</div><div class="brand-sub">سيستم إدارة الجيم</div></div>
+      <div><div class="brand-name" id="brandName">سيستم إدارة الجيم</div><div class="brand-sub">سيستم إدارة الجيم</div></div>
       <button id="closeSidebar" class="icon-btn only-mobile" aria-label="إغلاق القائمة"><span class="material-symbols-outlined">close</span></button>
     </div>
     <nav aria-label="القائمة الرئيسية" class="main-nav">
@@ -140,15 +140,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <a href="#/add-member" data-nav="add-member" class="nav-link"><span class="material-symbols-outlined">person_add_alt</span><span>إضافة عضو</span></a>
     </nav>
     <div class="sidebar-foot">
-      <div class="user-row"><div class="avatar">م</div><div><div class="user-name">محمد</div><div class="user-role">مالك</div></div></div>
-      <div class="version">الإصدار <span dir="ltr">2026-12-23.2</span></div>
+      <div class="user-row"><div class="avatar" id="userAvatar">؟</div><div><div class="user-name" id="userName">—</div><div class="user-role" id="userRole">—</div></div><button id="logoutBtn" class="icon-btn" type="button" aria-label="تسجيل خروج" title="تسجيل خروج" style="margin-inline-start:auto"><span class="material-symbols-outlined">logout</span></button></div>
+      <div class="version">الإصدار <span dir="ltr">2026-12-23.3</span></div>
     </div>
   </aside>
   <div id="scrim" hidden></div>
   <div class="content-col">
     <header class="topbar bg-surface border-b border-outline-variant">
       <button id="openSidebar" class="icon-btn only-mobile" aria-label="فتح القائمة"><span class="material-symbols-outlined">menu</span></button>
-      <button class="branch-btn" type="button"><span class="material-symbols-outlined">storefront</span><span>جيم الأبطال — فرع مدينة نصر</span><span class="material-symbols-outlined">expand_more</span></button>
+      <button class="branch-btn" type="button"><span class="material-symbols-outlined">storefront</span><span id="branchLabel">—</span><span class="material-symbols-outlined">expand_more</span></button>
       <label class="global-search"><span class="material-symbols-outlined">search</span><input id="globalSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو الكود…"></label>
       <div class="theme-toggle" role="group" aria-label="الثيم">
         <button type="button" data-theme-btn="light">فاتح</button>
@@ -159,9 +159,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <main id="screen" class="screen-main" tabindex="-1"></main>
   </div>
 </div>
+
+<section id="loginScreen" class="login-screen" hidden>
+  <div class="login-card">
+    <div class="brand-icon login-icon"><span class="material-symbols-outlined">fitness_center</span></div>
+    <h1>سيستم إدارة الجيم</h1>
+    <p class="muted">سجل دخولك عشان تدير الجيم بتاعك: أعضاء واشتراكات وحضور وتحصيل.</p>
+    <div class="theme-toggle login-theme" role="group" aria-label="الثيم">
+      <button type="button" data-theme-btn="light">فاتح</button>
+      <button type="button" data-theme-btn="dark">غامق</button>
+    </div>
+    <form id="loginForm">
+      <label class="field"><span>الإيميل</span><input id="loginEmail" type="email" dir="ltr" autocomplete="username" required placeholder="you@gym.com"></label>
+      <label class="field"><span>الباسورد</span><input id="loginPassword" type="password" dir="ltr" autocomplete="current-password" required></label>
+      <p id="loginError" class="login-error" hidden></p>
+      <button id="loginBtn" class="btn btn-primary btn-block" type="submit">تسجيل الدخول</button>
+    </form>
+    <p class="muted login-demo">عايز تتفرج الأول؟ <a href="demo/">نسخة الشرح والعرض</a> ببيانات تجريبية ومن غير تسجيل دخول.</p>
+    <div class="version">الإصدار <span dir="ltr">2026-12-23.3</span></div>
+  </div>
+</section>
 <div id="toast" role="status" hidden></div>
 <script src="js/config.js"></script>
-<script src="js/screens.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

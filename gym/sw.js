@@ -1,8 +1,8 @@
 /* عامل الخدمة — بيخلي السيستم يفتح من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD. */
-var BUILD = "2026-12-23.2";
+var BUILD = "2026-12-23.3";
 var CACHE = "gym-" + BUILD;
-var PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./js/config.js", "./js/screens.js", "./js/app.js"];
+var PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./js/config.js", "./js/app.js"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));
 });
