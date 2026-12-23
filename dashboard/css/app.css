@@ -108,6 +108,11 @@ label.f{display:block;font-size:13px;font-weight:800;margin-bottom:5px}
 .login-wrap.on{display:flex}
 .login-card{background:var(--card);border-radius:20px;padding:26px;width:400px;max-width:100%}
 .login-card .logo{padding-bottom:6px;color:var(--ink)}
+/* شريط التابات اللي تحت + قائمة المزيد (موبايل بس) */
+.bottom-nav{display:none}
+.more-sheet{display:none}
+.sb-ic{font-size:15px}
+.side-btn{display:flex;align-items:center;justify-content:center;gap:7px}
 /* ---------- tablet ---------- */
 @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
 /* ---------- mobile ---------- */
@@ -116,13 +121,37 @@ label.f{display:block;font-size:13px;font-weight:800;margin-bottom:5px}
   .side{width:100%;height:auto;position:sticky;top:0;z-index:40;padding:8px 10px;flex-direction:row;align-items:center;gap:8px}
   .logo{padding:0;flex:none}.logo .mark{width:34px;height:34px;font-size:16px}
   .logo-txt b{font-size:16px}.logo-txt span{display:none}
-  .nav{flex-direction:row;overflow-x:auto;flex:1;gap:6px;scrollbar-width:none;padding:2px}
-  .nav::-webkit-scrollbar{display:none}
-  .nav button{width:auto;flex:none;white-space:nowrap;padding:8px 11px;font-size:13px}
-  .side-foot{margin:0;flex-direction:row;padding:0}
+  .nav{display:none}
+  .side-foot{margin:0;margin-inline-start:auto;flex-direction:row;padding:0;gap:6px}
   .side-foot .mut-light{display:none}
-  .side-btn{padding:8px 10px;font-size:12px;white-space:nowrap}
-  .main{padding:14px 12px 30px}
+  .side-btn{padding:8px 11px;font-size:16px;white-space:nowrap;border-radius:11px}
+  .sb-lbl{display:none}
+  .sb-ic{font-size:17px;line-height:1}
+  .main{padding:14px 12px 96px}
+  .bottom-nav{display:flex;position:fixed;bottom:0;right:0;left:0;z-index:45;
+    background:var(--card);border-top:1px solid var(--line);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+  .bottom-nav button{flex:1;background:none;border:0;cursor:pointer;color:var(--mut);
+    display:flex;flex-direction:column;align-items:center;gap:1px;
+    padding:6px 2px;border-radius:12px;font-weight:800}
+  .bottom-nav button.on{color:var(--brand2);background:var(--soft)}
+  .bn-ic{font-size:20px;line-height:1.15;position:relative}
+  .bn-cnt{position:absolute;top:-5px;inset-inline-end:-14px;background:var(--orange);color:#fff;
+    font-style:normal;font-size:10px;font-weight:900;border-radius:99px;padding:0 5px;line-height:1.5}
+  .bn-lbl{font-size:11px}
+  .more-sheet{display:block;position:fixed;right:10px;left:10px;bottom:82px;z-index:46;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;
+    box-shadow:0 14px 40px rgba(0,0,0,.2);
+    transform:translateY(16px);opacity:0;pointer-events:none;transition:.18s ease}
+  .more-sheet.on{transform:none;opacity:1;pointer-events:auto}
+  .more-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .more-item{width:100%;display:flex;justify-content:space-between;align-items:center;
+    background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;
+    padding:13px 8px;font-size:15px;font-weight:800;color:var(--ink);text-align:right}
+  .more-item:last-child{border-bottom:0}
+  .more-item.on{color:var(--brand2)}
+  .more-item .cnt{background:var(--soft);border-radius:99px;padding:0 9px;font-size:12px}
   .top h1{font-size:20px}
   .top-actions{width:100%}
   .search{flex:1;min-width:0}
