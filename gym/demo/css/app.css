@@ -68,9 +68,9 @@
   --c-on-error-container:127 29 29;
 }
 
-*{box-sizing:border-box}html,body{margin:0}body{min-height:100vh}
+*{box-sizing:border-box}html,body{margin:0;max-width:100%;overflow-x:clip}body{min-height:100vh;width:100%}
 .material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;font-size:20px}
-.app-shell{display:flex;min-height:100vh}
+.app-shell{display:flex;min-height:100vh;width:100%;max-width:100vw}
 #sidebar{width:240px;shrink:0;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40}
 .brand{display:flex;align-items:center;gap:10px;padding:16px}
 .brand-icon{width:36px;height:36px;border-radius:8px;background:rgb(var(--c-primary));color:rgb(var(--c-on-primary));display:flex;align-items:center;justify-content:center}
@@ -98,13 +98,24 @@
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35}
 @media(max-width:900px){
   .only-mobile{display:flex}
-  #sidebar{position:fixed;inset-inline-start:0;top:0;transform:translateX(105%);transition:transform .25s}
-  [dir="rtl"] #sidebar{transform:translateX(105%)}
-  #sidebar.open{transform:none}
+  body.drawer-open{overflow:hidden}
+  /* الدرج مخفي بره الشاشة تمامًا (يمين في RTL) ومش بيأثر على عرض المحتوى */
+  #sidebar{position:fixed;inset-inline-start:0;top:0;bottom:0;height:100dvh;width:min(280px,85vw);z-index:50;transform:translateX(110%);visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility 0s .25s;box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+  #sidebar.open{transform:none;visibility:visible;pointer-events:auto;transition:transform .25s ease}
+  #scrim{z-index:45}
   #closeSidebar{margin-inline-start:auto}
+  .content-col{width:100%;max-width:100vw}
+  .topbar{padding:8px 12px;gap:8px}
   .global-search{display:none}
-  .branch-btn span:nth-child(2){display:none}
-  .screen-main{padding:14px}
+  .branch-btn{padding:6px 8px}
+  .branch-btn span:nth-child(2),.branch-btn span:nth-child(3){display:none}
+  .theme-toggle button{padding:5px 10px}
+  .screen-main{padding:14px 12px;overflow-x:clip}
+  .screen-main>*{max-width:100%;min-width:0}
   .screen-main .grid{grid-template-columns:1fr!important}
   .screen-main [class*="col-span"]{grid-column:auto!important}
+  .screen-main .flex{flex-wrap:wrap}
+  .screen-main .flex>*{min-width:0}
+  .screen-main img,.screen-main svg{max-width:100%}
+  .demo-banner{width:100%;max-width:100vw}
 }
