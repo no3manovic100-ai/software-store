@@ -85,6 +85,41 @@ label.f{display:block;font-size:13px;font-weight:800;margin-bottom:5px}
 .mfoot{display:flex;gap:8px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
 .toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%);background:#12351b;color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;font-size:14px;display:none;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 a{color:var(--brand);font-weight:700;text-decoration:none}
+/* ---------- mobile ---------- */
+@media(max-width:760px){
+  .layout{flex-direction:column}
+  .side{width:100%;height:auto;position:sticky;top:0;z-index:40;padding:10px 12px;flex-direction:row;align-items:center;gap:10px}
+  .logo{padding:0;flex:none}.logo .mark{width:36px;height:36px;font-size:17px}
+  .logo div{display:block}.logo b{font-size:17px}.logo span{display:none}
+  .side .foot{display:none}
+  .nav{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{width:auto;flex:none;white-space:nowrap;padding:8px 12px;font-size:13.5px;justify-content:center;gap:6px}
+  .nav .lbl{display:inline}
+  .main{padding:14px 12px 28px}
+  .top{gap:8px}.top h1{font-size:20px}.top .sp{display:none}
+  .search{min-width:0;flex:1 1 160px}
+  .top .btn.primary{flex:none}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{padding:12px}.kpi .v{font-size:21px}
+  .card{padding:12px;border-radius:14px}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+  .tblwrap table{min-width:620px}
+  th,td{padding:8px 6px;font-size:13px}
+  .revrow{flex-wrap:wrap}
+  .filters select{flex:1}
+  .overlay{padding:8px}
+  .modal{padding:16px 14px;border-radius:16px}
+  .frm{gap:10px}
+  .seg{flex-direction:column}
+  .checks{grid-template-columns:1fr}
+  .totalbox{flex-direction:column;align-items:flex-start}
+  .mfoot .btn{flex:1}
+  .syscard{gap:10px}.sysicon{width:44px;height:44px;font-size:20px}
+  input,select,textarea{font-size:16px}
+  .search{font-size:16px}
+}
+@media(max-width:380px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:18px}.logo div{display:none}}
 </style>
 </head>
 <body>
@@ -116,7 +151,7 @@ a{color:var(--brand);font-weight:700;text-decoration:none}
 
 <script>
 "use strict";
-var VERSION="2026-12-23.1";
+var VERSION="2026-12-23.2";
 var SYSTEMS={
   clothing:{name:"كاشير الملابس",owner:"روني",icon:"👕",latest:"2026-12-22.21"},
   gym:{name:"كاشير الجيم",owner:"Hana",icon:"🏋️",latest:"—"},
