@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سيستم إدارة الجيم — نسخة شرح وعرض</title>
+<meta name="description" content="نسخة شرح وعرض لسيستم إدارة جيم عربي: أعضاء واشتراكات وحضور وتحصيل وكلاسات ونقطة بيع وتقارير.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0C0E0A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23A3E635'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E🏋️%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': 'rgb(var(--c-primary) / <alpha-value>)',
+        'on-primary': 'rgb(var(--c-on-primary) / <alpha-value>)',
+        'primary-container': 'rgb(var(--c-primary-container) / <alpha-value>)',
+        'on-primary-container': 'rgb(var(--c-on-primary-container) / <alpha-value>)',
+        'secondary': 'rgb(var(--c-secondary) / <alpha-value>)',
+        'on-secondary': 'rgb(var(--c-on-secondary) / <alpha-value>)',
+        'secondary-container': 'rgb(var(--c-secondary-container) / <alpha-value>)',
+        'on-secondary-container': 'rgb(var(--c-on-secondary-container) / <alpha-value>)',
+        'background': 'rgb(var(--c-background) / <alpha-value>)',
+        'on-background': 'rgb(var(--c-on-background) / <alpha-value>)',
+        'surface': 'rgb(var(--c-surface) / <alpha-value>)',
+        'on-surface': 'rgb(var(--c-on-surface) / <alpha-value>)',
+        'surface-container-lowest': 'rgb(var(--c-surface-container-lowest) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--c-surface-container-low) / <alpha-value>)',
+        'surface-container': 'rgb(var(--c-surface-container) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--c-surface-container-high) / <alpha-value>)',
+        'surface-container-highest': 'rgb(var(--c-surface-container-highest) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--c-on-surface-variant) / <alpha-value>)',
+        'outline': 'rgb(var(--c-outline) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--c-outline-variant) / <alpha-value>)',
+        'success': 'rgb(var(--c-success) / <alpha-value>)',
+        'on-success': 'rgb(var(--c-on-success) / <alpha-value>)',
+        'success-container': 'rgb(var(--c-success-container) / <alpha-value>)',
+        'on-success-container': 'rgb(var(--c-on-success-container) / <alpha-value>)',
+        'warning': 'rgb(var(--c-warning) / <alpha-value>)',
+        'on-warning': 'rgb(var(--c-on-warning) / <alpha-value>)',
+        'warning-container': 'rgb(var(--c-warning-container) / <alpha-value>)',
+        'on-warning-container': 'rgb(var(--c-on-warning-container) / <alpha-value>)',
+        'error': 'rgb(var(--c-error) / <alpha-value>)',
+        'on-error': 'rgb(var(--c-on-error) / <alpha-value>)',
+        'error-container': 'rgb(var(--c-error-container) / <alpha-value>)',
+        'on-error-container': 'rgb(var(--c-on-error-container) / <alpha-value>)',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script>try{var t=localStorage.getItem('gym-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+<div style="background:rgb(var(--c-primary));color:rgb(var(--c-on-primary));text-align:center;padding:8px;font-weight:700;font-size:14px">نسخة شرح وعرض — بيانات تجريبية للتوضيح بس، مش السيستم الحقيقي</div>
+<div class="app-shell">
+  <aside id="sidebar" class="bg-surface border-l border-outline-variant">
+    <div class="brand">
+      <div class="brand-icon"><span class="material-symbols-outlined">fitness_center</span></div>
+      <div><div class="brand-name">جيم الأبطال</div><div class="brand-sub">نسخة شرح وعرض للعملاء</div></div>
+      <button id="closeSidebar" class="icon-btn only-mobile" aria-label="إغلاق القائمة"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <nav aria-label="القائمة الرئيسية" class="main-nav">
+        <a href="#/home" data-nav="home" class="nav-link"><span class="material-symbols-outlined">dashboard</span><span>الرئيسية</span></a>
+        <a href="#/checkin" data-nav="checkin" class="nav-link"><span class="material-symbols-outlined">qr_code_scanner</span><span>تسجيل الحضور</span></a>
+        <a href="#/members" data-nav="members" class="nav-link"><span class="material-symbols-outlined">group</span><span>الأعضاء</span></a>
+        <a href="#/member-profile" data-nav="member-profile" class="nav-link"><span class="material-symbols-outlined">person</span><span>ملف العضو</span></a>
+        <a href="#/schedule" data-nav="schedule" class="nav-link"><span class="material-symbols-outlined">calendar_month</span><span>الجدول</span></a>
+        <a href="#/class-roster" data-nav="class-roster" class="nav-link"><span class="material-symbols-outlined">fact_check</span><span>كشف الكلاس</span></a>
+        <a href="#/payments" data-nav="payments" class="nav-link"><span class="material-symbols-outlined">payments</span><span>التحصيل والفلوس</span></a>
+        <a href="#/pos" data-nav="pos" class="nav-link"><span class="material-symbols-outlined">point_of_sale</span><span>نقطة البيع</span></a>
+        <a href="#/leads" data-nav="leads" class="nav-link"><span class="material-symbols-outlined">person_add</span><span>العملاء المحتملون</span></a>
+        <a href="#/whatsapp" data-nav="whatsapp" class="nav-link"><span class="material-symbols-outlined">chat</span><span>رسائل واتساب</span></a>
+        <a href="#/reports" data-nav="reports" class="nav-link"><span class="material-symbols-outlined">bar_chart</span><span>التقارير</span></a>
+        <a href="#/trainers-pt" data-nav="trainers-pt" class="nav-link"><span class="material-symbols-outlined">sports_gymnastics</span><span>المدربون والجلسات الخاصة</span></a>
+        <a href="#/plans" data-nav="plans" class="nav-link"><span class="material-symbols-outlined">card_membership</span><span>الباقات</span></a>
+        <a href="#/staff" data-nav="staff" class="nav-link"><span class="material-symbols-outlined">badge</span><span>الموظفون والصلاحيات</span></a>
+        <a href="#/settings" data-nav="settings" class="nav-link"><span class="material-symbols-outlined">settings</span><span>الإعدادات</span></a>
+        <a href="#/add-member" data-nav="add-member" class="nav-link"><span class="material-symbols-outlined">person_add_alt</span><span>إضافة عضو</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-row"><div class="avatar">م</div><div><div class="user-name">محمد</div><div class="user-role">مالك</div></div></div>
+      <div class="version">الإصدار <span dir="ltr">2026-12-23.3-demo</span></div>
+    </div>
+  </aside>
+  <div id="scrim" hidden></div>
+  <div class="content-col">
+    <header class="topbar bg-surface border-b border-outline-variant">
+      <button id="openSidebar" class="icon-btn only-mobile" aria-label="فتح القائمة"><span class="material-symbols-outlined">menu</span></button>
+      <button class="branch-btn" type="button"><span class="material-symbols-outlined">storefront</span><span>جيم الأبطال — فرع مدينة نصر</span><span class="material-symbols-outlined">expand_more</span></button>
+      <label class="global-search"><span class="material-symbols-outlined">search</span><input id="globalSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو الكود…"></label>
+      <div class="theme-toggle" role="group" aria-label="الثيم">
+        <button type="button" data-theme-btn="light">فاتح</button>
+        <button type="button" data-theme-btn="dark">غامق</button>
+      </div>
+      <button class="icon-btn" type="button" aria-label="التنبيهات"><span class="material-symbols-outlined">notifications</span></button>
+    </header>
+    <main id="screen" class="screen-main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="js/config.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
