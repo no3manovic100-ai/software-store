@@ -1,6 +1,6 @@
 /* عامل الخدمة — بيخلي السيستم يفتح من غير نت بعد أول زيارة.
    أي تعديل في الملفات لازم معاه رفع رقم BUILD. */
-var BUILD = "2026-12-23.3-demo";
+var BUILD = "2026-12-23.4-demo";
 var CACHE = "gym-demo-" + BUILD;
 var PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./css/app.css", "./js/config.js", "./js/screens.js", "./js/app.js"];
 self.addEventListener("install", function (e) {
