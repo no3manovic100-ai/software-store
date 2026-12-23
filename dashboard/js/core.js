@@ -1,7 +1,7 @@
 "use strict";
 /* ===== جاهز · داشبورد الإدارة (نسخة تجريبية) =====
    البيانات وهمية ومحفوظة في متصفحك بس. كل تبويب في ملف لوحده جوه js/views */
-var VERSION = "2026-12-23.3";
+var VERSION = "2026-12-23.4";
 
 var PLANS = {
   basic:{name:"أساسية",   price:99},
@@ -222,6 +222,7 @@ function render(){
     document.getElementById("pageTitle").textContent = "صفحة " + s.name;
     document.getElementById("pageSub").textContent = "دي الصفحة اللي العميل بيشوفها لما يدوس على النظام في موقع العرض";
     document.getElementById("view").innerHTML = vSysPage(s);
+    renderBottomNav();
     window.scrollTo(0,0);
     return;
   }
@@ -232,6 +233,47 @@ function render(){
     dedicated:function(){return vClients("dedicated")}, subs:vSubs, trials:vTrials,
     systems:vSystems, payments:vPayments, support:vSupport, settings:vSettings}[curView];
   document.getElementById("view").innerHTML = fn();
+  renderBottomNav();
+}
+
+/* شريط التابات اللي تحت على الموبايل: 4 تابات أساسية + المزيد لباقي التابات */
+var BOTTOM_MAIN = ["overview","shared","dedicated","subs"];
+function navCount(id){
+  if(id==="shared")    return DB.clients.filter(function(c){return c.type==="shared";}).length;
+  if(id==="dedicated") return DB.clients.filter(function(c){return c.type==="dedicated";}).length;
+  if(id==="trials")    return DB.trials.filter(function(t){return t.status==="new";}).length;
+  if(id==="support")   return DB.tickets.filter(function(t){return t.status==="open";}).length;
+  return "";
+}
+function renderBottomNav(){
+  var bn = document.getElementById("bottomNav");
+  if(!bn) return;
+  var moreOn = BOTTOM_MAIN.indexOf(curView) < 0;
+  bn.innerHTML = BOTTOM_MAIN.map(function(id){
+      var v = VIEWS.find(function(x){ return x.id===id; });
+      var cnt = navCount(id);
+      return '<button class="'+(curView===id?"on":"")+'" onclick="closeMore();go(\''+id+'\')">'
+        + '<span class="bn-ic">'+v.icon+(cnt!=="" && cnt>0 ? '<i class="bn-cnt">'+cnt+'</i>' : "")+'</span>'
+        + '<span class="bn-lbl">'+v.name.replace("عملاء ","")+'</span></button>';
+    }).join("")
+    + '<button class="'+(moreOn?"on":"")+'" onclick="toggleMore()">'
+    + '<span class="bn-ic">☰</span><span class="bn-lbl">المزيد</span></button>';
+  var rest = VIEWS.filter(function(v){ return BOTTOM_MAIN.indexOf(v.id) < 0; });
+  document.getElementById("moreSheet").innerHTML =
+    '<div class="more-head"><b>باقي التابات</b>'
+    + '<button class="btn sm" onclick="closeMore()">✕</button></div>'
+    + rest.map(function(v){
+        var cnt = navCount(v.id);
+        var on = curView===v.id || (curView==="syspage" && v.id==="systems");
+        return '<button class="more-item'+(on?" on":"")+'" onclick="closeMore();go(\''+v.id+'\')">'
+          + '<span>'+v.icon+' '+v.name+'</span>'
+          + (cnt!=="" && cnt>0 ? '<span class="cnt">'+cnt+'</span>' : "") + '</button>';
+      }).join("");
+}
+function toggleMore(){ document.getElementById("moreSheet").classList.toggle("on"); }
+function closeMore(){
+  var ms=document.getElementById("moreSheet");
+  if(ms) ms.classList.remove("on");
 }
 
 /* ===== دخول تجريبي + وضع ليلي ===== */
@@ -247,18 +289,23 @@ function signOut(){
   try{ localStorage.removeItem("jahiz_demo_auth"); sessionStorage.removeItem("jahiz_demo_auth"); }catch(e){}
   document.getElementById("loginWrap").classList.add("on");
 }
+function setDarkBtn(dark){
+  var b=document.getElementById("darkBtn");
+  if(b) b.innerHTML = '<span class="sb-ic">'+(dark?"☀️":"🌙")+'</span>'
+    + '<span class="sb-lbl">'+(dark?"الوضع النهاري":"الوضع الليلي")+'</span>';
+}
 function toggleDark(){
   document.body.classList.toggle("dark");
   var dark = document.body.classList.contains("dark");
   try{ localStorage.setItem("jahiz_dark", dark?"1":"0"); }catch(e){}
-  document.getElementById("darkBtn").textContent = dark ? "☀️ الوضع النهاري" : "🌙 الوضع الليلي";
+  setDarkBtn(dark);
 }
 
 function init(){
   try{
     if(localStorage.getItem("jahiz_dark")==="1"){
       document.body.classList.add("dark");
-      document.getElementById("darkBtn").textContent = "☀️ الوضع النهاري";
+      setDarkBtn(true);
     }
     if(!localStorage.getItem("jahiz_demo_auth") && !sessionStorage.getItem("jahiz_demo_auth"))
       document.getElementById("loginWrap").classList.add("on");
