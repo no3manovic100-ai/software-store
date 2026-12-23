@@ -14,8 +14,8 @@
     <div class="logo"><div class="mark">ج</div><div class="logo-txt"><b>جاهز</b><span>داشبورد الإدارة</span></div></div>
     <nav class="nav" id="nav"></nav>
     <div class="side-foot">
-      <button class="side-btn" onclick="toggleDark()" id="darkBtn">🌙 الوضع الليلي</button>
-      <button class="side-btn" onclick="signOut()">تسجيل الخروج</button>
+      <button class="side-btn" onclick="toggleDark()" id="darkBtn" title="الوضع الليلي"><span class="sb-ic">🌙</span><span class="sb-lbl">الوضع الليلي</span></button>
+      <button class="side-btn" onclick="signOut()" title="تسجيل الخروج"><span class="sb-ic">🚪</span><span class="sb-lbl">تسجيل الخروج</span></button>
       <div class="mut-light" id="verFoot"></div>
     </div>
   </aside>
@@ -32,6 +32,8 @@
   </main>
 </div>
 
+<nav class="bottom-nav" id="bottomNav"></nav>
+<div class="more-sheet" id="moreSheet"></div>
 <div class="overlay" id="overlay"><div class="modal" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
 
