@@ -214,8 +214,8 @@ function renderSystemModal(){
     + field("السعر الشهري يبدأ من (جنيه)", '<input type="number" class="inp" value="'+d.priceM+'" onchange="sysDraft.priceM=Number(this.value)">')
     + field("السعر السنوي (جنيه)", '<input type="number" class="inp" value="'+d.priceY+'" onchange="sysDraft.priceY=Number(this.value)">')
     + field("أيام التجربة المجانية", '<input type="number" class="inp" value="'+d.trialDays+'" onchange="sysDraft.trialDays=Number(this.value)">')
-    + field("رابط التطبيق", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.appUrl)+'" oninput="sysDraft.appUrl=this.value" placeholder="https://…">')
-    + field("مرجع قاعدة البيانات / Supabase", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.backendRef)+'" oninput="sysDraft.backendRef=this.value">')
+    + field("رابط تشغيل النظام للعميل", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.appUrl)+'" oninput="sysDraft.appUrl=this.value" placeholder="https://…">')
+    + field("مرجع قاعدة البيانات (ليك أنت بس)", '<input class="inp" dir="ltr" style="text-align:right" value="'+esc(d.backendRef)+'" oninput="sysDraft.backendRef=this.value">')
     + '<div class="full"><label class="f">وصف النظام (بيظهر في صفحته)</label>'
     + '<textarea class="inp" rows="3" oninput="sysDraft.desc=this.value">'+esc(d.desc||"")+'</textarea></div>'
     + '<div class="full"><label class="f">صور شاشات النظام — سطر لكل صورة</label>'
