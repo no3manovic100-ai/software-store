@@ -62,11 +62,25 @@ function ensurePageStyle(){
   return st;
 }
 
-function pageCss(kind, paper){
+function pageCss(kind, paper, heightMm){
   if(kind !== "receipt") return "@page{size:A4;margin:10mm}";
   var w = paper === 58 ? 58 : 80;
-  return "@page{size:" + w + "mm auto;margin:" + (w === 58 ? 1 : 2) + "mm}"
-    + "@media print{#printArea .receipt-v2,#printArea .receipt{width:" + w + "mm!important;padding:" + (w === 58 ? 1 : 2) + "mm!important}}";
+  var m = w === 58 ? 1 : 2;
+  /* الطول بيتحسب من الفاتورة نفسها ويتبعت رقم صريح بالمليمتر،
+     لأن درايفرات الطابعات الحرارية بتتجاهل "auto" وبتطبع ورقة طويلة فاضية */
+  var h = heightMm && heightMm > 20 ? Math.ceil(heightMm) + m * 2 : 297;
+  return "@page{size:" + w + "mm " + h + "mm;margin:" + m + "mm}"
+    + "@media print{html,body{height:auto!important;min-height:0!important}"
+    + "#printArea .receipt-v2,#printArea .receipt{width:" + (w - m * 2) + "mm!important;padding:" + m + "mm!important}}";
+}
+
+function measureReceiptMm(area, paper){
+  var w = paper === 58 ? 58 : 80;
+  var prev = area.getAttribute("style") || "";
+  area.style.cssText = "display:block!important;position:fixed;left:-10000px;top:0;width:" + w + "mm;background:#fff;color:#000";
+  var px = area.scrollHeight || area.getBoundingClientRect().height || 0;
+  area.setAttribute("style", prev);
+  return px * 25.4 / 96;
 }
 
 async function printHTML(html, kind){
@@ -74,7 +88,8 @@ async function printHTML(html, kind){
   var area = $("printArea");
   if(!area) throw new Error("منطقة الطباعة مش موجودة في الصفحة.");
   area.innerHTML = html;
-  ensurePageStyle().textContent = pageCss(kind, c.paper);
+  var hMm = kind === "receipt" ? measureReceiptMm(area, c.paper) : 0;
+  ensurePageStyle().textContent = pageCss(kind, c.paper, hMm);
   await new Promise(function(r){ setTimeout(r, 120); });
   window.print();
 }
