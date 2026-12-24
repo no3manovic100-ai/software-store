@@ -176,9 +176,12 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M4 6.5 12 3l8 3.5v3l-3-1.3V20H7V8.2L4 9.5v-3Z"/><path d="M9.5 20v-6h5v6"/></svg></div>
-      <div><b id="sideStoreName">ستايل</b><span id="sideUserName"></span></div>
-      <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
+      <div class="brand-txt">
+        <b id="sideStoreName">ستايل</b>
+        <span id="sideUserName"></span>
+      </div>
     </div>
+    <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
     <nav id="mainNav">
       <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
       <button class="nav-btn" data-view="inventory" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
@@ -207,6 +210,9 @@
   <button type="button" id="cartFab"><span id="cartFabCount">السلة</span><span id="cartFabTotal">0.00 ج</span></button>
   <main class="main">
     <div class="topbar">
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="إظهار/إخفاء القائمة الجانبية" title="إظهار/إخفاء القائمة الجانبية">
+        <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
       <h2 id="viewTitle">الكاشير</h2>
       <div class="spacer"></div>
       <select id="branchSel" class="chip hidden" style="border:none;cursor:pointer" title="الفرع"></select>
@@ -386,7 +392,7 @@
     <!-- ===== التقارير ===== -->
     <section id="view-reports" class="hidden">
       <div class="grid kpis" id="reportKpis" style="margin-bottom:16px"></div>
-      <div class="card" id="custRepCard" style="margin-bottom:16px">
+      <div class="card" id="custRepCard" style="margin-bottom:16px" data-subtab="العملاء والآجل" data-subtab-order="2">
         <div class="toolbar"><h3 style="margin:0;font-size:18px">العملاء والآجل</h3><div class="spacer"></div></div>
         <div id="custRepSummary" style="margin-bottom:10px"></div>
         <div class="table-wrap"><table>
@@ -394,7 +400,7 @@
           <tbody id="custRepBody"></tbody>
         </table></div>
       </div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px" data-subtab="مبيعات اليوم" data-subtab-order="1">
         <div class="card">
           <div class="toolbar"><h3 style="margin:0;font-size:17px">تقرير مبيعات اليوم</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="today">🖨 طباعة</button></div>
           <div id="todayReport"></div>
@@ -404,7 +410,7 @@
           <div id="topReport"></div>
         </div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="الجرد" data-subtab-order="3">
         <div class="toolbar"><h3 style="margin:0;font-size:18px">الجرد — قيمة المخزون الحالي</h3><div class="spacer"></div><button class="btn-ghost btn-sm" data-print-report="stock">🖨 طباعة تقرير الجرد</button></div>
         <div id="stockSummary" style="margin-bottom:10px"></div>
         <div class="table-wrap"><table>
@@ -412,7 +418,7 @@
           <tbody id="stockBody"></tbody>
         </table></div>
       </div>
-      <div class="card">
+      <div class="card" data-subtab="فواتير اليوم" data-subtab-order="4">
         <div class="toolbar"><h3 style="margin:0;font-size:18px">فواتير اليوم</h3></div>
         <div class="table-wrap"><table>
           <thead><tr><th>رقم الفاتورة</th><th>الوقت</th><th>الكاشير</th><th>النوع</th><th>الدفع</th><th>الإجمالي</th><th></th></tr></thead>
@@ -420,7 +426,7 @@
         </table></div>
       </div>
     
-      <div class="card" id="supReportsCard" style="margin-top:16px">
+      <div class="card" id="supReportsCard" style="margin-top:16px" data-subtab="الموردين والمشتريات" data-subtab-order="5">
         <h3 style="margin:0 0 10px;font-size:16px">تقارير الموردين والمشتريات</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
           <div class="field" style="min-width:150px"><label for="srFrom">من تاريخ</label><input id="srFrom" type="date" /></div>
@@ -445,7 +451,7 @@
 
     <!-- ===== الوردية ===== -->
     <section id="view-shift" class="hidden">
-      <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px">
+      <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px" data-subtab="الوردية الحالية" data-subtab-order="1">
         <h3 style="margin-top:0">فتح وردية</h3>
         <p class="hint-line">لازم تفتح وردية قبل أول عملية بيع. العُهدة (النقدية الافتتاحية) بتتسجل مع الوردية وبتتستخدم في حساب الزيادة/العجز في تقرير Z.</p>
         <div class="form-grid">
@@ -459,7 +465,7 @@
         <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl">نقدي / شبكة / فيزا / محفظة</div></div>
         <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
       </div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" data-subtab="تقارير X / Z" data-subtab-order="2">
         <div class="card">
           <h3 style="margin-top:0">تقرير X — قراءة الوردية</h3>
           <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">لقطة لحظية لمبيعات الوردية من غير ما تقفلها. تقدر تطالعه وتطبعه أي عدد من المرات أثناء الوردية.</p>
@@ -471,7 +477,7 @@
           <button class="btn-orange" id="printZBtn" style="width:100%">إغلاق الوردية وطباعة تقرير Z</button>
         </div>
       </div>
-      <div class="card" style="margin-top:16px">
+      <div class="card" style="margin-top:16px" data-subtab="الورديات المقفولة" data-subtab-order="3">
         <h3 style="margin-top:0;font-size:17px">الورديات المقفولة</h3>
         <div id="closedShifts"></div>
       </div>
@@ -502,7 +508,7 @@
     <!-- ===== حركة المخزون ===== -->
     <section id="view-stock" class="hidden">
       <div id="stkNote"></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:16px">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:16px" data-subtab="تسجيل حركة وتشغيلات" data-subtab-order="1">
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:16px">تسجيل حركة مخزون</h3>
           <form id="stkMoveForm">
@@ -525,7 +531,7 @@
           <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>التكلفة</th><th></th></tr></thead><tbody id="stkBatches"></tbody></table></div>
         </div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="الصلاحية" data-subtab-order="2">
         <h3 style="margin:0 0 10px;font-size:16px">تقرير الصلاحية</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
           <div class="field" style="min-width:130px"><label for="expDays">خلال كام يوم</label><input id="expDays" type="number" value="30" min="1" dir="ltr" style="text-align:left" /></div>
@@ -536,7 +542,7 @@
         <h4 style="margin:14px 0 6px;font-size:14px">قريب الانتهاء</h4>
         <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead><tbody id="expSoon"></tbody></table></div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="تحويل فرع" data-subtab-order="3">
         <h3 style="margin:0 0 10px;font-size:16px">تحويل لفرع تاني</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
           <div class="field" style="flex:1;min-width:180px"><label for="trBranch">الفرع المستلم</label><input id="trBranch" placeholder="فرع المنيا" /></div>
@@ -548,7 +554,7 @@
         <button class="btn-green" id="trSave" style="width:100%;margin-top:10px">حفظ التحويل كمسودة</button>
         <div style="overflow:auto;margin-top:12px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>الفرع</th><th>الحالة</th><th>أصناف</th><th>التاريخ</th><th></th></tr></thead><tbody id="trBody"></tbody></table></div>
       </div>
-      <div class="card" style="overflow:auto">
+      <div class="card" style="overflow:auto" data-subtab="سجل الحركات" data-subtab-order="4">
         <h3 style="margin:0 0 10px;font-size:16px">سجل الحركات</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
           <div class="field" style="min-width:150px"><label for="stkFrom">من</label><input id="stkFrom" type="date" /></div>
@@ -561,7 +567,7 @@
 
     <!-- ===== استلام بضاعة ===== -->
     <section id="view-purchases" class="hidden">
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" style="margin-bottom:14px" data-subtab="استلام بضاعة" data-subtab-order="1">
         <div class="toolbar" style="margin-bottom:12px">
           <h3 style="margin:0;font-size:17px">استلام بضاعة من المورد</h3>
           <div class="spacer"></div>
@@ -579,14 +585,14 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:14px">
+      <div class="card" style="margin-bottom:14px" data-subtab="آخر الاستلامات" data-subtab-order="2">
         <label for="rcSearch">ضيف صنف للاستلام</label>
         <input id="rcSearch" placeholder="بحث بالباركود أو جزء من الاسم…" />
         <div id="rcPick" style="margin-top:8px"></div>
         <div id="rcLines" style="margin-top:10px"></div>
       </div>
 
-      <div class="two-col">
+      <div class="two-col" data-subtab="ملخص الاستلام والموردين" data-subtab-order="3">
         <div class="card">
           <h3 style="margin:0 0 10px;font-size:15px">آخر الاستلامات</h3>
           <div class="table-wrap"><table>
@@ -633,7 +639,7 @@
         </div>
         <div id="lblStyleList" style="margin-bottom:10px"></div>
         <div class="two-col">
-          <div>
+          <div data-subtab="المقاسات والخيارات" data-subtab-order="1">
             <div class="mini" style="margin-bottom:6px">عدد التيكتات لكل مقاس ولون:</div>
             <div id="lblMatrix"></div>
             <div class="toolbar" style="margin-top:10px;flex-wrap:wrap">
@@ -643,7 +649,7 @@
               <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="lblOptbarcode" checked style="width:18px;height:18px;min-height:18px" /> الباركود</label>
             </div>
           </div>
-          <div id="lblPreview"></div>
+          <div id="lblPreview" data-subtab="معاينة التيكت" data-subtab-order="2"></div>
         </div>
       </div>
     </section>
@@ -736,7 +742,7 @@
     <!-- ===== المستخدمون ===== -->
     <section id="view-users" class="hidden">
       <div id="usersNote"></div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="إضافة / تعديل مستخدم" data-subtab-order="1">
         <h3 id="userFormTitle" style="margin:0 0 12px;font-size:16px">إضافة مستخدم</h3>
         <form id="userAddForm">
           <input type="hidden" id="userEditId" />
@@ -749,7 +755,7 @@
           </div>
         </form>
       </div>
-      <div class="card" style="padding:0;overflow:auto">
+      <div class="card" style="padding:0;overflow:auto" data-subtab="قائمة المستخدمين" data-subtab-order="2">
         <table style="width:100%;border-collapse:collapse">
           <thead><tr><th>الاسم</th><th>الدور</th><th>الحالة</th><th>المعرّف</th><th>إجراءات</th></tr></thead>
           <tbody id="usersBody"></tbody>
@@ -759,18 +765,18 @@
 
     <!-- ===== الأدوار والصلاحيات ===== -->
     <section id="view-roles" class="hidden">
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="إضافة دور" data-subtab-order="1">
         <form id="roleForm" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
           <div class="field" style="flex:1;min-width:200px"><label for="newRoleName">دور جديد</label><input id="newRoleName" placeholder="مثال: أمين المخزن" /></div>
           <button type="submit" class="btn-green">إضافة دور</button>
         </form>
         <div class="mini" style="margin-top:8px">الصلاحيات بتتنفذ على السيرفر — لو الدور مش مفعّل له صلاحية، العملية نفسها بتترفض مش بس الزرار بيختفي.</div>
       </div>
-      <div id="rolesList"></div>
+      <div id="rolesList" data-subtab="الأدوار والصلاحيات" data-subtab-order="2"></div>
     </section>
 
     <section id="view-promotions" class="hidden">
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="عرض جديد" data-subtab-order="1">
         <h3 style="margin-top:0">عرض جديد</h3>
         <form id="promoForm" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
           <div class="field" style="flex:1;min-width:200px"><label for="promoName">اسم العرض</label><input id="promoName" placeholder="مثال: خصم ١٠٪ على الأرز" /></div>
@@ -800,11 +806,11 @@
         </form>
         <div class="mini" style="margin-top:8px">العرض بيتحسب على السيرفر وقت الفاتورة، والجهاز بيعرضه على الشاشة. لو أكتر من عرض ينطبق على نفس الصنف، بيتطبق الأوفر للعميل — مش بيتجمعوا.</div>
       </div>
-      <div id="promoList"></div>
+      <div id="promoList" data-subtab="العروض الحالية" data-subtab-order="2"></div>
     </section>
 
     <section id="view-settings" class="hidden">
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="وضع التشغيل والمزامنة" data-subtab-order="1">
         <h3 style="margin-top:0">وضع التشغيل</h3>
         <div class="notice ok" id="modeStatus">محلي على الجهاز + مزامنة Supabase شغالة</div>
         <p class="hint-line" id="modeHint">البيانات بتتكتب على الجهاز الأول عشان الكاشير يشتغل من غير نت، وبتتزامن تلقائيًا مع مشروع Supabase بتاع كاشير الملابس أول ما النت يرجع. ده وضع واحد، مفيش تبديل بين محلي وسحابي هنا.</p>
@@ -812,7 +818,7 @@
         <div class="toolbar" style="margin-top:8px"><button class="btn-green btn-sm" id="syncNowBtn">مزامنة الآن</button></div>
         <div id="sbStatus"></div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="بيانات المحل والفاتورة" data-subtab-order="2">
         <h3 style="margin-top:0">بيانات المحل والفاتورة</h3>
         <div class="form-grid">
           <div><label for="stName">اسم المحل</label><input id="stName" /></div>
@@ -829,7 +835,7 @@
         </div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-green btn-sm" id="saveStoreBtn">حفظ بيانات المحل</button></div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="الأرقام السرية" data-subtab-order="3">
         <h3 style="margin-top:0">أرقام سرية</h3>
         <p class="hint-line">كل الأرقام السرية بتتخزن مشفّرة (PBKDF2-SHA256) ومفيش طريقة تتعرض تاني من الشاشة. لو حد نسي رقمه، المدير يعمل رقم جديد من هنا.</p>
         <div class="form-grid">
@@ -838,12 +844,12 @@
         </div>
         <div class="toolbar" style="margin-top:12px"><button class="btn-orange btn-sm" id="setPinBtn">تعيين الرقم السري</button><button class="btn-ghost btn-sm" id="addUserBtn">+ إضافة مستخدم</button></div>
       </div>
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" style="margin-bottom:16px" data-subtab="النسخ الاحتياطي" data-subtab-order="6">
         <h3 style="margin-top:0">نسخة احتياطية</h3>
         <p class="hint-line">نزّل نسخة من كل بيانات المحل (أصناف، فواتير، ورديات، سجل) كملف JSON. مفيدة قبل أي تحديث أو نقل الجهاز.</p>
         <div class="toolbar"><button class="btn-green btn-sm" id="backupBtn">تنزيل نسخة احتياطية</button><button class="btn-ghost btn-sm" id="schemaBtn">عرض كود SQL للمشروع</button></div>
       </div>
-      <div class="card" style="border-color:var(--red)">
+      <div class="card" style="border-color:var(--red)" data-subtab="حذف المحل" data-subtab-order="7">
         <h3 style="margin-top:0;color:var(--red)">حذف المحل وإعادة التهيئة</h3>
         <p class="hint-line">بيمسح <b>كل بيانات المحل على الجهاز ده</b> — الأصناف، الفواتير، الورديات، العملاء، الحجوزات، الإعدادات، والمستخدمين — وبيرجعك لشاشة تهيئة محل جديد. مفيش رجوع بعد التأكيد.</p>
         <div class="toolbar"><button class="btn-red btn-sm" id="wipeStoreBtn">حذف المحل وإعادة التهيئة</button></div>
@@ -932,6 +938,14 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+
+<nav id="mobileBar" class="mobile-bar" style="display:none" aria-label="التنقل السريع">
+  <button type="button" class="mb-btn active" data-target="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
+  <button type="button" class="mb-btn" data-target="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
+  <button type="button" class="mb-btn" data-target="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
+  <button type="button" class="mb-btn" id="mbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>القائمة</button>
+</nav>
+<div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
 
 <script>
 /* حارس تحميل مستقل عن الموديولات: لو الشاشة لسه واقفة بعد ٣.٥ ثانية بيطلّع زر إعادة المحاولة */
