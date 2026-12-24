@@ -102,7 +102,7 @@ async function renderSyncBanner(){
   var rows = (await dbAll("outbox")).filter(function(r){ return !!r.error && !r.discarded_at; });
   var warn = "";
   var wipeHtml = "";
-  try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){ console.error("[api:renderSyncBanner:wiped-check]", e); }
+  try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button> <button type="button" class="btn-ghost btn-sm" id="bkResetBtn">فواتيري سليمة على السيرفر — حدّث النسخة المحفوظة</button></div></div>'; } }catch(e){ console.error("[api:renderSyncBanner:wiped-check]", e); }
   try{
     var left = await blockLeft();
     if(left !== null && left <= 0){
@@ -135,6 +135,16 @@ async function renderSyncBanner(){
   box.innerHTML = wipeHtml + html;
   var _be = $("bkExportBtn");
   if(_be) _be.addEventListener("click", function(){ exportDayCsv(); });
+  /* بعد إعادة ترقيم الفواتير على السيرفر، النسخة المحفوظة القديمة فيها آخر رقم
+     كبير (زي 9008) والجهاز أرقامه بقت صغيرة، فالفحص بيفتكر البيانات اتمسحت.
+     الزرار ده بيحدّث خط الأساس بعد ما صاحب المحل يتأكد إن فواتيره على السيرفر سليمة. */
+  var _br = $("bkResetBtn");
+  if(_br) _br.addEventListener("click", async function(){
+    _br.disabled = true; _br.textContent = "جاري التحديث…";
+    await snapshotNow();
+    await refreshPending();
+    toast("اتحدّثت النسخة المحفوظة على الجهاز — التحذير مش هيظهر تاني طول ما فواتير الجهاز بتزيد.");
+  });
   var b = $("syncBannerOpen");
   if(b) b.addEventListener("click", function(){ var c = $("syncChip"); if(c) c.click(); });
   var bb = $("syncBannerBlockBtn");
