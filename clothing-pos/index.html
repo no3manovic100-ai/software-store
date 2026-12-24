@@ -806,20 +806,11 @@
     <section id="view-settings" class="hidden">
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">وضع التشغيل</h3>
-        <div class="tabs">
-          <button class="tab active" data-mode="local">محلي على الجهاز (IndexedDB)</button>
-          <button class="tab" data-mode="supabase">Supabase (سحابي + مزامنة)</button>
-        </div>
-        <p class="hint-line" id="modeHint"></p>
-        <div id="sbBox" class="hidden">
-          <div class="form-grid">
-            <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" /></div>
-            <div class="full"><label for="sbKey">anon public key</label><input id="sbKey" dir="ltr" style="text-align:left" placeholder="eyJhbGciOi…" /></div>
-          </div>
-          <p class="hint-line" style="margin-top:8px">مفتاح <b>service_role</b> ممنوع يتحط هنا. كل الكتابة بتمر على دوال RPC بتتحقق من الهاش والصلاحيات على السيرفر.</p>
-          <div class="toolbar"><button class="btn-green btn-sm" id="saveSbBtn">حفظ واختبار الاتصال</button><button class="btn-ghost btn-sm" id="syncNowBtn">مزامنة الآن</button></div>
-          <div id="sbStatus"></div>
-        </div>
+        <div class="notice ok" id="modeStatus">محلي على الجهاز + مزامنة Supabase شغالة</div>
+        <p class="hint-line" id="modeHint">البيانات بتتكتب على الجهاز الأول عشان الكاشير يشتغل من غير نت، وبتتزامن تلقائيًا مع مشروع Supabase بتاع كاشير الملابس أول ما النت يرجع. ده وضع واحد، مفيش تبديل بين محلي وسحابي هنا.</p>
+        <div class="mini" id="sbProjectUrl" dir="ltr" style="text-align:left"></div>
+        <div class="toolbar" style="margin-top:8px"><button class="btn-green btn-sm" id="syncNowBtn">مزامنة الآن</button></div>
+        <div id="sbStatus"></div>
       </div>
       <div class="card" style="margin-bottom:16px">
         <h3 style="margin-top:0">بيانات المحل والفاتورة</h3>
