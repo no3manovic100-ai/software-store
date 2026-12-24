@@ -163,3 +163,205 @@ boot();
 
 
 export { boot };
+
+/* ===== تنظيم السوبر ماركت: شريط سفلي للموبايل + درج قائمة + زر إخفاء القائمة ===== */
+(function(){
+  var side = document.querySelector(".sidebar");
+  var bar  = document.getElementById("mobileBar");
+  var bd   = document.getElementById("drawerBackdrop");
+  if(!side || !bar || !bd) return;
+  var MQ = window.matchMedia("(max-width:760px)");
+  function isPhone(){ return MQ.matches; }
+  var appEl = document.getElementById("app");
+  function syncNav(){
+    var authed = appEl && !appEl.classList.contains("hidden");
+    bar.style.display = (authed && isPhone()) ? "flex" : "none";
+    document.body.classList.toggle("no-app-chrome", !authed);
+    if(!authed && side.classList.contains("open")){ side.classList.remove("open"); bd.classList.add("hidden"); }
+  }
+  if(MQ.addEventListener) MQ.addEventListener("change", syncNav);
+  else if(MQ.addListener) MQ.addListener(syncNav);
+  setInterval(syncNav, 400);
+  syncNav();
+
+  var _drawerHist = false;
+  function openDrawer(on){
+    var wasOpen = side.classList.contains("open");
+    side.classList.toggle("open", on);
+    bd.classList.toggle("hidden", !on);
+    document.body.classList.toggle("drawer-open", on);
+    if(on && !wasOpen && isPhone() && !_drawerHist){
+      try{ history.pushState({ posDrawer: 1 }, ""); _drawerHist = true; }catch(e){}
+    }
+    if(!on && wasOpen && _drawerHist){
+      _drawerHist = false;
+      try{ history.back(); }catch(e){}
+    }
+  }
+  window.addEventListener("popstate", function(){
+    if(side.classList.contains("open")){ _drawerHist = false; openDrawer(false); }
+  });
+  document.addEventListener("click", function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.closest(".sidebar .nav-btn")){ setTimeout(function(){ openDrawer(false); }, 0); }
+  }, true);
+  function setActive(v){
+    var bs = bar.querySelectorAll(".mb-btn");
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle("active", bs[i].getAttribute("data-target")===v);
+  }
+  bar.addEventListener("click", function(e){
+    var b = e.target.closest(".mb-btn");
+    if(!b) return;
+    if(b.id==="mbMore"){ openDrawer(!side.classList.contains("open")); return; }
+    var v = b.getAttribute("data-target");
+    var src = document.querySelector('#mainNav .nav-btn[data-view="'+v+'"]');
+    if(src) src.click();
+    openDrawer(false);
+    setActive(v);
+  });
+  bd.addEventListener("click", function(){ openDrawer(false); });
+
+  /* زر الهامبرجر: على اللاب يخفي/يظهر القائمة، وعلى الموبايل يفتح الدرج */
+  function applyNavHidden(){
+    if(MQ.matches){
+      side.style.display = "";
+      document.body.classList.remove("nav-hidden");
+      return;
+    }
+    var hidden = false;
+    try{ hidden = localStorage.getItem("cl_nav_hidden") === "1"; }catch(e){}
+    side.style.display = hidden ? "none" : "";
+    document.body.classList.toggle("nav-hidden", hidden);
+    var tg = document.getElementById("navToggle");
+    if(tg) tg.setAttribute("aria-expanded", hidden ? "false" : "true");
+  }
+  applyNavHidden();
+  if(MQ.addEventListener) MQ.addEventListener("change", applyNavHidden);
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("#navToggle") : null;
+    if(!btn) return;
+    e.preventDefault();
+    if(MQ.matches){ openDrawer(!side.classList.contains("open")); return; }
+    var hidden = false;
+    try{ hidden = localStorage.getItem("cl_nav_hidden") === "1"; }catch(e2){}
+    try{ localStorage.setItem("cl_nav_hidden", hidden ? "0" : "1"); }catch(e3){}
+    applyNavHidden();
+  });
+})();
+
+/* على الموبايل الجداول بتتعرض كروت: عنوان العمود بيتنسخ لكل خلية في data-label */
+(function(){
+  function label(){
+    var tables = document.querySelectorAll("table");
+    for(var i=0;i<tables.length;i++){
+      var t = tables[i];
+      if(t.closest("#printArea,.preview-doc")) continue;
+      var heads = t.querySelectorAll("thead th");
+      if(!heads.length) continue;
+      var rows = t.querySelectorAll("tbody tr");
+      for(var r=0;r<rows.length;r++){
+        var cells = rows[r].children;
+        for(var c=0;c<cells.length;c++){
+          var td = cells[c];
+          if(td.tagName !== "TD") continue;
+          var txt = heads[c] ? heads[c].textContent.trim() : "";
+          if(td.getAttribute("data-label") !== txt) td.setAttribute("data-label", txt);
+        }
+      }
+    }
+  }
+  label();
+  setInterval(label, 1200);
+})();
+
+/* ===== تابات داخلية جوه كل شاشة =====
+   أي عنصر عليه data-subtab بيبقى بانل في تاب اسمه قيمة الـ attribute،
+   والعناصر اللي بنفس الاسم بتظهر مع بعض. الترتيب بـ data-subtab-order.
+   الشاشات اللي فيها بانلين أو أكتر بس هي اللي بيظهر لها شريط تابات،
+   فالصفحة ما تطولش والحاجات ما تبقاش ورا بعض في سكرول طويل. */
+(function(){
+  function panelsOf(sec){
+    return Array.prototype.slice.call(sec.querySelectorAll("[data-subtab]"))
+      .filter(function(el){ return !el.parentElement.closest("[data-subtab]"); });
+  }
+  function build(sec){
+    var panels = panelsOf(sec);
+    var labels = [];
+    panels.forEach(function(el){
+      var l = el.getAttribute("data-subtab");
+      if(labels.indexOf(l) < 0) labels.push(l);
+    });
+    if(labels.length < 2) return;
+    labels.sort(function(a,b){
+      function ord(l){
+        var el = panels.filter(function(x){ return x.getAttribute("data-subtab")===l; })[0];
+        return Number(el.getAttribute("data-subtab-order") || 99);
+      }
+      return ord(a) - ord(b);
+    });
+    var bar = sec.querySelector(":scope > .subtabs");
+    if(!bar){
+      bar = document.createElement("div");
+      bar.className = "subtabs";
+      bar.setAttribute("role","tablist");
+      sec.insertBefore(bar, sec.firstChild);
+    }
+    var key = "cl_subtab_" + sec.id;
+    var active = null;
+    try{ active = localStorage.getItem(key); }catch(e){}
+    if(labels.indexOf(active) < 0) active = labels[0];
+    function show(label){
+      active = label;
+      try{ localStorage.setItem(key, label); }catch(e){}
+      panelsOf(sec).forEach(function(el){
+        el.classList.toggle("subtab-off", el.getAttribute("data-subtab") !== label);
+      });
+      Array.prototype.forEach.call(bar.children, function(b){
+        b.classList.toggle("active", b.getAttribute("data-subtab-btn") === label);
+      });
+    }
+    bar.innerHTML = "";
+    labels.forEach(function(l){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "subtab-btn";
+      b.textContent = l;
+      b.setAttribute("data-subtab-btn", l);
+      b.addEventListener("click", function(){ show(l); });
+      bar.appendChild(b);
+    });
+    sec.__showSubtab = show;
+    show(active);
+  }
+  function buildAll(){
+    document.querySelectorAll("section[id^='view-']").forEach(build);
+  }
+  window.__openSubtab = function(viewId, label){
+    var sec = document.getElementById(viewId);
+    if(sec && sec.__showSubtab) sec.__showSubtab(label);
+  };
+  buildAll();
+  /* بانلز بتتولد بعدين (طباعة/نسخ/ماكينات في الإعدادات): إعادة بناء عند تغيّر الشاشة */
+  var timer = null;
+  var obs = new MutationObserver(function(muts){
+    var need = muts.some(function(m){
+      return Array.prototype.some.call(m.addedNodes, function(n){
+        return n.nodeType === 1 && (n.hasAttribute && n.hasAttribute("data-subtab") ||
+          (n.querySelector && n.querySelector("[data-subtab]")));
+      });
+    });
+    if(!need) return;
+    clearTimeout(timer);
+    timer = setTimeout(buildAll, 60);
+  });
+  document.querySelectorAll("section[id^='view-']").forEach(function(sec){
+    obs.observe(sec, { childList:true, subtree:false });
+  });
+  /* تعديل مستخدم من القائمة يفتح تاب الفورم على طول */
+  document.addEventListener("click", function(e){
+    if(e.target && e.target.closest && e.target.closest("[data-uedit]")){
+      setTimeout(function(){ window.__openSubtab("view-users", "إضافة / تعديل مستخدم"); }, 0);
+    }
+  });
+})();
