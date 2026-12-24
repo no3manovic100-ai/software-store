@@ -1143,26 +1143,136 @@ async function exportDayCsv(){
 }
 
 /* نسخة كاملة من بيانات المحل على الجهاز ده — بتشتغل في الوضع المحلي ووضع
-   المزامنة على السواء. من غير كلمات سر ولا أرقام سرية ولا توكن جلسة. */
-async function exportFullData(){
+   المزامنة على السواء. من غير كلمات سر ولا أرقام سرية ولا توكن جلسة.
+   صاحب المحل يختار: نسخة عادية، أو نسخة مشفرة برقم سري بيختاره هو
+   (مش رقم المدير) — التشفير AES-GCM ومفتاحه من الرقم السري بـ PBKDF2،
+   فالملف من غير الرقم السري ملوش أي قيمة، ولو الرقم ضاع النسخة ضاعت. */
+var BACKUP_TABLES = ["products","customers","customer_ledger","sales","sale_items","shifts","cash_moves","audit","outbox"];
+
+async function buildFullData(){
   var sid = S.store ? S.store.id : null;
   function mine(rows){ return sid ? rows.filter(function(r){ return !r.store_id || r.store_id===sid; }) : rows; }
   function cleanStore(st){ if(!st) return st; var c=Object.assign({},st); delete c.pass; return c; }
   function cleanUser(u){ var c=Object.assign({},u); delete c.pin; delete c.pin_hash; return c; }
-  var tables = ["products","customers","customer_ledger","sales","sale_items","shifts","cash_moves","audit","outbox","counters"];
-  var data = { app:"supermarket-pos", exported_at:new Date().toISOString(),
+  var data = { app:"supermarket-pos", kind:"pos-full-backup", version:1,
+    exported_at:new Date().toISOString(),
     mode: effectiveMode(), pending: S.pending||0,
     store: cleanStore(S.store),
     users: mine(await dbAll("users")).map(cleanUser),
     counts:{} };
-  for(var i=0;i<tables.length;i++){
-    var rows = mine(await dbAll(tables[i]));
-    if(tables[i]==="counters") rows = await dbAll("counters");
-    data[tables[i]] = rows;
-    data.counts[tables[i]] = rows.length;
+  for(var i=0;i<BACKUP_TABLES.length;i++){
+    var rows = mine(await dbAll(BACKUP_TABLES[i]));
+    data[BACKUP_TABLES[i]] = rows;
+    data.counts[BACKUP_TABLES[i]] = rows.length;
   }
-  var name = "pos-full-data-" + (S.store && S.store.code ? S.store.code + "-" : "") + new Date().toISOString().slice(0,10) + ".json";
-  return downloadText(name, JSON.stringify(data, null, 1), "application/json");
+  var counters = await dbAll("counters");
+  data.counters = sid ? counters.filter(function(c){ return String(c.key||"").indexOf(sid+":")===0; }) : counters;
+  data.counts.counters = data.counters.length;
+  data.counts.users = data.users.length;
+  return data;
+}
+
+function _b64encode(buf){
+  var bytes = new Uint8Array(buf), out = "";
+  for(var i=0;i<bytes.length;i+=32768) out += String.fromCharCode.apply(null, bytes.subarray(i, i+32768));
+  return btoa(out);
+}
+function _b64decode(str){
+  var bin = atob(str), bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+async function _backupKey(password, salt, iterations){
+  var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name:"PBKDF2", salt:salt, iterations:iterations, hash:"SHA-256" },
+    base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+}
+
+async function exportFullData(password){
+  var data = await buildFullData();
+  var stamp = new Date().toISOString().slice(0,10);
+  var code = (S.store && S.store.code) ? S.store.code + "-" : "";
+  if(password){
+    if(!window.crypto || !crypto.subtle) throw new Error("المتصفح ده مش بيدعم تشفير النسخة — جرّب من متصفح حديث أو اعملها من غير رقم سري.");
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var iterations = 210000;
+    var key = await _backupKey(password, salt, iterations);
+    var cipher = await crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, key,
+      new TextEncoder().encode(JSON.stringify(data)));
+    var wrapper = { app:"supermarket-pos", kind:"pos-full-backup", version:1, encrypted:true,
+      exported_at:data.exported_at, store_code:(S.store && S.store.code) || null,
+      kdf:{ name:"PBKDF2", hash:"SHA-256", iterations:iterations, salt:_b64encode(salt) },
+      cipher:{ name:"AES-GCM", iv:_b64encode(iv) },
+      data:_b64encode(cipher) };
+    return downloadText("pos-full-backup-" + code + stamp + "-protected.json",
+      JSON.stringify(wrapper, null, 1), "application/json");
+  }
+  var plain = { app:"supermarket-pos", kind:"pos-full-backup", version:1, encrypted:false,
+    exported_at:data.exported_at, store_code:(S.store && S.store.code) || null, data:data };
+  return downloadText("pos-full-backup-" + code + stamp + ".json",
+    JSON.stringify(plain, null, 1), "application/json");
+}
+
+/* قراءة ملف نسخة: بيرجع {encrypted, needsPassword, data}
+   وبيفهم كمان النسخ القديمة اللي كانت البيانات فيها مباشرة من غير غلاف */
+async function parseBackupFile(text, password){
+  var obj;
+  try{ obj = JSON.parse(text); }catch(e){ throw new Error("الملف ده مش ملف نسخة صالح (مش JSON)."); }
+  if(!obj || typeof obj!=="object") throw new Error("الملف ده مش ملف نسخة صالح.");
+  if(obj.kind==="pos-full-backup" && obj.encrypted){
+    if(!password) return { encrypted:true, needsPassword:true, store_code:obj.store_code||null, exported_at:obj.exported_at||null, data:null };
+    if(!window.crypto || !crypto.subtle) throw new Error("المتصفح ده مش بيدعم فك تشفير النسخة.");
+    try{
+      var key = await _backupKey(password, _b64decode(obj.kdf.salt), obj.kdf.iterations||210000);
+      var plain = await crypto.subtle.decrypt({ name:"AES-GCM", iv:_b64decode(obj.cipher.iv) }, key, _b64decode(obj.data));
+      return { encrypted:true, needsPassword:false, data:JSON.parse(new TextDecoder().decode(plain)) };
+    }catch(e){
+      var err = new Error("الرقم السري غلط — النسخة دي معمولة برقم سري تاني.");
+      err.code = "BAD_PASSWORD";
+      throw err;
+    }
+  }
+  var data = (obj.kind==="pos-full-backup" && obj.data) ? obj.data : obj;
+  if(!data || data.app!=="supermarket-pos" || !Array.isArray(data.sales) || !Array.isArray(data.products))
+    throw new Error("الملف ده مش نسخة كاملة من الكاشير.");
+  return { encrypted:false, needsPassword:false, data:data };
+}
+
+/* استرجاع نسخة على الجهاز ده: بيستبدل بيانات المحل المحلية ببيانات النسخة.
+   ما بيغيرش حاجة على السيرفر، وما بيرجعش كلمات سر/أرقام سرية (مش موجودة
+   في النسخة أصلًا فالحالية بتفضل)، وما بيلمسش عدّاد أرقام الفواتير عشان
+   ما تتكررش أرقام اتباعت بعد تاريخ النسخة. بعد الاسترجاع المزامنة بتقف
+   يدويًا لحد ما المدير يراجع ويرجعها بنفسه. */
+async function restoreFullData(data){
+  if(!data || data.app!=="supermarket-pos") throw new Error("الملف ده مش نسخة كاملة من الكاشير.");
+  var sid = S.store ? S.store.id : null;
+  var bCode = data.store && data.store.code;
+  if(bCode && S.store && S.store.code && bCode!==S.store.code)
+    throw new Error("النسخة دي بتاعة محل تاني ("+bCode+") وانت فاتح محل ("+S.store.code+") — الاسترجاع اتوقف.");
+  for(var i=0;i<BACKUP_TABLES.length;i++){
+    if(!Array.isArray(data[BACKUP_TABLES[i]])) throw new Error("النسخة ناقصة جدول "+BACKUP_TABLES[i]+" — الاسترجاع اتوقف قبل أي تغيير.");
+  }
+  for(var t=0;t<BACKUP_TABLES.length;t++){
+    var table = BACKUP_TABLES[t];
+    var current = await dbAll(table);
+    var doomed = current.filter(function(r){ return !sid || !r.store_id || r.store_id===sid; });
+    await idbTx([table], "readwrite", function(tx){
+      var os = tx.objectStore(table);
+      doomed.forEach(function(r){ os.delete(r.id); });
+      data[table].forEach(function(r){ if(r && r.id!==undefined) os.put(r); });
+    });
+  }
+  if(data.store && S.store){
+    var merged = Object.assign({}, S.store, data.store, { id:S.store.id, code:S.store.code, pass:S.store.pass });
+    S.store = merged;
+    await dbPut("stores", merged);
+  }
+  S.syncPaused = true;
+  try{ await snapshotNow(); }catch(e){ console.warn("[api:restoreFullData:snapshot]", e); }
+  await refreshPending();
+  return data.counts || {};
 }
 
 async function exportFullJson(){
@@ -1241,4 +1351,4 @@ async function deviceBackupDaily(){
   }catch(e){ console.error("[api:deviceBackupDaily]", e); }
 }
 
-export { isNetworkError, sbConfigured, withTimeout, effectiveMode, probeConnection, exportFullData, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, machinesList, chooseMachine, machinePickerModel, pickMachineAtEntry, resetMachineEntry, showMachineBlocked, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
+export { isNetworkError, sbConfigured, withTimeout, effectiveMode, probeConnection, exportFullData, parseBackupFile, restoreFullData, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, machinesList, chooseMachine, machinePickerModel, pickMachineAtEntry, resetMachineEntry, showMachineBlocked, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
