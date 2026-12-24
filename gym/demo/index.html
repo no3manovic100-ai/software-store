@@ -142,14 +142,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </nav>
     <div class="sidebar-foot">
       <div class="user-row"><div class="avatar">م</div><div><div class="user-name">محمد</div><div class="user-role">مالك</div></div></div>
-      <div class="version">الإصدار <span dir="ltr">2026-12-23.4-demo</span></div>
+      <div class="version">الإصدار <span dir="ltr">2026-12-24.1-demo</span></div>
     </div>
   </aside>
   <div id="scrim" hidden></div>
   <div class="content-col">
     <header class="topbar bg-surface border-b border-outline-variant">
       <button id="openSidebar" class="icon-btn only-mobile" aria-label="فتح القائمة"><span class="material-symbols-outlined">menu</span></button>
-      <button class="branch-btn" type="button"><span class="material-symbols-outlined">storefront</span><span>جيم الأبطال — فرع مدينة نصر</span><span class="material-symbols-outlined">expand_more</span></button>
+      <span class="branch-wrap"><button class="branch-btn" id="branchBtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="material-symbols-outlined">storefront</span><span id="branchLabel">جيم الأبطال — فرع مدينة نصر</span><span class="material-symbols-outlined">expand_more</span></button><span class="branch-menu" id="branchMenu" hidden></span></span>
       <label class="global-search"><span class="material-symbols-outlined">search</span><input id="globalSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو الكود…"></label>
       <div class="theme-toggle" role="group" aria-label="الثيم">
         <button type="button" data-theme-btn="light">فاتح</button>
