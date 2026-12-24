@@ -436,12 +436,12 @@ $("userForm").addEventListener("submit", async function(e){
       }
     } else {
       var rec = await dbGet("users", u.id);
-      if(rec && rec.pin){
+      if(rec && rec.pin && await verifyHash(pin, rec.pin)){
         /* جهاز معروف: الرقم اتتحقق منه على السيرفر قبل كده واتحفظ hash محلي */
-        var ok = await verifyHash(pin, rec.pin);
-        if(!ok) throw new Error("الرقم السري غلط.");
         S.user = Object.assign({}, rec); delete S.user.pin;
       } else {
+        /* الرقم المحفوظ على الجهاز مش مطابق (اتغيّر على السيرفر أو جهاز تاني):
+           ما نرفضش نهائي، نتحقق من السيرفر تحت ونحدّث النسخة المحلية لو صح */
         /* جهاز جديد / مستخدم لسه ما دخلش هنا: ممنوع يخترع رقم سري محلي —
            لازم الرقم المسجل على السيرفر يتحقق منه بـ cl_user_login الأول،
            وبعد النجاح بس بنحفظ hash على الجهاز للدخول الأوفلاين بعد كده. */
