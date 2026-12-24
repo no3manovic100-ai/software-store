@@ -1,11 +1,11 @@
-import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, effectiveMode, exportDayCsv, exportFullData, exportFullJson, parseBackupFile, restoreFullData, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, probeConnection, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
+import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, effectiveMode, exportDayCsv, exportFullData, exportFullJson, parseBackupFile, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, probeConnection, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { refreshRememberStore, requireManager, setPinCancel } from "../auth.js";
 import { APP_VERSION, S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
 import { vatBp, vatMode } from "../money.js";
 import { renderPrintPanel } from "../print.js";
 import { renderAll } from "../router.js";
-import { $, esc, fmtN, genModal, isoDay, makeHash, parseScaleBarcode, toast, uid } from "../util.js";
+import { $, esc, fmtN, fmtP, genModal, isoDay, makeHash, parseScaleBarcode, toast, uid } from "../util.js";
 import { renderCart } from "./cart.js";
 import * as PM from "../paymethods.js";
 import * as SPM from "../supplierpaymethods.js";
@@ -140,7 +140,7 @@ async function renderBackupPanel(){
   card.id = "backupPanel";
   card.style.marginBottom = "16px";
   card.innerHTML = '<h3 style="margin-top:0">النسخ الاحتياطية</h3>'
-    + '<p class="hint-line">السيرفر بيعمل نسخة لكل محل مرة كل يوم بعد منتصف الليل من غير ما يكون فيه جهاز مفتوح، وبتفضل ٣٠ يوم. الجهاز كمان بيعمل نسخة كاملة أول ما تفتح المحل في يوم جديد. الاسترجاع بيرجّع بيانات المحل لحالة يوم النسخة، وبيحتاج رقم المدير.</p>'
+    + '<p class="hint-line">السيرفر بيعمل نسخة لكل محل مرة كل يوم بعد منتصف الليل من غير ما يكون فيه جهاز مفتوح، وبتفضل ٣٠ يوم. الجهاز كمان بيعمل نسخة كاملة أول ما تفتح المحل في يوم جديد. تقدر تنزّل أي نسخة وتفتحها للعرض بس من زرار «عرض نسخة احتياطية» فوق. استرجاع نسخة على السيرفر مش من الشاشة دي — بيتم من خلال إدارة النظام بس، عشان ما يتمسحش شغل اتعمل بعد يوم النسخة بالغلط.</p>'
     + '<div class="mini"><b>نسخ السيرفر</b><div id="bkSrv">…</div></div>'
     + '<div class="mini" style="margin-top:10px"><b>نسخ الجهاز</b><div id="bkDev">…</div></div>'
     + '<div class="toolbar" style="margin-top:10px">'
@@ -163,7 +163,6 @@ async function renderBackupPanel(){
         + '<b style="min-width:110px">'+esc(b.day)+'</b>'
         + '<span style="flex:1;font-size:12px;opacity:.85">'+_bkSize(b.bytes)+' · فواتير '+fmtN(c.sales||0)+' · أصناف '+fmtN(c.products||0)+' · عملاء '+fmtN(c.customers||0)+'</span>'
         + '<button class="btn-ghost btn-sm bkDl">تنزيل</button>'
-        + '<button class="btn-ghost btn-sm bkRs">استرجاع</button>'
         + '</div>';
     }).join("");
     srvEl.querySelectorAll(".bkDl").forEach(function(btn){
@@ -177,30 +176,6 @@ async function renderBackupPanel(){
           toast("اتنزلت النسخة");
         }catch(e){ toast("مش قادر أنزّل: " + String((e&&e.message)||e)); }
         btn.disabled = false;
-      });
-    });
-    srvEl.querySelectorAll(".bkRs").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        var wrap = btn.closest("[data-bk]"); if(!wrap) return;
-        var id = wrap.getAttribute("data-bk"), day = wrap.getAttribute("data-day");
-        genModal("استرجاع نسخة " + day,
-          '<p>الاسترجاع بيرجّع بيانات المحل لحالة يوم <b>'+esc(day)+'</b>. أي فواتير أو تعديلات اتعملت بعده بتتشال.</p>'
-          + '<label class="fld">رقم المدير السري<input type="password" id="bkPin" inputmode="numeric" autocomplete="off" /></label>'
-          + '<label class="fld">اكتب كلمة «استرجاع» للتأكيد<input type="text" id="bkConfirm" autocomplete="off" /></label>',
-          [{ label:"استرجع", cls:"btn-green", cb: async function(){
-              var pin = ($("bkPin")||{}).value || "";
-              var word = (($("bkConfirm")||{}).value || "").trim();
-              if(!pin){ toast("اكتب رقم المدير"); return false; }
-              if(word !== "استرجاع"){ toast("اكتب كلمة «استرجاع» زي ما هي للتأكيد"); return false; }
-              try{ await serverBackupRestore(id, pin.trim()); }
-              catch(e){ toast("الاسترجاع فشل: " + String((e&&e.message)||e)); return false; }
-              toast("اترجعت نسخة " + day);
-              try{ await loadProducts(); }catch(e){}
-              try{ await loadCustomers(); }catch(e){}
-              try{ renderAll(); }catch(e){}
-              try{ await fillServer(); }catch(e){}
-              return true;
-            } }]);
       });
     });
   }
@@ -694,49 +669,140 @@ if($("fullDataBtn")) $("fullDataBtn").addEventListener("click", function(){
   });
 });
 
-/* استرجاع نسخة: برقم سر المدير الأول، وبعدين اختيار الملف، ولو النسخة
-   محمية بيطلب رقمها السري، وبعدين ملخص وتأكيد قبل الاستبدال */
-function backupSummaryHtml(data){
-  var c = data.counts || {};
-  function n(k){ return fmtN(c[k]!==undefined ? c[k] : (Array.isArray(data[k]) ? data[k].length : 0)); }
+/* عرض نسخة: برقم سر المدير الأول، وبعدين اختيار الملف، ولو النسخة
+   محمية بيطلب رقمها السري، وبعدين تتفتح للقراءة بس */
+/* عرض نسخة احتياطية للقراءة بس: بتتفتح في شاشة كاملة فوق الكاشير،
+   من غير ما تلمس بيانات الجهاز ولا السيرفر ولا المزامنة. الإغلاق
+   بيرجعك لشغلك زي ما كان بالظبط. الاسترجاع الفعلي على السيرفر
+   بيتم من خلال إدارة النظام بس، مش من الشاشة دي. */
+function openBackupViewer(data){
+  var old = $("bkViewer"); if(old) old.remove();
+  var sales = (data.sales||[]).slice().sort(function(a,b){ return String(b.created_at||"")<String(a.created_at||"")?-1:1; });
+  var itemsBySale = {};
+  (data.sale_items||[]).forEach(function(i){ (itemsBySale[i.sale_id]=itemsBySale[i.sale_id]||[]).push(i); });
   var when = data.exported_at ? new Date(data.exported_at).toLocaleString("ar-EG") : "غير معروف";
-  return '<p class="hint-line">نسخة محل <b>' + esc((data.store && (data.store.name || data.store.code)) || "—") + '</b>'
-    + (data.store && data.store.code ? ' (' + esc(data.store.code) + ')' : '')
-    + ' — اتعملت: ' + esc(when) + '</p>'
-    + '<div class="notice">الأصناف: <b>' + n("products") + '</b> · العملاء: <b>' + n("customers") + '</b>'
-    + ' · الفواتير: <b>' + n("sales") + '</b> · الورديات: <b>' + n("shifts") + '</b>'
-    + ' · عمليات مستنية مزامنة في النسخة: <b>' + n("outbox") + '</b></div>'
-    + '<p class="hint-line" style="color:var(--red)">الاسترجاع هيستبدل بيانات المحل اللي على الجهاز ده دلوقتي ببيانات النسخة دي. '
-    + 'بيانات السيرفر مش هتتغير بالاسترجاع نفسه، والمزامنة هتقف يدويًا بعده لحد ما تراجع وترجعها بنفسك من زرار «وضع المزامنة». '
-    + 'كلمات السر والأرقام السرية الحالية هتفضل زي ما هي، وعدّاد أرقام الفواتير مش هيتلمس.</p>'
-    + '<div class="notice bad hidden" id="bkRestoreErr" style="margin-top:8px"></div>';
-}
-function confirmRestore(data){
-  genModal("تأكيد استرجاع النسخة", backupSummaryHtml(data),
-    [{ label:"استرجاع الآن واستبدال بيانات الجهاز", cls:"btn-red", cb:async function(){
-      try{
-        await restoreFullData(data);
-        paintMode();
-        renderAll();
-        toast("تم استرجاع النسخة على الجهاز ده، والمزامنة واقفة يدويًا. راجع البيانات، وبعدين ارجع لوضع المزامنة من الإعدادات لما تبقى جاهز.");
-        return true;
-      }catch(e){
-        var err = $("bkRestoreErr");
-        if(err){ err.textContent = e.message || String(e); err.classList.remove("hidden"); }
-        return false;
-      }
-    }}]);
+  var storeName = (data.store && (data.store.name || data.store.code)) || "—";
+  var salesTotal = sales.reduce(function(a,x){ return a + (x.type==="return" ? -1 : 1) * (Number(x.total)||0); }, 0);
+  var tabs = [["summary","الملخص"],["sales","الفواتير"],["products","الأصناف"],["customers","العملاء"],["shifts","الورديات"],["outbox","عمليات مستنية"]];
+  var cur = "summary", q = "";
+  var box = document.createElement("div");
+  box.id = "bkViewer";
+  box.setAttribute("role","dialog");
+  box.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);color:var(--text,#111);overflow:auto;padding:14px";
+  box.innerHTML =
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+    + '<h3 style="margin:0;flex:1">👁 عرض نسخة احتياطية — قراءة فقط</h3>'
+    + '<button type="button" class="btn-red btn-sm" id="bkViewClose">✕ إغلاق العرض</button></div>'
+    + '<div class="notice" style="margin:10px 0">دي بيانات نسخة محل <b>'+esc(storeName)+'</b>'
+    + (data.store && data.store.code ? ' ('+esc(data.store.code)+')' : '')
+    + ' زي ما كانت وقت عملها: <b>'+esc(when)+'</b>. بيانات الجهاز والسيرفر الحالية مش متأثرة، ومفيش أي تعديل أو استرجاع من الشاشة دي.</div>'
+    + '<div class="tabs" id="bkViewTabs">' + tabs.map(function(t){
+        return '<button type="button" class="tab" data-bktab="'+t[0]+'">'+t[1]+'</button>';
+      }).join("") + '</div>'
+    + '<div class="form-grid" style="margin:10px 0"><div class="full"><input id="bkViewSearch" type="search" placeholder="ابحث برقم فاتورة أو اسم عميل أو صنف أو باركود…" autocomplete="off" /></div></div>'
+    + '<div id="bkViewBody"></div>';
+  document.body.appendChild(box);
+  function match(txt){ return !q || String(txt||"").toLowerCase().indexOf(q) >= 0; }
+  function listNote(total, shown){
+    return total>shown ? '<p class="hint-line">ظاهر أول '+fmtN(shown)+' من '+fmtN(total)+' — ضيّق البحث عشان توصل للي عايزه.</p>' : '';
+  }
+  function render(){
+    box.querySelectorAll("[data-bktab]").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-bktab")===cur);
+    });
+    var body = $("bkViewBody"), html = "";
+    if(cur==="summary"){
+      var c = data.counts || {};
+      function n(k){ return fmtN(c[k]!==undefined ? c[k] : (Array.isArray(data[k]) ? data[k].length : 0)); }
+      html = '<div class="notice">الأصناف: <b>'+n("products")+'</b> · العملاء: <b>'+n("customers")+'</b>'
+        + ' · الفواتير: <b>'+n("sales")+'</b> بإجمالي <b>'+fmtP(salesTotal)+'</b>'
+        + ' · الورديات: <b>'+n("shifts")+'</b> · عمليات كانت مستنية مزامنة وقت النسخة: <b>'+n("outbox")+'</b></div>'
+        + '<p class="hint-line">اختار تبويب من فوق عشان تشوف التفاصيل، وابحث برقم الفاتورة أو اسم العميل. دوس على أي فاتورة عشان تشوف بنودها.</p>';
+    } else if(cur==="sales"){
+      var rows = sales.filter(function(x){
+        return match(x.invoice_no) || match(x.customer_name) || match(x.cashier_name);
+      });
+      html = listNote(rows.length, Math.min(rows.length,200)) + rows.slice(0,200).map(function(x){
+        var items = itemsBySale[x.id] || [];
+        return '<div class="card" style="margin-bottom:8px"><button type="button" class="btn-ghost btn-sm bkInv" data-inv="'+esc(x.id)+'" style="width:100%;text-align:right">'
+          + '<b>فاتورة '+fmtN(x.invoice_no||0)+'</b>' + (x.type==="return"?' (مرتجع)':'') + (x.void?' (ملغاة)':'')
+          + ' · '+esc(String(x.created_at||"").replace("T"," ").slice(0,16))
+          + ' · العميل: '+esc(x.customer_name||"—") + (x.cashier_name?' · الكاشير: '+esc(x.cashier_name):'')
+          + ' · <b>'+fmtP(x.total||0)+'</b></button>'
+          + '<div class="hidden bkInvBody" id="bkInv-'+esc(x.id)+'" style="margin-top:8px">'
+          + (items.length ? items.map(function(i){
+              return '<div class="mini">'+esc(i.name||"صنف")+' × '+fmtN((Number(i.milli)||0)/1000)
+                + ' بسعر '+fmtP(i.unit_price||0)+' = <b>'+fmtP(i.line_total||0)+'</b></div>';
+            }).join("") : '<div class="mini">مفيش بنود محفوظة للفاتورة دي في النسخة.</div>')
+          + '<div class="mini" style="margin-top:6px">الإجمالي: <b>'+fmtP(x.total||0)+'</b>'
+          + (x.discount?' · خصم: '+fmtP(x.discount):'') + (x.pay_method?' · الدفع: '+esc(x.pay_method):'') + '</div>'
+          + '</div></div>';
+      }).join("");
+      if(!rows.length) html = '<p class="hint-line">مفيش فواتير مطابقة للبحث في النسخة دي.</p>';
+    } else if(cur==="products"){
+      var prods = (data.products||[]).filter(function(x){ return match(x.name) || match(x.barcode) || match(x.item_code); });
+      html = listNote(prods.length, Math.min(prods.length,200)) + prods.slice(0,200).map(function(x){
+        return '<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--border,#ddd)"><b>'+esc(x.name||"—")+'</b>'
+          + (x.barcode?' · باركود '+esc(x.barcode):'')
+          + ' · سعر البيع '+fmtP(x.sell_price||0)
+          + ' · المخزون وقت النسخة '+fmtN((Number(x.stock_milli)||0)/1000)+'</div>';
+      }).join("");
+      if(!prods.length) html = '<p class="hint-line">مفيش أصناف مطابقة للبحث في النسخة دي.</p>';
+    } else if(cur==="customers"){
+      var custs = (data.customers||[]).filter(function(x){ return match(x.name) || match(x.phone); });
+      html = listNote(custs.length, Math.min(custs.length,200)) + custs.slice(0,200).map(function(x){
+        var bal = (x.balance_cents!==undefined ? x.balance_cents : x.balance);
+        return '<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--border,#ddd)"><b>'+esc(x.name||"—")+'</b>'
+          + (x.phone?' · <span dir="ltr">'+esc(x.phone)+'</span>':'')
+          + (bal!==undefined && bal!==null ? ' · الرصيد وقت النسخة '+fmtP(Number(bal)||0) : '') + '</div>';
+      }).join("");
+      if(!custs.length) html = '<p class="hint-line">مفيش عملاء مطابقين للبحث في النسخة دي.</p>';
+    } else if(cur==="shifts"){
+      var shs = (data.shifts||[]).slice().sort(function(a,b){ return String(b.opened_at||b.created_at||"")<String(a.opened_at||a.created_at||"")?-1:1; });
+      html = shs.slice(0,200).map(function(x){
+        return '<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--border,#ddd)">'
+          + esc(String(x.opened_at||x.created_at||"").replace("T"," ").slice(0,16))
+          + ' ← ' + esc(x.closed_at ? String(x.closed_at).replace("T"," ").slice(0,16) : "كانت مفتوحة وقت النسخة")
+          + (x.cashier_name||x.user_name ? ' · '+esc(x.cashier_name||x.user_name) : '')
+          + (x.status?' · '+esc(x.status):'') + '</div>';
+      }).join("") || '<p class="hint-line">مفيش ورديات في النسخة دي.</p>';
+    } else if(cur==="outbox"){
+      var ops = data.outbox||[];
+      html = ops.length ? ops.slice(0,200).map(function(x){
+        return '<div class="mini" style="padding:6px 0;border-bottom:1px solid var(--border,#ddd)"><b>'+esc(x.kind||"عملية")+'</b>'
+          + ' · '+esc(String(x.created_at||"").replace("T"," ").slice(0,16))
+          + (x.error?' · <span style="color:var(--red)">'+esc(x.error)+'</span>':'') + '</div>';
+      }).join("") : '<p class="hint-line">مكنش فيه عمليات مستنية مزامنة وقت عمل النسخة — كله كان متزامن.</p>';
+    }
+    body.innerHTML = html;
+    body.querySelectorAll(".bkInv").forEach(function(b){
+      b.addEventListener("click", function(){
+        var el = $("bkInv-" + b.getAttribute("data-inv"));
+        if(el) el.classList.toggle("hidden");
+      });
+    });
+  }
+  box.querySelectorAll("[data-bktab]").forEach(function(b){
+    b.addEventListener("click", function(){ cur = b.getAttribute("data-bktab"); render(); });
+  });
+  $("bkViewSearch").addEventListener("input", function(){
+    q = this.value.trim().toLowerCase();
+    if(q && cur==="summary") cur = "sales";
+    render();
+  });
+  $("bkViewClose").addEventListener("click", function(){ box.remove(); });
+  render();
 }
 function askBackupPassword(text){
   genModal("النسخة دي محمية برقم سري",
-    '<p class="hint-line">الملف اللي اخترته معمول برقم سري. اكتب الرقم السري بتاع النسخة عشان تتفك وتتسترجع. ده الرقم اللي اخترته وقت عمل النسخة، مش رقم المدير.</p>'
+    '<p class="hint-line">الملف اللي اخترته معمول برقم سري. اكتب الرقم السري بتاع النسخة عشان تتفك وتتعرض. ده الرقم اللي اخترته وقت عمل النسخة، مش رقم المدير.</p>'
     + '<div class="form-grid"><div class="full"><label for="bkRestorePass">الرقم السري للنسخة</label><input id="bkRestorePass" type="password" autocomplete="current-password" /></div></div>'
     + '<div class="notice bad hidden" id="bkPassErr" style="margin-top:8px"></div>',
     [{ label:"فك النسخة وكمل", cls:"btn-green", cb:async function(){
       try{
         var parsed = await parseBackupFile(text, $("bkRestorePass").value);
-        confirmRestore(parsed.data);
-        return false; /* confirmRestore فتح مودال التأكيد مكان ده */
+        openBackupViewer(parsed.data);
+        return true;
       }catch(e){
         var err = $("bkPassErr");
         if(err){ err.textContent = e.message || String(e); err.classList.remove("hidden"); }
@@ -746,7 +812,7 @@ function askBackupPassword(text){
   setTimeout(function(){ var i = $("bkRestorePass"); if(i) i.focus(); }, 60);
 }
 if($("restoreDataBtn")) $("restoreDataBtn").addEventListener("click", function(){
-  gateEdit("استرجاع نسخة بيانات — محتاج رقم سر المدير", function(){
+  gateEdit("عرض نسخة احتياطية — محتاج رقم سر المدير", function(){
     var f = $("restoreDataFile");
     if(f){ f.value = ""; f.click(); }
   });
@@ -759,7 +825,7 @@ if($("restoreDataFile")) $("restoreDataFile").addEventListener("change", async f
     var text = await file.text();
     var parsed = await parseBackupFile(text, null);
     if(parsed.needsPassword){ askBackupPassword(text); return; }
-    confirmRestore(parsed.data);
+    openBackupViewer(parsed.data);
   }catch(e){ toast(e.message || String(e)); }
 });
 
