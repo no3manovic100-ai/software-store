@@ -792,12 +792,18 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     <section id="view-delivery" class="hidden"></section>
     <section id="view-settings" class="hidden">
       <div class="card" style="margin-bottom:16px">
-        <h3 style="margin-top:0">وضع التشغيل</h3>
-        <div class="tabs">
-          <button class="tab active" data-mode="local">محلي على الجهاز (IndexedDB)</button>
-          <button class="tab" data-mode="supabase">Supabase (سحابي + مزامنة)</button>
+        <h3 style="margin-top:0">وضع التشغيل والمزامنة</h3>
+        <div class="tabs" role="group" aria-label="وضع التشغيل">
+          <button type="button" class="tab" id="modeSyncBtn">☁️ وضع المزامنة</button>
+          <button type="button" class="tab" id="modeLocalBtn">💾 الوضع المحلي</button>
         </div>
+        <div class="notice" id="modeAutoStatus" style="margin-top:10px">جاري فحص الاتصال بالسيرفر…</div>
         <p class="hint-line" id="modeHint"></p>
+        <div class="toolbar">
+          <button type="button" class="btn-green btn-sm" id="modeSyncNowBtn">مزامنة الآن</button>
+          <button type="button" class="btn-ghost btn-sm" id="fullDataBtn">تنزيل نسخة كاملة من البيانات</button>
+        </div>
+        <p class="hint-line">الوضع بيتحدد تلقائيًا أول ما تفتح: لو فيه نت والسيرفر بيرد يبقى وضع المزامنة، ولو النت قطع يتحول محلي ويكمل بيع من بيانات الجهاز لحد ما النت يرجع فيزامن لوحده. تقدر توقف المزامنة يدويًا بالضغط على «الوضع المحلي»، وترجعها بـ«وضع المزامنة». النسخة الكاملة بتتنزل في الوضعين، وفيها كل بيانات المحل على الجهاز ده من غير كلمات سر ولا أرقام سرية.</p>
         <div id="sbBox" class="hidden">
           <div class="form-grid">
             <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sburl" /></div>
