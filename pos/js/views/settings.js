@@ -1,4 +1,4 @@
-import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, exportDayCsv, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
+import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, effectiveMode, exportDayCsv, exportFullData, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, probeConnection, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { refreshRememberStore, requireManager, setPinCancel } from "../auth.js";
 import { APP_VERSION, S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
@@ -32,7 +32,7 @@ var SETTINGS_SECTIONS = [
   { id:"store",    label:"المحل والفاتورة" },
   { id:"pay",      label:"طرق الدفع" },
   { id:"machines", label:"الماكينات والميزان" },
-  { id:"backup",   label:"النسخة الاحتياطية" },
+  { id:"backup",   label:"المزامنة والنسخة الاحتياطية" },
   { id:"online",   label:"الدليفري والأونلاين" },
   { id:"security", label:"أرقام سرية" }
 ];
@@ -562,12 +562,32 @@ document.addEventListener("click", function(e){
   paintInvShow();
 });
 
+/* وضع التشغيل الفعلي: بيتحدد تلقائيًا من الاتصال الحقيقي بالسيرفر وحالة
+   طابور المزامنة، وبيتحدث مع كل تغيير (نت قطع/رجع، مزامنة خلصت/بدأت) */
+function paintMode(){
+  var m = effectiveMode();
+  var syncBtn = $("modeSyncBtn"), localBtn = $("modeLocalBtn"), st = $("modeAutoStatus");
+  if(syncBtn) syncBtn.classList.toggle("active", m==="sync" || m==="syncing");
+  if(localBtn) localBtn.classList.toggle("active", m!=="sync" && m!=="syncing");
+  if(st){
+    var pend = S.pending||0;
+    if(m==="sync") st.innerHTML = "☁️ <b>وضع المزامنة</b> — متصل بالسيرفر وكل العمليات متزامنة ✓";
+    else if(m==="syncing") st.innerHTML = "☁️ <b>وضع المزامنة</b> — متصل بالسيرفر، ولسه فيه " + fmtN(pend) + " عملية بتتزامن…";
+    else if(m==="local-offline") st.innerHTML = "💾 <b>الوضع المحلي</b> — مفيش اتصال بالسيرفر دلوقتي، الشغل بيتحفظ على الجهاز" + (pend ? " وفيه " + fmtN(pend) + " عملية مستنية" : "") + ". أول ما النت يرجع هيتحول لوضع المزامنة ويزامن لوحده.";
+    else if(m==="local-manual") st.innerHTML = "💾 <b>الوضع المحلي</b> — المزامنة موقوفة يدويًا من هنا" + (pend ? "، وفيه " + fmtN(pend) + " عملية مستنية" : "") + ". دوس «وضع المزامنة» عشان ترجعها.";
+    else st.innerHTML = "💾 <b>الوضع المحلي</b> — المحل ده مش مربوط بسيرفر، كل البيانات على الجهاز ده بس.";
+    st.className = "notice" + (m==="sync" ? " ok" : (m==="syncing" ? "" : " bad"));
+  }
+  if($("modeHint")) $("modeHint").textContent = S.mode==="supabase"
+    ? "البيانات بتتكتب على الجهاز الأول عشان البيع ما يقفش لو النت قطع، وبعدين بتتزامن مع السيرفر. أي عملية لسه ما وصلتش بتفضل في طابور المزامنة وبتظهر في الشريط اللي فوق."
+    : "المحل ده في الوضع المحلي أصلًا: كل حاجة في قاعدة بيانات المتصفح على الجهاز ده، ومفيش بيانات بتخرج منه. للربط بسيرفر املأ بيانات الاتصال تحت.";
+}
+window.addEventListener("pos-sync-mode", function(){ paintMode(); });
+
 function renderSettings(){
   ensureSettingsLayout();
-  document.querySelectorAll(".tab[data-mode]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===S.mode); });
-  $("modeHint").textContent = S.mode==="supabase"
-    ? "في وضع Supabase: البيانات بتتكتب محلياً الأول (عشان ما تضيعش لو النت قطع) وبتتزامن مع السيرفر، والعمليات اللي مش متزامنة بتظهر في شريط الحالة فوق."
-    : "في الوضع المحلي: كل حاجة في قاعدة بيانات المتصفح على الجهاز ده. مفيش أي بيانات بتخرج من الجهاز.";
+  paintMode();
+  probeConnection().then(function(){ paintMode(); });
   $("sbBox").classList.toggle("hidden", S.mode!=="supabase");
   $("sbUrl").value = S.cfg.sb_url||"";
   $("sbKey").value = S.cfg.sb_key||"";
@@ -593,17 +613,55 @@ function renderSettings(){
   else if($("setSec-online")) $("setSec-online").innerHTML = "";
 }
 
-document.querySelectorAll(".tab[data-mode]").forEach(function(b){
-  b.addEventListener("click", function(){
-    var mode = this.getAttribute("data-mode");
-    if(mode === S.mode) return;
-    gateEdit("تغيير وضع التشغيل — محتاج رقم سر المدير", async function(){
-      S.mode = mode;
+/* زرارين الوضع: «المزامنة» بيرجع المزامنة ويزامن دلوقتي، و«المحلي» بيوقف
+   المزامنة يدويًا لحد ما ترجعها أو تقفل وتفتح (الفتح بيحدد الوضع تلقائيًا).
+   لو المحل محلي أصلًا من غير سيرفر، التبديل للمزامنة بيحتاج رقم المدير
+   وبيانات اتصال السيرفر اللي تحت. */
+if($("modeSyncBtn")) $("modeSyncBtn").addEventListener("click", function(){
+  if(S.mode!=="supabase"){
+    gateEdit("التحويل لوضع المزامنة — محتاج رقم سر المدير", async function(){
+      S.mode = "supabase"; S.syncPaused = false;
       await metaSet("mode", S.mode);
-      renderSettings(); await refreshPending();
-      if(S.mode==="supabase") flushOutbox(true);
+      renderSettings();
+      var ok = await probeConnection();
+      paintMode();
+      if(ok){ flushOutbox(false); } else toast("لسه مفيش اتصال بالسيرفر — اتأكد من بيانات الاتصال تحت والنت، وهيفضل محلي لحد ما يوصل.");
     });
+    return;
+  }
+  S.syncPaused = false;
+  paintMode();
+  probeConnection().then(function(ok){
+    paintMode();
+    if(ok) flushOutbox(false);
+    else toast("مفيش اتصال بالسيرفر دلوقتي — هيفضل في الوضع المحلي ويزامن أول ما النت يرجع.");
   });
+});
+if($("modeLocalBtn")) $("modeLocalBtn").addEventListener("click", function(){
+  if(S.mode!=="supabase"){ paintMode(); return; }
+  if(S.syncPaused){ paintMode(); return; }
+  gateEdit("إيقاف المزامنة والتحويل للوضع المحلي — محتاج رقم سر المدير", async function(){
+    S.syncPaused = true;
+    await refreshPending();
+    paintMode();
+    toast("المزامنة وقفت — الشغل بيتحفظ على الجهاز بس لحد ما ترجع وضع المزامنة أو تقفل وتفتح.");
+  });
+});
+if($("modeSyncNowBtn")) $("modeSyncNowBtn").addEventListener("click", function(){
+  S.syncPaused = false;
+  probeConnection().then(function(ok){
+    paintMode();
+    if(ok) flushOutbox(false);
+    else toast("مفيش اتصال بالسيرفر دلوقتي — العمليات محفوظة على الجهاز وهتتزامن أول ما النت يرجع.");
+  });
+});
+if($("fullDataBtn")) $("fullDataBtn").addEventListener("click", async function(){
+  var btn = $("fullDataBtn"); btn.disabled = true;
+  try{
+    var ok = await exportFullData();
+    toast(ok ? "اتنزلت نسخة كاملة من بيانات المحل على الجهاز ده." : "تنزيل النسخة مش متاح في المتصفح ده.");
+  }catch(e){ toast("تنزيل النسخة فشل: " + (e.message||e)); }
+  btn.disabled = false;
 });
 
 
@@ -625,7 +683,7 @@ $("saveSbBtn").addEventListener("click", function(){
 });
 
 
-$("syncNowBtn").addEventListener("click", function(){ flushOutbox(false); });
+$("syncNowBtn").addEventListener("click", function(){ S.syncPaused=false; probeConnection().then(function(){ paintMode(); flushOutbox(false); }); });
 
 
 $("saveStoreBtn").addEventListener("click", async function(){
