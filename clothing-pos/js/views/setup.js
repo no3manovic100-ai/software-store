@@ -452,7 +452,7 @@ $("userForm").addEventListener("submit", async function(e){
         var _srv = null, _srvErr = null;
         async function _tryLogin(tok){
           var r = await userLogin(tok, u.id, pin);
-          if(!r || r.ok === false || !(r === true || r.user || r.token || r.ok === true)) throw new Error("الرقم السري غلط.");
+          if(!r || r.ok === false || !(r === true || r.id || r.user || r.token || r.ok === true)) throw new Error("الرقم السري غلط.");
           return r;
         }
         try{ if(_tok) _srv = await _tryLogin(_tok); }catch(_e1){ _srvErr = _e1; }
@@ -467,7 +467,7 @@ $("userForm").addEventListener("submit", async function(e){
           ? "الرقم السري غلط."
           : "مقدرناش نتحقق من الرقم السري على السيرفر — أول دخول على الجهاز ده بيحتاج نت. جرّب والنت شغال.");
         if(_srv && _srv.token){ try{ await setCloudToken(_srv.token); }catch(_e3){} }
-        var _su = (_srv && _srv.user) || {};
+        var _su = (_srv && (_srv.user || _srv)) || {};
         var nrec = Object.assign({}, rec || { id:u.id, store_id:S.store.id, active:true },
           { name:_su.name || u.name, role:_su.role || u.role, pin: await makeHash(pin) });
         await dbPut("users", nrec);
