@@ -78,13 +78,14 @@ function outboxPut(t, kind, payload, refId){
 
 async function pendingCount(){ var rows = await dbAll("outbox"); return rows.filter(function(r){ return !r.discarded_at; }).length; }
 
+var _blockRetryAt = 0;
 async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
   var bl = null; try{ bl = await blockLeft(); }catch(e){ console.warn("[api:refreshPending:block-left]", e); }
-  var lowTxt = (bl !== null && bl <= 50) ? " · فاضل "+fmtN(bl)+" رقم فاتورة" : "";
+  var lowTxt = (bl === null || bl > 50) ? "" : (bl <= 0 ? " · أرقام الفواتير خلصت" : " · فاضل "+fmtN(bl)+" رقم فاتورة");
   if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
@@ -104,11 +105,19 @@ async function renderSyncBanner(){
   try{ var _w = await wipedCheck(); if(_w && _w.wiped){ wipeHtml = '<div class="notice" style="border-color:var(--red);margin-bottom:8px"><b style="color:var(--red)">بيانات الجهاز شكلها اتمسحت</b><div class="mini" style="margin-top:6px">مفيش عمليات مستنية، وفواتير الجهاز أقل من آخر نسخة محفوظة ('+fmtN(_w.snap_sales)+' فاتورة، آخر رقم '+fmtN(_w.snap_max)+'). صدّر نسخة قبل أي شغل جديد.</div><div style="margin-top:8px"><button type="button" class="btn-green btn-sm" id="bkExportBtn">صدّر فواتير اليوم</button></div></div>'; } }catch(e){ console.error("[api:renderSyncBanner:wiped-check]", e); }
   try{
     var left = await blockLeft();
-    if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
+    if(left !== null && left <= 0){
+      warn = '<div class="mini" style="margin-top:6px;color:var(--red)">أرقام فواتير الماكينة دي خلصت أو العدّاد خرج بره البلوك — جدّد الأرقام من السيرفر.'+(S.invoiceBlockError ? ' ('+esc(S.invoiceBlockError)+')' : '')+'</div>';
+      if(S.online && S.sbToken && Date.now()-_blockRetryAt > 30000){
+        _blockRetryAt = Date.now();
+        ensureInvoiceBlock(true).then(function(){ refreshPending(); }).catch(function(e){ console.warn("[api:renderSyncBanner:block-autofix]", e); });
+      }
+    }
+    else if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
   }catch(e){ console.warn("[api:renderSyncBanner:block-left]", e); }
   if(!rows.length && !warn && !wipeHtml){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   box.classList.remove("hidden");
-  var btn = '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button></div>';
+  var btn = '<div style="margin-top:8px"><button type="button" class="btn-ghost btn-sm" id="syncBannerOpen">افتح شاشة المزامنة</button>'
+    + (warn ? ' <button type="button" class="btn-green btn-sm" id="syncBannerBlockBtn">جدّد أرقام الفواتير</button>' : '') + '</div>';
   var html = "";
   if(rows.length){
     html = '<div class="notice" style="border-color:var(--red)">'
@@ -128,6 +137,14 @@ async function renderSyncBanner(){
   if(_be) _be.addEventListener("click", function(){ exportDayCsv(); });
   var b = $("syncBannerOpen");
   if(b) b.addEventListener("click", function(){ var c = $("syncChip"); if(c) c.click(); });
+  var bb = $("syncBannerBlockBtn");
+  if(bb) bb.addEventListener("click", async function(){
+    bb.disabled = true; bb.textContent = "جاري تجديد الأرقام…";
+    var row = await ensureInvoiceBlock(true);
+    await refreshPending();
+    if(row && Number(row.next) <= Number(row.block_end)) toast("اتجددت أرقام الفواتير — فاضل "+fmtN(Number(row.block_end)-Number(row.next)+1)+" رقم على الماكينة دي.");
+    else toast(S.invoiceBlockError || "تجديد أرقام الفواتير ما نفعش — جرّب تاني وانت موصّل النت.");
+  });
 }
 
 var syncing = false;
@@ -452,14 +469,21 @@ async function ensureInvoiceBlock(force){
     var low = (left !== null && left <= 200);
     if(!need && !(force && low)) return c;
     if(!S.online) return c || null;
-    var b = await sbRpc("pos_invoice_block", {p_token:S.sbToken, p_register_id:reg, p_device_id:deviceId(), p_force: !!(force && low)});
-    if(!b || !b.block_start) return c || null;
-    var next = Number(b.next_no || b.block_start);
-    if(c && Number(c.next) >= Number(b.block_start) && Number(c.next) <= Number(b.block_end)) next = Math.max(Number(c.next), next);
-    var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end };
-    await dbPut("counters", row);
-    return row;
-  }catch(e){ return null; }
+    /* العدّاد خلص أو خرج بره البلوك: لازم بلوك جديد إجباريًا، مش نفس البلوك القديم */
+    var mustForce = !!(need || (force && low));
+    for(var attempt=0; attempt<2; attempt++){
+      var b = await sbRpc("pos_invoice_block", {p_token:S.sbToken, p_register_id:reg, p_device_id:deviceId(), p_force: mustForce});
+      if(!b || !b.block_start || !b.block_end){ S.invoiceBlockError = "السيرفر ما رجّعش بلوك أرقام فواتير."; return c || null; }
+      var next = Math.max(Number(b.next_no || b.block_start), Number(b.block_start));
+      if(c && Number(c.next) >= Number(b.block_start) && Number(c.next) <= Number(b.block_end)) next = Math.max(Number(c.next), next);
+      if(next > Number(b.block_end) && !mustForce){ mustForce = true; continue; }
+      var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end };
+      await dbPut("counters", row);
+      S.invoiceBlockError = (next > Number(b.block_end)) ? "السيرفر رجّع بلوك أرقام منتهي." : null;
+      return row;
+    }
+    return c || null;
+  }catch(e){ S.invoiceBlockError = String((e && e.message) || e); console.warn("[api:ensureInvoiceBlock]", e); return null; }
 }
 
 /* كام رقم فاتورة فاضل في بلوك الماكينة دي */
@@ -481,7 +505,10 @@ async function adoptInvoiceNo(row, res){
   if(s && Number(s.invoice_no)!==Number(no)){ s.invoice_no = Number(no); s.server_no = true; await dbPut("sales", s); }
   var key = S.store.id+":"+(row.payload.register_id || "1");
   var c = await dbGet("counters", key);
-  if(!c || Number(c.next) <= Number(no)) await dbPut("counters", Object.assign({}, c||{}, {key:key, next:Number(no)+1}));
+  /* نظبط العدّاد بس لو رقم السيرفر جوه بلوك الماكينة دي؛ رقم من تسلسل تاني
+     (دليفري/ماكينة تانية) ما يحرّكش العدّاد بره البلوك ويعلّق البيع */
+  if(c && c.block_end && Number(no) >= Number(c.block_start || 0) && Number(no) <= Number(c.block_end) && Number(c.next) <= Number(no))
+    await dbPut("counters", Object.assign({}, c, {key:key, next:Number(no)+1}));
 }
 
 /* الاستبدال: صفوف الدفع المحلية بتتاخد من رد السيرفر زي ما هي — مفيش إعادة حساب على الجهاز */
