@@ -141,14 +141,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </nav>
     <div class="sidebar-foot">
       <div class="user-row"><div class="avatar" id="userAvatar">؟</div><div><div class="user-name" id="userName">—</div><div class="user-role" id="userRole">—</div></div><button id="logoutBtn" class="icon-btn" type="button" aria-label="تسجيل خروج" title="تسجيل خروج" style="margin-inline-start:auto"><span class="material-symbols-outlined">logout</span></button></div>
-      <div class="version">الإصدار <span dir="ltr">2026-12-23.4</span></div>
+      <div class="version">الإصدار <span dir="ltr">2026-12-24.1</span></div>
     </div>
   </aside>
   <div id="scrim" hidden></div>
   <div class="content-col">
     <header class="topbar bg-surface border-b border-outline-variant">
       <button id="openSidebar" class="icon-btn only-mobile" aria-label="فتح القائمة"><span class="material-symbols-outlined">menu</span></button>
-      <button class="branch-btn" type="button"><span class="material-symbols-outlined">storefront</span><span id="branchLabel">—</span><span class="material-symbols-outlined">expand_more</span></button>
+      <span class="branch-wrap"><button class="branch-btn" id="branchBtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="material-symbols-outlined">storefront</span><span id="branchLabel">—</span><span class="material-symbols-outlined">expand_more</span></button><span class="branch-menu" id="branchMenu" hidden></span></span>
       <label class="global-search"><span class="material-symbols-outlined">search</span><input id="globalSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو الكود…"></label>
       <div class="theme-toggle" role="group" aria-label="الثيم">
         <button type="button" data-theme-btn="light">فاتح</button>
@@ -176,7 +176,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <button id="loginBtn" class="btn btn-primary btn-block" type="submit">تسجيل الدخول</button>
     </form>
     <p class="muted login-demo">عايز تتفرج الأول؟ <a href="demo/">نسخة الشرح والعرض</a> ببيانات تجريبية ومن غير تسجيل دخول.</p>
-    <div class="version">الإصدار <span dir="ltr">2026-12-23.4</span></div>
+    <div class="version">الإصدار <span dir="ltr">2026-12-24.1</span></div>
   </div>
 </section>
 <div id="toast" role="status" hidden></div>
