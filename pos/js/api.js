@@ -85,7 +85,7 @@ async function refreshPending(){
   if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
   var bl = null; try{ bl = await blockLeft(); }catch(e){ console.warn("[api:refreshPending:block-left]", e); }
-  var lowTxt = (bl === null || bl > 50) ? "" : (bl <= 0 ? " · أرقام الفواتير خلصت" : " · فاضل "+fmtN(bl)+" رقم فاتورة");
+  var lowTxt = (bl === null || bl > 10) ? "" : (bl <= 0 ? " · أرقام الفواتير خلصت" : " · فاضل "+fmtN(bl)+" رقم فاتورة");
   if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
@@ -112,7 +112,7 @@ async function renderSyncBanner(){
         ensureInvoiceBlock(true).then(function(){ refreshPending(); }).catch(function(e){ console.warn("[api:renderSyncBanner:block-autofix]", e); });
       }
     }
-    else if(left !== null && left <= 50) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
+    else if(left !== null && left <= 10) warn = '<div class="mini" style="margin-top:6px;color:var(--red)">فاضل '+fmtN(left)+' رقم فاتورة بس على الماكينة دي — وصّل النت عشان تاخد أرقام جديدة.</div>';
   }catch(e){ console.warn("[api:renderSyncBanner:block-left]", e); }
   if(!rows.length && !warn && !wipeHtml){ box.classList.add("hidden"); box.innerHTML = ""; return; }
   box.classList.remove("hidden");
@@ -465,8 +465,8 @@ async function ensureInvoiceBlock(force){
     var key = S.store.id + ":" + reg;
     var c = await dbGet("counters", key);
     var left = (c && c.block_end) ? (Number(c.block_end) - Number(c.next) + 1) : null;
-    var need = !c || !c.block_end || Number(c.next) > Number(c.block_end);
-    var low = (left !== null && left <= 200);
+    var need = !c || !c.block_end || Number(c.next) > Number(c.block_end) || c.seq_v !== 2;
+    var low = (left !== null && left <= 20);
     if(!need && !(force && low)) return c;
     if(!S.online) return c || null;
     /* العدّاد خلص أو خرج بره البلوك: لازم بلوك جديد إجباريًا، مش نفس البلوك القديم */
@@ -477,7 +477,7 @@ async function ensureInvoiceBlock(force){
       var next = Math.max(Number(b.next_no || b.block_start), Number(b.block_start));
       if(c && Number(c.next) >= Number(b.block_start) && Number(c.next) <= Number(b.block_end)) next = Math.max(Number(c.next), next);
       if(next > Number(b.block_end) && !mustForce){ mustForce = true; continue; }
-      var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end };
+      var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end, seq_v:2 };
       await dbPut("counters", row);
       S.invoiceBlockError = (next > Number(b.block_end)) ? "السيرفر رجّع بلوك أرقام منتهي." : null;
       return row;
