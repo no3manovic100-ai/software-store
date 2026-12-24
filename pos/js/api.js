@@ -465,7 +465,7 @@ async function ensureInvoiceBlock(force){
     var key = S.store.id + ":" + reg;
     var c = await dbGet("counters", key);
     var left = (c && c.block_end) ? (Number(c.block_end) - Number(c.next) + 1) : null;
-    var need = !c || !c.block_end || Number(c.next) > Number(c.block_end) || c.seq_v !== 2;
+    var need = !c || !c.block_end || Number(c.next) > Number(c.block_end) || c.seq_v !== 3;
     var low = (left !== null && left <= 20);
     if(!need && !(force && low)) return c;
     if(!S.online) return c || null;
@@ -477,7 +477,7 @@ async function ensureInvoiceBlock(force){
       var next = Math.max(Number(b.next_no || b.block_start), Number(b.block_start));
       if(c && Number(c.next) >= Number(b.block_start) && Number(c.next) <= Number(b.block_end)) next = Math.max(Number(c.next), next);
       if(next > Number(b.block_end) && !mustForce){ mustForce = true; continue; }
-      var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end, seq_v:2 };
+      var row = { key:key, next:next, block_no:b.block_no, block_start:b.block_start, block_end:b.block_end, seq_v:3 };
       await dbPut("counters", row);
       S.invoiceBlockError = (next > Number(b.block_end)) ? "السيرفر رجّع بلوك أرقام منتهي." : null;
       return row;
