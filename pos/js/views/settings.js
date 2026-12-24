@@ -1,4 +1,4 @@
-import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, effectiveMode, exportDayCsv, exportFullData, exportFullJson, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, probeConnection, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
+import { auditRecord, deviceId, deviceSnapshotGet, deviceSnapshotTake, deviceSnapshots, effectiveMode, exportDayCsv, exportFullData, exportFullJson, parseBackupFile, restoreFullData, flushOutbox, isCloud, lastSnapshot, loadCustomers, loadProducts, outboxPut, probeConnection, refreshPending, sbRpc, serverBackupGet, serverBackupRestore, serverBackups, snapshotNow } from "../api.js";
 import { refreshRememberStore, requireManager, setPinCancel } from "../auth.js";
 import { APP_VERSION, S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import { dbAll, dbGet, dbPut, idbTx, metaSet } from "../db.js";
@@ -655,15 +655,113 @@ if($("modeSyncNowBtn")) $("modeSyncNowBtn").addEventListener("click", function()
     else toast("مفيش اتصال بالسيرفر دلوقتي — العمليات محفوظة على الجهاز وهتتزامن أول ما النت يرجع.");
   });
 });
-if($("fullDataBtn")) $("fullDataBtn").addEventListener("click", async function(){
-  var btn = $("fullDataBtn"); btn.disabled = true;
-  try{
-    var ok = await exportFullData();
-    toast(ok ? "اتنزلت نسخة كاملة من بيانات المحل على الجهاز ده." : "تنزيل النسخة مش متاح في المتصفح ده.");
-  }catch(e){ toast("تنزيل النسخة فشل: " + (e.message||e)); }
-  btn.disabled = false;
+/* عمل نسخة كاملة: برقم سر المدير الأول، وبعدين اختيار حمايتها برقم سري
+   من اختيار صاحب المحل (مش رقم المدير) أو من غير رقم سري */
+if($("fullDataBtn")) $("fullDataBtn").addEventListener("click", function(){
+  gateEdit("عمل نسخة كاملة من بيانات المحل — محتاج رقم سر المدير", function(){
+    genModal("عمل نسخة كاملة من البيانات",
+      '<p class="hint-line">النسخة فيها كل بيانات المحل على الجهاز ده: الأصناف والعملاء والفواتير والورديات وحركات الخزنة وطابور المزامنة. من غير كلمات سر دخول ولا أرقام سرية للمستخدمين.</p>'
+      + '<label style="display:block;margin:10px 0"><input type="radio" name="bkProtect" value="yes" checked /> 🔒 برقم سري من اختياري (الملف يتشفر، ومحدش يقدر يفتحه أو يسترجعه من غير الرقم)</label>'
+      + '<label style="display:block;margin:10px 0"><input type="radio" name="bkProtect" value="no" /> من غير رقم سري (أي حد معاه الملف يقدر يقرأ البيانات)</label>'
+      + '<div id="bkPassBox">'
+      + '<div class="form-grid"><div><label for="bkPass">الرقم السري للنسخة</label><input id="bkPass" type="password" autocomplete="new-password" /></div>'
+      + '<div><label for="bkPass2">تأكيد الرقم السري</label><input id="bkPass2" type="password" autocomplete="new-password" /></div></div>'
+      + '<p class="hint-line" style="color:var(--red)">الرقم ده مش رقم المدير ومش بيتحفظ في أي حتة. لو ضاع، النسخة دي مش هتتفتح تاني أبدًا — احفظه في مكان أمان بره الجهاز.</p>'
+      + '</div>'
+      + '<div class="notice bad hidden" id="bkErr" style="margin-top:8px"></div>',
+      [{ label:"تنزيل النسخة", cls:"btn-green", cb:async function(){
+        var protect = (document.querySelector('input[name="bkProtect"]:checked')||{}).value === "yes";
+        var err = $("bkErr");
+        function fail(msg){ err.textContent = msg; err.classList.remove("hidden"); return false; }
+        var password = null;
+        if(protect){
+          password = $("bkPass").value;
+          if(!password || password.length < 4) return fail("الرقم السري لازم 4 حروف أو أرقام على الأقل، والأحسن أطول من كده.");
+          if(password !== $("bkPass2").value) return fail("الرقم السري وتأكيده مش زي بعض.");
+        }
+        try{
+          var ok = await exportFullData(password);
+          if(!ok) return fail("تنزيل النسخة مش متاح في المتصفح ده.");
+          toast(protect ? "اتنزلت نسخة كاملة مشفرة برقمك السري — احفظ الرقم في مكان أمان." : "اتنزلت نسخة كاملة من غير رقم سري — خلي بالك، أي حد معاه الملف يقدر يقرأه.");
+          return true;
+        }catch(e){ return fail(e.message || String(e)); }
+      }}]);
+    document.querySelectorAll('input[name="bkProtect"]').forEach(function(r){
+      r.addEventListener("change", function(){
+        $("bkPassBox").classList.toggle("hidden", r.value!=="yes" || !r.checked);
+      });
+    });
+  });
 });
 
+/* استرجاع نسخة: برقم سر المدير الأول، وبعدين اختيار الملف، ولو النسخة
+   محمية بيطلب رقمها السري، وبعدين ملخص وتأكيد قبل الاستبدال */
+function backupSummaryHtml(data){
+  var c = data.counts || {};
+  function n(k){ return fmtN(c[k]!==undefined ? c[k] : (Array.isArray(data[k]) ? data[k].length : 0)); }
+  var when = data.exported_at ? new Date(data.exported_at).toLocaleString("ar-EG") : "غير معروف";
+  return '<p class="hint-line">نسخة محل <b>' + esc((data.store && (data.store.name || data.store.code)) || "—") + '</b>'
+    + (data.store && data.store.code ? ' (' + esc(data.store.code) + ')' : '')
+    + ' — اتعملت: ' + esc(when) + '</p>'
+    + '<div class="notice">الأصناف: <b>' + n("products") + '</b> · العملاء: <b>' + n("customers") + '</b>'
+    + ' · الفواتير: <b>' + n("sales") + '</b> · الورديات: <b>' + n("shifts") + '</b>'
+    + ' · عمليات مستنية مزامنة في النسخة: <b>' + n("outbox") + '</b></div>'
+    + '<p class="hint-line" style="color:var(--red)">الاسترجاع هيستبدل بيانات المحل اللي على الجهاز ده دلوقتي ببيانات النسخة دي. '
+    + 'بيانات السيرفر مش هتتغير بالاسترجاع نفسه، والمزامنة هتقف يدويًا بعده لحد ما تراجع وترجعها بنفسك من زرار «وضع المزامنة». '
+    + 'كلمات السر والأرقام السرية الحالية هتفضل زي ما هي، وعدّاد أرقام الفواتير مش هيتلمس.</p>'
+    + '<div class="notice bad hidden" id="bkRestoreErr" style="margin-top:8px"></div>';
+}
+function confirmRestore(data){
+  genModal("تأكيد استرجاع النسخة", backupSummaryHtml(data),
+    [{ label:"استرجاع الآن واستبدال بيانات الجهاز", cls:"btn-red", cb:async function(){
+      try{
+        await restoreFullData(data);
+        paintMode();
+        renderAll();
+        toast("تم استرجاع النسخة على الجهاز ده، والمزامنة واقفة يدويًا. راجع البيانات، وبعدين ارجع لوضع المزامنة من الإعدادات لما تبقى جاهز.");
+        return true;
+      }catch(e){
+        var err = $("bkRestoreErr");
+        if(err){ err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+        return false;
+      }
+    }}]);
+}
+function askBackupPassword(text){
+  genModal("النسخة دي محمية برقم سري",
+    '<p class="hint-line">الملف اللي اخترته معمول برقم سري. اكتب الرقم السري بتاع النسخة عشان تتفك وتتسترجع. ده الرقم اللي اخترته وقت عمل النسخة، مش رقم المدير.</p>'
+    + '<div class="form-grid"><div class="full"><label for="bkRestorePass">الرقم السري للنسخة</label><input id="bkRestorePass" type="password" autocomplete="current-password" /></div></div>'
+    + '<div class="notice bad hidden" id="bkPassErr" style="margin-top:8px"></div>',
+    [{ label:"فك النسخة وكمل", cls:"btn-green", cb:async function(){
+      try{
+        var parsed = await parseBackupFile(text, $("bkRestorePass").value);
+        confirmRestore(parsed.data);
+        return false; /* confirmRestore فتح مودال التأكيد مكان ده */
+      }catch(e){
+        var err = $("bkPassErr");
+        if(err){ err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+        return false;
+      }
+    }}]);
+  setTimeout(function(){ var i = $("bkRestorePass"); if(i) i.focus(); }, 60);
+}
+if($("restoreDataBtn")) $("restoreDataBtn").addEventListener("click", function(){
+  gateEdit("استرجاع نسخة بيانات — محتاج رقم سر المدير", function(){
+    var f = $("restoreDataFile");
+    if(f){ f.value = ""; f.click(); }
+  });
+});
+if($("restoreDataFile")) $("restoreDataFile").addEventListener("change", async function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if(!file) return;
+  try{
+    var text = await file.text();
+    var parsed = await parseBackupFile(text, null);
+    if(parsed.needsPassword){ askBackupPassword(text); return; }
+    confirmRestore(parsed.data);
+  }catch(e){ toast(e.message || String(e)); }
+});
 
 $("saveSbBtn").addEventListener("click", function(){
   var sbUrl = $("sbUrl").value.trim(), sbKey = $("sbKey").value.trim();
