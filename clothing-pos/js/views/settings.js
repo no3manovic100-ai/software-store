@@ -8,6 +8,7 @@ import { renderAll } from "../router.js";
 import { $, esc, fmtN, genModal, isoDay, makeHash, toast, uid } from "../util.js";
 import { renderCart } from "./cart.js";
 import { renderShiftChip } from "./shift.js";
+import { cloudOn, renderSyncChip, syncNow as cloudSyncNow } from "../cloud.js";
 
 
 
@@ -204,13 +205,15 @@ async function renderRegistersPanel(){
 /* ===================== الإعدادات ===================== */
 
 function renderSettings(){
-  document.querySelectorAll(".tab[data-mode]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===S.mode); });
-  $("modeHint").textContent = S.mode==="supabase"
-    ? "في وضع Supabase: البيانات بتتكتب محلياً الأول (عشان ما تضيعش لو النت قطع) وبتتزامن مع السيرفر، والعمليات اللي مش متزامنة بتظهر في شريط الحالة فوق."
-    : "في الوضع المحلي: كل حاجة في قاعدة بيانات المتصفح على الجهاز ده. مفيش أي بيانات بتخرج من الجهاز.";
-  $("sbBox").classList.toggle("hidden", S.mode!=="supabase");
-  $("sbUrl").value = S.cfg.sb_url||"";
-  $("sbKey").value = S.cfg.sb_key||"";
+  /* وضع واحد: محلي على الجهاز + مزامنة cl_ مع Supabase. مفيش تبديل أوضاع هنا،
+     وضع Supabase القديم (pos_) بتاع السوبر ماركت وبيكسر دخول الملابس. */
+  var _cloud = cloudOn();
+  $("modeStatus").textContent = _cloud ? "محلي على الجهاز + مزامنة Supabase شغالة" : "محلي على الجهاز — المزامنة مش متظبطة";
+  $("modeStatus").className = "notice " + (_cloud ? "ok" : "bad");
+  $("modeHint").textContent = _cloud
+    ? "البيانات بتتكتب على الجهاز الأول عشان الكاشير يشتغل من غير نت، وبتتزامن تلقائيًا مع مشروع Supabase بتاع كاشير الملابس أول ما النت يرجع. العمليات اللي لسه ما اتزامنتش بتظهر في شريط الحالة فوق."
+    : "البيانات على الجهاز ده بس. المزامنة محتاجة إعدادات مشروع Supabase بتاع كاشير الملابس.";
+  $("sbProjectUrl").textContent = S.cfg.sb_url || "";
   var st = S.store;
   $("stName").value = st.name||""; $("stPhone").value = st.phone||""; $("stAddress").value = st.address||"";
   $("stTax").value = st.tax_reg_no||""; $("stRegister").value = st.register_id||"1";
@@ -220,22 +223,11 @@ function renderSettings(){
   $("stLoyaltyValue").value = ((st.loyalty_point_value||0)/100);
   $("pinUserId").innerHTML = S.users.map(function(u){ return '<option value="'+esc(u.id)+'">'+esc(u.name)+' — '+(u.role==="manager"?"مدير":"كاشير")+'</option>'; }).join("");
   if($("buildStamp")) $("buildStamp").textContent = "إصدار " + APP_VERSION;
-  $("sbStatus").innerHTML = isCloud() ? '<div class="notice ok">مربوط بـ '+esc(S.cfg.sb_url)+'</div>' : "";
+  $("sbStatus").innerHTML = "";
   renderPrintPanel();
   renderBackupPanel();
   renderRegistersPanel().catch(function(){});
 }
-
-document.querySelectorAll(".tab[data-mode]").forEach(function(b){
-  b.addEventListener("click", async function(){
-    /* زر Supabase هنا كان بيبدّل لوضع السوبر ماركت القديم (pos_) وبيكسر الدخول؛
-       مزامنة الملابس cl_ شغالة أصلاً من cloud.js في الوضع المحلي */
-    S.mode = "local";
-    await metaSet("mode", "local");
-    renderSettings(); await refreshPending();
-    toast("المزامنة مع Supabase شغالة أصلاً في الوضع ده (cl_) — مفيش تبديل مطلوب");
-  });
-});
 
 
 /* حذف المحل وإعادة التهيئة — بيمسح قاعدة البيانات المحلية بالكامل */
@@ -269,22 +261,32 @@ document.querySelectorAll(".tab[data-mode]").forEach(function(b){
   });
 })();
 
-$("saveSbBtn").addEventListener("click", async function(){
-  S.cfg.sb_url = $("sbUrl").value.trim();
-  S.cfg.sb_key = $("sbKey").value.trim();
-  await metaSet("cfg", S.cfg);
-  $("sbStatus").innerHTML = '<div class="notice">جاري اختبار الاتصال…</div>';
-  try {
-    var r = await sbRpc("pos_ping", {});
-    $("sbStatus").innerHTML = '<div class="notice ok">الاتصال شغال ✓ — دوال الـ RPC موجودة على المشروع.</div>';
-    await refreshPending(); flushOutbox(true);
-  } catch(e){
-    $("sbStatus").innerHTML = '<div class="notice bad">الاتصال فشل: '+esc(e.message||e)+'<br>اتأكد إنك نفّذت ملف supabase-schema.sql على المشروع، وإن الرابط والمفتاح صح.</div>';
+$("syncNowBtn").addEventListener("click", async function(){
+  var b = $("syncNowBtn");
+  b.disabled = true; b.textContent = "جاري المزامنة…";
+  $("sbStatus").innerHTML = '<div class="notice">جاري المزامنة مع Supabase…</div>';
+  try{
+    var r = await cloudSyncNow(true);
+    if(r && r.ok){
+      $("sbStatus").innerHTML = '<div class="notice ok">اتزامن ✓ — كل العمليات وصلت السيرفر.</div>';
+      toast("اتزامن ✓");
+    } else if(r && r.reason === "partial"){
+      $("sbStatus").innerHTML = '<div class="notice bad">جزء اتزامن ولسه فيه '+(r.pending||0)+' عملية واقفة — شوف سببها في شريط المزامنة فوق.</div>';
+    } else if(r && r.reason === "need-login"){
+      $("sbStatus").innerHTML = '<div class="notice bad">ادخل المحل من جديد عشان المزامنة تشتغل.</div>';
+    } else if(r && r.reason === "need-password"){
+      $("sbStatus").innerHTML = '<div class="notice bad">اكتب كلمة سر المحل في شاشة الدخول مرة واحدة عشان المزامنة تشتغل.</div>';
+    } else if(r && r.reason === "no-cloud"){
+      $("sbStatus").innerHTML = '<div class="notice bad">المزامنة مش متظبطة على الجهاز ده.</div>';
+    } else {
+      $("sbStatus").innerHTML = '<div class="notice bad">المزامنة مش ناجحة دلوقتي'+(r && r.error ? ': '+esc(r.error) : '')+' — جرّب تاني والنت شغال.</div>';
+    }
+  }catch(e){
+    $("sbStatus").innerHTML = '<div class="notice bad">المزامنة فشلت: '+esc(String((e&&e.message)||e))+'</div>';
   }
+  b.disabled = false; b.textContent = "مزامنة الآن";
+  try{ await renderSyncChip(); }catch(e){}
 });
-
-
-$("syncNowBtn").addEventListener("click", function(){ flushOutbox(false); });
 
 
 $("saveStoreBtn").addEventListener("click", async function(){
@@ -367,7 +369,7 @@ $("backupBtn").addEventListener("click", function(){
 
 $("schemaBtn").addEventListener("click", function(){
   genModal("كود SQL للمشروع", '<p class="hint-line">افتح ملف <b>supabase-schema.sql</b> اللي جمب الملف ده، وانسخ محتواه في SQL Editor في مشروع Supabase واضغط Run مرة واحدة. الملف فيه كل الجداول وسياسات RLS والدوال (RPC) اللي التطبيق بيستخدمها.</p>'
-    +'<p class="hint-line">بعد التنفيذ، ارجع هنا وادخل رابط المشروع ومفتاح anon في «وضع التشغيل» واضغط «حفظ واختبار الاتصال».</p>',
+    +'<p class="hint-line">المزامنة مربوطة أصلًا بمشروع Supabase بتاع كاشير الملابس، وحالتها باينة فوق في «وضع التشغيل».</p>',
     [{ label:"تمام", cls:"btn-green", cb:function(){ return true; } }]);
 });
 
