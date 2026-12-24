@@ -40,9 +40,19 @@ async function startSession(){
   $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)");
   /* التطبيق ظاهر خلاص بالبيانات المحفوظة: أي نداء سيرفر هنا بسقف زمني
      عشان شبكة بطيئة أو سيرفر واقع مايسيبش الشاشة فاضية */
-  var cloudDown = false;
-  try { await withTimeout(loadProducts(), 6000); } catch(e){ cloudDown = true; S.online = false; }
-  try { await withTimeout(loadPerms(), 6000); } catch(e){ cloudDown = true; }
+  /* الأصناف والصلاحيات بالتوازي ومن غير سقف ٦ ثواني: طلب الأصناف نفسه
+     سقفه ١٢ ثانية في sbRpc، والسقف الأقصر كان بيعلن «السيرفر واقع» غلط
+     لو الرد اتأخر عن ٦ ثواني (نت بطيء/بداية باردة) وهو لسه جاي.
+     لو فشل فعلاً والنت شغال، محاولة تانية واحدة بعد ثانية ونص. */
+  await Promise.all([
+    loadProducts().catch(function(e){ console.warn("[auth:startSession:load-products]", e); }),
+    loadPerms().catch(function(e){ console.warn("[auth:startSession:load-perms]", e); })
+  ]);
+  if(isCloud() && S.online === false && navigator.onLine){
+    await new Promise(function(r){ setTimeout(r, 1500); });
+    try { await loadProducts(); } catch(e){ console.warn("[auth:startSession:load-products-retry]", e); }
+  }
+  var cloudDown = isCloud() && S.online === false;
   try { await withTimeout(loadShift(), 3000); } catch(e){ console.error("[auth:startSession:load-shift]", e); toast("مش قادر أقرأ الوردية المفتوحة على الجهاز — راجع صفحة الوردية قبل البيع."); }
   /* الماكينة: عند الدخول بنعرض الماكينات الشغالة بالترتيب وحالتها، وأول
      ماكينة فاضية مختارة مبدئياً (مش الماكينة اللي الجهاز كان مربوط بيها).

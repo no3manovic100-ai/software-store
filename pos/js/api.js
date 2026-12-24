@@ -850,7 +850,12 @@ async function loadProducts(){
           });
         });
       }
-    } catch(e){ S.online = false; }   /* أوفلاين أو السيرفر مش بيرد: نكمل بالكاش المحلي */
+    } catch(e){
+      /* أوفلاين/مهلة بس اللي تعلن انقطاع؛ خطأ من السيرفر نفسه (توكن/صلاحية)
+         مش معناه إن السيرفر واقع، فما نخوّفش الكاشير برسالة غلط */
+      if(isNetworkError(e) || /انتهت مهلة الاتصال/.test(String((e && e.message) || e))) S.online = false;
+      else console.warn("[api:loadProducts:server-error]", e);
+    }
   }
   var allProds = (await dbAll("products")).filter(function(p){ return p.store_id===S.store.id && p.active!==false; });
   /* المؤرشف برّه S.products خالص: الكاشير والبحث والمخزون العادي
