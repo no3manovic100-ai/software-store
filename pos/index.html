@@ -801,9 +801,11 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         <p class="hint-line" id="modeHint"></p>
         <div class="toolbar">
           <button type="button" class="btn-green btn-sm" id="modeSyncNowBtn">مزامنة الآن</button>
-          <button type="button" class="btn-ghost btn-sm" id="fullDataBtn">تنزيل نسخة كاملة من البيانات</button>
+          <button type="button" class="btn-ghost btn-sm" id="fullDataBtn">عمل نسخة كاملة من البيانات</button>
+          <button type="button" class="btn-ghost btn-sm" id="restoreDataBtn">استرجاع نسخة</button>
+          <input type="file" id="restoreDataFile" accept=".json,application/json" class="hidden" />
         </div>
-        <p class="hint-line">الوضع بيتحدد تلقائيًا أول ما تفتح: لو فيه نت والسيرفر بيرد يبقى وضع المزامنة، ولو النت قطع يتحول محلي ويكمل بيع من بيانات الجهاز لحد ما النت يرجع فيزامن لوحده. تقدر توقف المزامنة يدويًا بالضغط على «الوضع المحلي»، وترجعها بـ«وضع المزامنة». النسخة الكاملة بتتنزل في الوضعين، وفيها كل بيانات المحل على الجهاز ده من غير كلمات سر ولا أرقام سرية.</p>
+        <p class="hint-line">الوضع بيتحدد تلقائيًا أول ما تفتح: لو فيه نت والسيرفر بيرد يبقى وضع المزامنة، ولو النت قطع يتحول محلي ويكمل بيع من بيانات الجهاز لحد ما النت يرجع فيزامن لوحده. تقدر توقف المزامنة يدويًا بالضغط على «الوضع المحلي»، وترجعها بـ«وضع المزامنة». النسخة الكاملة بتتعمل في الوضعين برقم سر المدير، وتقدر تحميها برقم سري من اختيارك أو تعملها من غيره، وترجعها من زرار «استرجاع نسخة» برقم سر المدير برضو. النسخة فيها كل بيانات المحل على الجهاز ده من غير كلمات سر دخول ولا أرقام سرية للمستخدمين.</p>
         <div id="sbBox" class="hidden">
           <div class="form-grid">
             <div class="full"><label for="sbUrl">Supabase URL</label><input id="sbUrl" dir="ltr" style="text-align:left" placeholder="https://xxxx.supabase.co" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="fld-sburl" /></div>
