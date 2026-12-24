@@ -38,7 +38,7 @@ async function renderBackupPanel(){
   if(old) old.remove();
   var card = document.createElement("div");
   card.className = "card";
-  card.id = "backupPanel";
+  card.id = "backupPanel"; card.dataset.subtab = "النسخ الاحتياطي"; card.dataset.subtabOrder = "6";
   card.style.marginBottom = "16px";
   card.innerHTML = '<h3 style="margin-top:0">النسخ الاحتياطية</h3>'
     + '<p class="hint-line">السيرفر بيعمل نسخة لكل محل مرة كل يوم بعد منتصف الليل من غير ما يكون فيه جهاز مفتوح، وبتفضل ٣٠ يوم. الجهاز كمان بيعمل نسخة كاملة أول ما تفتح المحل في يوم جديد. الاسترجاع بيرجّع بيانات المحل لحالة يوم النسخة، وبيحتاج رقم المدير.</p>'
@@ -164,7 +164,7 @@ async function renderRegistersPanel(){
   if(old) old.remove();
   var card = document.createElement("div");
   card.className = "card";
-  card.id = "regPanel";
+  card.id = "regPanel"; card.dataset.subtab = "الماكينات"; card.dataset.subtabOrder = "5";
   card.style.marginBottom = "16px";
   card.innerHTML = '<h3 style="margin-top:0">الماكينات</h3>'
     + '<p class="hint-line">كل جهاز بيسجّل دخول بياخد ماكينة برقمها، ورقم الفواتير لكل ماكينة في نطاقها (ماكينة 1 من ١٠٠١، ماكينة 2 من ٢٠٠١). الاسم بيظهر في تقرير Z وعلى الإيصال — سمّيها بالاسم اللي بتعرف بيه الكاشير.</p>'
