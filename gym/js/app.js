@@ -127,19 +127,23 @@
     return '<div class="card table-wrap"><table class="tbl"><thead><tr>'+head.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>';
   }
   function memberOptions(sel){
-    return (DB.members||[]).map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?" selected":"")+'>'+esc(m.name)+" — "+esc(m.phone)+"</option>";}).join("");
+    return branchMembers().concat(sel&&!memberInBranch(sel)&&byId(DB.members,sel)?[byId(DB.members,sel)]:[]).map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?" selected":"")+'>'+esc(m.name)+" — "+esc(m.phone)+"</option>";}).join("");
   }
   function branchName(id){var b=byId(DB.branches,id);return b?b.name:"—";}
+  /* فلترة الفرع المختار: «كل الفروع» (null) يعرض الكل */
+  function inBranch(row){var b=selectedBranchId();return !b||!row||row.branch_id===b;}
+  function memberInBranch(id){var b=selectedBranchId();if(!b)return true;var m=byId(DB.members,id);return !!m&&m.branch_id===b;}
+  function branchMembers(){return (DB.members||[]).filter(inBranch);}
 
   /* ---------- الشاشات ---------- */
   function scrHome(){
     var today=todayISO(),month=today.slice(0,7);
-    var activeSubs=(DB.subscriptions||[]).filter(function(s){return s.status==="active";});
+    var activeSubs=(DB.subscriptions||[]).filter(function(s){return s.status==="active"&&memberInBranch(s.member_id);});
     var activeMembers=new Set(activeSubs.map(function(s){return s.member_id;})).size;
-    var checkinsToday=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(0);});
-    var payToday=(DB.payments||[]).filter(function(p){return p.created_at>=startOfDayISO(0)&&Number(p.amount)>0;});
-    var payMonth=(DB.payments||[]).filter(function(p){return String(p.created_at).slice(0,7)===month&&Number(p.amount)>0;});
-    var debts=(DB.payments||[]).filter(function(p){return Number(p.due_amount)>0;});
+    var checkinsToday=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(0)&&inBranch(c);});
+    var payToday=(DB.payments||[]).filter(function(p){return p.created_at>=startOfDayISO(0)&&Number(p.amount)>0&&inBranch(p);});
+    var payMonth=(DB.payments||[]).filter(function(p){return String(p.created_at).slice(0,7)===month&&Number(p.amount)>0&&inBranch(p);});
+    var debts=(DB.payments||[]).filter(function(p){return Number(p.due_amount)>0&&inBranch(p);});
     var soon=activeSubs.filter(function(s){return s.ends_on&&(new Date(s.ends_on)-new Date())<7*864e5&&(new Date(s.ends_on)-new Date())>=-864e5;});
     var sum=function(l){return l.reduce(function(a,p){return a+Number(p.amount||0);},0);};
     var html=pageHead("الرئيسية","يوم "+dstr(new Date())+" — "+(me.tenant?me.tenant.name:""),
@@ -161,14 +165,14 @@
         return '<tr><td><a href="#/member-profile" data-member="'+c.member_id+'">'+esc(memberName(c.member_id))+'</a></td><td>'+tstr(c.checked_in_at)+'</td><td>'+esc(branchName(c.branch_id))+'</td></tr>';
       }),"لسه مفيش حضور النهاردة");
     html+='<h2 class="sec-title">كلاسات النهاردة</h2>'
-      +table(["الكلاس","الوقت","المدرب","الحالة"],(DB.classes||[]).filter(function(c){return String(c.starts_at).slice(0,10)===today;}).map(function(c){
+      +table(["الكلاس","الوقت","المدرب","الحالة"],(DB.classes||[]).filter(function(c){return String(c.starts_at).slice(0,10)===today&&inBranch(c);}).map(function(c){
         return '<tr><td><a href="#/class-roster" data-class="'+c.id+'">'+esc(c.name)+'</a></td><td>'+tstr(c.starts_at)+'</td><td>'+esc(trainerName(c.trainer_id))+'</td><td>'+badge(c.status==="scheduled"?"مجدول":c.status==="done"?"خلص":"ملغي",c.status==="scheduled"?"success":"muted")+'</td><td>'+editBtn("class",c.id)+'</td></tr>';
       }),"مفيش كلاسات النهاردة");
     return html;
   }
 
   function scrCheckin(){
-    var today=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(0);});
+    var today=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(0)&&inBranch(c);});
     var html=pageHead("تسجيل الحضور","ابحث بالاسم أو الموبايل أو الكود وسجّل دخول العضو");
     html+='<div class="card"><label class="field"><span>بحث عضو</span><input id="ciSearch" type="search" placeholder="اسم / موبايل / كود…" autocomplete="off"></label>'
       +'<div id="ciResults" class="ci-results"></div></div>';
@@ -184,7 +188,7 @@
     function draw(){
       var q=input.value.trim();
       if(!q){box.innerHTML="";return;}
-      var hits=(DB.members||[]).filter(function(m){
+      var hits=branchMembers().filter(function(m){
         return m.name.indexOf(q)>-1||String(m.phone).indexOf(q)>-1||String(m.code).indexOf(q)>-1;
       }).slice(0,10);
       box.innerHTML=hits.length?hits.map(function(m){
@@ -203,7 +207,7 @@
     return html;
   }
   function membersTable(q){
-    var list=(DB.members||[]).filter(function(m){
+    var list=branchMembers().filter(function(m){
       return !q||m.name.indexOf(q)>-1||String(m.phone).indexOf(q)>-1||String(m.code).indexOf(q)>-1;
     });
     return table(["الكود","الاسم","الموبايل","الفرع","الاشتراك","بينتهي","إجراء"],list.map(function(m){
@@ -219,7 +223,7 @@
   }
 
   function scrMemberProfile(){
-    if(!selectedMember&&(DB.members||[]).length)selectedMember=DB.members[0].id;
+    if((!selectedMember||!memberInBranch(selectedMember))&&branchMembers().length)selectedMember=branchMembers()[0].id;
     var m=byId(DB.members,selectedMember);
     var html=pageHead("ملف العضو","");
     html+='<div class="card"><label class="field"><span>اختار عضو</span><select id="mpSelect">'+memberOptions(selectedMember)+'</select></label></div>';
@@ -261,7 +265,7 @@
   }
 
   function scrSchedule(){
-    var upcoming=(DB.classes||[]).filter(function(c){return new Date(c.ends_at)>=new Date(Date.now()-864e5);});
+    var upcoming=(DB.classes||[]).filter(function(c){return new Date(c.ends_at)>=new Date(Date.now()-864e5)&&inBranch(c);});
     var html=pageHead("الجدول والكلاسات","كلاسات النهاردة واللي جاي",addBtn("class","إضافة كلاس"));
     html+=table(["الكلاس","التاريخ","الوقت","المدرب","القاعة","السعة","الحجوزات","الحالة","إجراء"],upcoming.map(function(c){
       var booked=(DB.bookings||[]).filter(function(b){return b.class_id===c.id&&b.status!=="cancelled";}).length;
@@ -270,14 +274,15 @@
     return html;
   }
   function scrClassRoster(){
-    if(!selectedClass&&(DB.classes||[]).length){
-      var t=(DB.classes||[]).find(function(c){return String(c.starts_at).slice(0,10)===todayISO();});
-      selectedClass=(t||DB.classes[0]).id;
+    var branchClasses=(DB.classes||[]).filter(inBranch);
+    if((!selectedClass||!branchClasses.some(function(c){return c.id===selectedClass;}))&&branchClasses.length){
+      var t=branchClasses.find(function(c){return String(c.starts_at).slice(0,10)===todayISO();});
+      selectedClass=(t||branchClasses[0]).id;
     }
     var c=byId(DB.classes,selectedClass);
     var html=pageHead("كشف الكلاس","");
     html+='<div class="card"><label class="field"><span>اختار كلاس</span><select id="crSelect">'
-      +(DB.classes||[]).map(function(x){return '<option value="'+x.id+'"'+(x.id===selectedClass?" selected":"")+'>'+esc(x.name)+" — "+dstr(x.starts_at)+" "+tstr(x.starts_at)+"</option>";}).join("")
+      +branchClasses.map(function(x){return '<option value="'+x.id+'"'+(x.id===selectedClass?" selected":"")+'>'+esc(x.name)+" — "+dstr(x.starts_at)+" "+tstr(x.starts_at)+"</option>";}).join("")
       +'</select></label></div>';
     if(!c)return html+'<div class="card empty">مفيش كلاسات</div>';
     var books=(DB.bookings||[]).filter(function(b){return b.class_id===c.id;});
@@ -296,7 +301,7 @@
   }
 
   function scrPayments(){
-    var debts=(DB.payments||[]).filter(function(p){return Number(p.due_amount)>0;});
+    var debts=(DB.payments||[]).filter(function(p){return Number(p.due_amount)>0&&inBranch(p);});
     var html=pageHead("التحصيل والفلوس","مدفوعات ومديونيات "+(me.tenant?me.tenant.name:""));
     html+='<div class="card"><h2 class="card-title">تحصيل جديد</h2><form id="payForm" class="form-grid">'
       +'<label class="field"><span>العضو</span><select name="member_id">'+memberOptions()+'</select></label>'
@@ -311,10 +316,10 @@
         return '<tr><td><a href="#/member-profile" data-member="'+p.member_id+'">'+esc(memberName(p.member_id))+'</a></td><td>'+badge(money(p.due_amount),"warning")+'</td><td>'+dstr(p.due_date)+'</td><td>'+dstr(p.created_at)+'</td></tr>';
       }));
     }
-    html+='<h2 class="sec-title">آخر المدفوعات</h2>'+table(["التاريخ","العضو","النوع","الطريقة","المبلغ","متبقي","إجراء"],(DB.payments||[]).slice(0,50).map(function(p){
+    html+='<h2 class="sec-title">آخر المدفوعات</h2>'+table(["التاريخ","العضو","النوع","الطريقة","المبلغ","متبقي","إجراء"],(DB.payments||[]).filter(inBranch).slice(0,50).map(function(p){
       return '<tr><td>'+dstr(p.created_at)+'</td><td>'+(p.member_id?'<a href="#/member-profile" data-member="'+p.member_id+'">'+esc(memberName(p.member_id))+"</a>":"—")+'</td><td>'+esc(KINDS[p.kind]||p.kind)+'</td><td>'+esc(METHODS[p.method]||p.method)+'</td><td>'+money(p.amount)+'</td><td>'+(Number(p.due_amount)>0?money(p.due_amount):"—")+'</td><td>'+editBtn("payment",p.id)+'</td></tr>';
     }),"مفيش مدفوعات لسه");
-    var shifts=DB.shifts||[];
+    var shifts=(DB.shifts||[]).filter(inBranch);
     html+='<div class="page-head"><h2 class="sec-title">الورديات</h2>'+addBtn("shift","فتح وردية")+'</div>'
       +table(["اتفتحت","اتقفلت","كاش متوقع","كاش معدود","إجراء"],shifts.slice(0,10).map(function(s){
       return '<tr><td>'+dstr(s.opened_at)+" "+tstr(s.opened_at)+'</td><td>'+(s.closed_at?dstr(s.closed_at)+" "+tstr(s.closed_at):badge("مفتوحة","success"))+'</td><td>'+money(s.expected_cash)+'</td><td>'+money(s.counted_cash)+'</td><td>'+editBtn("shift",s.id)+'</td></tr>';
@@ -356,7 +361,7 @@
       +table(["المنتج","الباركود","السعر","المخزون","حد التنبيه","شغال","إجراء"],(DB.products||[]).map(function(pr){
         return '<tr><td>'+esc(pr.name)+'</td><td dir="ltr">'+esc(pr.barcode||"—")+'</td><td>'+money(pr.price)+'</td><td>'+esc(pr.stock)+'</td><td>'+esc(pr.min_stock)+'</td><td>'+(pr.active?badge("شغال","success"):badge("موقوف","muted"))+'</td><td>'+editBtn("product",pr.id)+'</td></tr>';
       }),"مفيش منتجات");
-    html+='<h2 class="sec-title">آخر مبيعات</h2>'+table(["التاريخ","العضو","الإجمالي","الطريقة"],(DB.pos_orders||[]).slice(0,20).map(function(o){
+    html+='<h2 class="sec-title">آخر مبيعات</h2>'+table(["التاريخ","العضو","الإجمالي","الطريقة"],(DB.pos_orders||[]).filter(inBranch).slice(0,20).map(function(o){
       return '<tr><td>'+dstr(o.created_at)+" "+tstr(o.created_at)+'</td><td>'+(o.member_id?esc(memberName(o.member_id)):"عميل عابر")+'</td><td>'+money(o.total)+'</td><td>'+esc(METHODS[o.method]||o.method)+'</td></tr>';
     }),"مفيش مبيعات لسه");
     return html;
@@ -435,7 +440,7 @@
       +'<label class="field"><span>القالب</span><select name="template_key">'
       +(DB.whatsapp_templates||[]).map(function(t){return '<option value="'+esc(t.key)+'">'+esc(t.name)+'</option>';}).join("")
       +'</select></label><button class="btn btn-primary" type="submit">سجّل وافتح واتساب</button></form></div>';
-    html+='<h2 class="sec-title">سجل الإرسال</h2>'+table(["التاريخ","العضو","القالب","الحالة"],(DB.whatsapp_log||[]).slice(0,30).map(function(l){
+    html+='<h2 class="sec-title">سجل الإرسال</h2>'+table(["التاريخ","العضو","القالب","الحالة"],(DB.whatsapp_log||[]).filter(function(l){return memberInBranch(l.member_id);}).slice(0,30).map(function(l){
       return '<tr><td>'+dstr(l.created_at)+'</td><td>'+esc(memberName(l.member_id))+'</td><td>'+esc(l.template_key||"—")+'</td><td>'+badge(l.status,l.status==="sent"?"success":"muted")+'</td></tr>';
     }),"مفيش رسايل متسجلة");
     return html;
@@ -457,21 +462,21 @@
 
   function scrReports(){
     var month=todayISO().slice(0,7);
-    var pays=(DB.payments||[]).filter(function(p){return String(p.created_at).slice(0,7)===month;});
+    var pays=(DB.payments||[]).filter(function(p){return String(p.created_at).slice(0,7)===month&&inBranch(p);});
     var byMethod={},byKind={};
     pays.forEach(function(p){
       byMethod[p.method]=(byMethod[p.method]||0)+Number(p.amount);
       byKind[p.kind]=(byKind[p.kind]||0)+Number(p.amount);
     });
-    var subs=DB.subscriptions||[];
-    var last7=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(-6);});
+    var subs=(DB.subscriptions||[]).filter(function(x){return memberInBranch(x.member_id);});
+    var last7=(DB.checkins||[]).filter(function(c){return c.checked_in_at>=startOfDayISO(-6)&&inBranch(c);});
     var html=pageHead("التقارير","أرقام الشهر الحالي محسوبة من البيانات الحقيقية");
     html+='<div class="grid-kpi">'
-      +kpi("إجمالي أعضاء",(DB.members||[]).length,"group","#/members")
+      +kpi("إجمالي أعضاء",branchMembers().length,"group","#/members")
       +kpi("اشتراكات نشطة",subs.filter(function(s){return s.status==="active";}).length,"card_membership","#/members")
       +kpi("اشتراكات منتهية",subs.filter(function(s){return s.status==="expired";}).length,"warning","#/members")
       +kpi("حضور آخر 7 أيام",last7.length,"qr_code_scanner","#/checkin")
-      +kpi("مبيعات نقطة البيع (الشهر)",money((DB.pos_orders||[]).filter(function(o){return String(o.created_at).slice(0,7)===month;}).reduce(function(a,o){return a+Number(o.total);},0)),"point_of_sale","#/pos")
+      +kpi("مبيعات نقطة البيع (الشهر)",money((DB.pos_orders||[]).filter(function(o){return String(o.created_at).slice(0,7)===month&&inBranch(o);}).reduce(function(a,o){return a+Number(o.total);},0)),"point_of_sale","#/pos")
       +kpi("عملاء محتملين",(DB.leads||[]).length,"person_add","#/leads")
       +"</div>";
     html+='<h2 class="sec-title">تحصيل الشهر حسب الطريقة</h2>'+table(["الطريقة","المبلغ"],
@@ -486,10 +491,10 @@
     html+='<div class="page-head"><h2 class="sec-title">المدربون</h2>'+addBtn("trainer","إضافة مدرب")+'</div>'+table(["الاسم","الموبايل","نسبة العمولة","شغال","إجراء"],(DB.trainers||[]).map(function(t){
       return '<tr><td>'+esc(t.name)+'</td><td dir="ltr">'+esc(t.phone||"")+'</td><td>'+esc(t.commission_rate)+'%</td><td>'+(t.active?badge("شغال","success"):badge("موقوف","muted"))+'</td><td>'+editBtn("trainer",t.id)+'</td></tr>';
     }),"مفيش مدربين");
-    html+='<div class="page-head"><h2 class="sec-title">باقات التدريب الخاص</h2>'+addBtn("pt_package","إضافة باقة PT")+'</div>'+table(["العضو","المدرب","الجلسات","السعر","بينتهي","إجراء"],(DB.pt_packages||[]).map(function(p){
+    html+='<div class="page-head"><h2 class="sec-title">باقات التدريب الخاص</h2>'+addBtn("pt_package","إضافة باقة PT")+'</div>'+table(["العضو","المدرب","الجلسات","السعر","بينتهي","إجراء"],(DB.pt_packages||[]).filter(function(p){return memberInBranch(p.member_id);}).map(function(p){
       return '<tr><td><a href="#/member-profile" data-member="'+p.member_id+'">'+esc(memberName(p.member_id))+'</a></td><td>'+esc(trainerName(p.trainer_id))+'</td><td>'+esc(p.sessions_used)+" / "+esc(p.sessions_total)+'</td><td>'+money(p.price_snapshot)+'</td><td>'+dstr(p.ends_on)+'</td><td>'+editBtn("pt_package",p.id)+'</td></tr>';
     }),"مفيش باقات PT");
-    html+='<div class="page-head"><h2 class="sec-title">جلسات PT</h2>'+addBtn("pt_session","إضافة جلسة PT")+'</div>'+table(["العضو","المدرب","التاريخ","الوقت","الحالة","العمولة","إجراء"],(DB.pt_sessions||[]).slice(0,30).map(function(s){
+    html+='<div class="page-head"><h2 class="sec-title">جلسات PT</h2>'+addBtn("pt_session","إضافة جلسة PT")+'</div>'+table(["العضو","المدرب","التاريخ","الوقت","الحالة","العمولة","إجراء"],(DB.pt_sessions||[]).filter(function(s){return memberInBranch(s.member_id);}).slice(0,30).map(function(s){
       return '<tr><td>'+esc(memberName(s.member_id))+'</td><td>'+esc(trainerName(s.trainer_id))+'</td><td>'+dstr(s.starts_at)+'</td><td>'+tstr(s.starts_at)+'</td><td>'+badge(s.status,s.status==="done"?"success":"muted")+'</td><td>'+money(s.commission_amount)+'</td><td>'+editBtn("pt_session",s.id)+'</td></tr>';
     }),"مفيش جلسات");
     return html;
@@ -526,7 +531,7 @@
 
   function scrStaff(){
     var html=pageHead("الموظفون والصلاحيات","فريق "+(me.tenant?me.tenant.name:""),addBtn("staff","إضافة موظف"));
-    html+=table(["الاسم","الموبايل","الدور","الفرع","حساب دخول","شغال","إجراء"],(DB.staff||[]).map(function(s){
+    html+=table(["الاسم","الموبايل","الدور","الفرع","حساب دخول","شغال","إجراء"],(DB.staff||[]).filter(function(s){return !selectedBranchId()||!s.branch_id||s.branch_id===selectedBranchId();}).map(function(s){
       return '<tr><td>'+esc(s.name)+'</td><td dir="ltr">'+esc(s.phone||"")+'</td><td>'+badge(ROLES[s.role]||s.role,"muted")+'</td><td>'+esc(branchName(s.branch_id))+'</td><td>'+(s.auth_user_id?badge("مرتبط","success"):badge("مش مرتبط","warning"))+'</td><td>'+(s.active?badge("شغال","success"):badge("موقوف","error"))+'</td><td>'+editBtn("staff",s.id)+'</td></tr>';
     }),"مفيش موظفين");
     html+='<p class="muted">إضافة موظف هنا بتضيف بياناته وصلاحيته بس، من غير حساب دخول. ربط حساب الدخول بيتم من لوحة Supabase: يتعمل مستخدم Auth وبعدين يتربط بـ auth_user_id في جدول staff.</p>';
@@ -762,7 +767,15 @@
       if(entity==="shift"&&!row)data.staff_id=me.id;
       var btn=form.querySelector('[type="submit"]');btn.disabled=true;
       (row?patch(cfg.table,row.id,data):insert(cfg.table,data))
-        .then(function(){closeEditor();toast(row?"اتحفظ التعديل ✅":"اتضاف ✅");return reload();})
+        .then(function(rows){
+          var saved=rows&&rows[0]?rows[0]:Object.assign({},row||{},data);
+          if(!DB[cfg.table])DB[cfg.table]=[];
+          var ix=DB[cfg.table].findIndex(function(x){return x.id===saved.id;});
+          if(ix>-1)DB[cfg.table][ix]=Object.assign({},DB[cfg.table][ix],saved);
+          else if(saved.id)DB[cfg.table].unshift(saved);
+          closeEditor();toast(row?"اتحفظ التعديل ✅":"اتضاف ✅");render();
+          return reload();
+        })
         .catch(function(err){btn.disabled=false;toast("ما اتحفظش: "+err.message);});
     });
     var first=form.querySelector("input,select,textarea");if(first)first.focus();
@@ -905,7 +918,7 @@
   document.getElementById("globalSearch").addEventListener("keydown",function(e){
     if(e.key==="Enter"&&e.target.value.trim()){
       var q=e.target.value.trim();
-      var hit=(DB.members||[]).find(function(m){return m.name.indexOf(q)>-1||String(m.phone).indexOf(q)>-1||String(m.code).indexOf(q)>-1;});
+      var hit=branchMembers().find(function(m){return m.name.indexOf(q)>-1||String(m.phone).indexOf(q)>-1||String(m.code).indexOf(q)>-1;});
       if(hit){selectedMember=hit.id;location.hash="#/member-profile";render();}
       else{location.hash="#/members";toast("مفيش عضو مطابق لـ: "+q);}
     }
