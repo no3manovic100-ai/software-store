@@ -2,7 +2,7 @@
 /* ------------------------- الحالة ------------------------- */
 
 // رقم إصدار الكاشير — بيتغيّر مع كل نشرة، ولازم يطابق BUILD في sw.js
-var APP_VERSION = "2026-12-24.5";
+var APP_VERSION = "2026-12-24.6";
 
 var DEFAULT_CFG = {
   /* باركود الميزان: إعدادات جهاز محلية بتتحفظ مع cfg وبتتعدّل من الإعدادات */
@@ -34,6 +34,7 @@ var S = {
   managerUntil:0,
   pending:0,
   online:navigator.onLine,
+  syncPaused:false, /* إيقاف يدوي للمزامنة من الإعدادات — بيتصفر مع كل فتح */
   sbToken:null,
   perms:[],
   permSet:{},

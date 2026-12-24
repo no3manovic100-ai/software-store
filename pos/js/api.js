@@ -7,7 +7,7 @@ import { $, esc, fmtN, toast, uid, csvCell } from "./util.js";
 /* ------------------------- Supabase (REST) ------------------------- */
 
 function isNetworkError(e){
-  return /Failed to fetch|NetworkError|Load failed|fetch failed|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|network/i.test(String((e && e.message) || e));
+  return /Failed to fetch|NetworkError|Load failed|fetch failed|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|network|انتهت مهلة الاتصال/i.test(String((e && e.message) || e));
 }
 
 function sbConfigured(){ return !!(S.cfg.sb_url && S.cfg.sb_key); }
@@ -79,14 +79,45 @@ function outboxPut(t, kind, payload, refId){
 async function pendingCount(){ var rows = await dbAll("outbox"); return rows.filter(function(r){ return !r.discarded_at; }).length; }
 
 var _blockRetryAt = 0;
+
+/* وضع التشغيل الفعلي اللي شايفه صاحب المحل:
+   sync = متصل ومتزامن، syncing = متصل ولسه فيه عمليات بتتبعت،
+   local-offline = مفيش نت/سيرفر مش بيرد فشغال محلي لحد ما يرجع،
+   local-manual = المزامنة موقوفة يدويًا من الإعدادات،
+   local-only = المحل نفسه محلي من غير سيرفر أصلًا */
+function effectiveMode(){
+  if(S.mode!=="supabase" || !sbConfigured()) return "local-only";
+  if(S.syncPaused) return "local-manual";
+  if(!navigator.onLine || S.online===false) return "local-offline";
+  if((S.pending||0) > 0) return "syncing";
+  return "sync";
+}
+function announceMode(){
+  try{ window.dispatchEvent(new CustomEvent("pos-sync-mode", { detail:{ mode:effectiveMode(), pending:S.pending||0 } })); }catch(e){}
+}
+/* فحص اتصال حقيقي بالسيرفر (مش مجرد وجود شبكة): بيحدد الوضع تلقائيًا عند الفتح */
+async function probeConnection(){
+  if(S.mode!=="supabase" || !sbConfigured()){ announceMode(); return false; }
+  if(!navigator.onLine){ S.online=false; await refreshPending(); return false; }
+  try{
+    await sbRpc("pos_ping", {}, { timeout:5000 });
+    S.online = true;
+  }catch(e){
+    if(isNetworkError(e)) S.online = false;
+  }
+  await refreshPending();
+  return S.online !== false;
+}
+
 async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
-  if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; return; }
+  if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; announceMode(); return; }
+  if(S.syncPaused){ chip.textContent="محلي — المزامنة موقوفة يدويًا"+(S.pending>0?" · "+fmtN(S.pending)+" عملية مستنية":""); chip.className="chip pending"; try{ await renderSyncBanner(); }catch(e){} announceMode(); return; }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
   var bl = null; try{ bl = await blockLeft(); }catch(e){ console.warn("[api:refreshPending:block-left]", e); }
   var lowTxt = (bl === null || bl > 10) ? "" : (bl <= 0 ? " · أرقام الفواتير خلصت" : " · فاضل "+fmtN(bl)+" رقم فاتورة");
-  if(!S.online){ chip.textContent="أوفلاين · "+fmtN(S.pending)+" عملية مستنية"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } return; }
+  if(!S.online){ chip.textContent="محلي أوفلاين · "+fmtN(S.pending)+" عملية مستنية المزامنة"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } announceMode(); return; }
   if(S.pending>0){
     if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
     else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
@@ -94,6 +125,7 @@ async function refreshPending(){
   else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
   if(lowTxt){ chip.textContent += lowTxt; chip.className += " bad"; }
   try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner]", e); }
+  announceMode();
 }
 
 /* شريط ظاهر دايمًا لما تبقى فيه فاتورة ما وصلتش للسيرفر — عشان تظهر للكاشير مش تتخبى */
@@ -598,6 +630,7 @@ function askApproval(note, ops){
 
 async function flushOutbox(silent){
   if(S.mode!=="supabase" || !sbConfigured()) return;
+  if(S.syncPaused){ refreshPending(); return; }
   if(syncing) return;
   if(!navigator.onLine){ S.online=false; refreshPending(); return; }
   if(!S.sbToken && !(await restoreToken())){ refreshPending(); return; }
@@ -762,13 +795,13 @@ async function flushOutbox(silent){
   }
 }
 
-window.addEventListener("online", function(){ S.online=true; refreshPending(); flushOutbox(true); });
+window.addEventListener("online", function(){ probeConnection().then(function(ok){ if(ok) flushOutbox(true); }); });
 
 
 window.addEventListener("offline", function(){ S.online=false; refreshPending(); });
 
 
-setInterval(function(){ if(S.mode==="supabase") flushOutbox(true); }, 30000);
+setInterval(function(){ if(S.mode!=="supabase" || S.syncPaused) return; if(S.online===false){ probeConnection().then(function(ok){ if(ok) flushOutbox(true); }); } else flushOutbox(true); }, 30000);
 
 
 
@@ -1109,6 +1142,29 @@ async function exportDayCsv(){
   return downloadText("pos-day-"+snap.at.slice(0,10)+".csv", _bkCsv(snap), "text/csv");
 }
 
+/* نسخة كاملة من بيانات المحل على الجهاز ده — بتشتغل في الوضع المحلي ووضع
+   المزامنة على السواء. من غير كلمات سر ولا أرقام سرية ولا توكن جلسة. */
+async function exportFullData(){
+  var sid = S.store ? S.store.id : null;
+  function mine(rows){ return sid ? rows.filter(function(r){ return !r.store_id || r.store_id===sid; }) : rows; }
+  function cleanStore(st){ if(!st) return st; var c=Object.assign({},st); delete c.pass; return c; }
+  function cleanUser(u){ var c=Object.assign({},u); delete c.pin; delete c.pin_hash; return c; }
+  var tables = ["products","customers","customer_ledger","sales","sale_items","shifts","cash_moves","audit","outbox","counters"];
+  var data = { app:"supermarket-pos", exported_at:new Date().toISOString(),
+    mode: effectiveMode(), pending: S.pending||0,
+    store: cleanStore(S.store),
+    users: mine(await dbAll("users")).map(cleanUser),
+    counts:{} };
+  for(var i=0;i<tables.length;i++){
+    var rows = mine(await dbAll(tables[i]));
+    if(tables[i]==="counters") rows = await dbAll("counters");
+    data[tables[i]] = rows;
+    data.counts[tables[i]] = rows.length;
+  }
+  var name = "pos-full-data-" + (S.store && S.store.code ? S.store.code + "-" : "") + new Date().toISOString().slice(0,10) + ".json";
+  return downloadText(name, JSON.stringify(data, null, 1), "application/json");
+}
+
 async function exportFullJson(){
   var snap = await _bkBuild();
   return downloadText("pos-backup-"+snap.at.slice(0,10)+".json", JSON.stringify(snap,null,1), "application/json");
@@ -1185,4 +1241,4 @@ async function deviceBackupDaily(){
   }catch(e){ console.error("[api:deviceBackupDaily]", e); }
 }
 
-export { isNetworkError, sbConfigured, withTimeout, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, machinesList, chooseMachine, machinePickerModel, pickMachineAtEntry, resetMachineEntry, showMachineBlocked, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
+export { isNetworkError, sbConfigured, withTimeout, effectiveMode, probeConnection, exportFullData, setApprovalPrompt, sbRpc, auditRecord, outboxPut, pendingCount, refreshPending, syncing, flushOutbox, restoreToken, isCloud, loadProducts, loadCustomers, loadPromos, loadPerms, loadShift, renderSyncPanel, loadBranches, switchBranch, deviceId, instanceId, deviceRegister, machinesList, chooseMachine, machinePickerModel, pickMachineAtEntry, resetMachineEntry, showMachineBlocked, scopeLocalStore, claimRegister, ensureInvoiceBlock, blockLeft, snapshotNow, lastSnapshot, wipedCheck, exportDayCsv, exportFullJson, serverBackups, serverBackupGet, serverBackupRestore, deviceSnapshotTake, deviceSnapshots, deviceSnapshotGet, deviceBackupDaily };
