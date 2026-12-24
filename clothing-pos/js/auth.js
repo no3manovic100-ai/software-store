@@ -298,7 +298,7 @@ $("pinModalForm").addEventListener("submit", async function(e){
           for(var j=0;j<managers.length && !ok;j++){
             try{
               var _r = await userLogin(_tok, managers[j].id, pin);
-              if(_r && _r.ok !== false && (_r.user || _r.token || _r.ok === true)){
+              if(_r && _r.ok !== false && (_r.id || _r.user || _r.token || _r.ok === true)){
                 ok = true;
                 if(_r.token){ try{ await setCloudToken(_r.token); }catch(e){} }
                 try{ var _m = Object.assign({}, managers[j], { pin: await makeHash(pin) }); await dbPut("users", _m); }catch(e){}
