@@ -1,7 +1,8 @@
-import { auditRecord, flushOutbox, isCloud, loadShift, outboxPut, refreshPending } from "../api.js";
-import { S } from "../config.js";
+import { auditRecord, flushOutbox, isCloud, loadShift, outboxPut, refreshPending, sbRpc } from "../api.js";
+import { requireManager } from "../auth.js";
+import { S, can } from "../config.js";
 import * as PM from "../paymethods.js";
-import { dbAll, idbTx } from "../db.js";
+import { dbAll, dbPut, idbTx } from "../db.js";
 import { PAY_METHODS, salePayments } from "../money.js";
 import { openPrintPreview } from "../receipt.js";
 import { switchView } from "../router.js";
@@ -165,6 +166,7 @@ async function renderShift(){
       }).join("") + '</tbody></table></div>'
     : '<div class="empty-note">لسه مفيش ورديات اتقفلت.</div>';
   await renderOrphanCard();
+  renderSupplierPayouts().catch(function(e){ console.warn("[shift:renderSupplierPayouts]", e); });
 }
 
 /* فواتير من غير وردية: بنوريهم بدل ما نستخبيهم — دول مش داخلين في أي تقرير وردية */
@@ -250,7 +252,8 @@ async function shiftReportHTML(kind, extra){
     +'<div class="sep"></div>'
     +'<div class="r"><span>تحصيلات نقدية من العملاء</span><span>'+fmtP(col.cash)+'</span></div>'
     +'<div class="r"><span>مصروفات صندوق</span><span>-'+fmtP(cm.expense)+'</span></div>'
-    +'<div class="r"><span>سحوبات من الدرج</span><span>-'+fmtP(cm.withdraw)+'</span></div>'
+    +(cm.supplierOut ? '<div class="r"><span>مدفوعات موردين من الدرج</span><span>-'+fmtP(cm.supplierOut)+'</span></div>' : '')
+    +'<div class="r"><span>سحوبات أخرى من الدرج</span><span>-'+fmtP(cm.withdraw - (cm.supplierOut||0))+'</span></div>'
     +'<div class="r"><span>تغذية صندوق</span><span>+'+fmtP(cm.deposit)+'</span></div>'
     +'<div class="r"><span>تحصيلات '+esc(PM.label("card"))+' من العملاء</span><span>'+fmtP(col.card)+'</span></div>'
     +'<div class="r"><span>تحصيلات '+esc(PM.label("wallet"))+' من العملاء</span><span>'+fmtP(col.wallet)+'</span></div>';
@@ -322,6 +325,7 @@ $("printZBtn").addEventListener("click", async function(){
       }).join("")
     +'<div class="stat-line"><span>تحصيلات نقدية من العملاء</span><b>'+fmtP(col.cash)+'</b></div>'
     +'<div class="stat-line"><span>العُهدة الافتتاحية</span><b>'+fmtP(S.shift.opening_float||0)+'</b></div>'
+    +(ec.cashMoves.supplierOut ? '<div class="stat-line"><span>مدفوعات موردين خرجت من الدرج</span><b>-'+fmtP(ec.cashMoves.supplierOut)+'</b></div>' : '')
     +'<div class="stat-line"><span>صافي حركات الصندوق (مصروفات/سحب/تغذية)</span><b>'+(ec.cashMoves.net>=0?"+":"")+fmtP(ec.cashMoves.net)+'</b></div>'
     +'<div class="stat-line"><span>النقدية المتوقعة في الدرج</span><b>'+fmtP(expected)+'</b></div>';
   buildDenomInputs();
@@ -380,6 +384,124 @@ $("zConfirmBtn").addEventListener("click", async function(){
   await refreshPending(); flushOutbox(true);
   openPrintPreview("تقرير تقفيل وردية", html, "receipt");
   toast("اتقفلت الوردية — "+(diff>=0?"زيادة ":"عجز ")+fmtP(Math.abs(diff)));
+});
+
+/* ===================== تاب تقفيل الوردية: فلوس خرجت لموردين =====================
+   الدفعة بتتسجل مرتين بقصد، كل مرة في مكانها الصح:
+   1) دفعة مورد على السيرفر (pos_supplier_payment_save) فتنزل من حسابه.
+   2) حركة صندوق سحب على الوردية الحالية فتتخصم من النقدية المتوقعة.
+   التسجيل أونلاين بس، لأن تنزيل حساب المورد لازم يحصل على السيرفر في
+   نفس اللحظة؛ أوفلاين ممكن تتسجل مرتين عند إعادة المحاولة. */
+var _supPayoutSuppliers = [];
+
+function showShiftTab(which){
+  document.querySelectorAll("[data-shift-tab]").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-shift-tab") === which);
+  });
+  var cur = $("shiftTabCurrent"), close = $("shiftTabClose");
+  if(cur) cur.classList.toggle("hidden", which !== "current");
+  if(close) close.classList.toggle("hidden", which !== "close");
+  if(which === "close") renderSupplierPayouts().catch(function(e){ console.warn("[shift:showShiftTab:payouts]", e); });
+}
+document.querySelectorAll("[data-shift-tab]").forEach(function(b){
+  b.addEventListener("click", function(){ showShiftTab(b.getAttribute("data-shift-tab")); });
+});
+if($("goShiftCloseTab")) $("goShiftCloseTab").addEventListener("click", function(){ showShiftTab("close"); });
+
+async function shiftSupplierPayoutRows(){
+  if(!S.shift) return [];
+  var rows = [];
+  try{ rows = await dbAll("cash_moves"); }catch(e){ rows = []; }
+  return rows.filter(function(r){
+    return r.store_id === S.store.id && r.shift_id === S.shift.id && r.category === "دفع مورد";
+  }).sort(function(a,b){ return a.created_at < b.created_at ? 1 : -1; });
+}
+
+function payoutWarn(){
+  var warn = $("supPayoutWarn"); if(!warn) return;
+  var sel = $("supPayoutSupplier");
+  var sup = _supPayoutSuppliers.filter(function(x){ return x.id === (sel && sel.value); })[0];
+  var amt = parseMoney($("supPayoutAmount").value);
+  if(sup && amt > (sup.balance || 0)){
+    warn.textContent = "خلي بالك: المبلغ أكبر من اللي على حساب " + sup.name + " دلوقتي (" + fmtP(sup.balance || 0) + ") — الزيادة هتبقى رصيد للمورد عندك.";
+    warn.classList.remove("hidden");
+  }else warn.classList.add("hidden");
+}
+
+async function renderSupplierPayouts(){
+  var sel = $("supPayoutSupplier"), list = $("supPayoutList");
+  if(!sel || !list) return;
+  var keep = sel.value;
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      _supPayoutSuppliers = (await sbRpc("pos_suppliers_list", { p_token:S.sbToken })) || [];
+    }catch(e){ /* القائمة القديمة تفضل لو الجلب فشل */ }
+  }
+  sel.innerHTML = _supPayoutSuppliers.length
+    ? _supPayoutSuppliers.map(function(x){
+        return '<option value="'+esc(x.id)+'">'+esc(x.name)+' — عليه '+fmtP(x.balance||0)+'</option>';
+      }).join("")
+    : '<option value="">'+(navigator.onLine ? "مفيش موردين — ضيف مورد من شاشة الموردين الأول" : "محتاج نت عشان تجيب الموردين وتسجل الدفعة")+'</option>';
+  if(keep && _supPayoutSuppliers.some(function(x){ return x.id === keep; })) sel.value = keep;
+  payoutWarn();
+  var rows = await shiftSupplierPayoutRows();
+  var total = rows.reduce(function(a,r){ return a + Math.abs(r.amount||0); }, 0);
+  list.innerHTML = rows.length
+    ? '<div class="stat-line"><span>إجمالي اللي خرج للموردين في الوردية دي</span><b>-'+fmtP(total)+'</b></div>'
+      + rows.map(function(r){
+          return '<div class="stat-line"><span>'+esc(r.supplier_name || r.note || "مورد")
+            + ' <span class="mini">'+timeStr(r.created_at)+(r.user_name ? " · "+esc(r.user_name) : "")+'</span></span>'
+            + '<b>-'+fmtP(Math.abs(r.amount||0))+'</b></div>';
+        }).join("")
+    : '<p class="hint-line">لسه مفيش فلوس خرجت لموردين في الوردية دي.</p>';
+}
+if($("supPayoutSupplier")) $("supPayoutSupplier").addEventListener("change", payoutWarn);
+if($("supPayoutAmount")) $("supPayoutAmount").addEventListener("input", payoutWarn);
+
+if($("supPayoutBtn")) $("supPayoutBtn").addEventListener("click", function(){
+  if(!S.shift){ toast("افتح وردية الأول عشان الفلوس اللي تخرج تتسجل عليها."); return; }
+  if(!can("pay_supplier")){ toast("مالكش صلاحية تسجيل مدفوعات الموردين."); return; }
+  if(!isCloud() || !S.sbToken || !navigator.onLine){
+    toast("تسجيل دفعة المورد محتاج نت، عشان تنزل من حسابه على السيرفر في نفس اللحظة. وصّل النت وسجّلها قبل تقفيل الوردية.");
+    return;
+  }
+  var sel = $("supPayoutSupplier");
+  var sup = _supPayoutSuppliers.filter(function(x){ return x.id === (sel && sel.value); })[0];
+  if(!sup){ toast("اختار المورد اللي الفلوس خرجت له."); return; }
+  var amt = parseMoney($("supPayoutAmount").value);
+  if(amt <= 0){ toast("اكتب المبلغ اللي خرج للمورد."); return; }
+  var note = $("supPayoutNote").value.trim();
+  requireManager("دفع " + fmtP(amt) + " من الدرج لمورد «" + sup.name + "» — محتاج رقم سر المدير", async function(){
+    var btn = $("supPayoutBtn"); btn.disabled = true;
+    try{
+      await sbRpc("pos_supplier_payment_save", { p_token:S.sbToken, p_payload:{
+        supplier_id: sup.id, amount: amt, method: "cash", paid_at: null,
+        notes: "دفع نقدي من درج الوردية في التقفيل" + (note ? " — " + note : "") } });
+      var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
+        shift_id:S.shift.id, kind:"withdraw", category:"دفع مورد", amount:amt,
+        note:"دفع لمورد: " + sup.name + (note ? " — " + note : ""),
+        supplier_id:sup.id, supplier_name:sup.name, receipt_img:null,
+        user_name:S.user ? S.user.name : "", status:"approved",
+        approved_by:S.user ? S.user.name : "" };
+      await dbPut("cash_moves", rec);
+      await idbTx(["audit","outbox"], "readwrite", function(t){
+        auditRecord(t, "cash", "دفع مورد من الدرج " + fmtPnum(amt) + " ج — " + sup.name, "cash:" + rec.id);
+        if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
+      });
+      await refreshPending(); flushOutbox(true);
+      $("supPayoutAmount").value = ""; $("supPayoutNote").value = "";
+      await renderSupplierPayouts();
+      var after = _supPayoutSuppliers.filter(function(x){ return x.id === sup.id; })[0];
+      toast("خرجت " + fmtP(amt) + " لمورد «" + sup.name + "» ونزلت من حسابه"
+        + (after ? " — اللي عليه دلوقتي " + fmtP(after.balance || 0) : "")
+        + "، واتخصمت من النقدية المتوقعة في الدرج.");
+      renderShift();
+    }catch(e){
+      toast("الدفعة ما اتسجلتش: " + (e.message || e) + " — قبل ما تحاول تاني، بص على رصيد المورد في القائمة عشان ما تتسجلش مرتين.");
+      renderSupplierPayouts().catch(function(){});
+    }
+    btn.disabled = false;
+  }, true);
 });
 
 export { renderShiftChip, renderShiftBanner, shiftSales, shiftTotals, renderShift, shiftReportHTML };

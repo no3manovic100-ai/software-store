@@ -26,11 +26,11 @@ function denomTotal(counts){
 
 /* صافي حركات الصندوق على الدرج: تغذية بتزوّد، مصروف وسحب بينقّصوا */
 function cashMovesNet(rows){
-  var out = { expense:0, withdraw:0, deposit:0, net:0, count:0 };
+  var out = { expense:0, withdraw:0, deposit:0, supplierOut:0, net:0, count:0 };
   (rows || []).forEach(function(r){
     var amt = Math.abs(r.amount || 0);
     if(r.kind === "deposit"){ out.deposit += amt; out.net += amt; }
-    else if(r.kind === "withdraw"){ out.withdraw += amt; out.net -= amt; }
+    else if(r.kind === "withdraw"){ out.withdraw += amt; out.net -= amt; if(r.category === "دفع مورد") out.supplierOut += amt; }
     else if(r.kind === "expense"){ out.expense += amt; out.net -= amt; }
     else return;
     out.count++;
