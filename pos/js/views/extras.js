@@ -25,13 +25,29 @@ function denomTotal(counts){
 }
 
 /* صافي حركات الصندوق على الدرج: تغذية بتزوّد، مصروف وسحب بينقّصوا */
+/* طريقة دفع حركة الصندوق: متسجلة في السجل المحلي، ومتشفرة في التصنيف
+   (خرج من الوردية:<الطريقة>) عشان توصل للسيرفر وترجع لأي جهاز تاني،
+   لأن جدول cash_moves مفيهوش عمود طريقة دفع. */
+function cashMoveMethod(r){
+  if(r && r.method) return r.method;
+  var cat = String((r && r.category) || "");
+  if(cat.indexOf("خرج من الوردية:") === 0) return cat.slice("خرج من الوردية:".length) || "cash";
+  return "cash";
+}
 function cashMovesNet(rows){
-  var out = { expense:0, withdraw:0, deposit:0, supplierOut:0, net:0, count:0 };
+  var out = { expense:0, withdraw:0, deposit:0, supplierOut:0, totalOut:0, methodOut:{}, net:0, count:0 };
   (rows || []).forEach(function(r){
     var amt = Math.abs(r.amount || 0);
-    if(r.kind === "deposit"){ out.deposit += amt; out.net += amt; }
-    else if(r.kind === "withdraw"){ out.withdraw += amt; out.net -= amt; if(r.category === "دفع مورد") out.supplierOut += amt; }
-    else if(r.kind === "expense"){ out.expense += amt; out.net -= amt; }
+    var method = cashMoveMethod(r);
+    var drawer = method === "cash";
+    if(r.kind === "deposit"){ out.deposit += amt; if(drawer) out.net += amt; }
+    else if(r.kind === "withdraw" || r.kind === "expense"){
+      if(r.kind === "withdraw") out.withdraw += amt; else out.expense += amt;
+      out.totalOut += amt;
+      out.methodOut[method] = (out.methodOut[method] || 0) + amt;
+      if(drawer) out.net -= amt;
+      if(r.category === "دفع مورد") out.supplierOut += amt;
+    }
     else return;
     out.count++;
   });
@@ -324,4 +340,4 @@ async function renderCashView(){
   renderCashList();
 }
 
-export { DENOMS, denomTotal, cashMovesNet, barcodeBars, renderLabelsView, renderCashView, shiftCashMoves, CASH_KINDS };
+export { DENOMS, denomTotal, cashMovesNet, cashMoveMethod, barcodeBars, renderLabelsView, renderCashView, shiftCashMoves, CASH_KINDS };

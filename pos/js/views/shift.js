@@ -2,11 +2,11 @@ import { auditRecord, flushOutbox, isCloud, loadShift, outboxPut, refreshPending
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
 import * as PM from "../paymethods.js";
-import { dbAll, dbPut, idbTx } from "../db.js";
+import { dbAll, dbDel, dbPut, idbTx } from "../db.js";
 import { PAY_METHODS, salePayments } from "../money.js";
 import { openPrintPreview } from "../receipt.js";
 import { switchView } from "../router.js";
-import { DENOMS, denomTotal, shiftCashMoves } from "./extras.js";
+import { DENOMS, cashMoveMethod, denomTotal, shiftCashMoves } from "./extras.js";
 import { $, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
 
 
@@ -130,7 +130,7 @@ async function renderShift(){
   $("shiftInvoices").textContent = fmtN(t.count);
   $("shiftTotal").textContent = fmtP(t.net);
   var _cm = await shiftCashMoves();
-  var _out = _cm.expense + _cm.withdraw;
+  var _out = _cm.totalOut;
   if($("shiftCashOut")) $("shiftCashOut").textContent = fmtP(_out);
   if($("shiftNetAfterOut")) $("shiftNetAfterOut").textContent = fmtP(t.net - _out);
   $("shiftCashCard").textContent = fmtP(cashLikeNet(t));
@@ -170,7 +170,9 @@ async function renderShift(){
       }).join("") + '</tbody></table></div>'
     : '<div class="empty-note">لسه مفيش ورديات اتقفلت.</div>';
   await renderOrphanCard();
+  renderReceivedBox();
   renderSupplierPayouts().catch(function(e){ console.warn("[shift:renderSupplierPayouts]", e); });
+  renderShiftOut().catch(function(e){ console.warn("[shift:renderShiftOut]", e); });
 }
 
 /* فواتير من غير وردية: بنوريهم بدل ما نستخبيهم — دول مش داخلين في أي تقرير وردية */
@@ -253,13 +255,16 @@ async function shiftReportHTML(kind, extra){
     + shiftMethodRows(t)
     + shiftMethodReturns(t)
     +'<div class="tot r"><span>إجمالي الوردية (صافي المبيعات)</span><span>'+fmtP(t.net)+'</span></div>'
-    +'<div class="r"><span>الفلوس اللي خرجت من الدرج</span><span>-'+fmtP(cm.expense + cm.withdraw)+'</span></div>'
-    +'<div class="tot r"><span>صافي الوردية بعد اللي خرج</span><span>'+fmtP(t.net - cm.expense - cm.withdraw)+'</span></div>'
+    +'<div class="r"><span>الفلوس اللي خرجت في الوردية</span><span>-'+fmtP(cm.totalOut)+'</span></div>'
+    +'<div class="tot r"><span>صافي الوردية بعد اللي خرج</span><span>'+fmtP(t.net - cm.totalOut)+'</span></div>'
     +'<div class="sep"></div>'
     +'<div class="r"><span>تحصيلات نقدية من العملاء</span><span>'+fmtP(col.cash)+'</span></div>'
     +'<div class="r"><span>مصروفات صندوق</span><span>-'+fmtP(cm.expense)+'</span></div>'
     +(cm.supplierOut ? '<div class="r"><span>مدفوعات موردين من الدرج</span><span>-'+fmtP(cm.supplierOut)+'</span></div>' : '')
-    +'<div class="r"><span>سحوبات أخرى من الدرج</span><span>-'+fmtP(cm.withdraw - (cm.supplierOut||0))+'</span></div>'
+    + Object.keys(cm.methodOut || {}).filter(function(k){ return k !== "cash"; }).map(function(k){
+        return '<div class="r"><span>خرج من '+esc(PM.label(k))+'</span><span>-'+fmtP(cm.methodOut[k])+'</span></div>';
+      }).join("")
+    +'<div class="r"><span>سحوبات ومصروفات كاش أخرى</span><span>-'+fmtP((cm.methodOut.cash || 0) - (cm.supplierOut||0))+'</span></div>'
     +'<div class="r"><span>تغذية صندوق</span><span>+'+fmtP(cm.deposit)+'</span></div>'
     +'<div class="r"><span>تحصيلات '+esc(PM.label("card"))+' من العملاء</span><span>'+fmtP(col.card)+'</span></div>'
     +'<div class="r"><span>تحصيلات '+esc(PM.label("wallet"))+' من العملاء</span><span>'+fmtP(col.wallet)+'</span></div>';
@@ -330,7 +335,7 @@ async function openZModal(mode){
   var col = await shiftCollections();
   var ec = await expectedCash(t, col);
   var expected = ec.expected;
-  var cashOut = ec.cashMoves.expense + ec.cashMoves.withdraw;
+  var cashOut = ec.cashMoves.totalOut;
   $("zTitle").textContent = Z_MODE === "handover" ? "تسليم الوردية بكل الفلوس للوردية التانية"
     : Z_MODE === "day" ? "تقفيل اليوم وسحب كل الفلوس" : "تقفيل الوردية";
   $("zConfirmBtn").textContent = Z_MODE === "handover" ? "تأكيد التسليم وفتح الوردية اللي بعدها وطباعة التقرير"
@@ -349,7 +354,10 @@ async function openZModal(mode){
   $("zSummary").innerHTML = '<div class="stat-line"><span>إجمالي الوردية (صافي المبيعات)</span><b>'+fmtP(t.net)+'</b></div>'
     +'<div class="stat-line"><span>الفلوس اللي خرجت من الدرج</span><b>-'+fmtP(cashOut)+'</b></div>'
     +'<div class="stat-line"><span>صافي الوردية بعد اللي خرج</span><b>'+fmtP(t.net - cashOut)+'</b></div>'
-    +(Z_MODE === "handover" ? '<div class="notice">بعد العدّ والتأكيد، الوردية دي هتتقفل وكل النقدية المعدودة هتبقى عُهدة الوردية اللي بعدها وتتفتح على طول باسم الكاشير اللي هيستلم.</div>' : '')
+    +(Z_MODE === "handover" ? '<div class="notice">بعد العدّ والتأكيد، الوردية دي هتتقفل والوردية اللي بعدها هتتفتح على طول باسم الكاشير اللي هيستلم: الكاش بالمعدود فعليًا، وباقي طرق الدفع بالمبالغ المتبقية دي بالظبط:</div>'
+      + methodBalanceRows(t, col, ec.cashMoves).map(function(r){
+          return '<div class="stat-line"><span>'+esc(r.name)+' — هيستلم</span><b>'+fmtP(r.remaining)+'</b></div>';
+        }).join("") : '')
     +(Z_MODE === "day" ? '<div class="notice">بعد العدّ والتأكيد، اليوم هيتقفل وكل النقدية المعدودة هتتسحب من الدرج، ومفيش وردية هتتفتح. أول وردية بعد كده تبدأ بعُهدة جديدة تدخلها وقت الفتح.</div>' : '')
     + PM.activeMethods().map(function(m){
         var v = (t.netByKey && t.netByKey[m.id] != null) ? t.netByKey[m.id] : 0;
@@ -410,8 +418,9 @@ $("zConfirmBtn").addEventListener("click", async function(){
     status:"closed", closed_at:new Date().toISOString(), counted_cash:counted, expected_cash:expected,
     over_short:diff, invoice_count:t.count, net_total:t.net, sales_total:t.salesTotal, ret_total:t.retTotal,
     denom_counts:denoms, cash_expense:ec2.cashMoves.expense, cash_withdraw:ec2.cashMoves.withdraw, cash_deposit:ec2.cashMoves.deposit, collections_cash:col.cash, collections_card:col.card, collections_wallet:col.wallet, cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name,
-    cash_out_total:ec2.cashMoves.expense + ec2.cashMoves.withdraw,
-    net_after_cash_out:t.net - ec2.cashMoves.expense - ec2.cashMoves.withdraw,
+    cash_out_total:ec2.cashMoves.totalOut,
+    cash_out_by_method:ec2.cashMoves.methodOut,
+    net_after_cash_out:t.net - ec2.cashMoves.totalOut,
     close_kind:Z_MODE,
     handed_over_cash:Z_MODE === "handover" ? counted : null,
     day_cash_taken:Z_MODE === "day" ? counted : null
@@ -433,6 +442,14 @@ $("zConfirmBtn").addEventListener("click", async function(){
     var nextShift = { id:uid(), store_id:S.store.id, register_id:String(S.store.register_id||"1"),
       cashier_id:receiver ? receiver.id : S.user.id, cashier_name:receiver ? receiver.name : S.user.name,
       opened_at:new Date().toISOString(), opening_float:counted, status:"open",
+      opening_method_balances:(function(){
+        var bal = {};
+        methodBalanceRows(t, col, ec2.cashMoves).forEach(function(r){
+          bal[r.id] = r.id === "cash" ? counted : r.remaining;
+        });
+        if(bal.cash == null) bal.cash = counted;
+        return bal;
+      })(),
       closed_at:null, counted_cash:null, expected_cash:null, over_short:null, x_count:0,
       handover_from:sh.id };
     await idbTx(["shifts","audit","outbox"],"readwrite", function(tr){
@@ -469,15 +486,17 @@ function showShiftTab(which){
   document.querySelectorAll("[data-shift-tab]").forEach(function(b){
     b.classList.toggle("active", b.getAttribute("data-shift-tab") === which);
   });
-  var cur = $("shiftTabCurrent"), close = $("shiftTabClose");
+  var cur = $("shiftTabCurrent"), sc = $("shiftTabShiftClose"), close = $("shiftTabClose");
   if(cur) cur.classList.toggle("hidden", which !== "current");
+  if(sc) sc.classList.toggle("hidden", which !== "shiftclose");
   if(close) close.classList.toggle("hidden", which !== "close");
   if(which === "close") renderSupplierPayouts().catch(function(e){ console.warn("[shift:showShiftTab:payouts]", e); });
+  if(which === "shiftclose") renderShiftOut().catch(function(e){ console.warn("[shift:showShiftTab:shiftOut]", e); });
 }
 document.querySelectorAll("[data-shift-tab]").forEach(function(b){
   b.addEventListener("click", function(){ showShiftTab(b.getAttribute("data-shift-tab")); });
 });
-if($("goShiftCloseTab")) $("goShiftCloseTab").addEventListener("click", function(){ showShiftTab("close"); });
+if($("goShiftCloseTab")) $("goShiftCloseTab").addEventListener("click", function(){ showShiftTab("shiftclose"); });
 
 async function shiftSupplierPayoutRows(){
   if(!S.shift) return [];
@@ -572,6 +591,123 @@ if($("supPayoutBtn")) $("supPayoutBtn").addEventListener("click", function(){
       renderSupplierPayouts().catch(function(){});
     }
     btn.disabled = false;
+  }, true);
+});
+
+/* ===================== تاب تقفيل الوردية: فلوس خرجت بدون حسابات =====================
+   حركات صندوق بس (cash_moves) بتصنيف «خرج من الوردية:<طريقة الدفع>»:
+   بتتخصم من حساب الوردية ومن رصيد طريقة الدفع اللي خرجت منها،
+   وما بتلمسش حساب عميل ولا مورد. الكاش منها بيقلل النقدية المتوقعة
+   في الدرج، وغير الكاش بيقلل رصيد طريقته بس. بتشتغل أوفلاين وبتتزامن. */
+function methodBalanceRows(t, col, cm){
+  var methods = PM.activeMethods();
+  if(!methods.length) methods = [{ id:"cash", name:"نقدي" }];
+  return methods.map(function(m){
+    var base = (t && t.netByKey && t.netByKey[m.id] != null) ? t.netByKey[m.id] : 0;
+    if(m.id === "cash") base += (S.shift ? S.shift.opening_float || 0 : 0) + (col ? col.cash || 0 : 0) + (cm ? cm.deposit || 0 : 0);
+    else if(col && col[m.id] != null) base += col[m.id] || 0;
+    var out = (cm && cm.methodOut && cm.methodOut[m.id]) || 0;
+    return { id:m.id, name:m.name, base:base, out:out, remaining:base - out,
+      credit:PM.isCreditKey(m.id) };
+  });
+}
+
+function renderReceivedBox(){
+  var box = $("shiftReceivedBox");
+  if(!box) return;
+  var bal = S.shift && S.shift.opening_method_balances;
+  if(!bal || !Object.keys(bal).length){ box.classList.add("hidden"); box.innerHTML = ""; return; }
+  box.classList.remove("hidden");
+  box.innerHTML = '<h3 style="margin-top:0;font-size:17px">الوردية دي استلمت من اللي قبلها</h3>'
+    + Object.keys(bal).map(function(k){
+        return '<div class="stat-line"><span>'+esc(PM.label(k))+'</span><b>'+fmtP(bal[k] || 0)+'</b></div>';
+      }).join("")
+    + '<p class="hint-line">الكاش هو العُهدة الافتتاحية المعدودة وقت التسليم، وباقي الطرق هي المبالغ المتبقية فيها من الوردية اللي فاتت بعد اللي خرج منها.</p>';
+}
+
+async function shiftOutRows(){
+  if(!S.shift) return [];
+  var rows = [];
+  try{ rows = await dbAll("cash_moves"); }catch(e){ rows = []; }
+  return rows.filter(function(r){
+    return r.store_id === S.store.id && r.shift_id === S.shift.id
+      && String(r.category || "").indexOf("خرج من الوردية") === 0;
+  }).sort(function(a,b){ return a.created_at < b.created_at ? 1 : -1; });
+}
+
+async function renderShiftOut(){
+  var sel = $("shiftOutMethod"), list = $("shiftOutList"), balBox = $("shiftMethodBalances");
+  if(!sel || !list || !balBox) return;
+  try{ await PM.loadMethods(); }catch(e){}
+  var keep = sel.value;
+  var methods = PM.activeMethods();
+  sel.innerHTML = methods.length
+    ? methods.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'; }).join("")
+    : '<option value="cash">نقدي</option>';
+  if(keep && methods.some(function(m){ return m.id === keep; })) sel.value = keep;
+  var rows = await shiftOutRows();
+  var total = rows.reduce(function(a,r){ return a + Math.abs(r.amount || 0); }, 0);
+  list.innerHTML = rows.length
+    ? '<div class="stat-line"><span>إجمالي اللي خرج في الوردية دي من التاب ده</span><b>-'+fmtP(total)+'</b></div>'
+      + rows.map(function(r){
+          return '<div class="stat-line"><span>'+esc(r.note || "خرجت")
+            + ' <span class="mini">'+esc(PM.label(cashMoveMethod(r)))+' · '+timeStr(r.created_at)
+            + (r.user_name ? " · "+esc(r.user_name) : "")+'</span></span>'
+            + '<span style="white-space:nowrap"><b>-'+fmtP(Math.abs(r.amount || 0))+'</b> '
+            + '<button type="button" class="btn-ghost btn-sm" data-shift-out-del="'+esc(r.id)+'">حذف</button></span></div>';
+        }).join("")
+    : '<p class="hint-line">لسه مفيش فلوس خرجت مسجلة في الوردية دي.</p>';
+  list.querySelectorAll("[data-shift-out-del]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var r = rows.filter(function(x){ return x.id === b.getAttribute("data-shift-out-del"); })[0];
+      if(!r) return;
+      requireManager("حذف مبلغ خرج "+fmtP(Math.abs(r.amount||0))+" من حساب الوردية — محتاج رقم سر المدير", async function(){
+        await dbDel("cash_moves", r.id);
+        await idbTx(["audit","outbox"], "readwrite", function(t){
+          auditRecord(t, "cash", "حذف فلوس خرجت في الوردية "+fmtPnum(Math.abs(r.amount||0))+" ج — "+(r.note||""), "cash:"+r.id);
+          if(isCloud()) outboxPut(t, "cash_move_delete", { id:r.id }, r.id);
+        });
+        await refreshPending(); flushOutbox(true);
+        toast("اتحذف المبلغ ورجع لحساب الوردية.");
+        renderShift();
+      }, true);
+    });
+  });
+  var list2 = await shiftSales();
+  var t = shiftTotals(list2);
+  var col = await shiftCollections();
+  var cm = await shiftCashMoves();
+  balBox.innerHTML = methodBalanceRows(t, col, cm).map(function(r){
+    return '<div class="stat-line"><span>'+esc(r.name)
+      + ' <span class="mini">إجمالي '+fmtP(r.base)+' · خرج -'+fmtP(r.out)
+      + (r.credit ? " · آجل صادر مش فلوس مستلمة" : "")+'</span></span>'
+      + '<b>المتبقي للتسليم '+fmtP(r.remaining)+'</b></div>';
+  }).join("");
+}
+
+if($("shiftOutBtn")) $("shiftOutBtn").addEventListener("click", function(){
+  if(!S.shift){ toast("افتح وردية الأول عشان الفلوس اللي تخرج تتخصم من حسابها."); return; }
+  var to = $("shiftOutTo").value.trim();
+  if(!to){ toast("اكتب الفلوس خرجت لمين أو ليه."); return; }
+  var amt = parseMoney($("shiftOutAmount").value);
+  if(amt <= 0){ toast("اكتب المبلغ اللي خرج."); return; }
+  var method = $("shiftOutMethod").value || "cash";
+  var note = $("shiftOutNote").value.trim();
+  requireManager("تسجيل "+fmtP(amt)+" خرجت من "+PM.label(method)+" في الوردية — محتاج رقم سر المدير", async function(){
+    var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
+      shift_id:S.shift.id, kind:"withdraw", category:"خرج من الوردية:"+method, amount:amt,
+      method:method, note:to + (note ? " — " + note : ""), receipt_img:null,
+      user_name:S.user ? S.user.name : "", status:"approved",
+      approved_by:S.user ? S.user.name : "" };
+    await dbPut("cash_moves", rec);
+    await idbTx(["audit","outbox"], "readwrite", function(t){
+      auditRecord(t, "cash", "فلوس خرجت في الوردية "+fmtPnum(amt)+" ج من "+PM.label(method)+" — "+to, "cash:"+rec.id);
+      if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
+    });
+    await refreshPending(); flushOutbox(true);
+    $("shiftOutTo").value = ""; $("shiftOutAmount").value = ""; $("shiftOutNote").value = "";
+    toast("اتسجلت "+fmtP(amt)+" خرجت من "+PM.label(method)+" واتخصمت من حساب الوردية — من غير ما تأثر على حساب عميل أو مورد.");
+    renderShift();
   }, true);
 });
 

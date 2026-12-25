@@ -855,6 +855,7 @@ function cashOutRecipient(r){
 }
 function cashOutKind(r){
   if(r.category === "دفع مورد") return "دفع مورد";
+  if(String(r.category || "").indexOf("خرج من الوردية") === 0) return "خرج في الوردية";
   return r.kind === "expense" ? "مصروف" : "سحب من الدرج";
 }
 
@@ -879,6 +880,10 @@ async function renderCashOutReport(){
   var rows = Object.keys(byId).map(function(k){ return byId[k]; })
     .filter(function(r){
       if(r.kind !== "expense" && r.kind !== "withdraw") return false;
+      /* اللي خرج بطريقة غير الكاش من تاب تقفيل الوردية ما خرجش من الدرج */
+      var cat = String(r.category || "");
+      var method = r.method || (cat.indexOf("خرج من الوردية:") === 0 ? cat.slice("خرج من الوردية:".length) : "cash");
+      if(method !== "cash") return false;
       return !start || new Date(r.created_at) >= start;
     })
     .sort(function(a,b){ return a.created_at < b.created_at ? 1 : -1; });
