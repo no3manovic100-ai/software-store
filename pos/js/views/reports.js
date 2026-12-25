@@ -158,6 +158,7 @@ function ensureReportSections(){
   if(sup) sec.host("suppliers").appendChild(sup);
   var dlv = $("dlvRepCard");
   if(dlv) sec.host("delivery").appendChild(dlv);
+  ensureCashOutCard(sec);
   return sec;
 }
 
@@ -640,6 +641,7 @@ async function renderReportMethods(preRows){
   await renderTrash();
   renderSupplierReports();
   renderDeliveryReports();
+  renderCashOutReport().catch(function(e){ console.warn("[reports:cashOut]", e); });
 }
 
 
@@ -798,5 +800,148 @@ async function renderSupplierReports(){
 }
 
 $("srRun").addEventListener("click", renderSupplierReports);
+
+/* ===================== كارت الفلوس اللي خرجت من الدرج =====================
+   من حركات الصندوق (cash_moves): مدفوعات موردين من تاب تقفيل الوردية
+   + مصروفات + سحوبات. بيندمج المحلي مع السيرفر بالمعرّف فمفيش تكرار،
+   ومدفوعات الموردين اللي اتسجلت من شاشة الموردين بغير كاش الدرج
+   مش هنا لأنها ما خرجتش من الدرج أصلاً. */
+var CO_PERIOD = "today";
+var CO_LAST = { rows:[], total:0, supplier:0, expense:0, other:0, label:"النهاردة" };
+var CO_PERIODS = [
+  { id:"today", label:"النهاردة" },
+  { id:"week", label:"آخر ٧ أيام" },
+  { id:"month", label:"الشهر ده" },
+  { id:"all", label:"الكل" }
+];
+
+function ensureCashOutCard(sec){
+  var card = $("cashOutCard");
+  if(!card){
+    card = document.createElement("div");
+    card.className = "card";
+    card.id = "cashOutCard";
+    card.style.marginTop = "16px";
+    card.innerHTML =
+      '<div class="toolbar"><h3 style="margin:0;font-size:18px">الفلوس اللي خرجت من الدرج</h3><div class="spacer"></div>'
+      + '<button type="button" class="btn-ghost btn-sm" id="cashOutPrint">🖨 طباعة</button></div>'
+      + '<p class="hint-line">مدفوعات الموردين اللي خرجت نقدي من الدرج في تقفيل الوردية، والمصروفات والسحوبات — كلها من حركات الصندوق المسجلة.</p>'
+      + '<div class="tabs" role="group" aria-label="فترة الفلوس اللي خرجت" style="margin-bottom:12px">'
+      + CO_PERIODS.map(function(x){
+          return '<button type="button" class="tab'+(x.id===CO_PERIOD?" active":"")+'" data-co-period="'+x.id+'">'+x.label+'</button>';
+        }).join("")
+      + '</div><div id="cashOutBody"></div>';
+    card.querySelectorAll("[data-co-period]").forEach(function(b){
+      b.addEventListener("click", function(){
+        CO_PERIOD = b.getAttribute("data-co-period");
+        card.querySelectorAll("[data-co-period]").forEach(function(x){
+          x.classList.toggle("active", x.getAttribute("data-co-period") === CO_PERIOD);
+        });
+        renderCashOutReport().catch(function(e){ console.warn("[reports:cashOut:period]", e); });
+      });
+    });
+    card.querySelector("#cashOutPrint").addEventListener("click", printCashOutReport);
+  }
+  var host = sec.host("summary");
+  if(card.parentElement !== host) host.appendChild(card);
+  return card;
+}
+
+function cashOutRecipient(r){
+  if(r.supplier_name) return r.supplier_name;
+  var note = String(r.note || "");
+  if(note.indexOf("دفع لمورد:") === 0) return note.replace("دفع لمورد:", "").split("—")[0].trim();
+  return note || r.category || "—";
+}
+function cashOutKind(r){
+  if(r.category === "دفع مورد") return "دفع مورد";
+  return r.kind === "expense" ? "مصروف" : "سحب من الدرج";
+}
+
+async function renderCashOutReport(){
+  var body = $("cashOutBody");
+  if(!body) return;
+  var byId = {};
+  var local = [];
+  try{ local = await dbAll("cash_moves"); }catch(e){ local = []; }
+  local.filter(function(r){ return r.store_id === S.store.id; }).forEach(function(r){ byId[r.id] = r; });
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var srv = await sbRpc("pos_cash_moves", { p_token:S.sbToken });
+      (srv || []).forEach(function(r){ if(!byId[r.id]) byId[r.id] = r; });
+    }catch(e){ /* المحلي يكفي لو السيرفر ما ردش */ }
+  }
+  var start = null, label = "الكل";
+  var now = new Date();
+  if(CO_PERIOD === "today"){ start = new Date(now.getFullYear(), now.getMonth(), now.getDate()); label = "النهاردة"; }
+  else if(CO_PERIOD === "week"){ start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6); label = "آخر ٧ أيام"; }
+  else if(CO_PERIOD === "month"){ start = new Date(now.getFullYear(), now.getMonth(), 1); label = "الشهر ده"; }
+  var rows = Object.keys(byId).map(function(k){ return byId[k]; })
+    .filter(function(r){
+      if(r.kind !== "expense" && r.kind !== "withdraw") return false;
+      return !start || new Date(r.created_at) >= start;
+    })
+    .sort(function(a,b){ return a.created_at < b.created_at ? 1 : -1; });
+  var supplier = 0, expense = 0, other = 0;
+  var bySupplier = {};
+  rows.forEach(function(r){
+    var amt = Math.abs(r.amount || 0);
+    if(r.category === "دفع مورد"){
+      supplier += amt;
+      var name = cashOutRecipient(r);
+      bySupplier[name] = (bySupplier[name] || 0) + amt;
+    }
+    else if(r.kind === "expense") expense += amt;
+    else other += amt;
+  });
+  var total = supplier + expense + other;
+  CO_LAST = { rows:rows, total:total, supplier:supplier, expense:expense, other:other, label:label, bySupplier:bySupplier };
+  var supNames = Object.keys(bySupplier).sort(function(a,b){ return bySupplier[b] - bySupplier[a]; });
+  body.innerHTML =
+    '<div class="grid kpis" style="margin-bottom:12px">'
+    + '<div class="card kpi orange"><div class="num">'+fmtP(total)+'</div><div class="lbl">إجمالي اللي خرج — '+label+'</div></div>'
+    + '<div class="card kpi"><div class="num">'+fmtP(supplier)+'</div><div class="lbl">خرجت لموردين</div></div>'
+    + '<div class="card kpi"><div class="num">'+fmtP(expense)+'</div><div class="lbl">مصروفات</div></div>'
+    + '<div class="card kpi"><div class="num">'+fmtP(other)+'</div><div class="lbl">سحوبات أخرى</div></div>'
+    + '</div>'
+    + (supNames.length
+        ? '<h4 style="margin:0 0 6px;font-size:14px">اللي خرج لكل مورد</h4>'
+          + supNames.map(function(n){
+              return '<div class="stat-line"><span>'+esc(n)+'</span><b>-'+fmtP(bySupplier[n])+'</b></div>';
+            }).join("")
+        : '')
+    + (rows.length
+        ? '<h4 style="margin:14px 0 6px;font-size:14px">تفاصيل اللي خرج</h4>'
+          + '<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>خرجت لمين / ليه</th><th>النوع</th><th>المبلغ</th><th>سجلها</th></tr></thead><tbody>'
+          + rows.slice(0, 50).map(function(r){
+              return '<tr><td><span dir="ltr">'+isoDay(r.created_at)+'</span><br><span class="mini">'+timeStr(r.created_at)+'</span></td>'
+                + '<td><b>'+esc(cashOutRecipient(r))+'</b>'
+                + (r.note && cashOutRecipient(r) !== r.note ? '<br><span class="mini">'+esc(r.note)+'</span>' : '')
+                + '</td><td><span class="chip">'+esc(cashOutKind(r))+'</span></td>'
+                + '<td><b>-'+fmtP(Math.abs(r.amount||0))+'</b></td>'
+                + '<td>'+esc(r.user_name || "—")+'</td></tr>';
+            }).join("")
+          + '</tbody></table></div>'
+          + (rows.length > 50 ? '<p class="hint-line">معروض أحدث ٥٠ حركة من '+fmtN(rows.length)+' — الإجماليات فوق محسوبة على الكل.</p>' : '')
+        : '<div class="empty-note">مفيش فلوس خرجت من الدرج في الفترة دي.</div>');
+}
+
+function printCashOutReport(){
+  var d = CO_LAST;
+  var html = '<div class="receipt-v2"><h4>'+esc(S.store.name)+'</h4>'
+    + '<div class="c" style="font-weight:900;font-size:14px">الفلوس اللي خرجت من الدرج — '+esc(d.label)+'</div>'
+    + '<div class="sep"></div>'
+    + '<div class="r"><span>خرجت لموردين</span><span>-'+fmtP(d.supplier)+'</span></div>'
+    + '<div class="r"><span>مصروفات</span><span>-'+fmtP(d.expense)+'</span></div>'
+    + '<div class="r"><span>سحوبات أخرى</span><span>-'+fmtP(d.other)+'</span></div>'
+    + '<div class="tot r"><span>الإجمالي</span><span>-'+fmtP(d.total)+'</span></div>'
+    + '<div class="sep"></div>'
+    + d.rows.slice(0, 50).map(function(r){
+        return '<div class="r"><span>'+esc(cashOutRecipient(r))+' ('+esc(cashOutKind(r))+')</span><span>-'+fmtP(Math.abs(r.amount||0))+'</span></div>'
+          + '<div class="mini">'+isoDay(r.created_at)+' '+timeStr(r.created_at)+(r.user_name ? " · "+esc(r.user_name) : "")+'</div>';
+      }).join("")
+    + '</div>';
+  openPrintPreview("الفلوس اللي خرجت من الدرج", html, "receipt");
+}
 
 export { todaySales, renderReports, voidSale };
