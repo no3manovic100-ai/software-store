@@ -509,6 +509,7 @@ async function shiftSupplierPayoutRows(){
 
 function payoutWarn(){
   var warn = $("supPayoutWarn"); if(!warn) return;
+  if(!($("supPayoutIsSupplier") && $("supPayoutIsSupplier").checked)){ warn.classList.add("hidden"); return; }
   var sel = $("supPayoutSupplier");
   var sup = _supPayoutSuppliers.filter(function(x){ return x.id === (sel && sel.value); })[0];
   var amt = parseMoney($("supPayoutAmount").value);
@@ -544,12 +545,61 @@ async function renderSupplierPayouts(){
             + '<b>-'+fmtP(Math.abs(r.amount||0))+'</b></div>';
         }).join("")
     : '<p class="hint-line">لسه مفيش فلوس خرجت لموردين في الوردية دي.</p>';
+  var dayBox = $("dayOutList");
+  if(dayBox){
+    var outRows = (await shiftOutRows()).filter(function(r){ return cashMoveMethod(r) === "cash"; });
+    var outTotal = outRows.reduce(function(a,r){ return a + Math.abs(r.amount || 0); }, 0);
+    dayBox.innerHTML = outRows.length
+      ? '<div class="stat-line"><span>إجمالي اللي خرج ببيان من غير مورد في الوردية دي</span><b>-'+fmtP(outTotal)+'</b></div>'
+        + outRows.map(function(r){
+            return '<div class="stat-line"><span>'+esc(r.note || "بيان")
+              + ' <span class="mini">'+timeStr(r.created_at)+(r.user_name ? " · "+esc(r.user_name) : "")+'</span></span>'
+              + '<b>-'+fmtP(Math.abs(r.amount || 0))+'</b></div>';
+          }).join("")
+      : '';
+  }
 }
+function supPayoutToggle(){
+  var isSup = !!($("supPayoutIsSupplier") && $("supPayoutIsSupplier").checked);
+  if($("supPayoutSupplierBox")) $("supPayoutSupplierBox").classList.toggle("hidden", !isSup);
+  if($("supPayoutNoteLabel")) $("supPayoutNoteLabel").textContent = isSup ? "بيان / ملاحظات (اختياري)" : "البيان — الفلوس خرجت ليه";
+  if($("supPayoutNote")) $("supPayoutNote").placeholder = isSup ? "مثال: دفعة من حساب فاتورة كذا" : "مثال: أجرة نقل، صيانة، مصروف";
+  if($("supPayoutBtn")) $("supPayoutBtn").textContent = isSup
+    ? "تسجيل الفلوس اللي خرجت وتنزيلها من حساب المورد"
+    : "تسجيل الفلوس اللي خرجت للبيان ده";
+  if(!isSup && $("supPayoutWarn")) $("supPayoutWarn").classList.add("hidden");
+  if(isSup){ payoutWarn(); renderSupplierPayouts().catch(function(){}); }
+}
+if($("supPayoutIsSupplier")) $("supPayoutIsSupplier").addEventListener("change", supPayoutToggle);
 if($("supPayoutSupplier")) $("supPayoutSupplier").addEventListener("change", payoutWarn);
 if($("supPayoutAmount")) $("supPayoutAmount").addEventListener("input", payoutWarn);
 
 if($("supPayoutBtn")) $("supPayoutBtn").addEventListener("click", function(){
   if(!S.shift){ toast("افتح وردية الأول عشان الفلوس اللي تخرج تتسجل عليها."); return; }
+  var isSup = !!($("supPayoutIsSupplier") && $("supPayoutIsSupplier").checked);
+  if(!isSup){
+    var bayan = $("supPayoutNote").value.trim();
+    if(!bayan){ toast("اكتب البيان — الفلوس خرجت ليه."); return; }
+    var amtOut = parseMoney($("supPayoutAmount").value);
+    if(amtOut <= 0){ toast("اكتب المبلغ اللي خرج."); return; }
+    requireManager("تسجيل "+fmtP(amtOut)+" خرجت من الدرج — "+bayan+" — محتاج رقم سر المدير", async function(){
+      var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
+        shift_id:S.shift.id, kind:"withdraw", category:"خرج من الوردية:cash", amount:amtOut,
+        method:"cash", note:bayan, receipt_img:null,
+        user_name:S.user ? S.user.name : "", status:"approved",
+        approved_by:S.user ? S.user.name : "" };
+      await dbPut("cash_moves", rec);
+      await idbTx(["audit","outbox"], "readwrite", function(t){
+        auditRecord(t, "cash", "فلوس خرجت من الدرج ببيان "+fmtPnum(amtOut)+" ج — "+bayan, "cash:"+rec.id);
+        if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
+      });
+      await refreshPending(); flushOutbox(true);
+      $("supPayoutAmount").value = ""; $("supPayoutNote").value = "";
+      toast("اتسجلت "+fmtP(amtOut)+" خرجت للبيان «"+bayan+"» واتخصمت من الدرج وحساب الوردية — من غير تحديد مورد ومن غير ما تأثر على حساب حد.");
+      renderShift();
+    }, true);
+    return;
+  }
   if(!can("pay_supplier")){ toast("مالكش صلاحية تسجيل مدفوعات الموردين."); return; }
   if(!isCloud() || !S.sbToken || !navigator.onLine){
     toast("تسجيل دفعة المورد محتاج نت، عشان تنزل من حسابه على السيرفر في نفس اللحظة. وصّل النت وسجّلها قبل تقفيل الوردية.");
