@@ -495,6 +495,8 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div class="grid kpis" style="margin-bottom:16px">
         <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
         <div class="card kpi"><div class="num" id="shiftTotal">٠٫٠٠ ج</div><div class="lbl">صافي مبيعات الوردية</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashOut">٠٫٠٠ ج</div><div class="lbl">الفلوس اللي خرجت من الدرج</div></div>
+        <div class="card kpi"><div class="num" id="shiftNetAfterOut">٠٫٠٠ ج</div><div class="lbl">صافي الوردية بعد اللي خرج</div></div>
         <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl" id="shiftCashLabel">كاش في الدرج</div><div class="mini" id="shiftMethodBreak" style="margin-top:4px;line-height:1.7"></div></div>
         <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
       </div>
@@ -530,8 +532,12 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         </div>
         <div class="card">
           <h3 style="margin-top:0">تقفيل الوردية وطباعة التقرير</h3>
-          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل كل الفلوس اللي خرجت للموردين، عدّ النقدية اللي في الدرج وادخلها، والنظام يحسب المتوقع والفرق (زيادة/عجز)، ويقفل الوردية نهائياً، ويطبع تقرير التقفيل شامل مدفوعات الموردين.</p>
-          <button class="btn-orange" id="printZBtn" style="width:100%">تقفيل الوردية وطباعة التقرير</button>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل كل الفلوس اللي خرجت للموردين، عدّ النقدية اللي في الدرج وادخلها. الفلوس اللي خرجت بتتخصم من إجمالي الوردية ومن النقدية المتوقعة، والنظام يحسب الفرق (زيادة/عجز) ويطبع تقرير التقفيل شامل مدفوعات الموردين. واختار: تقفيل الوردية بس، أو تسليمها بكل الفلوس المعدودة للوردية اللي بعدها فتتفتح على طول بعُهدة هي كل المعدود، أو تقفيل اليوم وسحب كل الفلوس من الدرج.</p>
+          <div style="display:grid;gap:10px">
+            <button class="btn-green" id="handoverBtn" style="width:100%">تسليم الوردية بكل الفلوس للوردية التانية</button>
+            <button class="btn-orange" id="dayCloseBtn" style="width:100%">تقفيل اليوم وسحب كل الفلوس</button>
+            <button class="btn-ghost" id="printZBtn" style="width:100%">تقفيل الوردية بس وطباعة التقرير</button>
+          </div>
         </div>
       </div>
     </section>
@@ -926,8 +932,9 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 <!-- نافذة إغلاق الوردية -->
 <div id="zModal" class="modal-bg hidden">
   <div class="modal">
-    <h3>تقفيل الوردية</h3>
+    <h3 id="zTitle">تقفيل الوردية</h3>
     <div id="zSummary"></div>
+    <div class="field hidden" id="zReceiverBox" style="margin-top:12px"><label for="zReceiver">الكاشير اللي هيستلم الوردية والفلوس</label><select id="zReceiver" autocomplete="off"></select></div>
     <div id="zDenoms" style="margin-top:12px"></div>
     <div class="field" style="margin-top:12px"><label for="zCounted">النقدية المعدودة فعلياً (ج)</label><input id="zCounted" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
     <div id="zCalc"></div>
