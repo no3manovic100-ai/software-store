@@ -258,7 +258,7 @@
     html += list.length
       ? '<div class="grid">' + list.map(itemCard).join("") + '</div>'
       : '<div class="empty">مفيش أصناف مطابقة.<br>جرّب كلمة تانية أو قسم تاني.</div>';
-    html += '<div class="foot">الأسعار بالجنيه المصري' + (st.phone ? ' — <span dir="ltr">' + esc(st.phone) + '</span>' : '') + '<div style="font-size:9px;opacity:.55;margin-top:2px" dir="ltr">v2026-12-25.2</div></div>';
+    html += '<div class="foot">الأسعار بالجنيه المصري' + (st.phone ? ' — <span dir="ltr">' + esc(st.phone) + '</span>' : '') + '<div style="font-size:9px;opacity:.55;margin-top:2px" dir="ltr">v2026-12-25.3</div></div>';
     html += '</div>';
     if(t.count > 0 && !closed){
       html += '<div class="cartbar"><div class="cartbar-in"><div class="info"><b>' + money(t.total) + '</b><span>' + esc(t.count) + ' صنف في السلة</span></div><button class="btn" data-act="cart">السلة ←</button></div></div>';
