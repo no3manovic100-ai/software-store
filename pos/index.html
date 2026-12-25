@@ -481,7 +481,8 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     <section id="view-shift" class="hidden">
       <div class="tabs" role="group" aria-label="أقسام الوردية" style="margin-bottom:16px">
         <button type="button" class="tab active" data-shift-tab="current">الوردية الحالية</button>
-        <button type="button" class="tab" data-shift-tab="close">تقفيل الوردية</button>
+        <button type="button" class="tab" data-shift-tab="shiftclose">تقفيل الوردية</button>
+        <button type="button" class="tab" data-shift-tab="close">تقفيل اليوم</button>
       </div>
       <div id="shiftTabCurrent">
       <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px">
@@ -495,7 +496,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div class="grid kpis" style="margin-bottom:16px">
         <div class="card kpi"><div class="num" id="shiftInvoices">٠</div><div class="lbl">فواتير الوردية الحالية</div></div>
         <div class="card kpi"><div class="num" id="shiftTotal">٠٫٠٠ ج</div><div class="lbl">صافي مبيعات الوردية</div></div>
-        <div class="card kpi orange"><div class="num" id="shiftCashOut">٠٫٠٠ ج</div><div class="lbl">الفلوس اللي خرجت من الدرج</div></div>
+        <div class="card kpi orange"><div class="num" id="shiftCashOut">٠٫٠٠ ج</div><div class="lbl">الفلوس اللي خرجت في الوردية</div></div>
         <div class="card kpi"><div class="num" id="shiftNetAfterOut">٠٫٠٠ ج</div><div class="lbl">صافي الوردية بعد اللي خرج</div></div>
         <div class="card kpi orange"><div class="num" id="shiftCashCard">—</div><div class="lbl" id="shiftCashLabel">كاش في الدرج</div><div class="mini" id="shiftMethodBreak" style="margin-top:4px;line-height:1.7"></div></div>
         <div class="card kpi"><div class="num" id="shiftFloat">—</div><div class="lbl">العُهدة الافتتاحية</div></div>
@@ -508,14 +509,39 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         </div>
         <div class="card">
           <h3 style="margin-top:0">تقفيل الوردية</h3>
-          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">من تاب «تقفيل الوردية» تقدر تسجل الفلوس اللي خرجت من الدرج للموردين فتنزل من حسابهم ومن النقدية المتوقعة، وبعدين تعدّ الدرج وتقفل الوردية وتطبع التقرير.</p>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">تاب «تقفيل الوردية» لتسجيل الفلوس اللي خرجت وتسليم الوردية للكاشير اللي بعدك بطرق الدفع، وتاب «تقفيل اليوم» لمدفوعات الموردين من الدرج وتقفيل اليوم وسحب كل الفلوس.</p>
           <button class="btn-orange" id="goShiftCloseTab" style="width:100%">روح لتاب تقفيل الوردية</button>
         </div>
       </div>
+      <div class="card hidden" id="shiftReceivedBox" style="margin-top:16px"></div>
       <div class="card" style="margin-top:16px">
         <h3 style="margin-top:0;font-size:17px">الورديات المقفولة</h3>
         <div id="closedShifts"></div>
       </div>
+      </div>
+      <div id="shiftTabShiftClose" class="hidden">
+        <div class="card" style="margin-bottom:16px">
+          <h3 style="margin-top:0">فلوس خرجت في الوردية</h3>
+          <p class="hint-line">سجّل هنا أي فلوس خرجت أثناء الوردية عشان تتخصم من حساب الوردية قبل ما تسلّمها للكاشير اللي بعدك. التسجيل ده للوردية بس: <b>ما بيأثرش على حسابات العملاء ولا الموردين</b>، وبيشتغل من غير نت وبيتزامن لما النت يرجع. اختار طريقة الدفع اللي خرجت منها الفلوس عشان تتخصم من رصيد الطريقة دي، والوردية الجديدة تستلم كل طريقة بالمبلغ المتبقي فيها.</p>
+          <div class="form-grid">
+            <div><label for="shiftOutTo">خرجت لمين / ليه</label><input id="shiftOutTo" autocomplete="off" placeholder="مثال: أجرة نقل، فكة، مصروف" /></div>
+            <div><label for="shiftOutAmount">المبلغ اللي خرج (جنيه)</label><input id="shiftOutAmount" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+            <div><label for="shiftOutMethod">طريقة الدفع اللي خرجت منها</label><select id="shiftOutMethod" autocomplete="off"></select></div>
+            <div><label for="shiftOutNote">بيان / ملاحظات (اختياري)</label><input id="shiftOutNote" autocomplete="off" /></div>
+          </div>
+          <div class="toolbar" style="margin-top:12px"><button type="button" class="btn-green" id="shiftOutBtn">تسجيل الفلوس اللي خرجت وخصمها من حساب الوردية</button></div>
+          <div id="shiftOutList" style="margin-top:14px"></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <h3 style="margin-top:0">طرق الدفع — اللي الوردية الجديدة هتستلمه</h3>
+          <p class="hint-line">لكل طريقة دفع: إجمالي الوردية فيها، واللي خرج منها، والمتبقي. الكاش المتبقي هو النقدية المتوقعة في الدرج شامل العُهدة والتحصيلات النقدية، وعند التسليم الوردية الجديدة بتستلم الكاش بالمعدود فعليًا وباقي الطرق بالمبالغ المتبقية دي بالظبط.</p>
+          <div id="shiftMethodBalances"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">تسليم الوردية للكاشير اللي بعدك</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل كل الفلوس اللي خرجت، دوس تسليم: هتعدّ الكاش وتختار الكاشير اللي هيستلم، الوردية دي تتقفل بتقريرها، والوردية الجديدة تتفتح على طول باسم المستلم، عُهدتها الكاش المعدود، ومستلمة باقي طرق الدفع بالمبالغ المتبقية اللي فوق.</p>
+          <button class="btn-green" id="handoverBtn" style="width:100%">تسليم الوردية بكل الفلوس للوردية التانية</button>
+        </div>
       </div>
       <div id="shiftTabClose" class="hidden">
         <div class="card" style="margin-bottom:16px">
@@ -531,10 +557,9 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <div id="supPayoutList" style="margin-top:14px"></div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">تقفيل الوردية وطباعة التقرير</h3>
-          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل كل الفلوس اللي خرجت للموردين، عدّ النقدية اللي في الدرج وادخلها. الفلوس اللي خرجت بتتخصم من إجمالي الوردية ومن النقدية المتوقعة، والنظام يحسب الفرق (زيادة/عجز) ويطبع تقرير التقفيل شامل مدفوعات الموردين. واختار: تقفيل الوردية بس، أو تسليمها بكل الفلوس المعدودة للوردية اللي بعدها فتتفتح على طول بعُهدة هي كل المعدود، أو تقفيل اليوم وسحب كل الفلوس من الدرج.</p>
+          <h3 style="margin-top:0">تقفيل اليوم وطباعة التقرير</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل مدفوعات الموردين اللي خرجت من الدرج، عدّ النقدية اللي في الدرج وادخلها. اللي خرج بيتخصم من إجمالي الوردية ومن النقدية المتوقعة، والنظام يحسب الفرق (زيادة/عجز) ويطبع التقرير. تقفيل اليوم بيسحب كل الفلوس المعدودة من الدرج ومفيش وردية بتتفتح بعده، وتسليم الوردية للكاشير اللي بعدك مكانه تاب «تقفيل الوردية».</p>
           <div style="display:grid;gap:10px">
-            <button class="btn-green" id="handoverBtn" style="width:100%">تسليم الوردية بكل الفلوس للوردية التانية</button>
             <button class="btn-orange" id="dayCloseBtn" style="width:100%">تقفيل اليوم وسحب كل الفلوس</button>
             <button class="btn-ghost" id="printZBtn" style="width:100%">تقفيل الوردية بس وطباعة التقرير</button>
           </div>
