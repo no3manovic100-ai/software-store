@@ -479,6 +479,11 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 
     <!-- ===== الوردية ===== -->
     <section id="view-shift" class="hidden">
+      <div class="tabs" role="group" aria-label="أقسام الوردية" style="margin-bottom:16px">
+        <button type="button" class="tab active" data-shift-tab="current">الوردية الحالية</button>
+        <button type="button" class="tab" data-shift-tab="close">تقفيل الوردية</button>
+      </div>
+      <div id="shiftTabCurrent">
       <div id="shiftOpenBox" class="card hidden" style="margin-bottom:16px">
         <h3 style="margin-top:0">فتح وردية</h3>
         <p class="hint-line">لازم تفتح وردية قبل أول عملية بيع. العُهدة (النقدية الافتتاحية) بتتسجل مع الوردية، وبتتستخدم في حساب الزيادة/العجز وقت تقفيل الوردية.</p>
@@ -500,14 +505,34 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <button class="btn-green" id="printXBtn" style="width:100%">معاينة وطباعة تقرير وردية</button>
         </div>
         <div class="card">
-          <h3 style="margin-top:0">تقفيل وردية</h3>
-          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بتدخل النقدية المعدودة، والنظام يحسب المتوقع والفرق (زيادة/عجز)، ويقفل الوردية نهائياً، ويطبع تقرير الوردية.</p>
-          <button class="btn-orange" id="printZBtn" style="width:100%">تقفيل الوردية وطباعة التقرير</button>
+          <h3 style="margin-top:0">تقفيل الوردية</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">من تاب «تقفيل الوردية» تقدر تسجل الفلوس اللي خرجت من الدرج للموردين فتنزل من حسابهم ومن النقدية المتوقعة، وبعدين تعدّ الدرج وتقفل الوردية وتطبع التقرير.</p>
+          <button class="btn-orange" id="goShiftCloseTab" style="width:100%">روح لتاب تقفيل الوردية</button>
         </div>
       </div>
       <div class="card" style="margin-top:16px">
         <h3 style="margin-top:0;font-size:17px">الورديات المقفولة</h3>
         <div id="closedShifts"></div>
+      </div>
+      </div>
+      <div id="shiftTabClose" class="hidden">
+        <div class="card" style="margin-bottom:16px">
+          <h3 style="margin-top:0">فلوس خرجت من الدرج لموردين</h3>
+          <p class="hint-line">أي مبلغ تدفعه لمورد نقدي من درج الوردية الحالية سجّله هنا: بينزل من حساب المورد على السيرفر في نفس اللحظة، وبيتخصم من النقدية المتوقعة في الدرج وقت التقفيل، وبيظهر في تقرير التقفيل باسمه. التسجيل محتاج نت ورقم سر المدير، ولو غلطت في مبلغ ما بيتمسحش من هنا — التصحيح من كشف حساب المورد.</p>
+          <div class="form-grid">
+            <div><label for="supPayoutSupplier">المورد</label><select id="supPayoutSupplier" autocomplete="off"></select></div>
+            <div><label for="supPayoutAmount">المبلغ اللي خرج (جنيه)</label><input id="supPayoutAmount" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
+            <div class="full"><label for="supPayoutNote">بيان / ملاحظات (اختياري)</label><input id="supPayoutNote" autocomplete="off" placeholder="مثال: دفعة من حساب فاتورة كذا" /></div>
+          </div>
+          <div class="notice hidden" id="supPayoutWarn" style="margin-top:10px"></div>
+          <div class="toolbar" style="margin-top:12px"><button type="button" class="btn-green" id="supPayoutBtn">تسجيل الفلوس اللي خرجت وتنزيلها من حساب المورد</button></div>
+          <div id="supPayoutList" style="margin-top:14px"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">تقفيل الوردية وطباعة التقرير</h3>
+          <p style="color:var(--ink2);line-height:1.9;font-size:14.5px">بعد ما تسجل كل الفلوس اللي خرجت للموردين، عدّ النقدية اللي في الدرج وادخلها، والنظام يحسب المتوقع والفرق (زيادة/عجز)، ويقفل الوردية نهائياً، ويطبع تقرير التقفيل شامل مدفوعات الموردين.</p>
+          <button class="btn-orange" id="printZBtn" style="width:100%">تقفيل الوردية وطباعة التقرير</button>
+        </div>
       </div>
     </section>
 
