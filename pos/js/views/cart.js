@@ -256,14 +256,42 @@ async function restoreCarts(){
   }, 500);
 })();
 
+/* الصنف المتعلّم عليه في السلة: آخر صنف اتضاف افتراضيًا، والدوس على أي
+   سطر بيعلّم عليه. F5 بيعدّل كميته وF8 بيمسحه. */
+function selectedLineIndex(){
+  ensureCarts();
+  if(!S.cart.length) return -1;
+  var i = Number(S.cartSelIdx);
+  if(!isFinite(i) || i < 0 || i >= S.cart.length) i = S.cart.length - 1;
+  S.cartSelIdx = i;
+  return i;
+}
+function selectCartLine(i){
+  S.cartSelIdx = i;
+  document.querySelectorAll("#cartLines .cart-line").forEach(function(el){
+    el.classList.toggle("sel", Number(el.getAttribute("data-line")) === i);
+  });
+}
+function deleteSelectedLine(){
+  var i = selectedLineIndex();
+  if(i < 0) return null;
+  var removed = S.cart.splice(i, 1)[0];
+  S.cartSelIdx = Math.min(i, S.cart.length - 1);
+  renderCart();
+  return removed;
+}
+
 function renderCart(){
   ensureCarts(); /* الرسم دايمًا من الفاتورة النشطة — S.cart لازم يكون نفس مرجع سطورها */
+  var selIdx = selectedLineIndex();
   var box = $("cartLines");
   box.innerHTML = S.cart.map(function(l,i){
     var kg = l.unit==="kg";
     var lp = linePromo(l);
     var th = prodThumb(l.name);
-    return '<div class="cart-line"><span class="cthumb" style="background:'+th.bg+'">'+esc(th.initial)+'</span><div class="nm">'+esc(l.name)
+    return '<div class="cart-line'+(i===selIdx?' sel':'')+(l._checked?' done':'')+'" data-line="'+i+'" title="دوس للتعليم على الصنف — F5 تعديل الكمية · F8 مسح">'
+      +'<input type="checkbox" class="line-check" data-check="'+i+'"'+(l._checked?' checked':'')+' aria-label="تعليم على '+esc(l.name)+'" title="علّم عليه لما تراجعه أو تجهزه" />'
+      +'<span class="cthumb" style="background:'+th.bg+'">'+esc(th.initial)+'</span><div class="nm">'+esc(l.name)
       +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span>'
       + (lp.name ? '<span class="promo-tag">🎁 '+esc(lp.name)+(lp.disc>0?' −'+fmtP(lp.disc):'')+'</span>' : '')
       + (l.override ? '<span class="promo-tag over">سعر معدّل</span>' : '')
@@ -278,18 +306,38 @@ function renderCart(){
       +'<button class="del-line" data-act="del" data-i="'+i+'" title="حذف">✕</button></div>';
   }).join("");
   $("cartEmpty").classList.toggle("hidden", S.cart.length>0);
+  /* مربع تعليم فاضي جنب كل صنف للمراجعة/التجهيز: ما بيأثرش على الحساب
+     ولا بيتحفظ مع السلة، وأي تغيير في الكمية بيرجّعه فاضي */
+  box.querySelectorAll("input[data-check]").forEach(function(cb){
+    cb.addEventListener("change", function(){
+      var i = Number(this.getAttribute("data-check"));
+      var l = S.cart[i]; if(!l) return;
+      l._checked = this.checked;
+      var line = this.closest(".cart-line");
+      if(line) line.classList.toggle("done", this.checked);
+    });
+    cb.addEventListener("click", function(e){ e.stopPropagation(); });
+  });
+  box.querySelectorAll(".cart-line").forEach(function(el){
+    el.addEventListener("click", function(e){
+      if(e.target.closest("button") || e.target.closest("input")) return;
+      selectCartLine(Number(el.getAttribute("data-line")));
+    });
+  });
   var bs = box.querySelectorAll("button[data-act]");
   for(var k=0;k<bs.length;k++){
     bs[k].addEventListener("click", function(){
       var i = Number(this.getAttribute("data-i")), act = this.getAttribute("data-act");
       var l = S.cart[i]; if(!l) return;
+      S.cartSelIdx = i;
+      if(act==="inc" || act==="dec") l._checked = false;
       if(act==="inc"){
         var p = prodById(l.pid);
         if(((l.milli+1000)*l.factor) > (p.stock_milli||0)){ toast("وصلت لآخر كمية متاحة."); return; }
         l.milli += 1000;
       }
       if(act==="dec"){ l.milli -= 1000; if(l.milli<=0) S.cart.splice(i,1); }
-      if(act==="del"){ S.cart.splice(i,1); }
+      if(act==="del"){ S.cart.splice(i,1); S.cartSelIdx = Math.min(i, S.cart.length - 1); }
       if(act==="price"){
         var nv = window.prompt("السعر الجديد للوحدة ("+l.name+")", (l.unit_price/100).toFixed(2));
         if(nv===null) return;
@@ -306,11 +354,12 @@ function renderCart(){
     qs[q].addEventListener("change", function(){
       var i = Number(this.getAttribute("data-qty"));
       var l = S.cart[i]; if(!l) return;
+      S.cartSelIdx = i;
       var p = prodById(l.pid);
       var m = parseQty(this.value);
       if(m<=0){ S.cart.splice(i,1); renderCart(); return; }
       if(m > (p.stock_milli||0)){ toast("المخزون مش كافي — المتاح "+qtyLabel(p.stock_milli||0,p.unit)); m = p.stock_milli; }
-      l.milli = m; renderCart(); focusBarcode();
+      l.milli = m; l._checked = false; renderCart(); focusBarcode();
     });
   }
   var sub = 0;
@@ -1283,5 +1332,5 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
   openPrintPreview("إيصال استبدال — فاتورة "+fmtN(nw.invoice_no), receiptHTML(nw, newLines), "receipt");
 }
 
-export { currentDiscount, ensureCarts, renderCart, updateChange, payPlan, setPayMethod, setSplitMode,
+export { currentDiscount, ensureCarts, renderCart, updateChange, payPlan, setPayMethod, setSplitMode, selectedLineIndex, selectCartLine, deleteSelectedLine,
   salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };

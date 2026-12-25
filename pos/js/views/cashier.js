@@ -1,7 +1,7 @@
 import { S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import * as PM from "../paymethods.js";
-import { $, esc, fmtP, normAr, paintPaged, parseScaleBarcode, prodThumb, qtyLabel, toast, unitLabel } from "../util.js";
-import { ensureCarts, renderCart, setPayMethod, setSplitMode, updateChange } from "./cart.js";
+import { $, esc, fmtN, fmtP, genModal, normAr, paintPaged, parseQty, parseScaleBarcode, prodThumb, qtyLabel, toast, unitLabel } from "../util.js";
+import { deleteSelectedLine, ensureCarts, renderCart, selectedLineIndex, setPayMethod, setSplitMode, updateChange } from "./cart.js";
 
 /* ===================== شكل شاشة الكاشير: الأول / التاني =====================
    الشكل الأول هو الحالي وافتراضي. الشكل التاني شاشة مقسومة: لوحة منتجات
@@ -130,6 +130,17 @@ $("searchInput").addEventListener("keydown", function(e){
       return;
     }
   }
+  /* باركود رقمي بأصفار زيادة أو ناقصة على الشمال: مطابقة رقمية لو وحيدة */
+  if(/^\d+$/.test(code)){
+    var numCode = code.replace(/^0+/, "") || "0";
+    var numHits = S.products.filter(function(x){
+      return [x.barcode, x.item_code].some(function(v){
+        v = String(v || "");
+        return /^\d+$/.test(v) && (v.replace(/^0+/, "") || "0") === numCode;
+      });
+    });
+    if(numHits.length === 1){ hideEncodePrompt(); if(addToCart(numHits[0].id, null)) toast("اتضاف: "+numHits[0].name); return; }
+  }
   var nq = normAr(code);
   var hits = S.products.filter(function(x){
     return normAr(x.name).indexOf(nq)>=0 || normAr(x.barcode).indexOf(nq)>=0 || normAr(x.item_code||"").indexOf(nq)>=0;
@@ -203,8 +214,9 @@ function addToCart(pid, milli){
   var have = line ? line.milli : 0;
   var needBase = (have + add) * factor;
   if(needBase > (p.stock_milli||0)){ toast("المخزون مش كافي في "+p.name+" — المتاح "+qtyLabel(p.stock_milli||0,p.unit)); return false; }
-  if(line) line.milli += add;
-  else S.cart.push({ pid:pid, name:p.name, unit:p.unit, factor:factor, milli:add, unit_price:p.sell_price });
+  if(line){ line.milli += add; line._checked = false; }
+  else { line = { pid:pid, name:p.name, unit:p.unit, factor:factor, milli:add, unit_price:p.sell_price }; S.cart.push(line); }
+  S.cartSelIdx = S.cart.indexOf(line);
   renderCart();
   return true;
 }
@@ -304,7 +316,7 @@ for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", fun
     var h = document.createElement("div");
     h.id = "shortcutHint"; h.className = "mini";
     h.style.cssText = "margin-top:8px;color:var(--ink2)";
-    h.textContent = "اختصارات: F2 أو F4 أو / بحث بالاسم أو الباركود · F9 أو Ctrl+Enter إتمام البيع · +/− كمية آخر صنف · Esc مسح البحث";
+    h.textContent = "اختصارات: اكتب الباركود وEnter أو اسكان فينزل في السلة · F5 تعديل كمية الصنف المتعلّم عليه · F8 مسح الصنف المتعلّم عليه · F9 أو Ctrl+Enter إتمام البيع · F2 بحث · +/− كمية آخر صنف · Esc مسح البحث";
     row.parentNode.insertBefore(h, row.nextSibling);
   }
 })();
@@ -381,6 +393,58 @@ function adjustLastQty(delta){
   renderCart();
 }
 
+var _scanBuf = "", _scanAt = 0;
+
+/* F5: شاشة صغيرة لتعديل كمية الصنف المتعلّم عليه في السلة */
+function openQtyEditor(){
+  ensureCarts();
+  var i = selectedLineIndex();
+  if(i < 0){ toast("السلة فاضية — ضيف صنف الأول وبعدين دوس F5."); return; }
+  var l = S.cart[i];
+  var p = prodById(l.pid);
+  var avail = p ? Math.floor((p.stock_milli || 0) / (l.factor || 1)) : null;
+  genModal("تعديل الكمية — " + l.name,
+    '<div class="form-grid"><div class="full"><label for="qtyEditIn">الكمية (' + esc(unitLabel(l.unit)) + ')</label>'
+    + '<input id="qtyEditIn" type="number" min="0" step="' + (l.unit === "kg" ? "0.001" : "1") + '" value="' + (l.milli / 1000) + '" dir="ltr" style="text-align:left;font-size:20px" /></div></div>'
+    + '<p class="hint-line">سعر الوحدة ' + fmtP(l.unit_price)
+    + (avail !== null ? ' · المتاح في المخزون ' + qtyLabel(avail, l.unit) : '')
+    + ' · صفر يمسح الصنف من السلة. Enter للحفظ.</p>'
+    + '<div class="notice bad hidden" id="qtyEditErr" style="margin-top:8px"></div>',
+    [{ label: "حفظ الكمية", cls: "btn-green", cb: function(){
+      var err = $("qtyEditErr");
+      function fail(msg){ err.textContent = msg; err.classList.remove("hidden"); return false; }
+      var m = parseQty($("qtyEditIn").value);
+      if(m < 0) return fail("الكمية مش صالحة.");
+      if(m === 0){
+        S.cart.splice(i, 1);
+        S.cartSelIdx = Math.min(i, S.cart.length - 1);
+        renderCart();
+        toast("اتمسح من السلة: " + l.name);
+      }else{
+        if(p && m * (l.factor || 1) > (p.stock_milli || 0))
+          return fail("المخزون مش كافي — المتاح " + qtyLabel(avail, l.unit) + ".");
+        l.milli = m;
+        l._checked = false;
+        S.cartSelIdx = i;
+        renderCart();
+        toast("كمية " + l.name + " بقت " + qtyLabel(m, l.unit));
+      }
+      var si = $("searchInput"); if(si) si.focus();
+      return true;
+    }}]);
+  setTimeout(function(){
+    var inp = $("qtyEditIn");
+    if(!inp) return;
+    inp.focus(); inp.select();
+    inp.addEventListener("keydown", function(ev){
+      if(ev.key !== "Enter") return;
+      ev.preventDefault();
+      var btns = document.querySelectorAll("#genActions button");
+      if(btns.length) btns[0].click();
+    });
+  }, 60);
+}
+
 document.addEventListener("keydown", function(e){
   if(!posVisible()) return;
   var t = e.target;
@@ -402,10 +466,45 @@ document.addEventListener("keydown", function(e){
     return;
   }
   if(modalOpen) return;
-  if(e.key === "F8" || e.key === "F9" || (e.ctrlKey && e.key === "Enter")){
+  if(e.key === "F5"){
+    e.preventDefault();
+    openQtyEditor();
+    return;
+  }
+  if(e.key === "F8"){
+    e.preventDefault();
+    var removed = deleteSelectedLine();
+    if(removed) toast("اتمسح من السلة: " + removed.name);
+    else toast("السلة فاضية — مفيش صنف متعلّم عليه يتمسح.");
+    var si2 = $("searchInput"); if(si2) si2.focus();
+    return;
+  }
+  if(e.key === "F9" || (e.ctrlKey && e.key === "Enter")){
     e.preventDefault();
     var cb = $("checkoutBtn"); if(cb) cb.click();
     return;
+  }
+  /* قارئ الباركود بيكتب بسرعة وينتهي بـ Enter حتى لو التركيز مش في خانة
+     البحث: بنلقط الكتابة السريعة بره الخانات ونبعتها لخانة البحث كأنها
+     اتكتبت فيها، فالصنف ينزل في السلة على طول. الكتابة البطيئة العادية
+     ما بتتلقطش عشان ما تتعارضش مع الاختصارات. */
+  if(!typing && !e.ctrlKey && !e.altKey && !e.metaKey){
+    var now = Date.now();
+    if(e.key === "Enter" && _scanBuf.length >= 3 && now - _scanAt < 300){
+      e.preventDefault();
+      var code = _scanBuf; _scanBuf = "";
+      var inp = $("searchInput");
+      inp.value = code; inp.focus();
+      inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      return;
+    }
+    if(/^[0-9A-Za-z-]$/.test(e.key)){
+      if(now - _scanAt > 120) _scanBuf = "";
+      _scanBuf += e.key;
+      _scanAt = now;
+      return;
+    }
+    _scanBuf = "";
   }
   if(typing) return;
   if(e.key === "+" || e.key === "="){ e.preventDefault(); adjustLastQty(1); return; }
