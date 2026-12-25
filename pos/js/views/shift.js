@@ -129,6 +129,10 @@ async function renderShift(){
   var t = shiftTotals(list);
   $("shiftInvoices").textContent = fmtN(t.count);
   $("shiftTotal").textContent = fmtP(t.net);
+  var _cm = await shiftCashMoves();
+  var _out = _cm.expense + _cm.withdraw;
+  if($("shiftCashOut")) $("shiftCashOut").textContent = fmtP(_out);
+  if($("shiftNetAfterOut")) $("shiftNetAfterOut").textContent = fmtP(t.net - _out);
   $("shiftCashCard").textContent = fmtP(cashLikeNet(t));
   var _ms = PM.activeMethods();
   if($("shiftMethodBreak")){
@@ -248,7 +252,9 @@ async function shiftReportHTML(kind, extra){
     +'<div class="c small" style="font-weight:800;margin:2px 0">طرق الدفع</div>'
     + shiftMethodRows(t)
     + shiftMethodReturns(t)
-    +'<div class="tot r"><span>صافي الوردية</span><span>'+fmtP(t.net)+'</span></div>'
+    +'<div class="tot r"><span>إجمالي الوردية (صافي المبيعات)</span><span>'+fmtP(t.net)+'</span></div>'
+    +'<div class="r"><span>الفلوس اللي خرجت من الدرج</span><span>-'+fmtP(cm.expense + cm.withdraw)+'</span></div>'
+    +'<div class="tot r"><span>صافي الوردية بعد اللي خرج</span><span>'+fmtP(t.net - cm.expense - cm.withdraw)+'</span></div>'
     +'<div class="sep"></div>'
     +'<div class="r"><span>تحصيلات نقدية من العملاء</span><span>'+fmtP(col.cash)+'</span></div>'
     +'<div class="r"><span>مصروفات صندوق</span><span>-'+fmtP(cm.expense)+'</span></div>'
@@ -264,7 +270,11 @@ async function shiftReportHTML(kind, extra){
       +'<div class="tot r"><span>'+(extra.diff>=0?"زيادة":"عجز")+'</span><span>'+(extra.diff>=0?"+":"")+fmtP(extra.diff)+'</span></div>'
       + (extra.denoms ? '<div class="sep"></div><div class="c small" style="font-weight:800">جرد فئات النقد</div>' + DENOMS.filter(function(d){ return extra.denoms[d]; }).map(function(d){ return '<div class="r"><span>'+fmtN(d)+' ج × '+fmtN(extra.denoms[d])+'</span><span>'+fmtP(d*100*extra.denoms[d])+'</span></div>'; }).join("") : '')
       + (crossLine || '')
-      +'<div class="c small">تم تقفيل الوردية — التقرير نهائي</div>';
+      + (extra.mode === "handover"
+          ? '<div class="c small">تسليم وردية: كل النقدية المعدودة ('+fmtP(extra.counted)+') اتسلمت عُهدة للوردية اللي بعدها'+(extra.receiverName ? ' — استلمها '+esc(extra.receiverName) : '')+'</div>'
+          : extra.mode === "day"
+            ? '<div class="c small">تقفيل يوم: كل النقدية المعدودة ('+fmtP(extra.counted)+') اتسحبت من الدرج ومفيش وردية مفتوحة</div>'
+            : '<div class="c small">تم تقفيل الوردية — التقرير نهائي</div>');
   } else {
     body += '<div class="r"><span>النقدية المتوقعة حتى الآن</span><span>'+fmtP((sh.opening_float||0)+cashLikeNet(t)+col.cash+cm.net)+'</span></div>'
       +'<div class="c small">الوردية لسه مفتوحة</div>';
@@ -311,14 +321,36 @@ $("printXBtn").addEventListener("click", async function(){
 });
 
 
-$("printZBtn").addEventListener("click", async function(){
+var Z_MODE = "shift";
+async function openZModal(mode){
+  Z_MODE = mode || "shift";
   if(!S.shift){ toast("مفيش وردية مفتوحة."); return; }
   var list = await shiftSales();
   var t = shiftTotals(list);
   var col = await shiftCollections();
   var ec = await expectedCash(t, col);
   var expected = ec.expected;
-  $("zSummary").innerHTML = '<div class="stat-line"><span>صافي مبيعات الوردية</span><b>'+fmtP(t.net)+'</b></div>'
+  var cashOut = ec.cashMoves.expense + ec.cashMoves.withdraw;
+  $("zTitle").textContent = Z_MODE === "handover" ? "تسليم الوردية بكل الفلوس للوردية التانية"
+    : Z_MODE === "day" ? "تقفيل اليوم وسحب كل الفلوس" : "تقفيل الوردية";
+  $("zConfirmBtn").textContent = Z_MODE === "handover" ? "تأكيد التسليم وفتح الوردية اللي بعدها وطباعة التقرير"
+    : Z_MODE === "day" ? "تأكيد تقفيل اليوم وطباعة التقرير" : "تأكيد الإغلاق وطباعة Z";
+  var recvBox = $("zReceiverBox"), recv = $("zReceiver");
+  if(recvBox && recv){
+    recvBox.classList.toggle("hidden", Z_MODE !== "handover");
+    if(Z_MODE === "handover"){
+      var users = (S.users || []).filter(function(u){ return u.active !== false; });
+      if(!users.length && S.user) users = [S.user];
+      recv.innerHTML = users.map(function(u){
+        return '<option value="'+esc(u.id)+'"'+(S.user && u.id === S.user.id ? " selected" : "")+'>'+esc(u.name)+'</option>';
+      }).join("");
+    }
+  }
+  $("zSummary").innerHTML = '<div class="stat-line"><span>إجمالي الوردية (صافي المبيعات)</span><b>'+fmtP(t.net)+'</b></div>'
+    +'<div class="stat-line"><span>الفلوس اللي خرجت من الدرج</span><b>-'+fmtP(cashOut)+'</b></div>'
+    +'<div class="stat-line"><span>صافي الوردية بعد اللي خرج</span><b>'+fmtP(t.net - cashOut)+'</b></div>'
+    +(Z_MODE === "handover" ? '<div class="notice">بعد العدّ والتأكيد، الوردية دي هتتقفل وكل النقدية المعدودة هتبقى عُهدة الوردية اللي بعدها وتتفتح على طول باسم الكاشير اللي هيستلم.</div>' : '')
+    +(Z_MODE === "day" ? '<div class="notice">بعد العدّ والتأكيد، اليوم هيتقفل وكل النقدية المعدودة هتتسحب من الدرج، ومفيش وردية هتتفتح. أول وردية بعد كده تبدأ بعُهدة جديدة تدخلها وقت الفتح.</div>' : '')
     + PM.activeMethods().map(function(m){
         var v = (t.netByKey && t.netByKey[m.id] != null) ? t.netByKey[m.id] : 0;
         return '<div class="stat-line"><span>'+esc(m.name)+'</span><b>'+fmtP(v)+'</b></div>';
@@ -333,7 +365,10 @@ $("printZBtn").addEventListener("click", async function(){
   $("zCalc").innerHTML = "";
   $("zModal").classList.remove("hidden");
   setTimeout(function(){ $("zCounted").focus(); },50);
-});
+}
+$("printZBtn").addEventListener("click", function(){ openZModal("shift"); });
+if($("handoverBtn")) $("handoverBtn").addEventListener("click", function(){ openZModal("handover"); });
+if($("dayCloseBtn")) $("dayCloseBtn").addEventListener("click", function(){ openZModal("day"); });
 
 
 $("zCounted").addEventListener("input", async function(){
@@ -359,6 +394,10 @@ $("zConfirmBtn").addEventListener("click", async function(){
     if(pendEx.length){ toast("فيه استبدال لسه ما اتزامنش مع السيرفر. خلّي النت يرجع واستنى المزامنة تخلص، وبعدها اقفل الوردية — عشان التقرير يطلع بأرقامه الصح."); return; }
   }
   if(!$("zCounted").value){ toast("ادخل النقدية المعدودة."); return; }
+  if(Z_MODE !== "shift" && (S.carts || []).some(function(c){ return (c.lines || []).length; })){
+    toast("فيه سلة فيها أصناف لسه ما اتبعتش — خلّصها أو امسحها قبل " + (Z_MODE === "handover" ? "تسليم الوردية" : "تقفيل اليوم") + " عشان ما تتحسبش على الوردية اللي بعدها.");
+    return;
+  }
   var list = await shiftSales();
   var t = shiftTotals(list);
   var col = await shiftCollections();
@@ -370,20 +409,52 @@ $("zConfirmBtn").addEventListener("click", async function(){
   var sh = Object.assign({}, S.shift, {
     status:"closed", closed_at:new Date().toISOString(), counted_cash:counted, expected_cash:expected,
     over_short:diff, invoice_count:t.count, net_total:t.net, sales_total:t.salesTotal, ret_total:t.retTotal,
-    denom_counts:denoms, cash_expense:ec2.cashMoves.expense, cash_withdraw:ec2.cashMoves.withdraw, cash_deposit:ec2.cashMoves.deposit, collections_cash:col.cash, collections_card:col.card, collections_wallet:col.wallet, cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name
+    denom_counts:denoms, cash_expense:ec2.cashMoves.expense, cash_withdraw:ec2.cashMoves.withdraw, cash_deposit:ec2.cashMoves.deposit, collections_cash:col.cash, collections_card:col.card, collections_wallet:col.wallet, cash_total:t.cash, card_total:t.card, visa_total:t.visa, wallet_total:t.wallet, credit_total:t.credit, closed_by:S.user.name,
+    cash_out_total:ec2.cashMoves.expense + ec2.cashMoves.withdraw,
+    net_after_cash_out:t.net - ec2.cashMoves.expense - ec2.cashMoves.withdraw,
+    close_kind:Z_MODE,
+    handed_over_cash:Z_MODE === "handover" ? counted : null,
+    day_cash_taken:Z_MODE === "day" ? counted : null
   });
+  var receiver = null;
+  if(Z_MODE === "handover"){
+    var recvId = $("zReceiver") ? $("zReceiver").value : "";
+    receiver = (S.users || []).filter(function(u){ return u.id === recvId; })[0] || S.user;
+    sh.handed_over_to = receiver ? receiver.name : "";
+  }
   await idbTx(["shifts","audit","outbox"],"readwrite", function(tr){
     tr.objectStore("shifts").put(sh);
-    auditRecord(tr, "shift", "إغلاق وردية — متوقع "+fmtPnum(expected)+" · معدود "+fmtPnum(counted)+" · فرق "+fmtPnum(diff), "shift:"+sh.id);
+    auditRecord(tr, "shift", (Z_MODE === "handover" ? "تسليم وردية بكل الفلوس" : Z_MODE === "day" ? "تقفيل يوم وسحب كل الفلوس" : "إغلاق وردية")+" — متوقع "+fmtPnum(expected)+" · معدود "+fmtPnum(counted)+" · فرق "+fmtPnum(diff)+" · خرج من الدرج "+fmtPnum(sh.cash_out_total), "shift:"+sh.id);
     if(isCloud()) outboxPut(tr, "shift_close", sh, sh.id);
   });
-  var html = await shiftReportHTML("Z", { expected:expected, counted:counted, diff:diff, denoms:denoms });
-  S.shift = null;
+  var html = await shiftReportHTML("Z", { expected:expected, counted:counted, diff:diff, denoms:denoms,
+    mode:Z_MODE, receiverName:receiver ? receiver.name : "" });
+  if(Z_MODE === "handover"){
+    var nextShift = { id:uid(), store_id:S.store.id, register_id:String(S.store.register_id||"1"),
+      cashier_id:receiver ? receiver.id : S.user.id, cashier_name:receiver ? receiver.name : S.user.name,
+      opened_at:new Date().toISOString(), opening_float:counted, status:"open",
+      closed_at:null, counted_cash:null, expected_cash:null, over_short:null, x_count:0,
+      handover_from:sh.id };
+    await idbTx(["shifts","audit","outbox"],"readwrite", function(tr){
+      tr.objectStore("shifts").put(nextShift);
+      auditRecord(tr, "shift", "فتح وردية بالتسليم بعُهدة "+fmtPnum(counted)+" — استلمها "+nextShift.cashier_name, "shift:"+nextShift.id);
+      if(isCloud()) outboxPut(tr, "shift_open", nextShift, nextShift.id);
+    });
+    S.shift = nextShift;
+  } else {
+    S.shift = null;
+    if(Z_MODE === "day" && $("openFloat")) $("openFloat").value = "0";
+  }
   $("zModal").classList.add("hidden");
   await loadShift(); renderShiftChip(); renderShiftBanner(); renderShift();
+  if(typeof showShiftTab === "function") showShiftTab("current");
   await refreshPending(); flushOutbox(true);
-  openPrintPreview("تقرير تقفيل وردية", html, "receipt");
-  toast("اتقفلت الوردية — "+(diff>=0?"زيادة ":"عجز ")+fmtP(Math.abs(diff)));
+  openPrintPreview(Z_MODE === "handover" ? "تقرير تسليم وردية" : Z_MODE === "day" ? "تقرير تقفيل اليوم" : "تقرير تقفيل وردية", html, "receipt");
+  toast(Z_MODE === "handover"
+    ? "اتسلمت الوردية بكل الفلوس "+fmtP(counted)+" للوردية اللي بعدها واتفتحت بعُهدة هي كل المعدود — الفرق "+(diff>=0?"زيادة ":"عجز ")+fmtP(Math.abs(diff))
+    : Z_MODE === "day"
+      ? "اتقفل اليوم واتسحبت كل الفلوس المعدودة "+fmtP(counted)+" من الدرج — الفرق "+(diff>=0?"زيادة ":"عجز ")+fmtP(Math.abs(diff))
+      : "اتقفلت الوردية — "+(diff>=0?"زيادة ":"عجز ")+fmtP(Math.abs(diff)));
 });
 
 /* ===================== تاب تقفيل الوردية: فلوس خرجت لموردين =====================
