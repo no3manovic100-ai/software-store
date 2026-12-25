@@ -545,16 +545,20 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       </div>
       <div id="shiftTabClose" class="hidden">
         <div class="card" style="margin-bottom:16px">
-          <h3 style="margin-top:0">فلوس خرجت من الدرج لموردين</h3>
-          <p class="hint-line">أي مبلغ تدفعه لمورد نقدي من درج الوردية الحالية سجّله هنا: بينزل من حساب المورد على السيرفر في نفس اللحظة، وبيتخصم من النقدية المتوقعة في الدرج وقت التقفيل، وبيظهر في تقرير التقفيل باسمه. التسجيل محتاج نت ورقم سر المدير، ولو غلطت في مبلغ ما بيتمسحش من هنا — التصحيح من كشف حساب المورد.</p>
+          <h3 style="margin-top:0">فلوس خرجت من الدرج</h3>
+          <p class="hint-line">لو الفلوس خرجت لمورد، علّم على «مورد» واختاره من القائمة فتنزل من حسابه على السيرفر في نفس اللحظة (محتاج نت، وما بتتمسحش من هنا — التصحيح من كشف حساب المورد). لو ما علّمتش، اكتب البيان بس والفلوس هتتسجل خرجت للبيان ده من غير تحديد مورد، وتتخصم من الدرج وحساب الوردية من غير ما تأثر على حساب أي مورد أو عميل. التسجيل في الحالتين برقم سر المدير.</p>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:12px;cursor:pointer">
+            <input type="checkbox" id="supPayoutIsSupplier" style="width:22px;height:22px;accent-color:var(--green)" /> مورد
+          </label>
           <div class="form-grid">
-            <div><label for="supPayoutSupplier">المورد</label><select id="supPayoutSupplier" autocomplete="off"></select></div>
+            <div class="hidden" id="supPayoutSupplierBox"><label for="supPayoutSupplier">المورد</label><select id="supPayoutSupplier" autocomplete="off"></select></div>
             <div><label for="supPayoutAmount">المبلغ اللي خرج (جنيه)</label><input id="supPayoutAmount" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" autocomplete="off" /></div>
-            <div class="full"><label for="supPayoutNote">بيان / ملاحظات (اختياري)</label><input id="supPayoutNote" autocomplete="off" placeholder="مثال: دفعة من حساب فاتورة كذا" /></div>
+            <div class="full"><label for="supPayoutNote" id="supPayoutNoteLabel">البيان — الفلوس خرجت ليه</label><input id="supPayoutNote" autocomplete="off" placeholder="مثال: أجرة نقل، صيانة، مصروف" /></div>
           </div>
           <div class="notice hidden" id="supPayoutWarn" style="margin-top:10px"></div>
-          <div class="toolbar" style="margin-top:12px"><button type="button" class="btn-green" id="supPayoutBtn">تسجيل الفلوس اللي خرجت وتنزيلها من حساب المورد</button></div>
+          <div class="toolbar" style="margin-top:12px"><button type="button" class="btn-green" id="supPayoutBtn">تسجيل الفلوس اللي خرجت للبيان ده</button></div>
           <div id="supPayoutList" style="margin-top:14px"></div>
+          <div id="dayOutList" style="margin-top:14px"></div>
         </div>
         <div class="card">
           <h3 style="margin-top:0">تقفيل اليوم وطباعة التقرير</h3>
