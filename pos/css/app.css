@@ -1716,3 +1716,62 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
     position:static;order:5;flex:none;inset:auto;max-height:38%;
     overflow-y:auto;margin-top:6px;z-index:auto}
 }
+
+/* ===== ملاحظات محمد مجمعة (2026-12-26.7) =====
+   العميل أيقونة جنب البحث/البلس/الكاميرا، سطر سلة أقصر، تحديد أزرق،
+   خصم من نافذة في النص، مرتجع/استبدال بره شاشة الكاشير، دفع نافذة مضغوطة. */
+.pos-head{position:relative}
+.pos-head-main{flex:1 1 auto}
+#tgCustomer.has-cust{background:var(--grad-pay);color:#fff;border-color:transparent}
+#saleCustWrap{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:70;
+  width:min(430px,100%);box-shadow:0 16px 36px rgba(6,63,49,.20)}
+/* التحديد أزرق زي Madix */
+.cart-line.sel{border-color:#0b63ce;background:#dbeafe}
+:root[data-theme="dark"] .cart-line.sel{background:#123a63}
+.cart-line .promo-tag{font-size:10.5px;padding:0 6px;border-radius:20px;white-space:nowrap}
+.cart-line .promo-tag.manual{background:#fde8e8;color:var(--red)}
+/* نافذة الخصم */
+.disc-choices{display:flex;flex-direction:column;gap:10px}
+.disc-choice{width:100%;padding:15px;border:1.5px solid var(--line);border-radius:13px;
+  background:var(--surface);font-weight:800;font-size:15.5px;cursor:pointer;text-align:center}
+.disc-choice:hover{border-color:#0b63ce;color:#0b63ce}
+.disc-calc{display:flex;flex-direction:column;gap:10px}
+.disc-base{font-size:14.5px;color:var(--ink2)}
+.disc-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.disc-type{padding:11px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);
+  font-weight:900;font-size:15px;cursor:pointer}
+.disc-type.on{background:linear-gradient(135deg,#0b63ce,#084a9e);color:#fff;border-color:transparent}
+.disc-equiv{text-align:center;font-size:24px;font-weight:900;min-height:32px}
+#discCalcIn{width:100%;min-height:52px;font-size:20px;text-align:left;padding:10px 14px}
+.disc-max{font-size:12px;color:var(--ink2)}
+.disc-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.disc-pad button{min-height:52px;border:1.5px solid var(--line);border-radius:12px;
+  background:var(--surface);font-size:19px;font-weight:800;cursor:pointer}
+.disc-pad button:hover{border-color:#0b63ce;color:#0b63ce}
+/* طريقة الدفع: نافذة مضغوطة في النص على قد محتواها */
+#payBlock:not(.hidden){position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:min(430px,94vw);max-height:88dvh;overflow-y:auto;z-index:90;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:18px;
+  padding:16px;box-shadow:0 0 0 100vmax rgba(4,32,25,.55),0 22px 50px rgba(0,0,0,.30)}
+.pay-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}
+@media (min-width:1024px){
+  /* سطر الصنف أقصر: 3 أصناف ظاهرة ومساحة لرابع */
+  body.view-pos-active .cart-lines{gap:4px;padding:5px}
+  body.view-pos-active .cart-line{padding:4px 7px;row-gap:1px;column-gap:6px;border-radius:9px}
+  body.view-pos-active .cart-line .nm{font-size:12.5px;line-height:1.25}
+  body.view-pos-active .cart-line .meta{font-size:10.5px;line-height:1.25}
+  body.view-pos-active .cart-line .line-check{width:16px;height:16px}
+  body.view-pos-active .qty-ctrl button{width:22px;height:22px;min-height:22px;font-size:13px}
+  body.view-pos-active .qty-ctrl b{font-size:13px;min-width:18px;text-align:center}
+  body.view-pos-active .qty-in{width:42px;max-width:42px;min-height:24px;height:24px}
+  body.view-pos-active .del-line{width:22px;min-height:22px;height:22px}
+  body.view-pos-active .line-total{font-size:13px}
+  /* خصم العروض دايمًا، والخصم الإضافي لما يكون فيه */
+  body.view-pos-active .totals .row:not(.grand):not(#rowDisc):not(#rowManualDisc){display:none!important}
+  body.view-pos-active #rowDisc,body.view-pos-active #rowManualDisc{font-size:13px;padding:0 2px}
+  /* أزرار الوظايف 6 في صفين */
+  body.view-pos-active #salePane>.fn-bar{grid-template-columns:repeat(3,1fr)}
+  /* النقاط بس اللي في التدفق فوق الإجمالي */
+  body.view-pos-active #pointsFields{position:static;order:5;flex:none;max-height:38%;overflow-y:auto;margin-top:6px}
+}
+@media (max-width:760px){.fn-bar{grid-template-columns:repeat(3,1fr)}}

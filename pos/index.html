@@ -243,11 +243,9 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
               <div class="grow" id="searchWrap"><label for="searchInput">بحث بالاسم أو الباركود</label><input id="searchInput" placeholder="امسح الباركود أو اكتب جزء من اسم الصنف…" autocomplete="off" type="search" name="q-searchinput" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
               <button type="button" class="pos-icon-btn" id="lookupBtn" title="بحث عن منتج من غير ما يضاف للفاتورة" aria-label="بحث عن منتج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
               <button type="button" class="pos-icon-btn pos-icon-add" id="quickAddBtn" title="منتج جديد — إضافة سريعة" aria-label="منتج جديد إضافة سريعة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="pos-icon-btn" id="tgCustomer" title="العميل: بدون عميل" aria-label="اختيار العميل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></button>
             </div>
-        </div>
-        <div class="pos-head-side">
-              <button type="button" class="toggle-btn" id="tgCustomer">👤 العميل: بدون عميل</button>
-            <div id="saleCustWrap" class="hidden" style="margin-top:8px">
+            <div id="saleCustWrap" class="hidden">
               <label for="saleCustomer">العميل (آجل / نقاط)</label>
               <div class="invoice-pick">
                 <div class="grow"><select id="saleCustomer" autocomplete="off"><option value="">— بدون عميل —</option></select></div>
@@ -268,8 +266,6 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         <div class="card cart-card">
           <div class="mode-toggle">
             <button class="on-sale" id="modeSale" data-perm="sell">عملية بيع</button>
-            <button class="on-return" id="modeReturn" data-perm="refund">مرتجع</button>
-            <button class="on-return" id="modeExchange" data-perm="exchange">استبدال</button>
           </div>
 
           <!-- بيع -->
@@ -279,16 +275,10 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             <div class="cart-lines" id="cartLines"></div>
             <div id="cartEmpty" class="empty-note">السلة فاضية — اختار أصناف من الشبكة أو امسح باركود.</div>
             <div id="cartCountLine" class="cart-count-line">0 صنف · 0 قطعة</div>
-            <div class="panel-toggles">
-              <button type="button" class="toggle-btn" id="tgDiscount" data-perm="discount">🏷️ الخصم: بدون خصم</button>
-            </div>
-            <div class="form-grid hidden" id="discountBlock" style="margin-top:8px" data-perm="discount">
-              <div><label for="discType">نوع الخصم</label><select id="discType" autocomplete="off"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
-              <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" autocomplete="off" /></div>
-            </div>
             <div class="totals">
               <div class="row" id="rowSub"><span>الإجمالي قبل العروض</span><b id="tSub">٠٫٠٠ ج</b></div>
-              <div class="row" id="rowDisc"><span>قيمة العروض والخصومات</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
+              <div class="row" id="rowDisc"><span>خصم العروض</span><b id="tDisc" style="color:var(--red)">− ٠٫٠٠ ج</b></div>
+              <div class="row" id="rowManualDisc" style="display:none"><span>خصم إضافي</span><b id="tManualDisc" style="color:var(--red)">− ٠٫٠٠ ج</b></div>
               <div class="row" id="rowAfter" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
               <div class="row" id="rowVat"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
@@ -299,6 +289,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             </div>
             <button type="button" class="toggle-btn" id="tgPay" style="margin-top:12px;width:100%">💵 طريقة الدفع: نقدي</button>
             <div id="payBlock" class="hidden">
+            <div class="pay-head"><b>طريقة الدفع</b><button type="button" class="btn-ghost btn-sm" id="payCloseBtn">تم ✕</button></div>
             <div class="pay-methods" id="payMethods">
               <button class="pay-btn active" data-pay="cash">💵 نقدي</button>
               <button class="pay-btn" data-pay="card">💳 شبكة</button>
@@ -323,12 +314,10 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px" title="إتمام وطباعة الفاتورة">الدفع <small class="pay-key">F9</small></button>
             <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
             <div class="fn-bar">
-              <button type="button" data-fn="discount">خصم<small>F3</small></button>
+              <button type="button" data-fn="discount" data-perm="discount">خصم<small>F3</small></button>
               <button type="button" data-fn="customer">عميل<small>F6</small></button>
               <button type="button" data-fn="qty">كمية<small>F5</small></button>
               <button type="button" data-fn="del">حذف سطر<small>F8</small></button>
-              <button type="button" data-fn="return">مرتجع<small>F7</small></button>
-              <button type="button" data-fn="exchange">استبدال</button>
               <button type="button" data-fn="paymethod">طريقة الدفع</button>
               <button type="button" data-fn="clear">تفريغ</button>
             </div>

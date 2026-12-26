@@ -22,6 +22,7 @@ function receiptHTML(sale, items){
     var qty = (Number(l.milli||0)/1000).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:3});
     return '<tr><td class="nm">'+esc(l.name)
       + (l.discount>0 ? '<div class="small">🎁 '+esc(l.promo||"عرض")+' −'+fmtPnum(l.discount)+'</div>' : '')
+      + (l.manual_disc>0 ? '<div class="small">خصم −'+fmtPnum(l.manual_disc)+'</div>' : '')
       + (l.override ? '<div class="small">سعر معدّل بموافقة المدير</div>' : '')
       + '</td><td class="n">'+qty+'</td><td class="n">'+fmtPnum(l.unit_price)+'</td><td class="n b">'+fmtPnum(l.line_total)+'</td></tr>';
   }).join("");

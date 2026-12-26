@@ -8,18 +8,37 @@ import { linePromo, promoTotal } from "../promo.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { autoPrint } from "../print.js";
 import { switchView } from "../router.js";
-import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, parseMoney, parseQty, qtyLabel, toast, uid, focusBarcode, prodThumb } from "../util.js";
+import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, genModal, parseMoney, parseQty, qtyLabel, toast, uid, focusBarcode, prodThumb } from "../util.js";
 import { prodById, renderProducts } from "./cashier.js";
 import { renderReports } from "./reports.js";
 import { renderShiftBanner, renderShiftChip } from "./shift.js";
 import { CUST, custById, loadCustomersLocal } from "./customers.js";
 
-function currentDiscount(subtotal){
-  var dt = $("discType").value, dv = parseFloat($("discValue").value)||0;
-  if(dv<=0) return 0;
-  if(dt==="percent") return Math.round(subtotal * Math.round(dv*100) / 10000);
-  return parseMoney($("discValue").value);
+/* الخصم اليدوي: خصم على صنف محدد (على السطر نفسه) + خصم على الفاتورة.
+   خصم الصنف بيتحسب على قيمة السطر بعد خصم العرض، وخصم الفاتورة على
+   الباقي بعد العروض وخصومات الأصناف. المجموع بيروح للسيرفر في خانة
+   خصم الفاتورة (inv_disc) زي ما كان، فمفيش تغيير في حسابات السيرفر. */
+function discAmount(base, type, value){
+  var dv = parseFloat(value)||0;
+  if(dv<=0 || base<=0) return 0;
+  var amt = (type==="percent") ? Math.round(base * Math.round(dv*100) / 10000) : parseMoney(String(value));
+  return Math.max(0, Math.min(amt, base));
 }
+function lineManualDisc(l){
+  if(!l || !l.discValue) return 0;
+  return discAmount(lineTotal(l) - linePromo(l).disc, l.discType, l.discValue);
+}
+function lineDiscTotal(lines){
+  return (lines||[]).reduce(function(a,l){ return a + lineManualDisc(l); }, 0);
+}
+function invoiceDiscOf(c){
+  var lines = c.lines||[], sub = 0;
+  lines.forEach(function(l){ sub += lineTotal(l); });
+  var base = sub - promoTotal(lines) - lineDiscTotal(lines);
+  return discAmount(base, c.discType, c.discValue);
+}
+function manualDiscTotal(c){ return lineDiscTotal(c.lines) + invoiceDiscOf(c); }
+function currentDiscount(){ return manualDiscTotal(ensureCarts()); }
 
 
 /* ===================== فواتير متعددة (تابات) ===================== */
@@ -48,13 +67,7 @@ function ensureCarts(){
   return found;
 }
 
-function cartDiscount(c){
-  var sub = 0; (c.lines||[]).forEach(function(l){ sub += lineTotal(l); });
-  var dv = parseFloat(c.discValue)||0;
-  if(dv<=0) return 0;
-  if(c.discType==="percent") return Math.round(sub * Math.round(dv*100) / 10000);
-  return parseMoney(c.discValue);
-}
+function cartDiscount(c){ return manualDiscTotal(c); }
 
 function cartTotalOf(c){ var ls = c.lines||[]; return calcTotals(ls, cartDiscount(c), promoTotal(ls)).total; }
 
@@ -70,8 +83,6 @@ function readSplitInputs(){
 
 function syncActiveFromView(){
   var c = ensureCarts();
-  if($("discType")) c.discType = $("discType").value;
-  if($("discValue")) c.discValue = $("discValue").value;
   if($("paidInput")) c.paid = $("paidInput").value;
   c.pay = S.pay || c.pay || "cash";
   c.split = !!S.split;
@@ -84,8 +95,6 @@ function syncActiveFromView(){
 function applyActiveToView(){
   var c = ensureCarts();
   S.cart = c.lines;
-  if($("discType")) $("discType").value = c.discType || "percent";
-  if($("discValue")) $("discValue").value = c.discValue || "";
   S.pay = c.pay || "cash";
   S.split = !!c.split;
   if($("paidInput")) $("paidInput").value = c.paid || "";
@@ -118,7 +127,7 @@ function saveCarts(){
     try{
       var payload = { active: S.activeCartId, at: new Date().toISOString(), carts: (S.carts||[]).map(function(c){
         return { id:c.id,
-          lines:(c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
+          lines:(c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli, discType:l.discType||"percent", discValue:(l.discValue==null?"":l.discValue) }; }),
           discType:c.discType, discValue:c.discValue, pay:c.pay, paid:c.paid, cust:c.cust||"", pts:c.pts||"",
           split:!!c.split, pays:(c.pays||{cash:"",card:"",visa:"",wallet:"",credit:""}), created_at:c.created_at };
       })};
@@ -217,7 +226,7 @@ async function restoreCarts(){
     if(saved && saved.carts && saved.carts.length && !hasLinesNow && !hadLinesBefore){
       S.carts = saved.carts.map(function(c){
         return { id: c.id || uid(),
-          lines: (c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli }; }),
+          lines: (c.lines||[]).map(function(l){ return { pid:l.pid, name:l.name, unit:l.unit, factor:l.factor, unit_price:l.unit_price, milli:l.milli, discType:l.discType||"percent", discValue:(l.discValue==null?"":l.discValue) }; }),
           discType: c.discType || "percent", discValue: (c.discValue==null?"":c.discValue),
           pay: c.pay || "cash", paid: (c.paid==null?"":c.paid),
           split: !!c.split, pays: c.pays || { cash:"", card:"", visa:"", wallet:"", credit:"" }, cust: c.cust || "", pts: (c.pts==null?"":c.pts),
@@ -288,20 +297,23 @@ function renderCart(){
   box.innerHTML = S.cart.map(function(l,i){
     var kg = l.unit==="kg";
     var lp = linePromo(l);
+    var md = lineManualDisc(l);
     var th = prodThumb(l.name);
     return '<div class="cart-line'+(i===selIdx?' sel':'')+(l._checked?' done':'')+'" data-line="'+i+'" title="دوس للتعليم على الصنف — F5 تعديل الكمية · F8 مسح">'
       +'<input type="checkbox" class="line-check" data-check="'+i+'"'+(l._checked?' checked':'')+' aria-label="تعليم على '+esc(l.name)+'" title="علّم عليه لما تراجعه أو تجهزه" />'
       +'<span class="cthumb" style="background:'+th.bg+'">'+esc(th.initial)+'</span><div class="nm">'+esc(l.name)
-      +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)+'</span>'
-      + (lp.name ? '<span class="promo-tag">🎁 '+esc(lp.name)+(lp.disc>0?' −'+fmtP(lp.disc):'')+'</span>' : '')
-      + (l.override ? '<span class="promo-tag over">سعر معدّل</span>' : '')
+      +'<span class="meta">'+fmtP(l.unit_price)+' × '+qtyLabel(l.milli,l.unit)
+      + (lp.name ? ' <span class="promo-tag">🎁 '+esc(lp.name)+(lp.disc>0?' −'+fmtP(lp.disc):'')+'</span>' : '')
+      + (md>0 ? ' <span class="promo-tag manual">خصم −'+fmtP(md)+'</span>' : '')
+      + (l.override ? ' <span class="promo-tag over">سعر معدّل</span>' : '')
+      +'</span>' 
       +'</div>'
       +'<div class="qty-ctrl">'
       +(kg
         ? '<input class="qty-in" type="number" min="0.001" step="0.001" value="'+(l.milli/1000)+'" data-qty="'+i+'" dir="ltr" />'
         : '<button data-act="dec" data-i="'+i+'">−</button><b>'+fmtN(l.milli/1000)+'</b><button data-act="inc" data-i="'+i+'">+</button>')
       +'</div>'
-      +'<span class="line-total">'+fmtP(lineTotal(l)-lp.disc)+'</span>'
+      +'<span class="line-total">'+fmtP(lineTotal(l)-lp.disc-md)+'</span>'
       +'<button class="del-line" data-act="price" data-i="'+i+'" title="تعديل سعر">✎</button>'
       +'<button class="del-line" data-act="del" data-i="'+i+'" title="حذف" aria-label="حذف الصنف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button></div>';
   }).join("");
@@ -319,6 +331,7 @@ function renderCart(){
     cb.addEventListener("click", function(e){ e.stopPropagation(); });
   });
   box.querySelectorAll(".cart-line").forEach(function(el){
+    el.addEventListener("mouseenter", function(){ selectCartLine(Number(el.getAttribute("data-line"))); });
     el.addEventListener("click", function(e){
       if(e.target.closest("button") || e.target.closest("input")) return;
       selectCartLine(Number(el.getAttribute("data-line")));
@@ -364,12 +377,14 @@ function renderCart(){
   }
   var sub = 0;
   S.cart.forEach(function(l){ sub += lineTotal(l); });
-  var disc = currentDiscount(sub);
+  var disc = currentDiscount();
   /* خصم العروض لازم يظهر في الإجمالي على الشاشة زي ما بيتطبق على الفاتورة */
   var tot = calcTotals(S.cart, disc, promoTotal(S.cart), pointsPi());
   S.lastTotals = tot;
   $("tSub").textContent = fmtP(tot.subtotal);
-  $("tDisc").textContent = "− " + fmtP(tot.disc);
+  $("tDisc").textContent = "− " + fmtP(tot.promoDisc);
+  if($("tManualDisc")) $("tManualDisc").textContent = "− " + fmtP(tot.invDisc);
+  if($("rowManualDisc")) $("rowManualDisc").style.display = tot.invDisc > 0 ? "" : "none";
   if($("tAfter")) $("tAfter").textContent = fmtP(tot.subtotal - tot.disc);
   $("tVatLbl").textContent = "ضريبة القيمة المضافة ("+vatPctLabel()+(vatMode()==="included"?" — مشمولة":"")+")";
   $("tVat").textContent = fmtP(tot.vat);
@@ -377,7 +392,7 @@ function renderCart(){
   /* شاشة هادية: سطور الحساب الوسيطة بتظهر بس لما ليها قيمة */
   var showRows = tot.disc > 0;
   if($("rowSub")) $("rowSub").style.display = showRows ? "" : "none";
-  if($("rowDisc")) $("rowDisc").style.display = showRows ? "" : "none";
+  if($("rowDisc")) $("rowDisc").style.display = ""; /* خصم العروض ظاهر دايمًا حتى لو صفر */
   if($("rowAfter")) $("rowAfter").style.display = showRows ? "" : "none";
   if($("rowVat")) $("rowVat").style.display = tot.vat > 0 ? "" : "none";
   var qtyMilli = 0;
@@ -550,7 +565,6 @@ function setToggle(btnId, blockId, open){
 
 /* كل الخانات بتبدأ مقفولة: مع كل فاتورة جديدة أو تبديل تاب أو تحميل للصفحة */
 function resetPanelToggles(){
-  setToggle("tgDiscount", "discountBlock", false);
   setToggle("tgCustomer", "saleCustWrap", false);
   setToggle("tgPay", "payBlock", false);
 }
@@ -561,21 +575,19 @@ function isOpen(blockId){
 }
 
 function refreshPanelLabels(){
-  // الخصم
-  var dv = $("discValue") ? parseFloat($("discValue").value) || 0 : 0;
-  var dt = $("discType") ? $("discType").value : "amount";
-  var dTxt = "بدون خصم";
-  if(dv > 0) dTxt = (dt === "percent" ? (fmtN(dv) + "٪") : fmtP(parseMoney(String(dv))));
-  if($("tgDiscount")) $("tgDiscount").innerHTML = '<span>🏷️ الخصم</span><span class="tv">' + esc(dTxt) + '</span>';
-
-  // العميل
+  // العميل: زرار أيقونة جنب البحث والبلس والكاميرا، واسمه في العنوان
   var sel = $("saleCustomer");
   var cName = "بدون عميل";
   if(sel && sel.value){
     var opt = sel.options[sel.selectedIndex];
     cName = opt ? opt.text : "عميل";
   }
-  if($("tgCustomer")) $("tgCustomer").innerHTML = '<span>👤 العميل</span><span class="tv">' + esc(cName) + '</span>';
+  var tgC = $("tgCustomer");
+  if(tgC){
+    tgC.title = "العميل: " + cName;
+    tgC.setAttribute("aria-label", "اختيار العميل — الحالي: " + cName);
+    tgC.classList.toggle("has-cust", !!(sel && sel.value));
+  }
 
   // طريقة الدفع
   var key = (S && S.pay) || "cash";
@@ -586,10 +598,11 @@ function refreshPanelLabels(){
 }
 
 function wirePanelToggles(){
-  var d = $("tgDiscount"), c = $("tgCustomer"), p = $("tgPay");
-  if(d && !d._wired){ d._wired = true; d.addEventListener("click", function(){ setToggle("tgDiscount", "discountBlock", !isOpen("discountBlock")); refreshPanelLabels(); }); }
+  var c = $("tgCustomer"), p = $("tgPay");
   if(c && !c._wired){ c._wired = true; c.addEventListener("click", function(){ setToggle("tgCustomer", "saleCustWrap", !isOpen("saleCustWrap")); refreshPanelLabels(); }); }
   if(p && !p._wired){ p._wired = true; p.addEventListener("click", function(){ setToggle("tgPay", "payBlock", !isOpen("payBlock")); refreshPanelLabels(); }); }
+  var pc = $("payCloseBtn");
+  if(pc && !pc._wired){ pc._wired = true; pc.addEventListener("click", function(){ setToggle("tgPay", "payBlock", false); focusBarcode(); }); }
 }
 
 /* اختيار طريقة دفع واحدة بيلغي التقسيم */
@@ -599,6 +612,7 @@ function setPayMethod(m){
   S.split = false; S.pay = m || "cash";
   applyActiveToView();
   renderCart();
+  setToggle("tgPay", "payBlock", false);
   focusBarcode();
 }
 
@@ -619,15 +633,9 @@ function setSplitMode(on){
   focusBarcode();
 }
 
-$("discType").addEventListener("change", function(){ renderCart(); refreshPanelLabels(); });
-
-
-$("discValue").addEventListener("input", function(){ renderCart(); refreshPanelLabels(); });
-
-
 $("paidInput").addEventListener("input", updateChange);
 
-$("saleCustomer").addEventListener("change", function(){ renderCart(); refreshPanelLabels(); });
+$("saleCustomer").addEventListener("change", function(){ renderCart(); refreshPanelLabels(); setToggle("tgCustomer", "saleCustWrap", false); focusBarcode(); });
 
 $("pointsUse").addEventListener("input", function(){ renderCart(); });
 
@@ -637,7 +645,7 @@ $("clearCartBtn").addEventListener("click", function(){
   var c = ensureCarts();
   c.lines.length = 0; c.discValue = ""; c.paid = "";
   S.cart = c.lines;
-  $("discValue").value = ""; $("paidInput").value = "";
+  $("paidInput").value = "";
   renderCart(); focusBarcode();
 });
 
@@ -645,9 +653,96 @@ $("clearCartBtn").addEventListener("click", function(){
 $("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
 
 
-$("modeReturn").addEventListener("click", function(){ document.body.classList.add("returning"); $("salePane").classList.add("hidden"); $("returnPane").classList.remove("hidden"); $("exchangePane").classList.add("hidden"); });
+if($("modeReturn")) $("modeReturn").addEventListener("click", function(){ document.body.classList.add("returning"); $("salePane").classList.add("hidden"); $("returnPane").classList.remove("hidden"); $("exchangePane").classList.add("hidden"); });
 
 
+
+
+/* ===== نافذة الخصم (F3 / زرار خصم) =====
+   خطوة أولى: خصم على الصنف المحدد باسمه أو على الفاتورة كاملة.
+   خطوة تانية: حاسبة — الأساس، نسبة %/مبلغ، القيمة وما يعادلها،
+   لوحة أرقام، موافق/إلغاء. مفيش سطر خصم في السلة نفسها. */
+function openDiscountModal(){
+  ensureCarts();
+  if(!S.cart.length){ toast("السلة فاضية — ضيف صنف الأول وبعدين اعمل الخصم."); return; }
+  var i = selectedLineIndex();
+  var l = i >= 0 ? S.cart[i] : null;
+  genModal("خصم",
+    '<div class="disc-choices">'
+    + (l ? '<button type="button" class="disc-choice" id="discOnLine">خصم على «'+esc(l.name)+'»</button>' : '')
+    + '<button type="button" class="disc-choice" id="discOnInvoice">خصم على الفاتورة كاملة</button>'
+    + '</div>', []);
+  var bl = $("discOnLine"), bi = $("discOnInvoice");
+  if(bl) bl.addEventListener("click", function(){ openDiscCalc("line", i); });
+  if(bi) bi.addEventListener("click", function(){ openDiscCalc("invoice", -1); });
+}
+function openDiscCalc(target, lineIdx){
+  var c = ensureCarts();
+  var l = target === "line" ? S.cart[lineIdx] : null;
+  if(target === "line" && !l){ toast("الصنف المحدد مش موجود — حدّد صنف تاني."); return; }
+  var sub = 0; S.cart.forEach(function(x){ sub += lineTotal(x); });
+  var base = l ? (lineTotal(l) - linePromo(l).disc)
+               : (sub - promoTotal(S.cart) - lineDiscTotal(S.cart));
+  var curType = (l ? l.discType : c.discType) || "percent";
+  var curVal = (l ? l.discValue : c.discValue) || "";
+  var title = l ? ("خصم على «" + l.name + "»") : "خصم على الفاتورة";
+  genModal(title,
+    '<div class="disc-calc">'
+    + '<div class="disc-base">الأساس: <b>'+fmtP(base)+'</b></div>'
+    + '<div class="disc-types"><button type="button" id="discTypePct" class="disc-type">نسبة %</button>'
+    + '<button type="button" id="discTypeAmt" class="disc-type">مبلغ</button></div>'
+    + '<div class="disc-equiv" id="discEquiv"></div>'
+    + '<input id="discCalcIn" type="number" min="0" step="0.5" dir="ltr" placeholder="القيمة" autocomplete="off" value="'+esc(String(curVal))+'" />'
+    + '<div class="disc-max" id="discMax"></div>'
+    + '<div class="disc-pad" id="discPad"></div>'
+    + '<div class="notice bad hidden" id="discCalcErr" style="margin-top:8px"></div>'
+    + '</div>',
+    [{ label: "موافق", cls: "btn-green", cb: function(){
+      var err = $("discCalcErr");
+      function fail(msg){ err.textContent = msg; err.classList.remove("hidden"); return false; }
+      var v = parseFloat($("discCalcIn").value);
+      if(isNaN(v) || v < 0) return fail("قيمة الخصم مش صالحة.");
+      if(curType === "percent" && v > 100) return fail("النسبة ما تزيدش عن 100٪.");
+      if(curType === "amount" && parseMoney(String(v)) > base) return fail("الخصم أكبر من الأساس "+fmtP(base)+".");
+      var val = v > 0 ? String(v) : "";
+      if(l){ l.discType = curType; l.discValue = val; }
+      else { c.discType = curType; c.discValue = val; }
+      renderCart();
+      toast(v > 0 ? ("اتطبق خصم "+fmtP(discAmount(base, curType, val))+(l ? " على "+l.name : " على الفاتورة"))
+                  : "اتشال الخصم.");
+      focusBarcode();
+      return true;
+    }}]);
+  var inp = $("discCalcIn"), eq = $("discEquiv"), mx = $("discMax");
+  function paint(){
+    $("discTypePct").classList.toggle("on", curType === "percent");
+    $("discTypeAmt").classList.toggle("on", curType === "amount");
+    var v = parseFloat(inp.value) || 0;
+    var amt = discAmount(base, curType, String(v));
+    var pct = base > 0 ? (amt * 100 / base) : 0;
+    eq.textContent = curType === "percent"
+      ? (fmtN(v) + "% = " + fmtP(amt))
+      : (fmtP(parseMoney(String(v))) + " = " + pct.toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2}) + "%");
+    mx.textContent = curType === "percent" ? "حدّك الأقصى 100%" : ("حدّك الأقصى " + fmtP(base));
+  }
+  $("discTypePct").addEventListener("click", function(){ curType = "percent"; paint(); inp.focus(); });
+  $("discTypeAmt").addEventListener("click", function(){ curType = "amount"; paint(); inp.focus(); });
+  inp.addEventListener("input", paint);
+  var pad = $("discPad");
+  ["7","8","9","4","5","6","1","2","3",".","0","⌫"].forEach(function(k){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = k;
+    b.addEventListener("click", function(){
+      if(k === "⌫") inp.value = String(inp.value).slice(0, -1);
+      else if(k === "."){ if(String(inp.value).indexOf(".") < 0) inp.value = (inp.value || "0") + "."; }
+      else inp.value = String(inp.value) + k;
+      paint(); inp.focus();
+    });
+    pad.appendChild(b);
+  });
+  paint();
+  setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} }, 60);
+}
 
 /* ---- إتمام البيع ---- */
 
@@ -657,7 +752,7 @@ $("checkoutBtn").addEventListener("click", async function(){
   if(!S.shift){ toast("افتح وردية الأول من صفحة الوردية."); switchView("shift"); return; }
   if(!cartLines.length){ toast("السلة فاضية — ضيف صنف الأول."); return; }
   var sub=0; cartLines.forEach(function(l){ sub += lineTotal(l); });
-  var disc = currentDiscount(sub);
+  var disc = manualDiscTotal(active);
   var tot = calcTotals(cartLines, disc, promoTotal(cartLines), pointsPi());
   var plan = payPlan(tot);
   if(plan.error){ toast(plan.error); return; }
@@ -698,8 +793,10 @@ function salePayload(sale, lines){
     ref_invoice_id: sale.ref_invoice_id||null, reason: sale.reason||null,
     approval: sale.approval || null, price_notes: sale.price_notes || null,
     customer_id: sale.customer_id || null, points_used: sale.points_used || 0,
+    /* السيرفر بيستلم إجمالي السطر بعد خصم العرض بس، وخصم الصنف اليدوي
+       داخل في خصم الفاتورة (inv_disc) — فحساب السيرفر ما بيتغيرش */
     lines: lines.map(function(l){ return { product_id:l.product_id, name:l.name, unit:l.unit, factor:l.factor,
-      milli:l.milli, unit_price:l.unit_price, line_total:l.line_total }; })
+      milli:l.milli, unit_price:l.unit_price, line_total:l.line_total + (l.manual_disc||0) }; })
   };
 }
 
@@ -716,8 +813,9 @@ async function commitSale(tot, plan, sid, cartLines, activeId){
   var saleId = sid || uid(), now = new Date().toISOString(), reg = String(S.store.register_id||"1");
   var lines = srcLines.map(function(l){
     var lp = linePromo(l);
+    var md = lineManualDisc(l);
     return { product_id:l.pid, name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price,
-      line_total:lineTotal(l)-lp.disc, discount:lp.disc, promo:lp.name||null, override:!!l.override };
+      line_total:lineTotal(l)-lp.disc-md, discount:lp.disc, manual_disc:md, promo:lp.name||null, override:!!l.override };
   });
   var sale = { id:saleId, store_id:S.store.id, register_id:reg, invoice_no:0, type:"sale", ref_invoice_id:null,
     shift_id:S.shift.id, cashier_id:S.user.id, cashier_name:S.user.name, pay_method:plan.method,
@@ -758,7 +856,7 @@ async function commitSale(tot, plan, sid, cartLines, activeId){
       lines.forEach(function(l){
         t.objectStore("sale_items").put({ id:uid(), sale_id:saleId, store_id:S.store.id, product_id:l.product_id,
           name:l.name, unit:l.unit, factor:l.factor, milli:l.milli, unit_price:l.unit_price, line_total:l.line_total,
-          discount:l.discount||0, promo:l.promo||null, override:!!l.override });
+          discount:l.discount||0, manual_disc:l.manual_disc||0, promo:l.promo||null, override:!!l.override });
       });
       if(tot.disc>0) auditRecord(t, "discount", "خصم "+fmtPnum(tot.disc)+" على فاتورة رقم "+no, "invoice:"+no);
       if(isCloud()) outboxPut(t, "sale", salePayload(sale, lines), saleId);
@@ -997,7 +1095,7 @@ function exState(){
   return S.ex;
 }
 
-$("modeExchange").addEventListener("click", function(){
+if($("modeExchange")) $("modeExchange").addEventListener("click", function(){
   document.body.classList.add("returning");
   $("salePane").classList.add("hidden");
   $("returnPane").classList.add("hidden");
@@ -1338,5 +1436,5 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
   openPrintPreview("إيصال استبدال — فاتورة "+fmtN(nw.invoice_no), receiptHTML(nw, newLines), "receipt");
 }
 
-export { currentDiscount, ensureCarts, renderCart, updateChange, payPlan, setPayMethod, setSplitMode, selectedLineIndex, selectCartLine, deleteSelectedLine,
+export { currentDiscount, openDiscountModal, ensureCarts, renderCart, updateChange, payPlan, setPayMethod, setSplitMode, selectedLineIndex, selectCartLine, deleteSelectedLine,
   salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };

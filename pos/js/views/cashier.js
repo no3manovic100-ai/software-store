@@ -1,7 +1,7 @@
 import { S, featureOn, FEATURE_UPGRADE_MSG } from "../config.js";
 import * as PM from "../paymethods.js";
 import { $, esc, fmtN, fmtP, genModal, normAr, paintPaged, parseQty, parseScaleBarcode, prodThumb, qtyLabel, toast, unitLabel } from "../util.js";
-import { deleteSelectedLine, ensureCarts, renderCart, selectedLineIndex, setPayMethod, setSplitMode, updateChange } from "./cart.js";
+import { deleteSelectedLine, ensureCarts, openDiscountModal, renderCart, selectedLineIndex, setPayMethod, setSplitMode, updateChange } from "./cart.js";
 
 /* ===================== شكل شاشة الكاشير: الأول / التاني =====================
    الشكل الأول هو الحالي وافتراضي. الشكل التاني شاشة مقسومة: لوحة منتجات
@@ -457,7 +457,7 @@ document.addEventListener("keydown", function(e){
     e.preventDefault(); var si = $("searchInput"); si.focus(); si.select(); return;
   }
   if(e.key === "F3"){
-    e.preventDefault(); var tg = $("tgDiscount"); if(tg) tg.click(); return;
+    e.preventDefault(); if(!modalOpen) openDiscountModal(); return;
   }
   if(e.key === "F6"){
     e.preventDefault(); var tc = $("tgCustomer"); if(tc) tc.click(); return;
@@ -475,9 +475,6 @@ document.addEventListener("keydown", function(e){
     return;
   }
   if(modalOpen) return;
-  if(e.key === "F7"){
-    e.preventDefault(); var mr = $("modeReturn"); if(mr) mr.click(); return;
-  }
   if(e.key === "F5"){
     e.preventDefault();
     openQtyEditor();
@@ -566,13 +563,11 @@ function renderLookup(){
   var fns = document.querySelectorAll(".fn-bar button");
   for(var i=0;i<fns.length;i++) fns[i].addEventListener("click", function(){
     var fn = this.getAttribute("data-fn");
-    if(fn==="discount"){ var a=$("tgDiscount"); if(a) a.click(); }
+    if(fn==="discount"){ openDiscountModal(); }
     else if(fn==="customer"){ var b=$("tgCustomer"); if(b) b.click(); }
     else if(fn==="qty") openQtyEditor();
     else if(fn==="del"){ var r=deleteSelectedLine(); toast(r ? "اتمسح من السلة: "+r.name : "السلة فاضية — مفيش صنف متعلّم عليه يتمسح."); }
     else if(fn==="pay"){ var c=$("checkoutBtn"); if(c) c.click(); }
-    else if(fn==="return"){ var r2=$("modeReturn"); if(r2) r2.click(); }
-    else if(fn==="exchange"){ var x=$("modeExchange"); if(x) x.click(); }
     else if(fn==="paymethod"){ var pm=$("tgPay"); if(pm) pm.click(); }
     else if(fn==="clear"){ var cl=$("clearCartBtn"); if(cl) cl.click(); }
   });

@@ -229,7 +229,7 @@ function doLogout(){
   S.perms=[]; S.permSet=null; S.approval=null; S.managerUntil=0;
   S.ret=null; S.retSel={}; S.ex=null; S.pay="cash"; S.split=false;
   try{ sessionStorage.clear(); }catch(e){ console.warn("[auth:doLogout:session-storage-clear]", e); }
-  try{ $("discValue").value=0; $("paidInput").value=""; }catch(e){ console.warn("[auth:doLogout:reset-inputs]", e); }
+  try{ $("paidInput").value=""; }catch(e){ console.warn("[auth:doLogout:reset-inputs]", e); }
   $("app").classList.add("hidden");
   showStoreLogin();
   $("storePass").value="";
