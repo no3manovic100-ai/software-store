@@ -890,8 +890,10 @@ function moneyMove(inn){
       '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer">'
       + '<input type="checkbox" id="moneyMoveSupplierChk" /> تحصيل لمورد</label>'
       + '<div class="field hidden" id="moneyMoveSupplierWrap"><label>المورد</label>'
-      + '<input id="moneyMoveSupplier" list="moneyMoveSupplierList" placeholder="اكتب كام حرف وابحث عن المورد" />'
-      + '<datalist id="moneyMoveSupplierList"></datalist></div>'),
+      + '<div class="dd-wrap"><div style="display:flex;gap:6px">'
+      + '<input id="moneyMoveSupplier" style="flex:1" placeholder="اكتب كام حرف وابحث عن المورد" />'
+      + '<button type="button" class="btn-ghost" id="moneyMoveSupplierArrow" aria-label="كل الموردين">▾</button></div>'
+      + '<div id="moneyMoveSupplierList"></div></div></div>'),
     [{ label: inn ? "إضافة" : "سحب", cls:"btn-green", cb:function(){
       var amt = parseMoney($("moneyMoveAmount").value);
       if(amt <= 0){ toast("اكتب مبلغ صحيح."); return false; }
@@ -943,12 +945,31 @@ function moneyMove(inn){
       return true;
     } }]);
   if(!inn){
-    renderSupplierPayouts().then(function(){
-      var dl = $("moneyMoveSupplierList");
-      if(dl) dl.innerHTML = _supPayoutSuppliers.map(function(x){
-        return '<option value="'+esc(x.name)+'">عليه '+fmtP(x.balance||0)+'</option>';
-      }).join("");
-    }).catch(function(){});
+    function paintSuppliers(q){
+      var box = $("moneyMoveSupplierList"); if(!box) return;
+      var hits = _supPayoutSuppliers.filter(function(x){
+        return !q || normAr(x.name).indexOf(normAr(q)) >= 0;
+      });
+      box.innerHTML = hits.length
+        ? '<div class="dd-list">' + hits.map(function(x){
+            return '<button type="button" class="dd-item" data-sup="'+esc(x.name)+'"><span>'+esc(x.name)
+              + '</span><span class="mini">عليه '+fmtP(x.balance||0)+'</span></button>';
+          }).join("") + '</div>'
+        : '<div class="mini">مفيش موردين مطابقين.</div>';
+      box.querySelectorAll(".dd-item").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          $("moneyMoveSupplier").value = btn.getAttribute("data-sup");
+          box.innerHTML = "";
+        });
+      });
+    }
+    renderSupplierPayouts().catch(function(){});
+    $("moneyMoveSupplier").addEventListener("input", function(){ paintSuppliers(this.value.trim()); });
+    $("moneyMoveSupplier").addEventListener("focus", function(){ paintSuppliers(this.value.trim()); });
+    $("moneyMoveSupplierArrow").addEventListener("click", function(){
+      var box = $("moneyMoveSupplierList");
+      if(box.innerHTML) box.innerHTML = ""; else paintSuppliers("");
+    });
     var chk = $("moneyMoveSupplierChk");
     if(chk) chk.addEventListener("change", function(){
       $("moneyMoveSupplierWrap").classList.toggle("hidden", !chk.checked);

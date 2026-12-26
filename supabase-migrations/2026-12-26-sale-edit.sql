@@ -42,8 +42,14 @@ begin
      where id = nullif(v_item->>'product_id','')::uuid and store_id = v_store;
   end loop;
 
-  insert into public.sale_payments (store_id, sale_id, method, amount)
-  values (v_store, v_sale.id, p_payload->>'method', coalesce((p_payload->>'total')::bigint, v_sale.total));
+  if jsonb_typeof(p_payload->'payments') = 'array' and jsonb_array_length(p_payload->'payments') > 0 then
+    insert into public.sale_payments (store_id, sale_id, method, amount)
+    select v_store, v_sale.id, x->>'method', coalesce((x->>'amount')::bigint,0)
+      from jsonb_array_elements(p_payload->'payments') x;
+  else
+    insert into public.sale_payments (store_id, sale_id, method, amount)
+    values (v_store, v_sale.id, p_payload->>'method', coalesce((p_payload->>'total')::bigint, v_sale.total));
+  end if;
 
   update public.sales
      set subtotal = coalesce((p_payload->>'subtotal')::bigint, subtotal),
@@ -55,7 +61,7 @@ begin
    where id = v_sale.id;
   if exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'sales' and column_name = 'mid') then
-    execute 'update public.sales set mid = $1 where id = $2' using p_payload->>'method', v_sale.id;
+    execute 'update public.sales set mid = $1 where id = $2' using nullif(p_payload->>'method','split'), v_sale.id;
   end if;
 
   return jsonb_build_object('ok', true, 'invoice_no', v_sale.invoice_no);
