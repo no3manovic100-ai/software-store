@@ -8,7 +8,6 @@ declare
   v_sale public.sales;
 begin
   select store_id, user_id, role into v_store, v_user, v_role from public.require_session(p_token);
-  perform public.assert_manager_approval(v_store, p_approval);
   perform set_config('app.store_id', v_store::text, true);
 
   select * into v_sale from public.sales
@@ -16,6 +15,8 @@ begin
   if not found then
     raise exception 'الفاتورة مش موجودة أو ملغاة' using errcode = 'P0001';
   end if;
+
+  perform public.assert_manager_approval(v_store, p_approval, v_sale.id, v_sale.total);
 
   update public.sale_payments set method = p_payload->>'method' where sale_id = v_sale.id;
   if not found then
