@@ -273,7 +273,7 @@ async function shiftReportHTML(kind, extra){
     +'<div class="r"><span>الخصومات</span><span>'+fmtP(t.discount)+'</span></div>'
     +'<div class="r"><span>الضريبة</span><span>'+fmtP(t.vat)+'</span></div>'
     +'<div class="sep"></div>'
-    +'<div class="c small" style="font-weight:800;margin:2px 0">طرق الدفع</div>'
+    +'<div class="c small" style="font-weight:800;margin:2px 0">أرصدة الاستلام</div>'
     + shiftMethodRows(t)
     + shiftMethodReturns(t)
     +'<div class="tot r"><span>إجمالي الوردية (صافي المبيعات)</span><span>'+fmtP(t.net)+'</span></div>'
@@ -856,7 +856,7 @@ async function renderShiftHome(list, t){
     + '<div class="inv-pay-row"><span>فلوس داخلة</span><b>+'+fmtP(cm.deposit)+'</b></div>'
     + '<div class="inv-pay-row"><span>فلوس خارجة</span><b>-'+fmtP(Math.max(cm.withdraw - cm.supplierOut, 0))+'</b></div>'
     + '<div class="inv-pay-row inv-grand"><span>المتبقي في الدرج</span><b>'+fmtP(ec.expected)+'</b></div></div>'
-    + '<div class="card"><h3 style="margin-top:0">طرق الدفع</h3>' + methodRowsHTML(t)
+    + '<div class="card"><h3 style="margin-top:0">أرصدة الاستلام</h3>' + methodRowsHTML(t)
     + '<div class="inv-pay-row"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
     + '<div class="inv-pay-row"><span>الخصومات</span><b>-'+fmtP(t.discount)+'</b></div>'
     + '<div class="inv-pay-row inv-grand"><span>الإجمالي</span><b>'+fmtP(t.net)+'</b></div></div>'
@@ -918,10 +918,10 @@ async function renderShiftCloseCards(list, t){
   host.innerHTML = '<div class="inv-cards shift-close-cards">'
     + '<div class="inv-card"><span>عدد الفواتير</span><b>'+fmtN(t.salesCount)+'</b></div>'
     + '<div class="inv-card"><span>إجمالي الفواتير</span><b class="inv-total">'+fmtP(t.net)+'</b></div>'
-    + '<div class="inv-card"><span>طرق الدفع</span>' + methodRowsHTML(t) + '</div>'
+    + '<div class="inv-card"><span>أرصدة الاستلام</span>' + methodRowsHTML(t) + '</div>'
     + '<div class="inv-card"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
     + '<div class="inv-card"><span>المصروفات اللي خرجت</span><b>-'+fmtP(cm.totalOut)+'</b>'
-    + '<div class="inv-pay-row"><span>فلوس داخلة</span><b>+'+fmtP(cm.deposit)+'</b></div></div>'
+    + '<span style="margin-top:10px">فلوس داخلة</span><b>+'+fmtP(cm.deposit)+'</b></div>'
     + '</div>';
 }
 /* السجل: كل الفواتير وحركات الفلوس في الفترة، والرصيد وصل لحد فين */
@@ -1006,6 +1006,7 @@ async function openLogDetail(r){
     + '<div class="mini" style="margin-bottom:10px">'+esc(dateTimeStr(r.at))+' · الموظف: '+esc(r.user || "—")+'</div>'
     + '<div class="inv-pay-row"><span>المبلغ</span><b>'+(r.amount >= 0 ? "+" : "-")+fmtP(Math.abs(r.amount))+'</b></div>'
     + '<div class="inv-pay-row"><span>الرصيد بعدها</span><b>'+fmtP(r.balance)+'</b></div>'
+    + '<div style="margin-top:12px"><b>البيان</b><div class="log-note">'+esc((r.move && r.move.note) || r.label)+'</div></div>'
     + '<div class="actions inv-actions">'
     + '<button type="button" class="btn-ghost" id="shiftLogClose">إغلاق</button>'
     + '<button type="button" class="btn-ghost" id="shiftLogPrintOne">طباعة</button>'

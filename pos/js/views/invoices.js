@@ -1,11 +1,11 @@
 import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
+import { dbAll, dbDel, dbGet, dbPut, idbTx } from "../db.js";
 import { payLabel, salePayments } from "../money.js";
 import * as PM from "../paymethods.js";
 import { openPrintPreview, receiptHTML, } from "../receipt.js";
-import { $, csvCell, genModal, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast } from "../util.js";
+import { $, csvCell, genModal, uid, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast } from "../util.js";
 import { switchView } from "../router.js";
 import { voidSale } from "./reports.js";
 
@@ -116,7 +116,7 @@ function paintInvoices(range){
       '<div class="inv-card"><span>عدد الفواتير</span><b>'+fmtN(INV_ROWS.length)+'</b></div>'
     + '<div class="inv-card"><span>الإجمالي</span><b class="inv-total">'+fmtP(total)+'</b></div>'
     + '<div class="inv-card"><span>الفترة</span><b dir="ltr">'+esc(range.from)+' — '+esc(range.to)+'</b><small>'+esc(range.label)+'</small></div>'
-    + '<div class="inv-card inv-pay-card"><span>طرق الدفع</span>'
+    + '<div class="inv-card inv-pay-card"><span>أرصدة الاستلام</span>'
     + (payRows.length
         ? payRows.map(function(r){ return '<div class="inv-pay-row"><span>'+esc(r.name)+'</span><b>'+fmtP(r.net)+'</b></div>'; }).join("")
         : '<b>—</b>')
@@ -211,7 +211,7 @@ async function openInvoiceDetail(s){
     openPrintPreview("فاتورة "+fmtN(s.invoice_no), receiptHTML(s, items), "receipt");
   });
   if(canAct){
-    $("invEdit").addEventListener("click", function(){ editInvoicePay(s, close); });
+    $("invEdit").addEventListener("click", function(){ editInvoiceFull(s, items, close); });
     $("invReturn").addEventListener("click", function(){ close(); goReturnExchange(s, false); });
     $("invExchange").addEventListener("click", function(){ close(); goReturnExchange(s, true); });
     $("invCancel").addEventListener("click", function(){
@@ -226,38 +226,123 @@ async function openInvoiceDetail(s){
 }
 
 
-/* تعديل طريقة دفع الفاتورة — للمدير بس برقم السر */
-function editInvoicePay(s, closeDetail){
+/* تعديل الفاتورة كاملة: أصناف وكميات وطريقة دفع — للمدير بس برقم السر */
+async function editInvoiceFull(s, items, closeDetail){
+  var products = (await dbAll("products")).filter(function(x){ return x.store_id === S.store.id && !x.deleted; })
+    .sort(function(a,b){ return String(a.name).localeCompare(String(b.name), "ar"); });
   var methods = [];
   try{ methods = PM.activeMethods(); }catch(e){}
   if(!methods.length) methods = [{ id:"cash", name:"نقدي" }];
+  var rows = (items || []).map(function(it){
+    return { product_id:it.product_id, name:it.name, unit:it.unit || "قطعة",
+      factor:it.factor || 1, unit_price:it.unit_price, milli:it.milli };
+  });
+  var prodOpts = function(sel){
+    return products.map(function(pr){
+      return '<option value="'+esc(pr.id)+'"'+(pr.id===sel?' selected':'')+'>'+esc(pr.name)+'</option>';
+    }).join("");
+  };
   genModal("تعديل فاتورة " + fmtN(s.invoice_no),
-    '<div class="field"><label>طريقة الدفع</label><select id="invEditMethod">'
+    '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>'
+    + '<tbody id="invEditRows"></tbody></table></div>'
+    + '<div class="field" style="margin-top:10px"><label>إضافة صنف</label>'
+    + '<div style="display:flex;gap:8px"><select id="invEditAdd" style="flex:1">'+prodOpts("")+'</select>'
+    + '<button type="button" class="btn-ghost" id="invEditAddBtn">إضافة</button></div></div>'
+    + '<div class="field"><label>طريقة الدفع</label><select id="invEditMethod">'
     + methods.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'; }).join("")
-    + '</select></div><p class="hint-line">التعديل برقم سر المدير وبيتسجل في سجل التعديلات.</p>',
+    + '</select></div>'
+    + '<div class="inv-pay-row inv-grand"><span>الإجمالي بعد التعديل</span><b id="invEditTotal"></b></div>'
+    + '<p class="hint-line">التعديل برقم سر المدير، وبيتسجل في سجل التعديلات، والمخزون بيتظبط على الفرق.</p>',
     [{ label:"حفظ التعديل", cls:"btn-green", cb:function(){
+      rows = rows.filter(function(r){ return r.milli > 0; });
+      if(!rows.length){ toast("الفاتورة لازم يبقى فيها صنف واحد على الأقل."); return false; }
       var method = $("invEditMethod").value;
       var mObj = methods.filter(function(m){ return m.id === method; })[0] || { id:method, name:method };
-      window.__posApprOps = [{ kind:"sale_pay_update", op_id:s.id, amount:s.total || null }];
-      requireManager("تعديل طريقة دفع فاتورة " + fmtN(s.invoice_no) + " إلى " + mObj.name + " — محتاج رقم سر المدير", async function(){
+      var subtotal = rows.reduce(function(a,r){ return a + Math.round(r.unit_price * r.milli / 1000); }, 0);
+      var discount = Math.min(s.discount || 0, subtotal);
+      var total = subtotal - discount;
+      window.__posApprOps = [{ kind:"sale_edit", op_id:s.id, amount:total }];
+      requireManager("تعديل فاتورة " + fmtN(s.invoice_no) + " — محتاج رقم سر المدير", async function(){
+        var oldItems = (await dbAll("sale_items")).filter(function(x){ return x.sale_id === s.id; });
         var local = await dbGet("sales", s.id);
         var target = local || s;
+        target.subtotal = subtotal; target.discount = discount; target.total = total;
+        target.paid = total; target.change = 0;
         target.pay_method = method === "cash" ? "cash" : "card";
         target.mid = method;
-        target.payments = [{ method:method, amount:s.total }];
+        target.payments = [{ method:method, amount:total }];
+        target.items = rows.map(function(r){
+          return { id:uid(), sale_id:s.id, store_id:S.store.id, product_id:r.product_id, name:r.name,
+            unit:r.unit, factor:r.factor, unit_price:r.unit_price, milli:r.milli,
+            line_total:Math.round(r.unit_price * r.milli / 1000) };
+        });
         if(local) await dbPut("sales", target);
+        for(var i=0;i<oldItems.length;i++) await dbDel("sale_items", oldItems[i].id);
+        for(var j=0;j<target.items.length;j++) await dbPut("sale_items", target.items[j]);
+        /* تظبيط المخزون المحلي على الفرق */
+        var delta = {};
+        oldItems.forEach(function(it){ if(it.product_id) delta[it.product_id] = (delta[it.product_id]||0) + it.milli * (it.factor||1); });
+        target.items.forEach(function(it){ if(it.product_id) delta[it.product_id] = (delta[it.product_id]||0) - it.milli * (it.factor||1); });
+        for(var pid in delta){
+          if(!delta[pid]) continue;
+          var pr = await dbGet("products", pid);
+          if(pr){ pr.stock_milli = (pr.stock_milli||0) + delta[pid]; await dbPut("products", pr); }
+        }
         await idbTx(["audit","outbox"], "readwrite", function(t){
-          auditRecord(t, "sale_pay_update", "تعديل طريقة دفع فاتورة " + s.invoice_no + " إلى " + mObj.name, "invoice:" + s.invoice_no);
-          if(isCloud()) outboxPut(t, "sale_pay_update",
-            { id:s.id, method:method, bucket:target.pay_method, approval:S.approval || null }, s.id);
+          auditRecord(t, "sale_edit", "تعديل فاتورة " + s.invoice_no + " — الإجمالي بقى " + fmtPnum(total) + " ج، الدفع " + mObj.name, "invoice:" + s.invoice_no);
+          if(isCloud()) outboxPut(t, "sale_edit",
+            { id:s.id, items:target.items, subtotal:subtotal, discount:discount, total:total,
+              method:method, bucket:target.pay_method, approval:S.approval || null }, s.id);
         });
         await refreshPending(); flushOutbox(true);
-        toast("اتعدلت فاتورة " + fmtN(s.invoice_no) + " وبقت مدفوعة " + mObj.name + ".");
+        toast("اتعدلت فاتورة " + fmtN(s.invoice_no) + " وبقى إجماليها " + fmtP(total) + ".");
         if(closeDetail) closeDetail();
         await loadInvoices(); applyInvFilters();
       }, true);
       return true;
     } }]);
+  function paint(){
+    var tb = $("invEditRows"); if(!tb) return;
+    tb.innerHTML = rows.map(function(r, i){
+      return '<tr><td><select data-row="'+i+'" class="inv-edit-prod" style="max-width:220px">'+prodOpts(r.product_id)+'</select></td>'
+        + '<td><input data-row="'+i+'" class="inv-edit-qty" type="number" min="0" step="0.001" dir="ltr" style="width:80px" value="'+(r.milli/1000)+'" /></td>'
+        + '<td>'+fmtP(r.unit_price)+'</td>'
+        + '<td><b>'+fmtP(Math.round(r.unit_price * r.milli / 1000))+'</b></td>'
+        + '<td><button type="button" class="btn-red inv-edit-del" data-row="'+i+'">مسح</button></td></tr>';
+    }).join("");
+    var subtotal = rows.reduce(function(a,r){ return a + Math.round(r.unit_price * r.milli / 1000); }, 0);
+    $("invEditTotal").textContent = fmtP(subtotal - Math.min(s.discount || 0, subtotal));
+    tb.querySelectorAll(".inv-edit-prod").forEach(function(sel){
+      sel.addEventListener("change", function(){
+        var r = rows[Number(sel.getAttribute("data-row"))];
+        var pr = products.filter(function(x){ return x.id === sel.value; })[0];
+        if(pr){ r.product_id = pr.id; r.name = pr.name; r.unit = pr.unit || "قطعة";
+          r.factor = 1; r.unit_price = pr.sell_price || 0; }
+        paint();
+      });
+    });
+    tb.querySelectorAll(".inv-edit-qty").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        rows[Number(inp.getAttribute("data-row"))].milli = Math.round((parseFloat(inp.value) || 0) * 1000);
+        paint();
+      });
+    });
+    tb.querySelectorAll(".inv-edit-del").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        rows.splice(Number(btn.getAttribute("data-row")), 1); paint();
+      });
+    });
+  }
+  paint();
+  $("invEditAddBtn").addEventListener("click", function(){
+    var pr = products.filter(function(x){ return x.id === $("invEditAdd").value; })[0];
+    if(!pr){ toast("اختار صنف الأول."); return; }
+    var hit = rows.filter(function(r){ return r.product_id === pr.id; })[0];
+    if(hit) hit.milli += 1000;
+    else rows.push({ product_id:pr.id, name:pr.name, unit:pr.unit || "قطعة", factor:1,
+      unit_price:pr.sell_price || 0, milli:1000 });
+    paint();
+  });
 }
 
 /* مرتجع/استبدال من الفاتورة: بيروح لشاشة الكاشير ويحمّل الفاتورة هناك،
