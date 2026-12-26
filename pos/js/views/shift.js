@@ -7,7 +7,7 @@ import { PAY_METHODS, salePayments } from "../money.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
 import { DENOMS, cashMoveMethod, denomTotal, shiftCashMoves } from "./extras.js";
-import { $, csvCell, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
+import { $, csvCell, genModal, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
 
 
 /* ===================== الوردية ===================== */
@@ -207,20 +207,40 @@ async function renderOrphanCard(){
 
 $("openShiftBtn").addEventListener("click", async function(){
   if(S.shift){ toast("فيه وردية مفتوحة بالفعل."); return; }
+  var today = isoDay(new Date());
+  var dayClosed = (await dbAll("shifts")).some(function(x){
+    return x.store_id === S.store.id && x.close_kind === "day" && isoDay(x.closed_at) === today;
+  });
+  if(dayClosed){
+    genModal("فتح وردية بعد تقفيل اليوم",
+      '<p class="hint-line">اليوم اتقفل خلاص. فتح وردية جديدة في نفس اليوم محتاج رقم سر المدير وكتابة سبب، وبيتسجل.</p>'
+      + '<div class="field"><label>سبب فتح وردية بعد تقفيل اليوم</label><input id="reopenReason" /></div>',
+      [{ label:"فتح الوردية", cls:"btn-green", cb:function(){
+        var reason = $("reopenReason").value.trim();
+        if(!reason){ toast("اكتب سبب فتح الوردية بعد تقفيل اليوم."); return false; }
+        requireManager("فتح وردية بعد تقفيل اليوم — محتاج رقم سر المدير", function(){ openShiftGo(reason); }, true);
+        return true;
+      } }]);
+    return;
+  }
+  openShiftGo("");
+});
+async function openShiftGo(reopenReason){
   var fl = parseMoney($("openFloat").value);
   var shift = { id:uid(), store_id:S.store.id, register_id:String(S.store.register_id||"1"),
     cashier_id:S.user.id, cashier_name:S.user.name, opened_at:new Date().toISOString(),
-    opening_float:fl, status:"open", closed_at:null, counted_cash:null, expected_cash:null, over_short:null, x_count:0 };
+    opening_float:fl, status:"open", closed_at:null, counted_cash:null, expected_cash:null, over_short:null, x_count:0,
+    reopen_after_day_close:reopenReason || null };
   await idbTx(["shifts","audit","outbox"],"readwrite", function(t){
     t.objectStore("shifts").put(shift);
-    auditRecord(t, "shift", "فتح وردية بعُهدة "+fmtPnum(fl), "shift:"+shift.id);
+    auditRecord(t, "shift", "فتح وردية بعُهدة "+fmtPnum(fl) + (reopenReason ? " — بعد تقفيل اليوم، السبب: " + reopenReason : ""), "shift:"+shift.id);
     if(isCloud()) outboxPut(t, "shift_open", shift, shift.id);
   });
   S.shift = shift;
   renderShiftChip(); renderShiftBanner(); renderShift();
   await refreshPending(); flushOutbox(true);
   toast("اتفتحت الوردية بعُهدة "+fmtP(fl));
-});
+}
 
 
 
@@ -770,12 +790,18 @@ if($("shiftOutBtn")) $("shiftOutBtn").addEventListener("click", function(){
 
 
 /* ===== الورديات والصندوق: الوردية الحالية / التقفيل / السجل ===== */
-function shiftNumber(sh){
+async function shiftNumber(sh){
   if(!sh) return "—";
-  var y = sh.opened_at ? new Date(sh.opened_at).getFullYear() : new Date().getFullYear();
-  var h = 0, id = String(sh.id || "");
-  for(var i=0;i<id.length;i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return "FP-SH-" + y + "-" + String(h % 1000000).padStart(6, "0");
+  var day = isoDay(sh.opened_at || new Date());
+  var seq = 1;
+  try{
+    var all = (await dbAll("shifts")).filter(function(x){
+      return x.store_id === S.store.id && isoDay(x.opened_at) === day;
+    }).sort(function(a,b){ return a.opened_at < b.opened_at ? -1 : 1; });
+    var idx = all.findIndex(function(x){ return x.id === sh.id; });
+    seq = idx >= 0 ? idx + 1 : all.length + 1;
+  }catch(e){}
+  return "JZ-" + day.replace(/-/g, "") + "-" + String(seq).padStart(2, "0");
 }
 function methodRowsHTML(t){
   var ms = PM.activeMethods();
@@ -824,9 +850,11 @@ async function renderShiftHome(list, t){
     + '<div class="shift-two">'
     + '<div class="card"><h3 style="margin-top:0">الصندوق</h3>'
     + '<div class="inv-pay-row"><span>الرصيد الافتتاحي</span><b>'+fmtP(sh ? sh.opening_float || 0 : 0)+'</b></div>'
-    + '<div class="inv-pay-row"><span>المبيعات</span><b>'+fmtP(cashLikeNet(t) + col.cash)+'</b></div>'
-    + '<div class="inv-pay-row"><span>المصاريف</span><b>-'+fmtP(cm.expense + cm.withdraw - cm.supplierOut)+'</b></div>'
+    + '<div class="inv-pay-row"><span>المبيعات</span><b>'+fmtP(t.net + col.total)+'</b></div>'
+    + '<div class="inv-pay-row"><span>المصاريف</span><b>-'+fmtP(cm.expense)+'</b></div>'
     + '<div class="inv-pay-row"><span>دفعات للموردين</span><b>-'+fmtP(cm.supplierOut)+'</b></div>'
+    + '<div class="inv-pay-row"><span>فلوس داخلة</span><b>+'+fmtP(cm.deposit)+'</b></div>'
+    + '<div class="inv-pay-row"><span>فلوس خارجة</span><b>-'+fmtP(Math.max(cm.withdraw - cm.supplierOut, 0))+'</b></div>'
     + '<div class="inv-pay-row inv-grand"><span>المتبقي في الدرج</span><b>'+fmtP(ec.expected)+'</b></div></div>'
     + '<div class="card"><h3 style="margin-top:0">طرق الدفع</h3>' + methodRowsHTML(t)
     + '<div class="inv-pay-row"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
@@ -854,29 +882,34 @@ async function renderShiftHome(list, t){
 }
 function moneyMove(inn){
   if(!S.shift){ toast("افتح وردية الأول."); return; }
-  var amtTxt = window.prompt(inn ? "المبلغ اللي هيتضاف للدرج (جنيه):" : "المبلغ اللي هيتسحب من الدرج (جنيه):", "");
-  if(amtTxt === null) return;
-  var amt = parseMoney(amtTxt);
-  if(amt <= 0){ toast("اكتب مبلغ صحيح."); return; }
-  var note = window.prompt("البيان:", "");
-  if(note === null) return;
-  var save = async function(){
-    var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
-      shift_id:S.shift.id, kind:inn ? "deposit" : "withdraw",
-      category:inn ? "إضافة فلوس" : "سحب فلوس", amount:amt, note:note.trim(),
-      receipt_img:null, user_name:S.user ? S.user.name : "", status:"approved",
-      approved_by:S.user ? S.user.name : "" };
-    await dbPut("cash_moves", rec);
-    await idbTx(["audit","outbox"], "readwrite", function(t){
-      auditRecord(t, "cash", (inn ? "إضافة فلوس " : "سحب فلوس ") + fmtPnum(amt) + " ج" + (note.trim() ? " — " + note.trim() : ""), "cash:" + rec.id);
-      if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
-    });
-    await refreshPending(); flushOutbox(true);
-    toast((inn ? "اتضافت " : "اتسحبت ") + fmtP(amt) + (inn ? " للدرج." : " من الدرج."));
-    renderShift();
-  };
-  if(inn) save();
-  else requireManager("سحب " + fmtP(amt) + " من الدرج — محتاج رقم سر المدير", save, true);
+  genModal(inn ? "إضافة فلوس" : "سحب فلوس",
+    '<div class="field"><label>المبلغ (جنيه)</label>'
+    + '<input id="moneyMoveAmount" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" /></div>'
+    + '<div class="field"><label>البيان</label><input id="moneyMoveNote" /></div>',
+    [{ label: inn ? "إضافة" : "سحب", cls:"btn-green", cb:function(){
+      var amt = parseMoney($("moneyMoveAmount").value);
+      if(amt <= 0){ toast("اكتب مبلغ صحيح."); return false; }
+      var note = $("moneyMoveNote").value.trim();
+      var save = async function(){
+        var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
+          shift_id:S.shift.id, kind:inn ? "deposit" : "withdraw",
+          category:inn ? "إضافة فلوس" : "سحب فلوس", amount:amt, note:note,
+          receipt_img:null, user_name:S.user ? S.user.name : "", status:"approved",
+          approved_by:S.user ? S.user.name : "" };
+        await dbPut("cash_moves", rec);
+        await idbTx(["audit","outbox"], "readwrite", function(t){
+          auditRecord(t, "cash", (inn ? "إضافة فلوس " : "سحب فلوس ") + fmtPnum(amt) + " ج" + (note ? " — " + note : ""), "cash:" + rec.id);
+          if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
+        });
+        await refreshPending(); flushOutbox(true);
+        toast((inn ? "اتضافت " : "اتسحبت ") + fmtP(amt) + (inn ? " للدرج." : " من الدرج."));
+        renderShift();
+      };
+      if(inn) save();
+      else requireManager("سحب " + fmtP(amt) + " من الدرج — محتاج رقم سر المدير", save, true);
+      return true;
+    } }]);
+  setTimeout(function(){ var el = $("moneyMoveAmount"); if(el) el.focus(); }, 60);
 }
 async function renderShiftCloseCards(list, t){
   var host = $("shiftCloseCards"); if(!host) return;
@@ -887,7 +920,8 @@ async function renderShiftCloseCards(list, t){
     + '<div class="inv-card"><span>إجمالي الفواتير</span><b class="inv-total">'+fmtP(t.net)+'</b></div>'
     + '<div class="inv-card"><span>طرق الدفع</span>' + methodRowsHTML(t) + '</div>'
     + '<div class="inv-card"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
-    + '<div class="inv-card"><span>المصروفات (اللي خرج)</span><b>-'+fmtP(cm.totalOut)+'</b></div>'
+    + '<div class="inv-card"><span>المصروفات اللي خرجت</span><b>-'+fmtP(cm.totalOut)+'</b>'
+    + '<div class="inv-pay-row"><span>فلوس داخلة</span><b>+'+fmtP(cm.deposit)+'</b></div></div>'
     + '</div>';
 }
 /* السجل: كل الفواتير وحركات الفلوس في الفترة، والرصيد وصل لحد فين */

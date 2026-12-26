@@ -1,11 +1,11 @@
-import { isCloud, sbRpc } from "../api.js";
+import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
-import { dbAll, dbGet } from "../db.js";
+import { dbAll, dbGet, dbPut, idbTx } from "../db.js";
 import { payLabel, salePayments } from "../money.js";
 import * as PM from "../paymethods.js";
 import { openPrintPreview, receiptHTML, } from "../receipt.js";
-import { $, csvCell, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast } from "../util.js";
+import { $, csvCell, genModal, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast } from "../util.js";
 import { switchView } from "../router.js";
 import { voidSale } from "./reports.js";
 
@@ -199,6 +199,7 @@ async function openInvoiceDetail(s){
     + '<div class="actions inv-actions">'
     + '<button type="button" class="btn-ghost" id="invClose">إغلاق</button>'
     + '<button type="button" class="btn-ghost" id="invPrint">طباعة الفاتورة</button>'
+    + (canAct ? '<button type="button" class="btn-ghost" id="invEdit">تعديل الفاتورة</button>' : '')
     + (canAct ? '<button type="button" class="btn-ghost" id="invReturn">مرتجع</button>' : '')
     + (canAct ? '<button type="button" class="btn-ghost" id="invExchange">استبدال</button>' : '')
     + (canAct ? '<button type="button" class="btn-red" id="invCancel">إلغاء الفاتورة</button>' : '')
@@ -210,6 +211,7 @@ async function openInvoiceDetail(s){
     openPrintPreview("فاتورة "+fmtN(s.invoice_no), receiptHTML(s, items), "receipt");
   });
   if(canAct){
+    $("invEdit").addEventListener("click", function(){ editInvoicePay(s, close); });
     $("invReturn").addEventListener("click", function(){ close(); goReturnExchange(s, false); });
     $("invExchange").addEventListener("click", function(){ close(); goReturnExchange(s, true); });
     $("invCancel").addEventListener("click", function(){
@@ -221,6 +223,41 @@ async function openInvoiceDetail(s){
       }, true);
     });
   }
+}
+
+
+/* تعديل طريقة دفع الفاتورة — للمدير بس برقم السر */
+function editInvoicePay(s, closeDetail){
+  var methods = [];
+  try{ methods = PM.activeMethods(); }catch(e){}
+  if(!methods.length) methods = [{ id:"cash", name:"نقدي" }];
+  genModal("تعديل فاتورة " + fmtN(s.invoice_no),
+    '<div class="field"><label>طريقة الدفع</label><select id="invEditMethod">'
+    + methods.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'; }).join("")
+    + '</select></div><p class="hint-line">التعديل برقم سر المدير وبيتسجل في سجل التعديلات.</p>',
+    [{ label:"حفظ التعديل", cls:"btn-green", cb:function(){
+      var method = $("invEditMethod").value;
+      var mObj = methods.filter(function(m){ return m.id === method; })[0] || { id:method, name:method };
+      window.__posApprOps = [{ kind:"sale_pay_update", op_id:s.id, amount:s.total || null }];
+      requireManager("تعديل طريقة دفع فاتورة " + fmtN(s.invoice_no) + " إلى " + mObj.name + " — محتاج رقم سر المدير", async function(){
+        var local = await dbGet("sales", s.id);
+        var target = local || s;
+        target.pay_method = method === "cash" ? "cash" : "card";
+        target.mid = method;
+        target.payments = [{ method:method, amount:s.total }];
+        if(local) await dbPut("sales", target);
+        await idbTx(["audit","outbox"], "readwrite", function(t){
+          auditRecord(t, "sale_pay_update", "تعديل طريقة دفع فاتورة " + s.invoice_no + " إلى " + mObj.name, "invoice:" + s.invoice_no);
+          if(isCloud()) outboxPut(t, "sale_pay_update",
+            { id:s.id, method:method, bucket:target.pay_method, approval:S.approval || null }, s.id);
+        });
+        await refreshPending(); flushOutbox(true);
+        toast("اتعدلت فاتورة " + fmtN(s.invoice_no) + " وبقت مدفوعة " + mObj.name + ".");
+        if(closeDetail) closeDetail();
+        await loadInvoices(); applyInvFilters();
+      }, true);
+      return true;
+    } }]);
 }
 
 /* مرتجع/استبدال من الفاتورة: بيروح لشاشة الكاشير ويحمّل الفاتورة هناك،

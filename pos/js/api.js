@@ -723,6 +723,7 @@ async function flushOutbox(silent){
         else if(row.kind==="cash_move") await sbRpc("pos_cash_move", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="cash_move_delete") await sbRpc("pos_cash_move_delete", {p_token:S.sbToken, p_id:row.payload.id});
         else if(row.kind==="audit") await sbRpc("pos_audit", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="sale_pay_update") await sbRpc("pos_sale_pay_update", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
