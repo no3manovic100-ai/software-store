@@ -727,6 +727,7 @@ async function flushOutbox(silent){
         else if(row.kind==="sale_pay_update") await sbRpc("pos_sale_pay_update", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="void") await sbRpc("pos_void", {p_token:S.sbToken, p_payload:row.payload, p_approval:normApproval(row.payload.approval||drainApproval||null, row.ref_id)});
         else if(row.kind==="product") await sbRpc("pos_product_upsert", {p_token:S.sbToken, p_payload:row.payload});
+        else if(row.kind==="product_prices") await sbRpc("pos_product_prices", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="store") await sbRpc("pos_store_update", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="delete_sale") await sbRpc("pos_delete_sale", {p_token:S.sbToken, p_payload:row.payload});
         else if(row.kind==="restore_sale") await sbRpc("pos_restore_sale", {p_token:S.sbToken, p_payload:row.payload});

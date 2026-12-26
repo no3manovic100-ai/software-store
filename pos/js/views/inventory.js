@@ -232,20 +232,132 @@ function paintInvPrintBtn(){
   b.classList.toggle("hidden", !invSelCount());
   b.textContent = "طباعة باركود (" + fmtN(invSelCount()) + ")";
 }
-function openProductCard(p){
+async function openProductCard(p){
   var profit = p.buy_price > 0 ? Math.round((p.sell_price - p.buy_price) / p.buy_price * 1000) / 10 : null;
   var row = function(k,v){ return '<div class="inv-pay-row"><span>'+k+'</span><b>'+v+'</b></div>'; };
-  genModal("كارت الصنف — " + p.name,
-    row("الكود / الباركود", '<span dir="ltr">'+esc(p.barcode || p.item_code || "—")+'</span>')
+  var ov = document.createElement("div");
+  ov.className = "split-overlay";
+  ov.innerHTML = '<div class="split-card" style="width:min(860px,100%)">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center">'
+    + '<h3 style="margin:0">'+esc(p.name)+'</h3>'
+    + '<button type="button" class="btn-ghost" id="pcClose">×</button></div>'
+    + '<div class="inv-tabs" style="display:flex;gap:8px;margin:14px 0;border-bottom:1px solid var(--line,#ddd);padding-bottom:8px">'
+    + ["البيانات","المخزون","الحركة","الأسعار"].map(function(t,i){
+        return '<button type="button" class="btn-ghost pc-tab" data-tab="'+i+'">'+t+'</button>';
+      }).join("") + '</div>'
+    + '<div class="pc-pane" data-pane="0">'
+    + row("الكود", '<span dir="ltr">'+esc(p.item_code || p.barcode || "—")+'</span>')
+    + row("الباركود", '<span dir="ltr">'+esc(p.barcode || "—")+'</span>')
+    + row("النوع", "منتج عادي")
     + row("القسم", esc(p.category || "—"))
     + row("الوحدة", unitLabel(p.unit) + (p.unit === "carton" ? " ×" + fmtN(p.carton_factor) : ""))
-    + row("التكلفة (سعر الشراء)", fmtP(p.buy_price))
+    + row("التكلفة", fmtP(p.buy_price))
     + row("سعر البيع", fmtP(p.sell_price))
+    + row("سعر الجملة", fmtP(p.wholesale_price || 0))
+    + row("نصف الجملة", fmtP(p.half_wholesale_price || 0))
     + row("نسبة الربح", profit == null ? "—" : fmtN(profit) + "٪")
-    + row("الكمية الحالية", qtyLabel(p.stock_milli || 0, p.unit))
-    + row("حد الطلب (تنبيه النقص)", qtyLabel(p.min_milli || 0, p.unit))
-    + row("الحالة", p.archived ? "مؤرشف" : "فعال"),
-    [{ label:"تعديل الصنف", cls:"btn-green", cb:function(){ openProdModal(p.id); return true; } }]);
+    + row("حد الطلب", qtyLabel(p.min_milli || 0, p.unit))
+    + row("الحالة", p.archived ? "مؤرشف" : "فعال")
+    + '</div>'
+    + '<div class="pc-pane hidden" data-pane="1">'
+    + '<div class="table-wrap"><table><thead><tr><th>الفرع</th><th>الكمية</th></tr></thead><tbody>'
+    + '<tr><td>'+esc((S.store && S.store.name) || "الفرع الحالي")+'</td><td><b>'+qtyLabel(p.stock_milli || 0, p.unit)+'</b></td></tr>'
+    + '</tbody></table></div>'
+    + '<div class="actions" style="margin-top:14px;display:flex;gap:10px">'
+    + '<button type="button" class="btn-green" id="pcAdjust">تسوية الكمية</button>'
+    + '<button type="button" class="btn-ghost" id="pcWaste">تسجيل تالف</button></div></div>'
+    + '<div class="pc-pane hidden" data-pane="2"><div class="mini">جاري جلب الحركة…</div></div>'
+    + '<div class="pc-pane hidden" data-pane="3"><div class="mini">جاري جلب سجل الأسعار…</div></div>'
+    + '<div class="actions" style="margin-top:16px;display:flex;gap:10px">'
+    + '<button type="button" class="btn-green" id="pcEdit">تعديل</button>'
+    + '<button type="button" class="btn-ghost" id="pcLabel">ملصق باركود</button>'
+    + '<button type="button" class="btn-ghost" id="pcClose2">إغلاق</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){ ov.remove(); }
+  ov.querySelector("#pcClose").addEventListener("click", close);
+  ov.querySelector("#pcClose2").addEventListener("click", close);
+  ov.addEventListener("click", function(e){ if(e.target === ov) close(); });
+  ov.querySelector("#pcEdit").addEventListener("click", function(){ close(); openProdModal(p.id); });
+  ov.querySelector("#pcLabel").addEventListener("click", function(){
+    printLabels([p], { w:40 }).catch(function(err){ toast("فشلت طباعة الباركود: "+(err.message||err)); });
+  });
+  function showTab(i){
+    ov.querySelectorAll(".pc-pane").forEach(function(x){
+      x.classList.toggle("hidden", x.getAttribute("data-pane") !== String(i));
+    });
+    ov.querySelectorAll(".pc-tab").forEach(function(x){
+      x.style.fontWeight = x.getAttribute("data-tab") === String(i) ? "800" : "";
+      x.style.borderBottom = x.getAttribute("data-tab") === String(i) ? "2px solid var(--green,#1a7f4b)" : "";
+    });
+  }
+  ov.querySelectorAll(".pc-tab").forEach(function(b){
+    b.addEventListener("click", function(){ showTab(Number(b.getAttribute("data-tab"))); });
+  });
+  showTab(0);
+  function stockAction(waste){
+    genModal(waste ? "تسجيل تالف — " + p.name : "تسوية الكمية — " + p.name,
+      '<div class="field"><label>' + (waste ? "عدد التالف" : "الكمية الصحيحة دلوقتي")
+      + ' (' + unitLabel(p.unit) + ')</label>'
+      + '<input id="pcQty" type="number" min="0" step="0.001" dir="ltr" style="text-align:left" value="'
+      + (waste ? "" : (p.stock_milli || 0) / 1000) + '" /></div>'
+      + '<div class="field"><label>السبب / البيان</label><input id="pcReason" /></div>',
+      [{ label:"حفظ", cls:"btn-green", cb:function(){
+        var qty = parseQty($("pcQty").value);
+        var reason = $("pcReason").value.trim();
+        if(waste && qty <= 0){ toast("اكتب عدد التالف."); return false; }
+        if(!reason){ toast("اكتب السبب."); return false; }
+        requireManager((waste ? "تسجيل تالف " : "تسوية كمية ") + p.name + " — محتاج رقم سر المدير", async function(){
+          if(!online()){ toast("الحركة دي محتاجة نت عشان تتسجل على السيرفر."); return; }
+          try{
+            var diff = waste ? qty : Math.abs(qty - (p.stock_milli || 0));
+            if(!waste && diff === 0){ toast("الكمية زي ما هي، مفيش تسوية."); return; }
+            var kind = waste ? "waste" : (qty > (p.stock_milli || 0) ? "adjust_in" : "adjust_out");
+            var r = await sbRpc("pos_stock_move", { p_token:S.sbToken, p_payload:{
+              product_id:p.id, kind:kind, milli:diff, reason:reason, note:null } });
+            toast("اتسجلت — الرصيد بقى " + qtyLabel(r.stock_milli, p.unit));
+            await loadProducts(); renderInventory(); renderProducts();
+            close();
+          }catch(e){ toast("مقدرناش: " + (e.message || e)); }
+        }, true);
+        return true;
+      } }]);
+  }
+  ov.querySelector("#pcAdjust").addEventListener("click", function(){ stockAction(false); });
+  ov.querySelector("#pcWaste").addEventListener("click", function(){ stockAction(true); });
+  /* الحركة والأسعار من السيرفر */
+  if(online()){
+    try{
+      var data = await sbRpc("pos_product_card", { p_token:S.sbToken, p_product_id:p.id });
+      var moves = (data && data.moves) || [];
+      var bal = p.stock_milli || 0;
+      var rowsHtml = moves.map(function(m){
+        var after = bal; bal -= m.qty_milli;
+        var neg = m.qty_milli < 0;
+        return '<tr><td>'+esc(String(m.created_at).slice(0,16).replace("T"," "))+'</td>'
+          + '<td>'+esc(m.kind_label || m.kind)+'</td>'
+          + '<td style="color:'+(neg ? "#c0392b" : "#1a7f4b")+';font-weight:800" dir="ltr">'
+          + (neg ? "−" : "+") + fmtN(Math.abs(m.qty_milli) / 1000) + '</td>'
+          + '<td>'+qtyLabel(after, p.unit)+'</td><td>'+esc(m.user_name || "—")+'</td></tr>';
+      }).join("");
+      ov.querySelector('[data-pane="2"]').innerHTML = moves.length
+        ? '<div class="table-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>الكمية</th><th>الرصيد بعدها</th><th>الموظف</th></tr></thead><tbody>'
+          + rowsHtml + '</tbody></table></div>'
+        : '<div class="empty-note">مفيش حركات مسجلة على الصنف ده لسه.</div>';
+      var prices = (data && data.prices) || [];
+      ov.querySelector('[data-pane="3"]').innerHTML = prices.length
+        ? '<div class="table-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th>التاريخ</th><th>بيان التغيير</th><th>مين عدّله</th></tr></thead><tbody>'
+          + prices.map(function(x){
+              return '<tr><td>'+esc(String(x.at).slice(0,16).replace("T"," "))+'</td><td>'+esc(x.details)+'</td><td>'+esc(x.user_name || "—")+'</td></tr>';
+            }).join("") + '</tbody></table></div>'
+        : '<div class="empty-note">السعر الحالي ' + fmtP(p.sell_price) + ' — مفيش تعديلات سعر مسجلة لسه.</div>';
+    }catch(e){
+      ov.querySelector('[data-pane="2"]').innerHTML = '<div class="empty-note">مقدرناش نجيب الحركة: ' + esc(e.message || e) + '</div>';
+      ov.querySelector('[data-pane="3"]').innerHTML = '<div class="empty-note">السعر الحالي ' + fmtP(p.sell_price) + '</div>';
+    }
+  } else {
+    ov.querySelector('[data-pane="2"]').innerHTML = '<div class="empty-note">الحركة بتتجاب من السيرفر — وصّل النت.</div>';
+    ov.querySelector('[data-pane="3"]').innerHTML = '<div class="empty-note">السعر الحالي ' + fmtP(p.sell_price) + ' — سجل التعديلات بييجي من السيرفر.</div>';
+  }
 }
 function openPrintBarcodes(){
   var list = S.products.filter(function(p){ return _invSel[p.id]; });
@@ -474,6 +586,8 @@ function openProdModalGo(pid, opts){
   $("pfFactor").value = p ? (p.carton_factor||1) : 1;
   $("pfBuy").value = p ? (p.buy_price/100) : "";
   $("pfSell").value = p ? (p.sell_price/100) : "";
+  if($("pfWholesale")) $("pfWholesale").value = p ? ((p.wholesale_price||0)/100) : "";
+  if($("pfHalf")) $("pfHalf").value = p ? ((p.half_wholesale_price||0)/100) : "";
   $("pfQty").value = p ? (p.stock_milli/1000) : "";
   $("pfMin").value = p ? (p.min_milli/1000) : 5;
   if($("pfImage")){ $("pfImage").value = p ? (p.image_url||"") : ""; paintPfImage(); }
@@ -515,6 +629,8 @@ $("prodForm").addEventListener("submit", async function(e){
     item_code: "",
     unit: $("pfUnit").value, carton_factor: ($("pfUnit").value==="kg" ? 1 : Math.max(1, parseInt($("pfFactor").value,10)||1)),
     buy_price: parseMoney($("pfBuy").value), sell_price: parseMoney($("pfSell").value),
+    wholesale_price: $("pfWholesale") ? parseMoney($("pfWholesale").value) : 0,
+    half_wholesale_price: $("pfHalf") ? parseMoney($("pfHalf").value) : 0,
     stock_milli: parseQty($("pfQty").value), min_milli: parseQty($("pfMin").value),
     expiry_date: null, online_ok: true, image_url: ($("pfImage") ? $("pfImage").value.trim() : "") || null, active:true, updated_at:new Date().toISOString()
   };
@@ -531,10 +647,10 @@ $("prodForm").addEventListener("submit", async function(e){
     await idbTx(["audit","outbox"],"readwrite", function(t){
       auditRecord(t, "price_edit", "تعديل سعر "+rec.name+": بيع "+fmtPnum(old.sell_price||0)+" ← "+fmtPnum(rec.sell_price)
         +" · شراء "+fmtPnum(old.buy_price||0)+" ← "+fmtPnum(rec.buy_price), "product:"+rec.id);
-      if(isCloud()) outboxPut(t, "product", rec, rec.id);
+      if(isCloud()){ outboxPut(t, "product", rec, rec.id); outboxPut(t, "product_prices", rec, rec.id); }
     });
   } else if(isCloud()){
-    await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"product",rec,rec.id); });
+    await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"product",rec,rec.id); outboxPut(t,"product_prices",rec,rec.id); });
   }
   $("prodModal").classList.add("hidden");
   await loadProducts();
