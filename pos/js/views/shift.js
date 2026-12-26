@@ -4,10 +4,10 @@ import { S, can } from "../config.js";
 import * as PM from "../paymethods.js";
 import { dbAll, dbDel, dbPut, idbTx } from "../db.js";
 import { PAY_METHODS, salePayments } from "../money.js";
-import { openPrintPreview } from "../receipt.js";
+import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
 import { DENOMS, cashMoveMethod, denomTotal, shiftCashMoves } from "./extras.js";
-import { $, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
+import { $, csvCell, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
 
 
 /* ===================== الوردية ===================== */
@@ -173,6 +173,8 @@ async function renderShift(){
   renderReceivedBox();
   renderSupplierPayouts().catch(function(e){ console.warn("[shift:renderSupplierPayouts]", e); });
   renderShiftOut().catch(function(e){ console.warn("[shift:renderShiftOut]", e); });
+  renderShiftHome(list, t).catch(function(e){ console.warn("[shift:renderShiftHome]", e); });
+  renderShiftCloseCards(list, t).catch(function(e){ console.warn("[shift:renderShiftCloseCards]", e); });
 }
 
 /* فواتير من غير وردية: بنوريهم بدل ما نستخبيهم — دول مش داخلين في أي تقرير وردية */
@@ -377,6 +379,7 @@ async function openZModal(mode){
 $("printZBtn").addEventListener("click", function(){ openZModal("shift"); });
 if($("handoverBtn")) $("handoverBtn").addEventListener("click", function(){ openZModal("handover"); });
 if($("dayCloseBtn")) $("dayCloseBtn").addEventListener("click", function(){ openZModal("day"); });
+if($("dayTransferBtn")) $("dayTransferBtn").addEventListener("click", function(){ openZModal("handover"); });
 
 
 $("zCounted").addEventListener("input", async function(){
@@ -486,17 +489,21 @@ function showShiftTab(which){
   document.querySelectorAll("[data-shift-tab]").forEach(function(b){
     b.classList.toggle("active", b.getAttribute("data-shift-tab") === which);
   });
-  var cur = $("shiftTabCurrent"), sc = $("shiftTabShiftClose"), close = $("shiftTabClose");
+  var cur = $("shiftTabCurrent"), closing = $("shiftTabClosing"), log = $("shiftTabLog");
   if(cur) cur.classList.toggle("hidden", which !== "current");
-  if(sc) sc.classList.toggle("hidden", which !== "shiftclose");
-  if(close) close.classList.toggle("hidden", which !== "close");
-  if(which === "close") renderSupplierPayouts().catch(function(e){ console.warn("[shift:showShiftTab:payouts]", e); });
-  if(which === "shiftclose") renderShiftOut().catch(function(e){ console.warn("[shift:showShiftTab:shiftOut]", e); });
+  if(closing) closing.classList.toggle("hidden", which !== "closing");
+  if(log) log.classList.toggle("hidden", which !== "log");
+  if(which === "closing"){
+    renderSupplierPayouts().catch(function(e){ console.warn("[shift:showShiftTab:payouts]", e); });
+    renderShiftOut().catch(function(e){ console.warn("[shift:showShiftTab:shiftOut]", e); });
+    renderShiftCloseCards().catch(function(e){ console.warn("[shift:showShiftTab:cards]", e); });
+  }
+  if(which === "log") renderShiftLog().catch(function(e){ console.warn("[shift:showShiftTab:log]", e); });
 }
 document.querySelectorAll("[data-shift-tab]").forEach(function(b){
   b.addEventListener("click", function(){ showShiftTab(b.getAttribute("data-shift-tab")); });
 });
-if($("goShiftCloseTab")) $("goShiftCloseTab").addEventListener("click", function(){ showShiftTab("shiftclose"); });
+if($("goShiftCloseTab")) $("goShiftCloseTab").addEventListener("click", function(){ showShiftTab("closing"); });
 
 async function shiftSupplierPayoutRows(){
   if(!S.shift) return [];
@@ -760,5 +767,269 @@ if($("shiftOutBtn")) $("shiftOutBtn").addEventListener("click", function(){
     renderShift();
   }, true);
 });
+
+
+/* ===== الورديات والصندوق: الوردية الحالية / التقفيل / السجل ===== */
+function shiftNumber(sh){
+  if(!sh) return "—";
+  var y = sh.opened_at ? new Date(sh.opened_at).getFullYear() : new Date().getFullYear();
+  var h = 0, id = String(sh.id || "");
+  for(var i=0;i<id.length;i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return "FP-SH-" + y + "-" + String(h % 1000000).padStart(6, "0");
+}
+function methodRowsHTML(t){
+  var ms = PM.activeMethods();
+  if(!ms.length) ms = [{ id:"cash", name:"نقدي" }];
+  return ms.map(function(m){
+    var v = (t.netByKey && t.netByKey[m.id] != null) ? t.netByKey[m.id] : 0;
+    return '<div class="inv-pay-row"><span>'+esc(m.name)+'</span><b>'+fmtP(v)+'</b></div>';
+  }).join("");
+}
+async function drawerMovements(){
+  var sales = await shiftSales();
+  var moves = [];
+  try{ moves = await dbAll("cash_moves"); }catch(e){}
+  moves = moves.filter(function(r){ return r.store_id === S.store.id && S.shift && r.shift_id === S.shift.id; });
+  var rows = [];
+  sales.forEach(function(s){
+    var cash = salePayments(s).cash || 0;
+    rows.push({ at:s.created_at, type:s.type === "return" ? "مرتجع" : "مبيعات نقدية",
+      label:"فاتورة " + fmtN(s.invoice_no), amount:(s.type === "return" ? -1 : 1) * (cash || s.total),
+      user:s.cashier_name || "", sale:s });
+  });
+  moves.forEach(function(r){
+    var amt = Math.abs(r.amount || 0);
+    var inn = r.kind === "deposit";
+    rows.push({ at:r.created_at, type:inn ? "إضافة فلوس" : (r.category === "دفع مورد" ? "دفع مورد" : "سحب فلوس"),
+      label:r.note || r.category || "", amount:inn ? amt : -amt, user:r.user_name || "", move:r });
+  });
+  return rows.sort(function(a,b){ return a.at < b.at ? 1 : -1; });
+}
+async function renderShiftHome(list, t){
+  var host = $("shiftHome"); if(!host) return;
+  list = list || await shiftSales(); t = t || shiftTotals(list);
+  var col = await shiftCollections();
+  var ec = await expectedCash(t, col);
+  var cm = ec.cashMoves;
+  var sh = S.shift;
+  var moves = sh ? await drawerMovements() : [];
+  host.innerHTML =
+    '<div class="inv-cards shift-cards">'
+    + '<div class="inv-card"><span>رقم الوردية</span><b dir="ltr">'+esc(shiftNumber(sh))+'</b>'
+    + '<small>'+(sh ? "بدأت " + esc(dateTimeStr(sh.opened_at)) : "مفيش وردية مفتوحة")+'</small></div>'
+    + '<div class="inv-card"><span>الموظف</span><b>'+esc(sh ? (sh.cashier_name || "—") : "—")+'</b></div>'
+    + '<div class="inv-card"><span>المبيعات</span><b class="inv-total">'+fmtP(t.net)+'</b>'
+    + '<small>'+fmtN(t.salesCount)+' فاتورة</small></div>'
+    + '</div>'
+    + '<div class="shift-two">'
+    + '<div class="card"><h3 style="margin-top:0">الصندوق</h3>'
+    + '<div class="inv-pay-row"><span>الرصيد الافتتاحي</span><b>'+fmtP(sh ? sh.opening_float || 0 : 0)+'</b></div>'
+    + '<div class="inv-pay-row"><span>المبيعات</span><b>'+fmtP(cashLikeNet(t) + col.cash)+'</b></div>'
+    + '<div class="inv-pay-row"><span>المصاريف</span><b>-'+fmtP(cm.expense + cm.withdraw - cm.supplierOut)+'</b></div>'
+    + '<div class="inv-pay-row"><span>دفعات للموردين</span><b>-'+fmtP(cm.supplierOut)+'</b></div>'
+    + '<div class="inv-pay-row inv-grand"><span>المتبقي في الدرج</span><b>'+fmtP(ec.expected)+'</b></div></div>'
+    + '<div class="card"><h3 style="margin-top:0">طرق الدفع</h3>' + methodRowsHTML(t)
+    + '<div class="inv-pay-row"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
+    + '<div class="inv-pay-row"><span>الخصومات</span><b>-'+fmtP(t.discount)+'</b></div>'
+    + '<div class="inv-pay-row inv-grand"><span>الإجمالي</span><b>'+fmtP(t.net)+'</b></div></div>'
+    + '</div>'
+    + '<div class="card inv-table-card" style="margin-top:12px"><h3 style="margin:8px 4px">حركات الصندوق</h3>'
+    + '<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>'
+    + (moves.length ? moves.map(function(r){
+        return '<tr><td>'+esc(timeStr(r.at))+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.label)+'</td>'
+          + '<td><b style="color:'+(r.amount >= 0 ? "var(--green)" : "var(--red)")+'">'+(r.amount >= 0 ? "+" : "-")+fmtP(Math.abs(r.amount))+'</b></td>'
+          + '<td>'+esc(r.user || "—")+'</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="empty-note">لسه مفيش حركات على الدرج في الوردية دي.</td></tr>')
+    + '</tbody></table></div><div class="inv-records">'+fmtN(moves.length)+' سجل</div></div>'
+    + '<div class="shift-actions">'
+    + '<button type="button" class="btn-green" id="shiftAddMoney">+ إضافة فلوس</button>'
+    + '<button type="button" class="btn-ghost" id="shiftTakeMoney">− سحب فلوس</button>'
+    + '<button type="button" class="btn-ghost" id="shiftPrintReport">طباعة تقرير الوردية 🖨</button>'
+    + '<button type="button" class="btn-red" id="shiftCloseGo">إغلاق الوردية</button>'
+    + '</div>';
+  if($("shiftAddMoney")) $("shiftAddMoney").addEventListener("click", function(){ moneyMove(true); });
+  if($("shiftTakeMoney")) $("shiftTakeMoney").addEventListener("click", function(){ moneyMove(false); });
+  if($("shiftPrintReport")) $("shiftPrintReport").addEventListener("click", function(){ var b = $("printXBtn"); if(b) b.click(); });
+  if($("shiftCloseGo")) $("shiftCloseGo").addEventListener("click", function(){ showShiftTab("closing"); });
+}
+function moneyMove(inn){
+  if(!S.shift){ toast("افتح وردية الأول."); return; }
+  var amtTxt = window.prompt(inn ? "المبلغ اللي هيتضاف للدرج (جنيه):" : "المبلغ اللي هيتسحب من الدرج (جنيه):", "");
+  if(amtTxt === null) return;
+  var amt = parseMoney(amtTxt);
+  if(amt <= 0){ toast("اكتب مبلغ صحيح."); return; }
+  var note = window.prompt("البيان:", "");
+  if(note === null) return;
+  var save = async function(){
+    var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
+      shift_id:S.shift.id, kind:inn ? "deposit" : "withdraw",
+      category:inn ? "إضافة فلوس" : "سحب فلوس", amount:amt, note:note.trim(),
+      receipt_img:null, user_name:S.user ? S.user.name : "", status:"approved",
+      approved_by:S.user ? S.user.name : "" };
+    await dbPut("cash_moves", rec);
+    await idbTx(["audit","outbox"], "readwrite", function(t){
+      auditRecord(t, "cash", (inn ? "إضافة فلوس " : "سحب فلوس ") + fmtPnum(amt) + " ج" + (note.trim() ? " — " + note.trim() : ""), "cash:" + rec.id);
+      if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
+    });
+    await refreshPending(); flushOutbox(true);
+    toast((inn ? "اتضافت " : "اتسحبت ") + fmtP(amt) + (inn ? " للدرج." : " من الدرج."));
+    renderShift();
+  };
+  if(inn) save();
+  else requireManager("سحب " + fmtP(amt) + " من الدرج — محتاج رقم سر المدير", save, true);
+}
+async function renderShiftCloseCards(list, t){
+  var host = $("shiftCloseCards"); if(!host) return;
+  list = list || await shiftSales(); t = t || shiftTotals(list);
+  var cm = await shiftCashMoves();
+  host.innerHTML = '<div class="inv-cards shift-close-cards">'
+    + '<div class="inv-card"><span>عدد الفواتير</span><b>'+fmtN(t.salesCount)+'</b></div>'
+    + '<div class="inv-card"><span>إجمالي الفواتير</span><b class="inv-total">'+fmtP(t.net)+'</b></div>'
+    + '<div class="inv-card"><span>طرق الدفع</span>' + methodRowsHTML(t) + '</div>'
+    + '<div class="inv-card"><span>المرتجعات</span><b>-'+fmtP(t.retTotal)+'</b></div>'
+    + '<div class="inv-card"><span>المصروفات (اللي خرج)</span><b>-'+fmtP(cm.totalOut)+'</b></div>'
+    + '</div>';
+}
+/* السجل: كل الفواتير وحركات الفلوس في الفترة، والرصيد وصل لحد فين */
+var shiftLogState = { period:"today", from:"", to:"" }, SHIFT_LOG_ROWS = [];
+function shiftLogRange(){
+  var now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  var dow = (now.getDay() + 1) % 7, ws = new Date(y, m, d - dow);
+  switch(shiftLogState.period){
+    case "yesterday": { var yd = new Date(y, m, d - 1); return { from:isoDay(yd), to:isoDay(yd), label:"أمس" }; }
+    case "week": return { from:isoDay(ws), to:isoDay(now), label:"الأسبوع الحالي" };
+    case "lastweek": { var a = new Date(ws); a.setDate(a.getDate() - 7); var b = new Date(ws); b.setDate(b.getDate() - 1);
+      return { from:isoDay(a), to:isoDay(b), label:"الأسبوع الماضي" }; }
+    case "month": return { from:isoDay(new Date(y, m, 1)), to:isoDay(now), label:"الشهر الحالي" };
+    case "lastmonth": return { from:isoDay(new Date(y, m - 1, 1)), to:isoDay(new Date(y, m, 0)), label:"الشهر الماضي" };
+    case "year": return { from:isoDay(new Date(y, 0, 1)), to:isoDay(now), label:"السنة الحالية" };
+    case "last7": return { from:isoDay(new Date(y, m, d - 6)), to:isoDay(now), label:"آخر 7 أيام" };
+    case "last30": return { from:isoDay(new Date(y, m, d - 29)), to:isoDay(now), label:"آخر 30 يوم" };
+    case "custom": { var f = shiftLogState.from || isoDay(now), t2 = shiftLogState.to || f;
+      if(f > t2){ var tmp = f; f = t2; t2 = tmp; } return { from:f, to:t2, label:"فترة مخصصة" }; }
+    default: return { from:isoDay(now), to:isoDay(now), label:"اليوم" };
+  }
+}
+async function renderShiftLog(){
+  var body = $("shiftLogBody"); if(!body) return;
+  var range = shiftLogRange();
+  var sales = (await dbAll("sales")).filter(function(s){ return s.store_id === S.store.id && !s.deleted_at && !s.void; });
+  if(isCloud() && S.sbToken && navigator.onLine){
+    try{
+      var srv = await sbRpc("pos_sales_list", { p_token:S.sbToken,
+        p_from:new Date(range.from + "T00:00:00").toISOString(),
+        p_to:new Date(range.to + "T23:59:59").toISOString() });
+      if(Array.isArray(srv)){
+        var seen = {}; sales.forEach(function(x){ seen[x.id] = 1; });
+        srv.forEach(function(x){ if(!seen[x.id] && !x.void) sales.push(x); });
+      }
+    }catch(e){}
+  }
+  var moves = [];
+  try{ moves = await dbAll("cash_moves"); }catch(e){}
+  moves = moves.filter(function(r){ return r.store_id === S.store.id; });
+  var rows = [];
+  sales.forEach(function(s){
+    rows.push({ at:s.created_at, type:s.type === "return" ? "مرتجع" : "فاتورة",
+      label:"فاتورة " + fmtN(s.invoice_no) + (s.customer_name ? " — " + s.customer_name : ""),
+      amount:(s.type === "return" ? -1 : 1) * s.total, user:s.cashier_name || "", sale:s });
+  });
+  moves.forEach(function(r){
+    var amt = Math.abs(r.amount || 0), inn = r.kind === "deposit";
+    rows.push({ at:r.created_at, type:inn ? "إضافة فلوس" : (r.category === "دفع مورد" ? "دفع مورد" : "سحب فلوس"),
+      label:r.note || r.category || "", amount:inn ? amt : -amt, user:r.user_name || "", move:r });
+  });
+  rows = rows.filter(function(r){ var day = isoDay(r.at); return day >= range.from && day <= range.to; })
+    .sort(function(a,b){ return a.at < b.at ? -1 : 1; });
+  var bal = 0;
+  rows.forEach(function(r){ bal += r.amount; r.balance = bal; });
+  SHIFT_LOG_ROWS = rows.slice().reverse();
+  body.innerHTML = SHIFT_LOG_ROWS.length ? SHIFT_LOG_ROWS.map(function(r, i){
+    return '<tr class="inv-row" data-log="'+i+'"><td>'+esc(dateTimeStr(r.at))+'</td><td>'+esc(r.type)+'</td>'
+      + '<td>'+esc(r.label)+'</td>'
+      + '<td><b style="color:'+(r.amount >= 0 ? "var(--green)" : "var(--red)")+'">'+(r.amount >= 0 ? "+" : "-")+fmtP(Math.abs(r.amount))+'</b></td>'
+      + '<td><b>'+fmtP(r.balance)+'</b></td><td>'+esc(r.user || "—")+'</td></tr>';
+  }).join("") : '<tr><td colspan="6" class="empty-note">مفيش حركات في الفترة دي.</td></tr>';
+  if($("shiftLogCount")) $("shiftLogCount").textContent =
+    fmtN(SHIFT_LOG_ROWS.length) + " سجل · الرصيد وصل " + fmtP(bal);
+  body.querySelectorAll("[data-log]").forEach(function(tr){
+    tr.addEventListener("click", function(){
+      body.querySelectorAll(".inv-row").forEach(function(x){ x.classList.toggle("sel", x === tr); });
+      openLogDetail(SHIFT_LOG_ROWS[Number(tr.getAttribute("data-log"))]);
+    });
+  });
+}
+async function openLogDetail(r){
+  if(!r) return;
+  var box = $("shiftLogDetail"); if(!box) return;
+  var items = [];
+  if(r.sale){
+    items = (r.sale.items && r.sale.items.length) ? r.sale.items
+      : (await dbAll("sale_items")).filter(function(x){ return x.sale_id === r.sale.id; });
+  }
+  box.innerHTML = '<div class="modal-bg" id="shiftLogBg"><div class="modal inv-detail">'
+    + '<h3>'+esc(r.type)+' — '+esc(r.label)+'</h3>'
+    + '<div class="mini" style="margin-bottom:10px">'+esc(dateTimeStr(r.at))+' · الموظف: '+esc(r.user || "—")+'</div>'
+    + '<div class="inv-pay-row"><span>المبلغ</span><b>'+(r.amount >= 0 ? "+" : "-")+fmtP(Math.abs(r.amount))+'</b></div>'
+    + '<div class="inv-pay-row"><span>الرصيد بعدها</span><b>'+fmtP(r.balance)+'</b></div>'
+    + '<div class="actions inv-actions">'
+    + '<button type="button" class="btn-ghost" id="shiftLogClose">إغلاق</button>'
+    + '<button type="button" class="btn-ghost" id="shiftLogPrintOne">طباعة</button>'
+    + '</div></div></div>';
+  function close(){ box.innerHTML = ""; }
+  $("shiftLogBg").addEventListener("click", function(e){ if(e.target === this) close(); });
+  $("shiftLogClose").addEventListener("click", close);
+  $("shiftLogPrintOne").addEventListener("click", function(){
+    if(r.sale) openPrintPreview("فاتورة "+fmtN(r.sale.invoice_no), receiptHTML(r.sale, items), "receipt");
+    else openPrintPreview(r.type, '<div class="receipt-v2"><h4>'+esc(r.type)+'</h4>'
+      + '<div class="r"><span>البيان</span><span>'+esc(r.label)+'</span></div>'
+      + '<div class="r"><span>المبلغ</span><span>'+fmtP(Math.abs(r.amount))+'</span></div>'
+      + '<div class="r"><span>الوقت</span><span>'+esc(dateTimeStr(r.at))+'</span></div></div>', "receipt");
+  });
+}
+function exportShiftLog(kind){
+  var range = shiftLogRange();
+  var head = ["الوقت","النوع","البيان","المبلغ","الرصيد","الموظف"];
+  var rows = SHIFT_LOG_ROWS.map(function(r){
+    return [dateTimeStr(r.at), r.type, r.label, fmtPnum(r.amount), fmtPnum(r.balance), r.user || ""];
+  });
+  var csv = "﻿" + [head].concat(rows).map(function(x){ return x.map(csvCell).join(","); }).join("\n");
+  var blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "shift-log-" + range.from + "-" + range.to + (kind === "excel" ? ".xls" : ".csv");
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast("اتصدّر السجل (" + fmtN(SHIFT_LOG_ROWS.length) + " سجل).");
+}
+(function wireShiftLog(){
+  var per = $("shiftLogPeriod");
+  if(per) per.addEventListener("change", function(){
+    shiftLogState.period = per.value;
+    var c = $("shiftLogCustom");
+    if(c) c.classList.toggle("hidden", per.value !== "custom");
+    renderShiftLog();
+  });
+  ["shiftLogFrom","shiftLogTo"].forEach(function(id){
+    var el = $(id);
+    if(el) el.addEventListener("change", function(){
+      shiftLogState.from = $("shiftLogFrom").value;
+      shiftLogState.to = $("shiftLogTo").value;
+      renderShiftLog();
+    });
+  });
+  if($("shiftLogExcel")) $("shiftLogExcel").addEventListener("click", function(){ exportShiftLog("excel"); });
+  if($("shiftLogCsv")) $("shiftLogCsv").addEventListener("click", function(){ exportShiftLog("csv"); });
+  if($("shiftLogPrint")) $("shiftLogPrint").addEventListener("click", function(){
+    var range = shiftLogRange();
+    var html = '<h2>سجل الورديات والصندوق — ' + esc(range.label) + '</h2>'
+      + '<table><thead><tr><th>الوقت</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th><th>الموظف</th></tr></thead><tbody>'
+      + SHIFT_LOG_ROWS.map(function(r){
+          return '<tr><td>'+esc(dateTimeStr(r.at))+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.label)+'</td>'
+            + '<td>'+fmtP(r.amount)+'</td><td>'+fmtP(r.balance)+'</td><td>'+esc(r.user || "—")+'</td></tr>';
+        }).join("") + '</tbody></table>';
+    openPrintPreview("سجل الورديات والصندوق", html, "report");
+  });
+})();
 
 export { renderShiftChip, renderShiftBanner, shiftSales, shiftTotals, renderShift, shiftReportHTML };

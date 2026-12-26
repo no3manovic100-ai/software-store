@@ -1922,3 +1922,12 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .inv-actions{flex-wrap:wrap}
 @media (max-width:900px){.inv-cards{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.inv-cards{grid-template-columns:1fr}}
+
+/* ===== الورديات والصندوق (2026-12-26.14) ===== */
+.shift-cards{grid-template-columns:repeat(3,1fr)}
+.shift-close-cards{grid-template-columns:repeat(5,1fr)}
+.shift-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.shift-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.shift-actions button{flex:1 1 160px}
+@media (max-width:900px){.shift-close-cards{grid-template-columns:1fr 1fr}.shift-two{grid-template-columns:1fr}}
+@media (max-width:520px){.shift-cards{grid-template-columns:1fr}}

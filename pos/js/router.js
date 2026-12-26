@@ -23,7 +23,7 @@ import { renderDelivery } from "./views/delivery.js";
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", invoices:"الفواتير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", invoices:"الفواتير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات والصندوق", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
 
 
 var VIEW_FEATURE = { labels:"labels", cash:"cash_expenses", delivery:"online_delivery" };
