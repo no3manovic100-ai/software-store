@@ -407,10 +407,11 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <input id="invSearch" placeholder="بحث في المخزون…" style="max-width:240px" autocomplete="off" type="search" name="q-invsearch" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" />
           <button class="btn-green" id="qcOpenBtn">+ تكويد منتج</button>
           <button class="btn-ghost" id="addProdBtn">+ إضافة منتج</button>
+          <button class="btn-ghost hidden" id="invPrintBarcodesBtn" type="button">طباعة باركود</button>
           <button class="btn-ghost" id="archivedJumpBtn" type="button">الأصناف المؤرشفة — استرجاع</button>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr><th>الصنف</th><th>الباركود / الكود</th><th>الوحدة</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>الحالة</th><th></th></tr></thead>
+          <thead><tr><th></th><th>الصنف</th><th>الباركود / الكود</th><th>الوحدة</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>حد النقص</th><th>الحالة</th><th></th></tr></thead>
           <tbody id="invBody"></tbody>
         </table></div>
       </div>
@@ -1097,6 +1098,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div><label for="qcUnit">الوحدة</label><select id="qcUnit" autocomplete="off"><option value="piece">قطعة</option><option value="carton">كرتونة</option><option value="kg">كيلو</option></select></div>
       <div><label for="qcSell">سعر البيع (ج)</label><input id="qcSell" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
       <div><label for="qcBuy">التكلفة (ج)</label><input id="qcBuy" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
+      <div><label for="qcMin">حد الطلب (تنبيه النقص)</label><input id="qcMin" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
       <div><label for="qcQty">الكمية الحالية</label><input id="qcQty" type="number" min="0" step="0.001" dir="ltr" placeholder="0" autocomplete="off" /></div>
       <div style="display:flex;align-items:center;gap:8px;padding-top:22px"><input id="qcWeight" type="checkbox" style="width:20px;height:20px" /><label for="qcWeight" style="margin:0">يباع بالوزن</label></div>
       <div class="full" id="qcNewCatRow" style="display:none">
