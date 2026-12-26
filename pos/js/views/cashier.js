@@ -495,6 +495,12 @@ document.addEventListener("keydown", function(e){
      اتكتبت فيها، فالصنف ينزل في السلة على طول. الكتابة البطيئة العادية
      ما بتتلقطش عشان ما تتعارضش مع الاختصارات. */
   if(!typing && !e.ctrlKey && !e.altKey && !e.metaKey){
+    /* كتابة يدوية والتركيز بره خانة البحث: ننقل التركيز للخانة عشان
+       الحرف يظهر فيها على طول بدل ما يضيع */
+    if(/^[0-9A-Za-z\u0600-\u06FF]$/.test(e.key)){
+      var _si = $("searchInput");
+      if(_si && document.activeElement !== _si) _si.focus();
+    }
     var now = Date.now();
     if(e.key === "Enter" && _scanBuf.length >= 3 && now - _scanAt < 300){
       e.preventDefault();

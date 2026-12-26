@@ -46,6 +46,7 @@ function switchView(v){
   }
   S.view = v;
   document.body.classList.toggle("view-pos-active", v==="pos");
+  if(v==="pos") setTimeout(function(){ var si=$("searchInput"); if(si) si.focus(); }, 60);
   try{ if(window.POS && window.POS.closeDrawer) window.POS.closeDrawer(); }catch(e){}
   try{
     var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");

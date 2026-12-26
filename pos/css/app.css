@@ -1480,7 +1480,7 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 /* تخطيط السلة زي Madix: مربع كبير شمال، عدد، إجمالي أزرق، اختصارات، دفع كبير */
 .cart-count-line{display:none}
 @media (min-width:1024px){
-  body.view-pos-active .sidebar{width:176px!important}
+  body.view-pos-active .sidebar{width:76px!important}
   body.view-pos-active #view-pos .pos-layout{grid-template-columns:minmax(0,1fr) 430px!important}
   body.view-pos-active #salePane>*{order:5}
   body.view-pos-active #salePane>.cart-tabs{order:1}
@@ -1514,3 +1514,10 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .pos-icon-add svg{width:25px;height:25px}
 .search-row{align-items:flex-end}
 @media (min-width:1024px){body.view-pos-active .search-row{align-items:center}}
+
+/* إصلاح .4: السايدبار أرفع من الأصلي (84) مش أعرض، وشبكة الأصناف ليها حد أدنى ظاهر */
+@media (min-width:1024px){
+  body.view-pos-active .prod-grid{min-height:120px}
+  body.view-pos-active .search-row input{min-width:0}
+  body.view-pos-active #searchWrap{min-width:0}
+}
