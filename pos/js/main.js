@@ -23,6 +23,15 @@ document.addEventListener("keydown", function(e){
 }, true);
 import { showSetup, showStoreLogin } from "./views/setup.js";
 
+/* ساعة الشريط العلوي: شغالة وبتعد بالثواني في كل التابات */
+(function(){
+  function tick(){
+    var el = document.getElementById("topClock"); if(!el) return;
+    el.textContent = "🕐 " + new Date().toLocaleTimeString("ar-EG-u-nu-latn", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  }
+  tick(); setInterval(tick, 1000);
+})();
+
 /* ===== منع كارت «حفظ كلمة السر» / اقتراحات الدخول من كروم =====
    كروم كان بيطلّع قائمة بيانات الدخول المحفوظة (Manage passwords)
    عند التركيز في خانات البحث، لأنه بيخمّن إنها خانة اسم مستخدم.
