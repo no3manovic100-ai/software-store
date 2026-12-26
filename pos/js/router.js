@@ -6,6 +6,7 @@ import { renderCart } from "./views/cart.js";
 import { renderCats, renderProducts } from "./views/cashier.js";
 import { renderInventory } from "./views/inventory.js";
 import { renderReports } from "./views/reports.js";
+import { renderInvoicesView } from "./views/invoices.js";
 import { renderSettings } from "./views/settings.js";
 import { renderUsersView } from "./views/users.js";
 import { renderRolesView } from "./views/roles.js";
@@ -22,7 +23,7 @@ import { renderDelivery } from "./views/delivery.js";
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", invoices:"الفواتير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
 
 
 var VIEW_FEATURE = { labels:"labels", cash:"cash_expenses", delivery:"online_delivery" };
@@ -52,12 +53,13 @@ function switchView(v){
     var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");
     if(_rm && _rm.userId){ _rm.view = v; localStorage.setItem("pos_remember_v1", JSON.stringify(_rm)); }
   }catch(e){}
-  ["pos","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","promotions","customers","labels","cash","delivery","settings"].forEach(function(name){
+  ["pos","invoices","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","promotions","customers","labels","cash","delivery","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
   for(var i=0;i<btns.length;i++) btns[i].classList.toggle("active", btns[i].getAttribute("data-view")===v);
   $("viewTitle").textContent = VIEW_TITLES[v] || "";
+  if(v==="invoices") renderInvoicesView();
   if(v==="reports") renderReports();
   if(v==="inventory") renderInventory();
   if(v==="shift") renderShift();

@@ -1883,3 +1883,42 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
   .main>.topbar{margin:0 -10px 10px;height:auto;min-height:46px;padding:4px 8px;flex-wrap:wrap}
   .main>.topbar .chip{font-size:11.5px;padding:4px 8px}
 }
+
+/* ===== شاشة الفواتير + تثبيت القائمة (2026-12-26.12) ===== */
+.nav-pin{flex:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:10px;
+  background:rgba(255,255,255,.12);font-size:16px;opacity:.75}
+.nav-pin.on{opacity:1;background:var(--orange);box-shadow:0 0 0 2px rgba(255,255,255,.35) inset}
+@media (min-width:761px){
+  body.nav-pinned .app{display:flex}
+  body.nav-pinned .app>.sidebar{position:sticky;top:0;bottom:auto;transform:none!important;
+    width:264px!important;flex:none;height:100dvh;z-index:auto;box-shadow:none}
+  body.nav-pinned .main{flex:1 1 auto;min-width:0}
+  body.nav-pinned #drawerBackdrop{display:none!important}
+}
+.inv-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.inv-toolbar #invSearch{flex:1 1 240px;min-width:180px}
+.inv-toolbar select{width:auto;min-width:140px}
+.inv-custom{display:inline-flex;gap:8px;align-items:center}
+.inv-custom label{display:inline-flex;gap:6px;align-items:center;margin:0}
+.inv-custom input{width:auto}
+.inv-spacer{flex:1}
+.inv-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.inv-card{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;
+  padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.inv-card>span{color:var(--ink2);font-size:13px;font-weight:700}
+.inv-card>b{font-size:24px;font-weight:900}
+.inv-card .inv-total{color:var(--green)}
+.inv-card small{color:var(--ink2)}
+.inv-pay-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}
+.inv-pay-row b{font-weight:900}
+.inv-grand{border-top:1.5px solid var(--line);margin-top:6px;padding-top:8px;font-size:16px}
+.inv-table-card{padding:6px 10px}
+.inv-row{cursor:pointer}
+.inv-row:hover{background:var(--surface2)}
+.inv-row.sel{background:#e8eaed}
+:root[data-theme="dark"] .inv-row.sel{background:#2a2f33}
+.inv-records{text-align:start;color:var(--ink2);font-size:12.5px}
+.inv-detail{max-width:640px;width:100%}
+.inv-actions{flex-wrap:wrap}
+@media (max-width:900px){.inv-cards{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.inv-cards{grid-template-columns:1fr}}

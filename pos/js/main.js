@@ -414,6 +414,43 @@ import("./paymethods.js").then(function(PM){
   setInterval(apply, 1500);
 })();
 
+/* ===== تثبيت القائمة الجانبية (Pin) =====
+   مثبّتة: ظاهرة في كل الشاشات وباقي الشاشة يتضغط على قدها.
+   مش مثبّتة: درج بيفتح ويقفل بزر القائمة زي ما كان. الاختيار بيتفتكر. */
+(function(){
+  var KEY = "pos_nav_pinned_v1";
+  function pinned(){ try{ return localStorage.getItem(KEY) === "1"; }catch(e){ return false; } }
+  function apply(){
+    var on = pinned();
+    document.body.classList.toggle("nav-pinned", on);
+    var btn = document.getElementById("navPinBtn");
+    if(btn){ btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.title = on ? "إلغاء تثبيت القائمة الجانبية" : "تثبيت القائمة الجانبية"; }
+    if(on){
+      var side = document.querySelector(".sidebar");
+      if(side) side.classList.remove("open");
+      var bd = document.getElementById("drawerBackdrop");
+      if(bd) bd.classList.add("hidden");
+      document.body.classList.remove("drawer-open");
+    }
+  }
+  document.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("#navPinBtn") : null;
+    if(!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ localStorage.setItem(KEY, pinned() ? "0" : "1"); }catch(err){}
+    apply();
+    if(!pinned()){
+      var side = document.querySelector(".sidebar");
+      if(side) side.classList.remove("open");
+      var bd = document.getElementById("drawerBackdrop");
+      if(bd) bd.classList.add("hidden");
+      document.body.classList.remove("drawer-open");
+    }
+  }, true);
+  apply();
+})();
+
 /* ===== الهبوط على الكاشير دايماً =====
    بنمسح أي صفحة محفوظة من «تذكرني»، وبنجبر الشاشة على الكاشير بعد التحميل
    وبعد الرجوع للتطبيق، مهما كانت آخر صفحة. */

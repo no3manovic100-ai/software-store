@@ -189,10 +189,12 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
         <b id="sideStoreName">المحل</b>
         <span id="sideUserName"></span>
       </div>
+      <button type="button" id="navPinBtn" class="nav-pin" title="تثبيت القائمة الجانبية" aria-label="تثبيت القائمة الجانبية" aria-pressed="false">📌</button>
     </div>
     <div id="buildStamp" class="build-stamp" title="إصدار الكاشير"></div>
     <nav id="mainNav">
       <button class="nav-btn active" data-view="pos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 21h10M8 9h8"/></svg>الكاشير</button>
+      <button class="nav-btn" data-view="invoices" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>الفواتير</button>
       <button class="nav-btn" data-view="inventory" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المخزون</button>
       <button class="nav-btn" data-view="reports" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
       <button class="nav-btn" data-view="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>الورديات</button>
@@ -425,6 +427,47 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     </section>
 
     <!-- ===== التقارير ===== -->
+    <section id="view-invoices" class="hidden">
+      <div class="inv-toolbar">
+        <input id="invSearch" type="search" placeholder="رقم الفاتورة أو اسم العميل…" autocomplete="off" />
+        <select id="invPeriod" aria-label="الفترة">
+          <option value="today" selected>اليوم</option>
+          <option value="yesterday">أمس</option>
+          <option value="week">الأسبوع الحالي</option>
+          <option value="lastweek">الأسبوع الماضي</option>
+          <option value="month">الشهر الحالي</option>
+          <option value="lastmonth">الشهر الماضي</option>
+          <option value="year">السنة الحالية</option>
+          <option value="last7">آخر 7 أيام</option>
+          <option value="last30">آخر 30 يوم</option>
+          <option value="custom">فترة مخصصة</option>
+        </select>
+        <span id="invCustom" class="inv-custom hidden">
+          <label>من <input id="invFrom" type="date" /></label>
+          <label>إلى <input id="invTo" type="date" /></label>
+        </span>
+        <select id="invType" aria-label="النوع">
+          <option value="all" selected>الكل</option>
+          <option value="sale">فاتورة</option>
+          <option value="exchange">استبدال</option>
+          <option value="return">استرجاع</option>
+        </select>
+        <span class="inv-spacer"></span>
+        <button type="button" class="btn-ghost btn-sm" id="invExcel">Excel ⬇</button>
+        <button type="button" class="btn-ghost btn-sm" id="invCsv">CSV</button>
+        <button type="button" class="btn-ghost btn-sm" id="invPrintList">طباعة 🖨</button>
+      </div>
+      <div class="inv-cards" id="invCards"></div>
+      <div class="card inv-table-card">
+        <div class="table-wrap"><table>
+          <thead><tr><th>الرقم</th><th>التاريخ</th><th>العميل</th><th>الكاشير</th><th>أصناف</th><th>الخصم</th><th>الإجمالي</th></tr></thead>
+          <tbody id="invBody"></tbody>
+          <tfoot id="invFoot"></tfoot>
+        </table></div>
+      </div>
+      <div id="invDetail"></div>
+    </section>
+
     <section id="view-reports" class="hidden">
       <div class="grid kpis" id="reportKpis" style="margin-bottom:16px"></div>
       <div class="card" id="custRepCard" style="margin-bottom:16px">
