@@ -303,7 +303,7 @@ function renderCart(){
       +'</div>'
       +'<span class="line-total">'+fmtP(lineTotal(l)-lp.disc)+'</span>'
       +'<button class="del-line" data-act="price" data-i="'+i+'" title="تعديل سعر">✎</button>'
-      +'<button class="del-line" data-act="del" data-i="'+i+'" title="حذف">✕</button></div>';
+      +'<button class="del-line" data-act="del" data-i="'+i+'" title="حذف" aria-label="حذف الصنف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></button></div>';
   }).join("");
   $("cartEmpty").classList.toggle("hidden", S.cart.length>0);
   /* مربع تعليم فاضي جنب كل صنف للمراجعة/التجهيز: ما بيأثرش على الحساب
@@ -385,7 +385,7 @@ function renderCart(){
   var pc = $("pos2Count");
   if(pc) pc.textContent = S.cart.length ? (fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + " قطعة") : "";
   var ccl = $("cartCountLine");
-  if(ccl) ccl.textContent = fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + " قطعة";
+  if(ccl) ccl.innerHTML = '<span>' + fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + ' قطعة</span><b>' + fmtP(sub) + "</b>";
   renderCustPicker();
   updateChange();
   renderCartTabs();

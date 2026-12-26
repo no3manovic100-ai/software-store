@@ -1521,3 +1521,115 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
   body.view-pos-active .search-row input{min-width:0}
   body.view-pos-active #searchWrap{min-width:0}
 }
+
+/* ===== نسخ تخطيط وأبعاد شاشة Madix (2026-12-26.5) =====
+   شريط علوي رفيع، صف باركود/عميل، تلتين أصناف وتلت سلة شمال،
+   كله في شاشة واحدة من غير سكرول صفحة. الموبايل زي ما هو. */
+.top-store{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-bell{flex:none;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink2);display:grid;place-items:center;cursor:not-allowed;opacity:.65;padding:0}
+.top-bell svg{width:19px;height:19px;display:block}
+.pos-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.pos-head-main{flex:2 1 0;min-width:0}
+.pos-head-side{flex:1 1 0;min-width:0;position:relative}
+.pos-head .search-row{margin-bottom:0}
+.pos-head-side .toggle-btn{width:100%}
+#saleCustWrap{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.prod-text{align-items:center;text-align:center;justify-content:center}
+.prod-text .pprice{margin-top:0;background:none;padding:0}
+#checkoutBtn .pay-key{font-size:12px;font-weight:800;background:rgba(255,255,255,.22);
+  border-radius:6px;padding:2px 8px;margin-inline-start:8px;vertical-align:middle}
+@media (max-width:1023px){
+  .pos-head{flex-direction:column}
+  .pos-head-main,.pos-head-side{width:100%}
+  .top-store{display:none}
+}
+@media (min-width:1024px){
+  body.view-pos-active .main{padding:0}
+  body.view-pos-active .topbar{height:46px;padding:0 10px;margin-bottom:0;gap:8px;
+    background:var(--surface);border-bottom:1.5px solid var(--line)}
+  body.view-pos-active .topbar #viewTitle{display:none}
+  body.view-pos-active .top-store{display:block}
+  body.view-pos-active .nav-toggle{flex:none}
+  body.view-pos-active #subBanner{margin:8px 10px 0!important}
+  body.view-pos-active #view-pos{padding:8px 10px 10px}
+  body.view-pos-active .pos-head{flex:none;gap:10px;margin-bottom:8px;align-items:stretch}
+  body.view-pos-active .pos-head-main{flex:2 1 0}
+  body.view-pos-active .pos-head-side{flex:1 1 0;display:flex}
+  body.view-pos-active .pos-head-side #tgCustomer{flex:1;min-height:46px;height:46px;
+    border-radius:12px;font-size:14px}
+  body.view-pos-active #saleCustWrap{position:absolute;top:calc(100% + 6px);inset-inline:0;
+    z-index:70;box-shadow:0 16px 36px rgba(6,63,49,.20);margin-top:0!important}
+  body.view-pos-active .search-row{gap:8px;flex-wrap:nowrap}
+  body.view-pos-active .search-row input{height:46px;min-height:46px;border-radius:12px}
+  body.view-pos-active .pos-icon-btn{width:46px;height:46px;border-radius:12px}
+  body.view-pos-active #shortcutHint{display:none}
+  /* تلتين أصناف يمين / تلت سلة شمال */
+  body.view-pos-active #view-pos .pos-layout{grid-template-columns:minmax(0,2fr) minmax(320px,1fr)!important;gap:10px}
+  body.view-pos-active #view-pos .pos-layout>div:first-child>.card{padding:2px 0 0}
+  body.view-pos-active .cat-chips{margin:0 0 8px;padding:0 2px}
+  body.view-pos-active .cat-chip{min-height:32px;padding:4px 16px;font-size:13px;border-radius:9px}
+  body.view-pos-active .prod-grid{grid-template-columns:repeat(4,1fr);gap:8px;min-height:0}
+  body.view-pos-active .prod-text{min-height:88px;padding:10px 8px;gap:3px;border-radius:12px}
+  body.view-pos-active .prod-text .pname{font-size:14.5px;line-height:1.4}
+  body.view-pos-active .prod-text .pprice{font-size:15px;color:#0b63ce}
+  body.view-pos-active .prod-text .pstock{font-size:12px}
+  /* السلة: مربع كبير، عدد، إجمالي أزرق، اختصارات صفين، دفع كبير */
+  body.view-pos-active .cart-card{padding:10px;border-radius:14px;position:relative}
+  body.view-pos-active .mode-toggle{display:none}
+  body.view-pos-active .cart-tabs{padding:0 0 5px;margin:0 0 6px}
+  body.view-pos-active #salePane>.cart-lines{order:2;border:1.5px solid var(--line);
+    border-radius:12px;background:var(--surface);padding:6px;gap:5px}
+  body.view-pos-active .cthumb{display:none}
+  body.view-pos-active .cart-line{padding:6px 8px;gap:6px;border-radius:9px;background:var(--surface2)}
+  body.view-pos-active .cart-line .nm{font-size:13.5px;line-height:1.35}
+  body.view-pos-active .cart-line .meta{display:block;font-size:11.5px;color:var(--ink2)}
+  body.view-pos-active .qty-ctrl button{width:26px;height:26px;min-height:26px;font-size:14px}
+  body.view-pos-active .line-total{min-width:62px;font-size:13.5px}
+  body.view-pos-active .del-line{width:26px;min-height:26px;padding:2px;font-size:13px}
+  body.view-pos-active #cartEmpty{order:3;padding:8px}
+  body.view-pos-active #salePane>.cart-count-line{order:4;display:flex;justify-content:space-between;
+    font-size:12.5px;padding:2px 2px 0}
+  body.view-pos-active .panel-toggles,body.view-pos-active #tgPay,
+  body.view-pos-active #clearCartBtn{display:none}
+  body.view-pos-active #salePane>.totals{order:5;border-top:none;padding-top:4px}
+  body.view-pos-active .totals .row:not(.grand){display:none!important}
+  body.view-pos-active .cart-card .totals .grand{background:linear-gradient(135deg,#0b63ce,#084a9e);
+    color:#fff;border-radius:10px;padding:10px 14px;font-size:16px;margin-top:2px}
+  body.view-pos-active .totals .grand span:last-child{font-size:27px;color:#fff}
+  body.view-pos-active #salePane>.fn-bar{order:6;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  body.view-pos-active .fn-bar button{flex-direction:row;justify-content:center;gap:5px;
+    padding:8px 2px;font-size:12.5px;border-radius:9px;min-height:36px}
+  body.view-pos-active .fn-bar button small{font-size:10.5px}
+  body.view-pos-active #salePane>#checkoutBtn{order:7;height:56px;min-height:56px;margin-top:8px!important;
+    background:linear-gradient(135deg,#0b63ce,#084a9e);border-radius:11px;font-size:20px}
+  /* الخصم/الدفع/النقاط: بانل عائم فوق السلة عشان التخطيط ما يتكسرش */
+  body.view-pos-active #discountBlock,body.view-pos-active #payBlock,
+  body.view-pos-active #pointsFields{position:absolute;inset-inline:10px;bottom:196px;z-index:65;
+    background:var(--surface);border:1.5px solid var(--line);border-radius:14px;
+    padding:12px;box-shadow:0 16px 36px rgba(6,63,49,.22);max-height:52%;overflow-y:auto}
+  body.view-pos-active #discountBlock.hidden,body.view-pos-active #payBlock.hidden,
+  body.view-pos-active #pointsFields.hidden{display:none}
+}
+@media (min-width:1024px) and (max-height:760px){
+  body.view-pos-active .prod-text{min-height:74px}
+  body.view-pos-active #salePane>#checkoutBtn{height:50px;min-height:50px}
+  body.view-pos-active #discountBlock,body.view-pos-active #payBlock,
+  body.view-pos-active #pointsFields{bottom:178px}
+}
+
+/* سطر السلة زي Madix والأصناف مضافة (2026-12-26.5) */
+.del-line svg{width:16px;height:16px;display:block;margin:auto}
+@media (min-width:1024px){
+  body.view-pos-active .cart-line{display:grid;align-items:center;column-gap:8px;row-gap:4px;
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-areas:"check nm total total" "check qty price del"}
+  body.view-pos-active .cart-line .line-check{grid-area:check;align-self:start;margin-top:2px}
+  body.view-pos-active .cart-line .nm{grid-area:nm;min-width:0}
+  body.view-pos-active .cart-line .qty-ctrl{grid-area:qty;justify-self:start}
+  body.view-pos-active .cart-line .line-total{grid-area:total;justify-self:end;font-size:14.5px}
+  body.view-pos-active .cart-line .del-line[data-act="price"]{grid-area:price;justify-self:end}
+  body.view-pos-active .cart-line .del-line[data-act="del"]{grid-area:del;justify-self:end}
+  body.view-pos-active .totals .row:not(.grand):not(#rowDisc){display:none!important}
+  body.view-pos-active #rowDisc{font-size:13px;padding:0 2px}
+}

@@ -221,9 +221,11 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <button type="button" class="nav-toggle" id="navToggle" aria-label="إظهار/إخفاء القائمة الجانبية" title="إظهار/إخفاء القائمة الجانبية">
         <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
+      <b id="topStoreName" class="top-store"></b>
       <h2 id="viewTitle">الكاشير</h2>
       <div class="spacer"></div>
       <select id="branchSel" class="chip hidden" style="border:none;cursor:pointer" title="الفرع" autocomplete="off"></select>
+      <button type="button" class="top-bell" id="notifyBtn" disabled title="التنبيهات — قريبًا" aria-label="التنبيهات (قريبًا)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg></button>
       <button type="button" class="chip" id="syncChip" style="cursor:pointer;border:none">محلي</button>
       <span class="chip" id="shiftChip">الوردية: مقفولة</span>
       <span class="chip" id="userChip"></span>
@@ -234,14 +236,29 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     <section id="view-pos">
       <div id="shiftBanner" class="hidden"></div>
       <div id="syncBanner" class="hidden"></div>
-      <div class="pos-layout">
-        <div>
-          <div class="card" style="margin-bottom:16px">
+      <div class="pos-head">
+        <div class="pos-head-main">
             <div class="search-row">
               <div class="grow" id="searchWrap"><label for="searchInput">بحث بالاسم أو الباركود</label><input id="searchInput" placeholder="امسح الباركود أو اكتب جزء من اسم الصنف…" autocomplete="off" type="search" name="q-searchinput" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
               <button type="button" class="pos-icon-btn" id="lookupBtn" title="بحث عن منتج من غير ما يضاف للفاتورة" aria-label="بحث عن منتج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
               <button type="button" class="pos-icon-btn pos-icon-add" id="quickAddBtn" title="منتج جديد — إضافة سريعة" aria-label="منتج جديد إضافة سريعة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
             </div>
+        </div>
+        <div class="pos-head-side">
+              <button type="button" class="toggle-btn" id="tgCustomer">👤 العميل: بدون عميل</button>
+            <div id="saleCustWrap" class="hidden" style="margin-top:8px">
+              <label for="saleCustomer">العميل (آجل / نقاط)</label>
+              <div class="invoice-pick">
+                <div class="grow"><select id="saleCustomer" autocomplete="off"><option value="">— بدون عميل —</option></select></div>
+                <button type="button" class="btn-ghost btn-sm" id="saleCustNew">+ عميل</button>
+              </div>
+              <div id="saleCustInfo" class="mini" style="margin-top:4px"></div>
+            </div>
+        </div>
+      </div>
+      <div class="pos-layout">
+        <div>
+          <div class="card" style="margin-bottom:16px">
             <div class="cat-chips" id="catChips"></div>
             <div class="prod-grid" id="prodGrid"></div>
             <div id="noProd" class="empty-note hidden">مفيش أصناف مطابقة للبحث.</div>
@@ -263,7 +280,6 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             <div id="cartCountLine" class="cart-count-line">0 صنف · 0 قطعة</div>
             <div class="panel-toggles">
               <button type="button" class="toggle-btn" id="tgDiscount" data-perm="discount">🏷️ الخصم: بدون خصم</button>
-              <button type="button" class="toggle-btn" id="tgCustomer">👤 العميل: بدون عميل</button>
             </div>
             <div class="form-grid hidden" id="discountBlock" style="margin-top:8px" data-perm="discount">
               <div><label for="discType">نوع الخصم</label><select id="discType" autocomplete="off"><option value="amount">مبلغ (ج)</option><option value="percent">نسبة %</option></select></div>
@@ -275,14 +291,6 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
               <div class="row" id="rowAfter" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
               <div class="row" id="rowVat"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
-            </div>
-            <div id="saleCustWrap" class="hidden" style="margin-top:8px">
-              <label for="saleCustomer">العميل (آجل / نقاط)</label>
-              <div class="invoice-pick">
-                <div class="grow"><select id="saleCustomer" autocomplete="off"><option value="">— بدون عميل —</option></select></div>
-                <button type="button" class="btn-ghost btn-sm" id="saleCustNew">+ عميل</button>
-              </div>
-              <div id="saleCustInfo" class="mini" style="margin-top:4px"></div>
             </div>
             <div class="form-grid hidden" id="pointsFields" style="margin-top:8px">
               <div><label for="pointsUse">نقاط مستخدمة</label><input id="pointsUse" type="number" min="0" step="1" dir="ltr" placeholder="٠" autocomplete="off" /></div>
@@ -306,19 +314,22 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
               <div><label for="splitCredit">آجل (على العميل)</label><input id="splitCredit" class="split-in" data-m="credit" type="number" min="0" step="0.5" dir="ltr" placeholder="٠" autocomplete="off" /></div>
             </div>
             <div id="splitInfo" class="mini hidden" style="margin-bottom:8px"></div>
-            </div>
             <div class="form-grid" id="cashFields">
               <div><label for="paidInput">المبلغ المدفوع</label><input id="paidInput" type="number" min="0" step="0.5" placeholder="٠" autocomplete="off" /></div>
               <div><label>الباقي للعميل</label><input id="changeOut" readonly value="٠٫٠٠ ج" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
             </div>
-            <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
+            </div>
+            <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px" title="إتمام وطباعة الفاتورة">الدفع <small class="pay-key">F9</small></button>
             <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
             <div class="fn-bar">
               <button type="button" data-fn="discount">خصم<small>F3</small></button>
               <button type="button" data-fn="customer">عميل<small>F6</small></button>
               <button type="button" data-fn="qty">كمية<small>F5</small></button>
               <button type="button" data-fn="del">حذف سطر<small>F8</small></button>
-              <button type="button" data-fn="pay">إتمام<small>F9</small></button>
+              <button type="button" data-fn="return">مرتجع<small>F7</small></button>
+              <button type="button" data-fn="exchange">استبدال</button>
+              <button type="button" data-fn="paymethod">طريقة الدفع</button>
+              <button type="button" data-fn="clear">تفريغ</button>
             </div>
           </div>
 

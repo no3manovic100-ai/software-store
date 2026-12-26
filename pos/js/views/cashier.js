@@ -80,15 +80,11 @@ function renderProducts(){
         +'<span class="pprice2">'+fmtP(p.sell_price)+'</span>'
         +'<span class="pstock2'+(low?" low":"")+'">'+qtyLabel(p.stock_milli||0, p.unit)+'</span></button>';
     }
-    var th = prodThumb(p.name);
-    return '<button class="prod'+(out?" out":"")+'" data-pid="'+esc(p.id)+'">'
-      +(p.image_url
-        ? '<span class="pthumb" style="background:'+th.bg+'"><img src="'+esc(p.image_url)+'" alt="" loading="lazy" onerror="this.remove()"></span>'
-          +'<span class="pstock-line'+(low?" low":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span>'
-        : '<span class="pthumb pthumb-qty'+(low?" low":"")+'" style="background:'+th.bg+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span>')
+    /* كارت نصي مضغوط زي Madix: اسم / سعر / متوفر — من غير صورة في الكاشير */
+    return '<button class="prod prod-text'+(out?" out":"")+'" data-pid="'+esc(p.id)+'">'
       +'<span class="pname">'+esc(p.name)+'</span>'
-      +'<span class="punit">'+esc(unitLabel(p.unit))+'</span>'
-      +'<span class="prow"><span class="pprice">'+fmtP(p.sell_price)+'</span><span class="padd" aria-hidden="true">+</span></span></button>';
+      +'<span class="pprice">'+fmtP(p.sell_price)+'</span>'
+      +'<span class="pstock'+(low?" low":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span></button>';
   }, { state:prodPage, pageSize:PROD_PAGE, moreTag:"div", unit:"صنف", repaint:renderProducts,
        after:function(){
          var bs = document.querySelectorAll(".prod");
@@ -301,15 +297,22 @@ for(var si=0;si<splitIns.length;si++) splitIns[si].addEventListener("input", fun
     cnt.id = "pos2Count"; cnt.className = "pos2-count";
     grand.insertBefore(cnt, grand.lastElementChild);
   }
-  var wrap = $("searchWrap");
-  if(wrap && !$("camScanBtn")){
+  var srow = document.querySelector(".search-row");
+  if(srow && !$("camScanBtn")){
     var b = document.createElement("button");
-    b.type = "button"; b.id = "camScanBtn"; b.className = "btn-ghost btn-sm";
-    b.style.cssText = "margin-top:6px;width:100%";
-    b.textContent = "📷 مسح بالكاميرا";
+    b.type = "button"; b.id = "camScanBtn"; b.className = "pos-icon-btn";
+    b.title = "مسح بالكاميرا"; b.setAttribute("aria-label", "مسح بالكاميرا");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.2"/></svg>';
     if(!featureOn("camera_barcode")) b.classList.add("hidden");
     b.addEventListener("click", openCamScan);
-    wrap.appendChild(b);
+    srow.appendChild(b);
+  }
+  /* اسم المحل في الشريط العلوي جنب زرار القايمة، بيتبع اسم المحل في السايدبار */
+  var topStore = $("topStoreName"), sideStore = $("sideStoreName");
+  if(topStore && sideStore){
+    var syncTopStore = function(){ topStore.textContent = sideStore.textContent || ""; };
+    syncTopStore();
+    try{ new MutationObserver(syncTopStore).observe(sideStore, { childList:true, characterData:true, subtree:true }); }catch(e){}
   }
   var row = document.querySelector(".search-row");
   if(row && row.parentNode && !$("shortcutHint")){
@@ -472,6 +475,9 @@ document.addEventListener("keydown", function(e){
     return;
   }
   if(modalOpen) return;
+  if(e.key === "F7"){
+    e.preventDefault(); var mr = $("modeReturn"); if(mr) mr.click(); return;
+  }
   if(e.key === "F5"){
     e.preventDefault();
     openQtyEditor();
@@ -565,6 +571,10 @@ function renderLookup(){
     else if(fn==="qty") openQtyEditor();
     else if(fn==="del"){ var r=deleteSelectedLine(); toast(r ? "اتمسح من السلة: "+r.name : "السلة فاضية — مفيش صنف متعلّم عليه يتمسح."); }
     else if(fn==="pay"){ var c=$("checkoutBtn"); if(c) c.click(); }
+    else if(fn==="return"){ var r2=$("modeReturn"); if(r2) r2.click(); }
+    else if(fn==="exchange"){ var x=$("modeExchange"); if(x) x.click(); }
+    else if(fn==="paymethod"){ var pm=$("tgPay"); if(pm) pm.click(); }
+    else if(fn==="clear"){ var cl=$("clearCartBtn"); if(cl) cl.click(); }
   });
 })();
 
