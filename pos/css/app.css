@@ -1506,3 +1506,11 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
   body.view-pos-active .pos2-count{display:none!important}
   body.view-pos-active .fn-bar button{padding:8px 2px;font-size:13.5px}
 }
+
+/* زرارا البحث والإضافة السريعة: أيقونات نضيفة بمحاذاة خانة الباركود */
+.pos-icon-btn{display:grid;place-items:center;padding:0;line-height:1;color:var(--green)}
+.pos-icon-btn svg{width:23px;height:23px;display:block}
+.pos-icon-add{color:#fff}
+.pos-icon-add svg{width:25px;height:25px}
+.search-row{align-items:flex-end}
+@media (min-width:1024px){body.view-pos-active .search-row{align-items:center}}
