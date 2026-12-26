@@ -380,12 +380,12 @@ function renderCart(){
   if($("rowDisc")) $("rowDisc").style.display = showRows ? "" : "none";
   if($("rowAfter")) $("rowAfter").style.display = showRows ? "" : "none";
   if($("rowVat")) $("rowVat").style.display = tot.vat > 0 ? "" : "none";
+  var qtyMilli = 0;
+  S.cart.forEach(function(l){ qtyMilli += (l.milli||0); });
   var pc = $("pos2Count");
-  if(pc){
-    var qtyMilli = 0;
-    S.cart.forEach(function(l){ qtyMilli += (l.milli||0); });
-    pc.textContent = S.cart.length ? (fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + " قطعة") : "";
-  }
+  if(pc) pc.textContent = S.cart.length ? (fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + " قطعة") : "";
+  var ccl = $("cartCountLine");
+  if(ccl) ccl.textContent = fmtN(S.cart.length) + " صنف · " + fmtN(qtyMilli/1000) + " قطعة";
   renderCustPicker();
   updateChange();
   renderCartTabs();

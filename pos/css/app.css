@@ -1367,3 +1367,142 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .lookup-row .lk-stock{font-weight:800;min-width:70px;text-align:left}
 .lookup-row .lk-stock.out{color:var(--red)}
 @media (max-width:760px){.search-row{flex-direction:row}.pos-icon-btn{width:52px;height:52px}.fn-bar{grid-template-columns:repeat(5,1fr)}}
+
+/* ===== كاشير مضغوط في شاشة واحدة (2026-12-26.2) =====
+   على اللاب/الديسكتوب: الصفحة نفسها ما بتسكرولش خالص، والسلة
+   ظاهرة طول الوقت بإجماليها وزرار الإتمام. السكرول جوه سطور
+   السلة وشبكة الأصناف بس لو كتروا. الموبايل زي ما هو. */
+@media (min-width:1024px){
+  body.view-pos-active{height:100dvh;overflow:hidden}
+  body.view-pos-active .app{height:100dvh;min-height:0;overflow:hidden}
+  body.view-pos-active .main{display:flex;flex-direction:column;height:100dvh;min-height:0;
+    overflow:hidden;padding:10px 14px}
+  body.view-pos-active .topbar{flex:none;margin-bottom:8px;flex-wrap:nowrap}
+  body.view-pos-active .topbar h2{font-size:20px}
+  body.view-pos-active .chip{padding:5px 12px;font-size:12.5px;white-space:nowrap}
+  body.view-pos-active #subBanner{flex:none;margin-bottom:8px!important}
+  body.view-pos-active #view-pos{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body.view-pos-active #shiftBanner,body.view-pos-active #syncBanner{flex:none}
+  body.view-pos-active #shiftBanner:not(:empty),body.view-pos-active #syncBanner:not(:empty){margin-bottom:8px}
+  body.view-pos-active #view-pos .pos-layout{flex:1 1 auto;min-height:0;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) 400px!important;gap:12px}
+  body.view-pos-active #view-pos .pos-layout>div:first-child{min-height:0;display:flex}
+  body.view-pos-active #view-pos .pos-layout>div:first-child>.card{flex:1;min-height:0;
+    display:flex;flex-direction:column;margin-bottom:0!important;padding:10px 12px}
+  body.pos2.view-pos-active #view-pos .pos-layout>div:first-child>.card{padding:10px 12px}
+  /* بحث مضغوط */
+  body.view-pos-active .search-row{flex:none;align-items:center;gap:8px;margin-bottom:2px}
+  body.view-pos-active .search-row label{display:none}
+  body.view-pos-active .search-row input{min-height:46px;height:46px;font-size:16px;padding:9px 14px}
+  body.view-pos-active .pos-icon-btn{width:46px;height:46px;border-radius:13px;font-size:20px}
+  body.view-pos-active .pos-icon-add{font-size:26px}
+  body.view-pos-active #camScanBtn{min-height:46px}
+  body.view-pos-active #shortcutHint{flex:none;margin:2px 2px 4px;font-size:11.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.view-pos-active .cat-chips{flex:none;margin:2px 0 8px;padding:2px}
+  body.view-pos-active .cat-chip{min-height:34px;padding:5px 14px;font-size:13px}
+  /* شبكة الأصناف تسكرول جواها بس */
+  body.view-pos-active .prod-grid{flex:1 1 auto;min-height:0;overflow-y:auto;
+    grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px;align-content:start;
+    padding-inline-end:2px;overscroll-behavior:contain}
+  body.view-pos-active .prod{padding:8px;border-radius:14px}
+  body.view-pos-active .pthumb{height:52px;border-radius:10px;margin-bottom:7px;font-size:20px}
+  body.view-pos-active .prod .pname{font-size:13.5px;line-height:1.35;margin-bottom:2px}
+  body.view-pos-active .prod .punit{font-size:11.5px;margin-bottom:6px}
+  body.view-pos-active .prod .pprice{padding:4px 9px;font-size:13.5px}
+  body.view-pos-active .prod .padd{width:32px;height:32px;border-radius:9px;font-size:19px}
+  body.view-pos-active .prod2{min-height:92px;padding:9px 7px;gap:6px}
+  body.view-pos-active .prod2 .pname{font-size:13.5px}
+  body.view-pos-active .prod2 .pprice2{font-size:16px;padding:5px 4px}
+  body.view-pos-active .prod2 .pstock2{font-size:11.5px}
+  body.view-pos-active #noProd{flex:none;padding:14px}
+  /* السلة ثابتة ظاهرة طول الوقت */
+  body.view-pos-active .cart-card{position:static;top:auto;height:100%;max-height:none;
+    min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:12px 14px}
+  body.view-pos-active .mode-toggle{flex:none;margin-bottom:8px;padding:4px}
+  body.view-pos-active .mode-toggle button{min-height:38px;font-size:13.5px;padding:6px}
+  body.view-pos-active #salePane{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  body.view-pos-active #salePane>h3,body.view-pos-active #returnPane>h3{display:none}
+  body.view-pos-active .cart-tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;
+    padding:0 0 5px;margin:0 0 5px}
+  body.view-pos-active .cart-tab{padding:4px 9px;min-width:84px}
+  body.view-pos-active .cart-lines{flex:1 1 auto;min-height:48px;max-height:none;
+    overflow-y:auto;gap:6px;margin-bottom:6px;overscroll-behavior:contain}
+  body.view-pos-active .cart-line{padding:7px 9px;gap:7px;border-radius:12px}
+  body.view-pos-active .cthumb{width:36px;height:36px;border-radius:10px;font-size:15px}
+  body.view-pos-active .cart-line .nm{font-size:13.5px}
+  body.view-pos-active .cart-line .meta{font-size:11.5px}
+  body.view-pos-active .qty-ctrl button{width:30px;height:30px;min-height:30px;font-size:15px}
+  body.view-pos-active .qty-in{width:52px;max-width:52px;min-height:32px}
+  body.view-pos-active .del-line{width:34px;min-height:34px}
+  body.view-pos-active .cart-line .line-check{width:19px;height:19px}
+  body.view-pos-active #cartEmpty{flex:none;padding:10px;margin-bottom:4px}
+  body.view-pos-active .panel-toggles{flex:none;gap:6px;margin-top:2px}
+  body.view-pos-active .toggle-btn{flex:1 1 120px;min-height:38px;font-size:13px;padding:6px 10px}
+  body.view-pos-active #discountBlock,body.view-pos-active #saleCustWrap,
+  body.view-pos-active #pointsFields,body.view-pos-active #payBlock{flex:none}
+  body.view-pos-active .form-grid{gap:6px}
+  body.view-pos-active #salePane label{font-size:12px;margin-bottom:3px}
+  body.view-pos-active #salePane input,body.view-pos-active #salePane select{min-height:38px;padding:7px 10px}
+  body.view-pos-active .totals{flex:none;padding-top:7px;gap:3px;font-size:13px}
+  body.view-pos-active .cart-card .totals .grand{padding:9px 14px;font-size:16px;margin-top:5px}
+  body.view-pos-active .totals .grand span:last-child{font-size:25px}
+  body.view-pos-active #tgPay{margin-top:7px!important}
+  body.view-pos-active .pay-methods{gap:6px;margin:7px 0}
+  body.view-pos-active .pay-btn{min-height:40px;font-size:13px;padding:6px 4px}
+  body.view-pos-active #splitToggle{margin-bottom:6px!important}
+  body.view-pos-active #cashFields{margin-top:7px}
+  body.view-pos-active #checkoutBtn{flex:none;height:54px;min-height:54px;font-size:18px;
+    margin-top:8px!important;border-radius:15px}
+  body.view-pos-active #clearCartBtn{flex:none;min-height:34px;margin-top:6px!important;padding:4px}
+  body.view-pos-active .fn-bar{flex:none;gap:6px;margin-top:7px}
+  body.view-pos-active .fn-bar button{padding:6px 2px;font-size:12.5px;border-radius:11px}
+  /* مرتجع/استبدال: سكرول جوه البانل بس */
+  body.view-pos-active #returnPane{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  body.view-pos-active #exchangePane{flex:none;max-height:46%;overflow-y:auto;
+    overscroll-behavior:contain;margin-top:10px}
+}
+@media (min-width:1024px) and (max-height:760px){
+  body.view-pos-active .topbar{margin-bottom:5px}
+  body.view-pos-active .topbar h2{font-size:17px}
+  body.view-pos-active .search-row input{min-height:42px;height:42px}
+  body.view-pos-active .pos-icon-btn{width:42px;height:42px}
+  body.view-pos-active #shortcutHint{display:none}
+  body.view-pos-active .cat-chip{min-height:30px;padding:3px 12px}
+  body.view-pos-active .pthumb{height:42px}
+  body.view-pos-active .mode-toggle button{min-height:34px}
+  body.view-pos-active .toggle-btn{min-height:34px}
+  body.view-pos-active #checkoutBtn{height:48px;min-height:48px;font-size:16.5px}
+  body.view-pos-active .cart-card .totals .grand{padding:7px 12px}
+  body.view-pos-active .totals .grand span:last-child{font-size:22px}
+}
+
+/* تخطيط السلة زي Madix: مربع كبير شمال، عدد، إجمالي أزرق، اختصارات، دفع كبير */
+.cart-count-line{display:none}
+@media (min-width:1024px){
+  body.view-pos-active .sidebar{width:176px!important}
+  body.view-pos-active #view-pos .pos-layout{grid-template-columns:minmax(0,1fr) 430px!important}
+  body.view-pos-active #salePane>*{order:5}
+  body.view-pos-active #salePane>.cart-tabs{order:1}
+  body.view-pos-active #salePane>.cart-lines{order:2;border:1.5px solid var(--line);
+    border-radius:14px;background:var(--surface2);padding:8px}
+  body.view-pos-active #salePane>#cartEmpty{order:3}
+  body.view-pos-active #salePane>.cart-count-line{order:4;display:block;flex:none;
+    font-size:12.5px;font-weight:700;color:var(--ink2);padding:1px 4px 0}
+  body.view-pos-active #salePane>.panel-toggles{order:5}
+  body.view-pos-active #salePane>#discountBlock{order:6}
+  body.view-pos-active #salePane>#saleCustWrap{order:7}
+  body.view-pos-active #salePane>#pointsFields{order:8}
+  body.view-pos-active #salePane>#tgPay{order:9}
+  body.view-pos-active #salePane>#payBlock{order:10}
+  body.view-pos-active #salePane>#cashFields{order:11}
+  body.view-pos-active #salePane>.totals{order:12}
+  body.view-pos-active #salePane>.fn-bar{order:13}
+  body.view-pos-active #salePane>#checkoutBtn{order:14;height:58px;min-height:58px;font-size:20px}
+  body.view-pos-active #salePane>#clearCartBtn{order:15}
+  body.view-pos-active .cart-card .totals .grand{background:linear-gradient(135deg,#0b63ce,#084a9e);
+    color:#fff;border:none;border-radius:12px;padding:11px 16px;font-size:17px}
+  body.view-pos-active .totals .grand span:last-child{color:#fff;font-size:28px}
+  body.view-pos-active .pos2-count{display:none!important}
+  body.view-pos-active .fn-bar button{padding:8px 2px;font-size:13.5px}
+}
