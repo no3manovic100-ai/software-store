@@ -841,7 +841,7 @@ async function renderShiftHome(list, t){
   var moves = sh ? await drawerMovements() : [];
   host.innerHTML =
     '<div class="inv-cards shift-cards">'
-    + '<div class="inv-card"><span>رقم الوردية</span><b dir="ltr">'+esc(shiftNumber(sh))+'</b>'
+    + '<div class="inv-card"><span>رقم الوردية</span><b dir="ltr">'+esc(await shiftNumber(sh))+'</b>'
     + '<small>'+(sh ? "بدأت " + esc(dateTimeStr(sh.opened_at)) : "مفيش وردية مفتوحة")+'</small></div>'
     + '<div class="inv-card"><span>الموظف</span><b>'+esc(sh ? (sh.cashier_name || "—") : "—")+'</b></div>'
     + '<div class="inv-card"><span>المبيعات</span><b class="inv-total">'+fmtP(t.net)+'</b>'
