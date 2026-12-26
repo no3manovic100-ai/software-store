@@ -1854,3 +1854,32 @@ body.view-pos-active .main>.topbar{margin-bottom:8px}
   .main>.topbar h2{font-size:17px}
   .main>.topbar .chip{font-size:11.5px;padding:4px 8px}
 }
+
+/* ===== ملاحظات محمد مجمعة (2026-12-26.11) =====
+   كروت الأصناف 5 في الصف، السعر في نص الكارت بلون الثيم،
+   والشريط العلوي في كل الصفحات زي شاشة الكاشير بالظبط:
+   في أول الصفحة من فوق خالص، من غير فراغات حواليه، وبنفس الحجم. */
+@media (min-width:1024px){
+  body.view-pos-active .prod-grid{grid-template-columns:repeat(5,1fr);gap:7px}
+  body.view-pos-active .prod-text{min-height:80px;padding:8px 6px}
+  body.view-pos-active .prod-text .pname{font-size:13.5px}
+}
+.prod-text{align-items:center;justify-content:center;text-align:center}
+.prod-text .pprice{align-self:center;text-align:center;margin-inline:auto;
+  color:var(--green);font-weight:900}
+body.view-pos-active .prod-text .pprice{color:var(--green)}
+/* الشريط العلوي: نسخة شاشة الكاشير على كل الصفحات */
+.main{padding-top:0}
+.main>.topbar{position:sticky;top:0;z-index:95;height:46px;min-height:46px;
+  padding:0 10px;margin:0 -22px 12px;border:none;border-bottom:1.5px solid var(--line);
+  border-radius:0;box-shadow:none;background:var(--surface);
+  display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+.main>.topbar #viewTitle{display:none}
+body.view-pos-active .main>.topbar{margin:0 0 0}
+@media (max-width:1023px){
+  .main>.topbar{margin:0 -12px 10px}
+}
+@media (max-width:760px){
+  .main>.topbar{margin:0 -10px 10px;height:auto;min-height:46px;padding:4px 8px;flex-wrap:wrap}
+  .main>.topbar .chip{font-size:11.5px;padding:4px 8px}
+}
