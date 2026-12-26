@@ -48,7 +48,7 @@ begin
          where si.store_id = v_store and si.product_id = p_product_id and not s.void
            and not exists (select 1 from public.stock_moves sm2
                             where sm2.store_id = v_store and sm2.product_id = p_product_id
-                              and sm2.kind in ('sale','return') and sm2.ref_id = s.id)
+                              and sm2.kind in ('sale','return') and sm2.ref_id = s.id::text)
         order by created_at desc limit 300
       ) x), '[]'::jsonb),
     'prices', coalesce((

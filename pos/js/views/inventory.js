@@ -286,8 +286,11 @@ async function openProductCard(p){
       x.classList.toggle("hidden", x.getAttribute("data-pane") !== String(i));
     });
     ov.querySelectorAll(".pc-tab").forEach(function(x){
-      x.style.fontWeight = x.getAttribute("data-tab") === String(i) ? "800" : "";
-      x.style.borderBottom = x.getAttribute("data-tab") === String(i) ? "2px solid var(--green,#1a7f4b)" : "";
+      var on = x.getAttribute("data-tab") === String(i);
+      x.style.fontWeight = on ? "800" : "";
+      x.style.border = on ? "2px solid var(--green,#1a7f4b)" : "";
+      x.style.background = on ? "var(--green,#1a7f4b)" : "";
+      x.style.color = on ? "#fff" : "";
     });
   }
   ov.querySelectorAll(".pc-tab").forEach(function(b){
@@ -345,9 +348,12 @@ async function openProductCard(p){
         : '<div class="empty-note">مفيش حركات مسجلة على الصنف ده لسه.</div>';
       var prices = (data && data.prices) || [];
       ov.querySelector('[data-pane="3"]').innerHTML = prices.length
-        ? '<div class="table-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th>التاريخ</th><th>بيان التغيير</th><th>مين عدّله</th></tr></thead><tbody>'
+        ? '<div class="table-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th>التاريخ</th><th>السعر قبل</th><th>السعر بعد</th><th>بيان التغيير</th><th>مين عدّله</th></tr></thead><tbody>'
           + prices.map(function(x){
-              return '<tr><td>'+esc(String(x.at).slice(0,16).replace("T"," "))+'</td><td>'+esc(x.details)+'</td><td>'+esc(x.user_name || "—")+'</td></tr>';
+              var m = /بيع\s+([0-9.]+)\s*←\s*([0-9.]+)/.exec(x.details || "");
+              return '<tr><td>'+esc(String(x.at).slice(0,16).replace("T"," "))+'</td>'
+                + '<td>'+(m ? esc(m[1]) + ' ج' : "—")+'</td><td><b>'+(m ? esc(m[2]) + ' ج' : "—")+'</b></td>'
+                + '<td>'+esc(x.details)+'</td><td>'+esc(x.user_name || "—")+'</td></tr>';
             }).join("") + '</tbody></table></div>'
         : '<div class="empty-note">السعر الحالي ' + fmtP(p.sell_price) + ' — مفيش تعديلات سعر مسجلة لسه.</div>';
     }catch(e){
