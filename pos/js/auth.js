@@ -35,9 +35,9 @@ async function startSession(){
   S.cart = []; S.ret = null; S.retSel = {}; S.ex = null; S.pay="cash"; S.split=false; S.cat="الكل";
   ["bootScreen","setupScreen","storeLogin","userLogin","recoverScreen","lockScreen"].forEach(function(id){ var el=$(id); if(el) el.classList.add("hidden"); });
   $("app").classList.remove("hidden");
-  $("sideStoreName").textContent = S.store.name; paintStoreLogo();
+  $("sideStoreName").textContent = S.store.name; if($("topStoreName")) $("topStoreName").textContent = S.store.name; paintStoreLogo();
   $("sideUserName").textContent = S.user.name + " · " + (S.user.role==="manager"?"مدير المحل":"كاشير");
-  $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)");
+  $("userChip").textContent = "👤 " + S.user.name + (S.user.role==="manager"?" (مدير)":" (كاشير)") + (S.store.code ? " · " + S.store.code : "");
   /* التطبيق ظاهر خلاص بالبيانات المحفوظة: أي نداء سيرفر هنا بسقف زمني
      عشان شبكة بطيئة أو سيرفر واقع مايسيبش الشاشة فاضية */
   /* الأصناف والصلاحيات بالتوازي ومن غير سقف ٦ ثواني: طلب الأصناف نفسه
@@ -66,7 +66,7 @@ async function startSession(){
   if(isCloud() && S.sbToken && S.store && S.store.vat_bp === undefined){
     try {
       var _st = await withTimeout(sbRpc("pos_store_get", { p_token:S.sbToken }), 5000);
-      if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; paintStoreLogo(); }
+      if(_st && _st.id){ S.store = Object.assign({}, S.store, _st); $("sideStoreName").textContent = S.store.name; if($("topStoreName")) $("topStoreName").textContent = S.store.name; paintStoreLogo(); }
     } catch(e){ console.error("[auth:startSession:refresh-store-row]", e); }
   }
   applyPermUI();
@@ -93,7 +93,7 @@ async function refreshBranchUI(){
   if(!bs.length){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   /* الفرع المحفوظ ممكن يكون اتمسح أو اتغير: نرجع لفرع أول نظيف بدل شاشة فاضية */
   if(S.store && !bs.some(function(b){ return b.id === S.store.id; })){
-    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; paintStoreLogo(); } catch(e){ console.error("[auth:refreshBranchUI:auto-switch-branch]", e); toast("الفرع المحفوظ مش متاح، ومش قادر أنقلك لفرع تاني — اختار الفرع يدوي."); }
+    try { await switchBranch(bs[0].id); rememberStore(); $("sideStoreName").textContent = S.store.name; if($("topStoreName")) $("topStoreName").textContent = S.store.name; paintStoreLogo(); } catch(e){ console.error("[auth:refreshBranchUI:auto-switch-branch]", e); toast("الفرع المحفوظ مش متاح، ومش قادر أنقلك لفرع تاني — اختار الفرع يدوي."); }
   }
   if(bs.length < 2){ sel.classList.add("hidden"); sel.innerHTML = ""; return; }
   sel.innerHTML = bs.map(function(b){ return '<option value="'+b.id+'"'+(b.is_current?" selected":"")+'>'+esc(b.name)+'</option>'; }).join("");
@@ -110,7 +110,7 @@ function wireBranchSwitch(){
       S.cart = []; S.ret = null; S.retSel = {}; S.ex = null;
       await switchBranch(id);
       rememberStore();
-      $("sideStoreName").textContent = S.store.name; paintStoreLogo();
+      $("sideStoreName").textContent = S.store.name; if($("topStoreName")) $("topStoreName").textContent = S.store.name; paintStoreLogo();
       switchView("pos");
       focusBarcode();
       toast("اتحوّل للفرع: " + S.store.name);

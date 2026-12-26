@@ -139,6 +139,7 @@ async function boot(){
   bootWatchdog();
   try {
     if($("buildStamp")) $("buildStamp").innerHTML = 'إصدار <span dir="ltr">' + APP_VERSION + "</span>";
+    if($("topVersion")) $("topVersion").innerHTML = 'إصدار <span dir="ltr">' + APP_VERSION + "</span>";
     bootMark("فتح قاعدة البيانات");
     await openDB();
     bootMark("قراءة الإعدادات");
@@ -352,12 +353,10 @@ import("./paymethods.js").then(function(PM){
       document.body.classList.remove("nav-hidden");
       return;
     }
-    var hidden = false;
-    try{ hidden = localStorage.getItem("pos_nav_hidden") === "1"; }catch(e){}
-    el.style.display = hidden ? "none" : "";
-    document.body.classList.toggle("nav-hidden", hidden);
+    el.style.display = "";
+    document.body.classList.remove("nav-hidden");
     var tg = document.getElementById("navToggle");
-    if(tg) tg.setAttribute("aria-expanded", hidden ? "false" : "true");
+    if(tg) tg.setAttribute("aria-expanded", el.classList.contains("open") ? "true" : "false");
   }
   apply();
   if(MQ.addEventListener) MQ.addEventListener("change", apply); else if(MQ.addListener) MQ.addListener(apply);
@@ -372,10 +371,21 @@ import("./paymethods.js").then(function(PM){
       if(el){ el.classList.toggle("open"); if(bd) bd.classList.toggle("hidden", !el.classList.contains("open")); }
       return;
     }
-    var hidden = false;
-    try{ hidden = localStorage.getItem("pos_nav_hidden") === "1"; }catch(e){}
-    try{ localStorage.setItem("pos_nav_hidden", hidden ? "0" : "1"); }catch(e){}
+    var el2 = side(), bd2 = document.getElementById("drawerBackdrop");
+    if(el2){
+      var open = !el2.classList.contains("open");
+      el2.classList.toggle("open", open);
+      if(bd2) bd2.classList.toggle("hidden", !open);
+      document.body.classList.toggle("drawer-open", open);
+    }
     apply();
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key !== "Escape") return;
+    var el3 = side(); if(!el3 || !el3.classList.contains("open")) return;
+    el3.classList.remove("open");
+    var bd3 = document.getElementById("drawerBackdrop"); if(bd3) bd3.classList.add("hidden");
+    document.body.classList.remove("drawer-open"); apply();
   });
   setInterval(apply, 1500);
 })();

@@ -1633,3 +1633,86 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
   body.view-pos-active .totals .row:not(.grand):not(#rowDisc){display:none!important}
   body.view-pos-active #rowDisc{font-size:13px;padding:0 2px}
 }
+
+/* ===== القائمة درج كامل بالأسامي + بيانات الشريط العلوي (2026-12-26.6) =====
+   السايدبار الرفيع الدائم اتشال من اللاب/الديسكتوب: الشاشة واخدة
+   العرض كله، وزرار التلات شرط بيفتح القائمة كاملة بالأسامي كدرج
+   فوق الشاشة، وتقفل بالاختيار أو الدوس براها أو Esc.
+   الشريط العلوي ظاهر فيه اسم المحل والمستخدم/الأكاونت والإصدار.
+   الموبايل زي ما هو (درج + شريط سفلي). */
+.top-version{white-space:nowrap;font-weight:800}
+.top-version span{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+@media (min-width:761px){
+  body .app{display:block}
+  body .app>.sidebar{
+    position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:130;
+    width:264px!important;height:100dvh;max-height:100dvh;
+    padding:16px 12px;align-items:stretch;overflow-y:auto;overflow-x:hidden;
+    transform:translateX(106%);transition:transform .22s ease;
+    box-shadow:-8px 0 30px rgba(0,0,0,.35)}
+  body .app>.sidebar.open{transform:translateX(0)}
+  body .sidebar .brand{flex-direction:row;justify-content:flex-start;text-align:start;
+    gap:10px;padding:2px 4px 14px;margin-bottom:10px}
+  body .sidebar .brand .brand-txt{display:flex;align-items:flex-start;text-align:start}
+  body .sidebar .brand b{font-size:16px;white-space:normal}
+  body .sidebar .brand .brand-txt>span{font-size:12px;white-space:normal}
+  body .sidebar .build-stamp{display:block;font-size:11px;text-align:start;
+    margin:0 4px 10px;white-space:normal}
+  body .sidebar #mainNav{display:flex;flex-direction:column;gap:4px;
+    flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden}
+  body .sidebar #mainNav .nav-btn,body .sidebar .foot .nav-btn{
+    flex:0 0 auto;flex-direction:row;justify-content:flex-start;text-align:start;
+    width:100%;min-height:48px;max-height:none;padding:10px 12px;gap:10px;
+    font-size:14.5px;line-height:1.4;border-radius:12px;overflow-wrap:normal}
+  body .sidebar #mainNav .nav-btn svg,body .sidebar .foot .nav-btn svg{width:22px;height:22px;flex:none}
+  body .sidebar .foot{width:100%}
+  body .sidebar #footSub{display:block}
+  .drawer-backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120}
+  body.drawer-open{overflow:hidden}
+  body.drawer-open .nav-toggle{background:var(--green-dark);border-color:var(--green-dark)}
+  body.drawer-open .nav-toggle .bars i{background:#fff}
+  /* بيانات الشريط العلوي ظاهرة على كل الشاشات مش الكاشير بس */
+  .topbar .top-store{display:block}
+  .topbar #userChip{white-space:nowrap;font-weight:800}
+}
+@media (min-width:761px) and (max-width:1023px){
+  .topbar .top-version{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  body .app>.sidebar{transition:none}
+}
+@media (min-width:761px){
+  .topbar .top-store{min-width:0;flex:0 1 auto}
+  .topbar .chip{flex:none}
+}
+
+/* ===== سلة مضغوطة: سطور أقصر وسكرولها بس، والتحت ثابت (2026-12-26.6) ===== */
+@media (min-width:1024px){
+  body.view-pos-active #salePane>.cart-lines{
+    flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+    align-content:start;scroll-padding-top:6px}
+  body.view-pos-active .cart-line{
+    flex:none;padding:5px 8px;row-gap:2px;column-gap:7px;border-radius:10px}
+  body.view-pos-active .cart-line .nm{font-size:13px;line-height:1.3}
+  body.view-pos-active .cart-line .meta{font-size:11px;line-height:1.3}
+  body.view-pos-active .cart-line .line-check{width:18px;height:18px}
+  body.view-pos-active .qty-ctrl{padding:2px;gap:2px}
+  body.view-pos-active .qty-ctrl button{width:24px;height:24px;min-height:24px;font-size:14px}
+  body.view-pos-active .qty-in{width:44px;max-width:44px;min-height:26px;height:26px;padding:2px}
+  body.view-pos-active .line-total{font-size:13.5px}
+  body.view-pos-active .del-line{width:24px;min-height:24px;height:24px;padding:1px}
+  /* الجزء اللي تحت ثابت وظاهر دايمًا */
+  body.view-pos-active #salePane>.cart-count-line,
+  body.view-pos-active #salePane>.totals,
+  body.view-pos-active #salePane>.fn-bar,
+  body.view-pos-active #salePane>#checkoutBtn{flex:none}
+  body.view-pos-active #salePane>.totals{order:6}
+  body.view-pos-active #salePane>.fn-bar{order:7}
+  body.view-pos-active #salePane>#checkoutBtn{order:8}
+  /* بانل الخصم/الدفع/النقاط في التدفق فوق الإجمالي: بيصغّر منطقة
+     السطور بس، ومش بيغطي الإجمالي ولا الاختصارات ولا الدفع */
+  body.view-pos-active #discountBlock,body.view-pos-active #payBlock,
+  body.view-pos-active #pointsFields{
+    position:static;order:5;flex:none;inset:auto;max-height:38%;
+    overflow-y:auto;margin-top:6px;z-index:auto}
+}
