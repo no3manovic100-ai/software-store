@@ -7,7 +7,7 @@ import { PAY_METHODS, salePayments } from "../money.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { switchView } from "../router.js";
 import { DENOMS, cashMoveMethod, denomTotal, shiftCashMoves } from "./extras.js";
-import { $, csvCell, genModal, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, timeStr, toast, uid } from "../util.js";
+import { $, csvCell, genModal, dateStr, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, parseMoney, normAr, timeStr, toast, uid } from "../util.js";
 
 
 /* ===================== الوردية ===================== */
@@ -885,30 +885,76 @@ function moneyMove(inn){
   genModal(inn ? "إضافة فلوس" : "سحب فلوس",
     '<div class="field"><label>المبلغ (جنيه)</label>'
     + '<input id="moneyMoveAmount" type="number" min="0" step="0.25" dir="ltr" style="text-align:left" /></div>'
-    + '<div class="field"><label>البيان</label><input id="moneyMoveNote" /></div>',
+    + '<div class="field"><label>البيان</label><input id="moneyMoveNote" /></div>'
+    + (inn ? "" :
+      '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer">'
+      + '<input type="checkbox" id="moneyMoveSupplierChk" /> تحصيل لمورد</label>'
+      + '<div class="field hidden" id="moneyMoveSupplierWrap"><label>المورد</label>'
+      + '<input id="moneyMoveSupplier" list="moneyMoveSupplierList" placeholder="اكتب كام حرف وابحث عن المورد" />'
+      + '<datalist id="moneyMoveSupplierList"></datalist></div>'),
     [{ label: inn ? "إضافة" : "سحب", cls:"btn-green", cb:function(){
       var amt = parseMoney($("moneyMoveAmount").value);
       if(amt <= 0){ toast("اكتب مبلغ صحيح."); return false; }
       var note = $("moneyMoveNote").value.trim();
+      var sup = null;
+      if(!inn && $("moneyMoveSupplierChk") && $("moneyMoveSupplierChk").checked){
+        var q = $("moneyMoveSupplier").value.trim();
+        sup = _supPayoutSuppliers.filter(function(x){ return x.name === q; })[0]
+           || _supPayoutSuppliers.filter(function(x){ return normAr(x.name).indexOf(normAr(q)) >= 0; })[0];
+        if(!sup){ toast("اختار المورد من القائمة."); return false; }
+        if(!can("pay_supplier")){ toast("مالكش صلاحية تسجيل مدفوعات الموردين."); return false; }
+        if(!isCloud() || !S.sbToken || !navigator.onLine){
+          toast("تحصيل المورد محتاج نت، عشان ينزل من حسابه على السيرفر في نفس اللحظة.");
+          return false;
+        }
+      }
       var save = async function(){
+        try{
+          if(sup){
+            await sbRpc("pos_supplier_payment_save", { p_token:S.sbToken, p_payload:{
+              supplier_id:sup.id, amount:amt, method:"cash", paid_at:null,
+              notes:"تحصيل نقدي من درج الوردية" + (note ? " — " + note : "") } });
+          }
+        }catch(e){
+          toast("الدفعة ما اتسجلتش: " + (e.message || e) + " — قبل ما تحاول تاني، بص على رصيد المورد عشان ما تتسجلش مرتين.");
+          return;
+        }
         var rec = { id:uid(), created_at:new Date().toISOString(), store_id:S.store.id,
           shift_id:S.shift.id, kind:inn ? "deposit" : "withdraw",
-          category:inn ? "إضافة فلوس" : "سحب فلوس", amount:amt, note:note,
+          category:inn ? "إضافة فلوس" : (sup ? "دفع مورد" : "سحب فلوس"), amount:amt,
+          note:sup ? "تحصيل لمورد: " + sup.name + (note ? " — " + note : "") : note,
+          supplier_id:sup ? sup.id : null, supplier_name:sup ? sup.name : null,
           receipt_img:null, user_name:S.user ? S.user.name : "", status:"approved",
           approved_by:S.user ? S.user.name : "" };
         await dbPut("cash_moves", rec);
         await idbTx(["audit","outbox"], "readwrite", function(t){
-          auditRecord(t, "cash", (inn ? "إضافة فلوس " : "سحب فلوس ") + fmtPnum(amt) + " ج" + (note ? " — " + note : ""), "cash:" + rec.id);
+          auditRecord(t, "cash", (inn ? "إضافة فلوس " : sup ? "تحصيل لمورد " + sup.name + " " : "سحب فلوس ")
+            + fmtPnum(amt) + " ج" + (note ? " — " + note : ""), "cash:" + rec.id);
           if(isCloud()) outboxPut(t, "cash_move", rec, rec.id);
         });
         await refreshPending(); flushOutbox(true);
-        toast((inn ? "اتضافت " : "اتسحبت ") + fmtP(amt) + (inn ? " للدرج." : " من الدرج."));
+        toast(sup ? "اتسجل تحصيل " + fmtP(amt) + " لمورد «" + sup.name + "» ونزل من حسابه."
+          : (inn ? "اتضافت " : "اتسحبت ") + fmtP(amt) + (inn ? " للدرج." : " من الدرج."));
         renderShift();
       };
       if(inn) save();
-      else requireManager("سحب " + fmtP(amt) + " من الدرج — محتاج رقم سر المدير", save, true);
+      else requireManager((sup ? "تحصيل " + fmtP(amt) + " لمورد «" + sup.name + "»" : "سحب " + fmtP(amt) + " من الدرج")
+        + " — محتاج رقم سر المدير", save, true);
       return true;
     } }]);
+  if(!inn){
+    renderSupplierPayouts().then(function(){
+      var dl = $("moneyMoveSupplierList");
+      if(dl) dl.innerHTML = _supPayoutSuppliers.map(function(x){
+        return '<option value="'+esc(x.name)+'">عليه '+fmtP(x.balance||0)+'</option>';
+      }).join("");
+    }).catch(function(){});
+    var chk = $("moneyMoveSupplierChk");
+    if(chk) chk.addEventListener("change", function(){
+      $("moneyMoveSupplierWrap").classList.toggle("hidden", !chk.checked);
+      if(chk.checked) $("moneyMoveSupplier").focus();
+    });
+  }
   setTimeout(function(){ var el = $("moneyMoveAmount"); if(el) el.focus(); }, 60);
 }
 async function renderShiftCloseCards(list, t){

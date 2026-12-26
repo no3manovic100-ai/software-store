@@ -245,9 +245,10 @@ async function editInvoiceFull(s, items, closeDetail){
   genModal("تعديل فاتورة " + fmtN(s.invoice_no),
     '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>'
     + '<tbody id="invEditRows"></tbody></table></div>'
-    + '<div class="field" style="margin-top:10px"><label>إضافة صنف</label>'
-    + '<div style="display:flex;gap:8px"><select id="invEditAdd" style="flex:1">'+prodOpts("")+'</select>'
-    + '<button type="button" class="btn-ghost" id="invEditAddBtn">إضافة</button></div></div>'
+    + '<div class="field" style="margin-top:10px"><label>إضافة صنف بالباركود</label>'
+    + '<div style="display:flex;gap:8px"><input id="invEditBarcode" dir="ltr" style="flex:1;text-align:left" placeholder="اكتب الباركود" />'
+    + '<button type="button" class="btn-ghost" id="invEditAddBtn">إضافة</button></div>'
+    + '<div id="invEditFound" class="mini" style="margin-top:6px"></div></div>'
     + '<div class="field"><label>طريقة الدفع</label><select id="invEditMethod">'
     + methods.map(function(m){ return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'; }).join("")
     + '</select></div>'
@@ -304,7 +305,7 @@ async function editInvoiceFull(s, items, closeDetail){
   function paint(){
     var tb = $("invEditRows"); if(!tb) return;
     tb.innerHTML = rows.map(function(r, i){
-      return '<tr><td><select data-row="'+i+'" class="inv-edit-prod" style="max-width:220px">'+prodOpts(r.product_id)+'</select></td>'
+      return '<tr><td><b>'+esc(r.name)+'</b></td>'
         + '<td><input data-row="'+i+'" class="inv-edit-qty" type="number" min="0" step="0.001" dir="ltr" style="width:80px" value="'+(r.milli/1000)+'" /></td>'
         + '<td>'+fmtP(r.unit_price)+'</td>'
         + '<td><b>'+fmtP(Math.round(r.unit_price * r.milli / 1000))+'</b></td>'
@@ -312,15 +313,6 @@ async function editInvoiceFull(s, items, closeDetail){
     }).join("");
     var subtotal = rows.reduce(function(a,r){ return a + Math.round(r.unit_price * r.milli / 1000); }, 0);
     $("invEditTotal").textContent = fmtP(subtotal - Math.min(s.discount || 0, subtotal));
-    tb.querySelectorAll(".inv-edit-prod").forEach(function(sel){
-      sel.addEventListener("change", function(){
-        var r = rows[Number(sel.getAttribute("data-row"))];
-        var pr = products.filter(function(x){ return x.id === sel.value; })[0];
-        if(pr){ r.product_id = pr.id; r.name = pr.name; r.unit = pr.unit || "قطعة";
-          r.factor = 1; r.unit_price = pr.sell_price || 0; }
-        paint();
-      });
-    });
     tb.querySelectorAll(".inv-edit-qty").forEach(function(inp){
       inp.addEventListener("change", function(){
         rows[Number(inp.getAttribute("data-row"))].milli = Math.round((parseFloat(inp.value) || 0) * 1000);
@@ -334,14 +326,31 @@ async function editInvoiceFull(s, items, closeDetail){
     });
   }
   paint();
+  var foundProd = null;
+  function findByBarcode(){
+    var code = $("invEditBarcode").value.trim();
+    foundProd = code ? products.filter(function(x){
+      return String(x.barcode || "") === code || String(x.item_code || "") === code;
+    })[0] || null : null;
+    $("invEditFound").textContent = !code ? ""
+      : foundProd ? "الصنف: " + foundProd.name + " — " + fmtP(foundProd.sell_price || 0)
+      : "مفيش صنف بالباركود ده.";
+    return foundProd;
+  }
+  $("invEditBarcode").addEventListener("input", findByBarcode);
+  $("invEditBarcode").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); $("invEditAddBtn").click(); }
+  });
   $("invEditAddBtn").addEventListener("click", function(){
-    var pr = products.filter(function(x){ return x.id === $("invEditAdd").value; })[0];
-    if(!pr){ toast("اختار صنف الأول."); return; }
+    var pr = findByBarcode();
+    if(!pr){ toast("اكتب باركود صنف موجود الأول."); return; }
     var hit = rows.filter(function(r){ return r.product_id === pr.id; })[0];
     if(hit) hit.milli += 1000;
     else rows.push({ product_id:pr.id, name:pr.name, unit:pr.unit || "قطعة", factor:1,
       unit_price:pr.sell_price || 0, milli:1000 });
+    $("invEditBarcode").value = ""; $("invEditFound").textContent = ""; foundProd = null;
     paint();
+    $("invEditBarcode").focus();
   });
 }
 
