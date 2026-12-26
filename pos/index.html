@@ -429,7 +429,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     <!-- ===== التقارير ===== -->
     <section id="view-invoices" class="hidden">
       <div class="inv-toolbar">
-        <input id="invSearch" type="search" placeholder="رقم الفاتورة أو اسم العميل…" autocomplete="off" />
+        <input id="invListSearch" type="search" placeholder="رقم الفاتورة أو اسم العميل…" autocomplete="off" />
         <select id="invPeriod" aria-label="الفترة">
           <option value="today" selected>اليوم</option>
           <option value="yesterday">أمس</option>
@@ -461,7 +461,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div class="card inv-table-card">
         <div class="table-wrap"><table>
           <thead><tr><th>الرقم</th><th>التاريخ</th><th>العميل</th><th>الكاشير</th><th>أصناف</th><th>الخصم</th><th>الإجمالي</th></tr></thead>
-          <tbody id="invBody"></tbody>
+          <tbody id="invListBody"></tbody>
           <tfoot id="invFoot"></tfoot>
         </table></div>
       </div>

@@ -122,7 +122,7 @@ function paintInvoices(range){
         : '<b>—</b>')
     + '</div>';
 
-  var body = $("invBody");
+  var body = $("invListBody");
   if(body) body.innerHTML = INV_ROWS.length ? INV_ROWS.map(function(s){
     var kind = invKind(s);
     var cnt = (s.items && s.items.length) ? s.items.length : (INV_ITEMS_COUNT[s.id] || s.items_count || null);
@@ -282,7 +282,7 @@ function printInvoices(){
 var invWired = false;
 function wireInvoices(){
   if(invWired) return; invWired = true;
-  var q = $("invSearch"), per = $("invPeriod"), typ = $("invType");
+  var q = $("invListSearch"), per = $("invPeriod"), typ = $("invType");
   if(q) q.addEventListener("input", function(){ invState.q = q.value; applyInvFilters(); });
   if(per) per.addEventListener("change", async function(){
     invState.period = per.value;
