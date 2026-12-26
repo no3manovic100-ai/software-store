@@ -6,6 +6,21 @@ import { renderAll, switchView } from "./router.js";
 import { $, esc } from "./util.js";
 import { addToCart } from "./views/cashier.js";
 import { restoreRemember, startSession } from "./auth.js";
+
+/* Escape يقفل أي شاشة فوق الكاشير (خصم/كمية/عميل/دفع/بحث/إضافة سريعة...)
+   من غير ما يحتاج يدوس إلغاء. بنقفل اللي فوق بس، وبنرجع التركيز للباركود. */
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  var open = Array.prototype.slice.call(document.querySelectorAll(".modal-bg:not(.hidden)"));
+  if(!open.length) return;
+  e.preventDefault(); e.stopPropagation();
+  var top = open[open.length - 1];
+  top.classList.add("hidden");
+  top.querySelectorAll(".panel-modal-card").forEach(function(c){ c.classList.add("hidden"); });
+  document.querySelectorAll(".toggle-btn.open").forEach(function(b){ b.classList.remove("open"); });
+  var si = document.getElementById("searchInput");
+  if(si && document.body.classList.contains("view-pos-active")){ try{ si.focus(); }catch(err){} }
+}, true);
 import { showSetup, showStoreLogin } from "./views/setup.js";
 
 /* ===== منع كارت «حفظ كلمة السر» / اقتراحات الدخول من كروم =====
