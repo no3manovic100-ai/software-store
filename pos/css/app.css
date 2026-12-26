@@ -1799,3 +1799,39 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
   body.view-pos-active #salePane>#checkoutBtn{
     background:linear-gradient(135deg,var(--green),var(--green-dark))}
 }
+
+/* ===== ملاحظات محمد مجمعة (2026-12-26.9) =====
+   1) العميل في النص زي الخصم/الكمية: قواعد أقدم بأولوية أعلى
+      (body.view-pos-active #saleCustWrap absolute) كانت بتزق الكارت لتحت.
+   2) طريقة الدفع كبيرة وكل عناصرها ظاهرة من غير سكرول حتى مع التقسيم.
+   3) فاتورة جديدة تاب + بس. 4) «السلة فاضية» في نص منطقة الأصناف. */
+body.view-pos-active .panel-modal, .panel-modal{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:14px;overflow:hidden}
+body.view-pos-active .panel-modal.hidden, .panel-modal.hidden{display:none!important}
+body.view-pos-active #saleCustWrap.panel-modal-card,
+body.view-pos-active #payBlock.panel-modal-card{
+  position:static;inset:auto;bottom:auto;transform:none;margin:0;
+  max-height:96dvh;overflow:visible}
+body.view-pos-active #saleCustWrap.panel-modal-card{width:min(460px,94vw)}
+body.view-pos-active #payBlock.panel-modal-card{width:min(760px,96vw);padding:20px 22px}
+#payBlock .pay-methods{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+#payBlock .pay-btn{min-height:52px;font-size:15px}
+#payBlock #splitFields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#payBlock #splitFields.hidden{display:none!important}
+#payBlock #cashFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#payBlock input{min-height:46px;font-size:16px}
+@media (max-width:640px){
+  #payBlock .pay-methods{grid-template-columns:repeat(3,1fr)}
+  #payBlock #splitFields{grid-template-columns:1fr 1fr}
+  body.view-pos-active #payBlock.panel-modal-card{padding:14px}
+}
+/* تاب فاتورة جديدة: ورقة + بس، على قد التابات اللي جنبها */
+.cart-tab.add{min-width:44px;width:44px;padding:4px 0;font-size:22px;line-height:1;
+  align-self:stretch;border-radius:10px 10px 4px 4px;border-style:solid}
+body.view-pos-active .cart-tab.add{min-width:44px}
+/* السلة الفاضية: الكلام في نص المنطقة اللي الأصناف بتنزل فيها */
+body.view-pos-active #salePane>#cartEmpty:not(.hidden){
+  flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:16px;margin:0;font-size:15.5px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface2)}
+body.view-pos-active #salePane>.cart-lines:empty{display:none}
