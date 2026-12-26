@@ -147,7 +147,7 @@ function renderCartTabs(){
       + '<span class="tc">'+(n ? fmtN(n)+' صنف · '+fmtP(cartTotalOf(c)) : 'فاضية')+'</span>'
       + (S.carts.length>1 ? '<span class="tx" data-close="'+esc(c.id)+'" title="قفل الفاتورة">✕</span>' : '')
       + '</button>';
-  }).join("") + '<button type="button" class="cart-tab add" data-new="1">+ فاتورة جديدة</button>';
+  }).join("") + '<button type="button" class="cart-tab add" data-new="1" title="فاتورة جديدة" aria-label="فاتورة جديدة">+</button>';
   box.innerHTML = html;
   var tabs = box.querySelectorAll("[data-tab]");
   for(var t=0;t<tabs.length;t++) tabs[t].addEventListener("click", function(ev){
