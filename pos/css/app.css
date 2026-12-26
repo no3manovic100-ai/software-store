@@ -1775,3 +1775,27 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
   body.view-pos-active #pointsFields{position:static;order:5;flex:none;max-height:38%;overflow-y:auto;margin-top:6px}
 }
 @media (max-width:760px){.fn-bar{grid-template-columns:repeat(3,1fr)}}
+
+/* ===== ملاحظات محمد مجمعة (2026-12-26.8) =====
+   الباركود في التلتين بس والسلة بكامل الارتفاع، الكاميرا للموبايل بس،
+   الإجمالي والدفع بلون الثيم الأخضر، العميل والدفع نوافذ في النص
+   بخلفية متغبشة زي نافذة الخصم. */
+.panel-modal{z-index:90}
+.panel-modal-card{width:min(430px,94vw);max-height:88dvh;overflow-y:auto;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:18px;
+  padding:16px;box-shadow:0 22px 50px rgba(0,0,0,.30)}
+#saleCustWrap.panel-modal-card{position:static;inset:auto;width:min(430px,94vw)}
+#payBlock.panel-modal-card{position:static;transform:none;width:min(430px,94vw)}
+@media (hover:hover) and (pointer:fine){
+  #camScanBtn{display:none!important}
+}
+@media (min-width:1024px){
+  body.view-pos-active #view-pos .pos-layout>div.pos-main-col{
+    display:flex;flex-direction:column;min-height:0;min-width:0}
+  body.view-pos-active .pos-main-col>.pos-head{flex:none;width:100%;margin-bottom:8px}
+  body.view-pos-active .pos-main-col>.card{flex:1 1 auto;min-height:0}
+  body.view-pos-active .cart-card .totals .grand{
+    background:linear-gradient(135deg,var(--green),var(--green-dark));color:#fff}
+  body.view-pos-active #salePane>#checkoutBtn{
+    background:linear-gradient(135deg,var(--green),var(--green-dark))}
+}

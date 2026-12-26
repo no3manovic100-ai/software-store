@@ -331,7 +331,6 @@ function renderCart(){
     cb.addEventListener("click", function(e){ e.stopPropagation(); });
   });
   box.querySelectorAll(".cart-line").forEach(function(el){
-    el.addEventListener("mouseenter", function(){ selectCartLine(Number(el.getAttribute("data-line"))); });
     el.addEventListener("click", function(e){
       if(e.target.closest("button") || e.target.closest("input")) return;
       selectCartLine(Number(el.getAttribute("data-line")));
@@ -560,7 +559,10 @@ function updateChange(){
 function setToggle(btnId, blockId, open){
   var b = $(btnId), blk = $(blockId);
   if(blk) blk.classList.toggle("hidden", !open);
+  if(blk && blk.parentElement && blk.parentElement.classList.contains("panel-modal"))
+    blk.parentElement.classList.toggle("hidden", !open);
   if(b) b.classList.toggle("open", !!open);
+  if(open && blockId === "saleCustWrap"){ var s = $("saleCustomer"); if(s) setTimeout(function(){ try{ s.focus(); }catch(e){} }, 60); }
 }
 
 /* كل الخانات بتبدأ مقفولة: مع كل فاتورة جديدة أو تبديل تاب أو تحميل للصفحة */
@@ -601,6 +603,15 @@ function wirePanelToggles(){
   var c = $("tgCustomer"), p = $("tgPay");
   if(c && !c._wired){ c._wired = true; c.addEventListener("click", function(){ setToggle("tgCustomer", "saleCustWrap", !isOpen("saleCustWrap")); refreshPanelLabels(); }); }
   if(p && !p._wired){ p._wired = true; p.addEventListener("click", function(){ setToggle("tgPay", "payBlock", !isOpen("payBlock")); refreshPanelLabels(); }); }
+  document.querySelectorAll(".panel-modal").forEach(function(m){
+    if(m._wired) return; m._wired = true;
+    m.addEventListener("click", function(e){
+      if(e.target !== m) return;
+      setToggle("tgCustomer", "saleCustWrap", false);
+      setToggle("tgPay", "payBlock", false);
+      focusBarcode();
+    });
+  });
   var pc = $("payCloseBtn");
   if(pc && !pc._wired){ pc._wired = true; pc.addEventListener("click", function(){ setToggle("tgPay", "payBlock", false); focusBarcode(); }); }
 }
