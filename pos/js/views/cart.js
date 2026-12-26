@@ -12,7 +12,7 @@ import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, genModal, parseMoney, parseQt
 import { prodById, renderProducts } from "./cashier.js";
 import { renderReports } from "./reports.js";
 import { renderShiftBanner, renderShiftChip } from "./shift.js";
-import { CUST, custById, loadCustomersLocal } from "./customers.js";
+import { CUST, custById, loadCustomersLocal, openCustModal } from "./customers.js";
 
 /* الخصم اليدوي: خصم على صنف محدد (على السطر نفسه) + خصم على الفاتورة.
    خصم الصنف بيتحسب على قيمة السطر بعد خصم العرض، وخصم الفاتورة على
@@ -595,8 +595,10 @@ function refreshPanelLabels(){
   var key = (S && S.pay) || "cash";
   var name = "";
   try{ name = PM.label(key); }catch(e){ name = key; }
-  if(S && S.split) name = "تقسيم على أكتر من طريقة";
-  if($("tgPay")) $("tgPay").innerHTML = '<span>💳 طريقة الدفع</span><span class="tv">' + esc(name || "نقدي") + '</span>';
+  if(S && S.split) name = "دفع مقسم";
+  if($("tgPay")) $("tgPay").innerHTML = '<span>💳 طريقة الدفع (' + esc(name || "نقدي") + ')</span>';
+  var fnPay = document.querySelector('.fn-bar button[data-fn="paymethod"]');
+  if(fnPay) fnPay.innerHTML = 'طريقة الدفع<small>(' + esc(name || "نقدي") + ')</small>';
 }
 
 function wirePanelToggles(){
@@ -650,7 +652,12 @@ $("saleCustomer").addEventListener("change", function(){ renderCart(); refreshPa
 
 $("pointsUse").addEventListener("input", function(){ renderCart(); });
 
-$("saleCustNew").addEventListener("click", function(){ switchView("customers"); });
+$("saleCustNew").addEventListener("click", function(){
+  setToggle("tgCustomer", "saleCustWrap", false);
+  switchView("customers");
+  openCustModal(null);
+  setTimeout(function(){ var n = $("cuName"); if(n) n.focus(); }, 80);
+});
 
 $("clearCartBtn").addEventListener("click", function(){
   var c = ensureCarts();

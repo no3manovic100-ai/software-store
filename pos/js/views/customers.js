@@ -206,4 +206,4 @@ async function renderCustomersView(){
   if($("custAddBtn")) $("custAddBtn").onclick = function(){ openCustModal(null); };
 }
 
-export { renderCustomersView, renderCustomers, loadCustomersLocal, saveCustomer, custById, CUST, statementRows, openStatement };
+export { renderCustomersView, renderCustomers, loadCustomersLocal, saveCustomer, custById, CUST, statementRows, openStatement, openCustModal };
