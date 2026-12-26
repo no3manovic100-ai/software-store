@@ -39,7 +39,9 @@ function renderCats(){
   S.products.forEach(function(p){ if(p.category && cats.indexOf(p.category)<0) cats.push(p.category); });
   $("catChips").innerHTML = cats.map(function(c){
     var n = c==="الكل" ? S.products.length : S.products.filter(function(p){ return p.category===c; }).length;
-    return '<button class="cat-chip'+(c===S.cat?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'<small class="cat-count">'+n+'</small></button>';
+    var cc = (window.__CATS||[]).filter(function(x){ return x.name===c; })[0];
+    var dot = cc && cc.color ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:6px;background:'+esc(cc.color)+'"></span>' : '';
+    return '<button class="cat-chip'+(c===S.cat?" active":"")+'" data-cat="'+esc(c)+'">'+dot+esc(c)+'<small class="cat-count">'+n+'</small></button>';
   }).join("");
   var bs = document.querySelectorAll(".cat-chip");
   for(var i=0;i<bs.length;i++){

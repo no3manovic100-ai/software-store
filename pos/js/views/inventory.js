@@ -13,39 +13,102 @@ var CATS = [];
 
 function online(){ return isCloud() && navigator.onLine; }
 
+function catPath(c){
+  var parts = [c.name], cur = c, guard = 0;
+  while(cur && cur.parent_id && guard++ < 10){
+    cur = CATS.filter(function(x){ return x.id === cur.parent_id; })[0];
+    if(cur) parts.unshift(cur.name);
+  }
+  return parts.join(" / ");
+}
 async function loadCategories(){
   if(!isCloud()){ CATS = []; return CATS; }
   try{
-    var r = await sbRpc("pos_categories_list", { p_token:S.sbToken });
+    var r = await sbRpc("pos_categories_tree", { p_token:S.sbToken });
     CATS = Array.isArray(r) ? r : [];
-  }catch(e){ /* أوفلاين: بنكمل باللي عندنا */ }
+    window.__CATS = CATS;
+  }catch(e){
+    try{
+      var r2 = await sbRpc("pos_categories_list", { p_token:S.sbToken });
+      CATS = Array.isArray(r2) ? r2 : [];
+      window.__CATS = CATS;
+    }catch(e2){}
+  }
   return CATS;
 }
-
 function fillCatSelect(selectedId){
   var sel = $("pfCat"); if(!sel) return;
   var cur = selectedId || sel.value || "";
   sel.innerHTML = '<option value="">— اختر القسم —</option>' + CATS.map(function(c){
-    return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>';
+    return '<option value="'+esc(c.id)+'">'+esc(catPath(c))+'</option>';
   }).join("") + '<option value="__new__">+ إضافة قسم جديد</option>';
   if(cur && CATS.some(function(c){ return c.id===cur; })) sel.value = cur;
 }
-
 function renderCatTable(){
   var body = $("catBody"); if(!body) return;
   if(!CATS.length){
     body.innerHTML = '<tr><td colspan="3" class="empty-note">مفيش أقسام لسه — ضيف أول قسم من فوق.</td></tr>';
     return;
   }
-  body.innerHTML = CATS.map(function(c){
-    return '<tr><td><b>'+esc(c.name)+'</b></td><td>'+fmtN(c.products||0)+'</td>'
-      +'<td><button class="btn-ghost btn-sm" data-catren="'+esc(c.id)+'">تعديل الاسم</button> '
+  var ordered = [];
+  (function walk(parentId, depth){
+    CATS.filter(function(c){ return (c.parent_id || null) === parentId; })
+      .sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0) || String(a.name).localeCompare(String(b.name),"ar"); })
+      .forEach(function(c){ ordered.push({ c:c, depth:depth }); walk(c.id, depth+1); });
+  })(null, 0);
+  CATS.forEach(function(c){
+    if(!ordered.some(function(o){ return o.c.id === c.id; })) ordered.push({ c:c, depth:0 });
+  });
+  body.innerHTML = ordered.map(function(o){
+    var c = o.c;
+    return '<tr><td style="padding-right:'+(12+o.depth*28)+'px">'
+      + '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-left:8px;background:'+esc(c.color||"#94a3b8")+'"></span>'
+      + '<b>'+esc(c.name)+'</b>'
+      + (c.parent_id ? ' <span class="mini">قسم فرعي</span>' : '')
+      + '</td><td><span class="badge">'+fmtN(c.products||0)+' صنف</span></td>'
+      +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-catsub="'+esc(c.id)+'" title="إضافة قسم فرعي">+</button> '
+      +'<button class="btn-ghost btn-sm" data-catedit="'+esc(c.id)+'">تعديل</button> '
       +'<button class="btn-ghost btn-sm" data-catdel="'+esc(c.id)+'">مسح</button></td></tr>';
   }).join("");
-  var rs = body.querySelectorAll("[data-catren]");
-  for(var i=0;i<rs.length;i++) rs[i].addEventListener("click", function(){ renameCategory(this.getAttribute("data-catren")); });
-  var ds = body.querySelectorAll("[data-catdel]");
-  for(var k=0;k<ds.length;k++) ds[k].addEventListener("click", function(){ deleteCategory(this.getAttribute("data-catdel")); });
+  body.querySelectorAll("[data-catsub]").forEach(function(b){
+    b.addEventListener("click", function(){ openCatModal(null, b.getAttribute("data-catsub")); });
+  });
+  body.querySelectorAll("[data-catedit]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var c = CATS.filter(function(x){ return x.id === b.getAttribute("data-catedit"); })[0];
+      if(c) requireManager("تعديل قسم «"+c.name+"» — محتاج رقم سر المدير", function(){ openCatModal(c.id, null); }, true);
+    });
+  });
+  body.querySelectorAll("[data-catdel]").forEach(function(b){
+    b.addEventListener("click", function(){ deleteCategory(b.getAttribute("data-catdel")); });
+  });
+}
+function openCatModal(id, parentId){
+  var c = id ? CATS.filter(function(x){ return x.id === id; })[0] : null;
+  var parent = c ? (c.parent_id || "") : (parentId || "");
+  genModal(c ? "تعديل قسم" : "قسم جديد",
+    '<div class="field"><label>اسم القسم</label><input id="catMName" value="'+esc(c ? c.name : "")+'" /></div>'
+    + '<div class="field"><label>يتبع القسم</label><select id="catMParent">'
+    + '<option value="">قسم رئيسي</option>'
+    + CATS.filter(function(x){ return !c || x.id !== c.id; }).map(function(x){
+        return '<option value="'+esc(x.id)+'"'+(x.id === parent ? " selected" : "")+'>'+esc(catPath(x))+'</option>';
+      }).join("") + '</select></div>'
+    + '<div class="field"><label>الترتيب</label><input id="catMSort" type="number" step="1" dir="ltr" style="text-align:left" value="'+(c ? (c.sort_order||0) : 0)+'" /></div>'
+    + '<div class="field"><label>لون القسم</label><input id="catMColor" type="color" value="'+esc(c && c.color ? c.color : "#1a7f4b")+'" style="width:64px;height:40px;padding:2px" /></div>',
+    [{ label:"حفظ", cls:"btn-green", cb:function(){
+      var name = $("catMName").value.trim();
+      if(!name){ toast("اكتب اسم القسم."); return false; }
+      var payload = { id:c ? c.id : null, name:name,
+        parent_id:$("catMParent").value || null,
+        color:$("catMColor").value, sort_order:parseInt($("catMSort").value,10)||0 };
+      sbRpc("pos_category_save2", { p_token:S.sbToken, p_payload:payload }).then(async function(){
+        toast("اتحفظ القسم «"+name+"»");
+        await loadCategories(); renderCatTable(); fillCatSelect($("pfCat") ? $("pfCat").value : null);
+        await loadProducts(); renderInventory(); renderCats(); renderProducts();
+      }).catch(function(e){ toast(e.message || "مقدرناش نحفظ القسم"); });
+      return true;
+    } }]);
+  setTimeout(function(){ try{ $("catMName").focus(); }catch(e){} }, 60);
 }
 
 /* تعديل/حذف أي حاجة موجودة برّه الكاشير برقم سر المدير الأول، حتى لو
@@ -84,18 +147,7 @@ async function deleteCategoryGo(id){
   }catch(e){ toast(e.message||"مقدرناش نمسح القسم"); }
 }
 
-$("catForm").addEventListener("submit", async function(e){
-  e.preventDefault();
-  var name = ($("catName").value||"").trim();
-  if(!name){ toast("اكتب اسم القسم."); return; }
-  if(!isCloud()){ toast("الأقسام بتشتغل في الوضع السحابي."); return; }
-  try{
-    await sbRpc("pos_category_save", { p_token:S.sbToken, p_payload:{ name:name } });
-    $("catName").value = "";
-    toast("اتضاف القسم «"+name+"»");
-    await loadCategories(); renderCatTable(); fillCatSelect(null);
-  }catch(ex){ toast(ex.message||"مقدرناش نضيف القسم"); }
-});
+$("catForm").addEventListener("submit", function(e){ e.preventDefault(); openCatModal(null, null); });
 
 
 /* إضافة قسم جديد من جوه فورم الصنف: اختيار «+ إضافة قسم جديد» بيفتح خانة صغيرة،

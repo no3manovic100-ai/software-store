@@ -419,10 +419,10 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div id="invTabCats" class="hidden">
       <div class="card" id="catCard" style="margin-bottom:16px">
         <h3 style="margin:0 0 4px;font-size:16px">الأقسام</h3>
-        <p class="mini" style="margin:0 0 10px">الأقسام بقت بيانات حقيقية: كل صنف بيتبع قسم من دول، ومينفعش تمسح قسم فيه أصناف.</p>
+        <p class="mini" style="margin:0 0 10px">يمكن أن يحتوي القسم أقسامًا فرعية بلا حد. تقارير المبيعات تُجمَّع على القسم الرئيسي.</p>
         <form id="catForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px" autocomplete="off">
-          <div style="flex:1;min-width:200px"><label for="catName">اسم القسم</label><input id="catName" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <button type="submit" class="btn-green">إضافة قسم</button>
+          
+          <button type="submit" class="btn-green">+ قسم جديد</button>
         </form>
         <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>القسم</th><th>عدد الأصناف</th><th></th></tr></thead><tbody id="catBody"></tbody></table></div>
       </div>
