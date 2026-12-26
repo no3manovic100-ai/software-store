@@ -239,14 +239,11 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <div class="card" style="margin-bottom:16px">
             <div class="search-row">
               <div class="grow" id="searchWrap"><label for="searchInput">بحث بالاسم أو الباركود</label><input id="searchInput" placeholder="امسح الباركود أو اكتب جزء من اسم الصنف…" autocomplete="off" type="search" name="q-searchinput" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" /></div>
+              <button type="button" class="pos-icon-btn" id="lookupBtn" title="بحث عن منتج من غير ما يضاف للفاتورة" aria-label="بحث عن منتج">🔍</button>
+              <button type="button" class="pos-icon-btn pos-icon-add" id="quickAddBtn" title="منتج جديد — إضافة سريعة" aria-label="منتج جديد إضافة سريعة">+</button>
             </div>
             <div class="cat-chips" id="catChips"></div>
-            <div id="posIdle" class="pos-idle">
-              <div class="idle-ico">⌨️</div>
-              <div class="idle-title">ابحث بالاسم أو امسح الباركود</div>
-              <div class="mini">الأصناف بتظهر هنا أول ما تكتب حرف من اسم الصنف أو تمسح باركوده</div>
-            </div>
-            <div class="prod-grid hidden" id="prodGrid"></div>
+            <div class="prod-grid" id="prodGrid"></div>
             <div id="noProd" class="empty-note hidden">مفيش أصناف مطابقة للبحث.</div>
           </div>
         </div>
@@ -272,10 +269,10 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
               <div><label for="discValue">قيمة الخصم</label><input id="discValue" type="number" min="0" step="0.5" value="0" autocomplete="off" /></div>
             </div>
             <div class="totals">
-              <div class="row"><span>الإجمالي قبل العروض</span><b id="tSub">٠٫٠٠ ج</b></div>
-              <div class="row"><span>قيمة العروض والخصومات</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
-              <div class="row" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
-              <div class="row"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
+              <div class="row" id="rowSub"><span>الإجمالي قبل العروض</span><b id="tSub">٠٫٠٠ ج</b></div>
+              <div class="row" id="rowDisc"><span>قيمة العروض والخصومات</span><b id="tDisc" style="color:var(--red)">٠٫٠٠ ج</b></div>
+              <div class="row" id="rowAfter" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
+              <div class="row" id="rowVat"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
               <div class="row grand"><span id="tGrandLbl">الإجمالي المستحق</span><span id="tGrand">٠٫٠٠ ج</span></div>
             </div>
             <div id="saleCustWrap" class="hidden" style="margin-top:8px">
@@ -315,6 +312,13 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             </div>
             <button class="btn-green" id="checkoutBtn" data-perm="sell" style="width:100%;margin-top:14px;font-size:16.5px">إتمام وطباعة الفاتورة</button>
             <button class="btn-ghost btn-sm" id="clearCartBtn" style="width:100%;margin-top:8px">تفريغ السلة</button>
+            <div class="fn-bar">
+              <button type="button" data-fn="discount">خصم<small>F3</small></button>
+              <button type="button" data-fn="customer">عميل<small>F6</small></button>
+              <button type="button" data-fn="qty">كمية<small>F5</small></button>
+              <button type="button" data-fn="del">حذف سطر<small>F8</small></button>
+              <button type="button" data-fn="pay">إتمام<small>F9</small></button>
+            </div>
           </div>
 
           <!-- مرتجع -->
@@ -1037,16 +1041,18 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
 <!-- ===== تكويد منتج (سريع) ===== -->
 <div id="quickCodeModal" class="modal-bg hidden">
   <div class="modal" style="max-width:520px">
-    <h3 style="margin-top:0">تكويد منتج</h3>
-    <p class="mini" style="margin-top:0">امسح الباركود أو اكتبه، وبعدها الاسم والقسم والوحدة وسعر البيع وسعر الشراء. لو الباركود متسجل قبل كده، هيقولك على المنتج الموجود ويوديك له بدل ما يعمل نسخة تانية.</p>
+    <h3 style="margin-top:0">منتج جديد — إضافة سريعة</h3>
+    <p class="mini" style="margin-top:0">صنف جاي بسرعة من غير مورد: الاسم وسعر البيع والتكلفة والكمية، والباركود اختياري. بيتحفظ على السيرفر ويضاف للفاتورة على طول، وبعدين تبقى تضيف له مورد من المشتريات.</p>
     <div class="form-grid">
-      <div class="full"><label for="qcBarcode">الباركود</label><input id="qcBarcode" dir="ltr" style="text-align:left" placeholder="امسح الباركود أو اكتبه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
+      <div class="full"><label for="qcBarcode">الباركود (اختياري)</label><input id="qcBarcode" dir="ltr" style="text-align:left" placeholder="امسح الباركود أو اكتبه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
       <div class="full" id="qcDup" style="display:none"></div>
       <div class="full"><label for="qcName">اسم المنتج</label><input id="qcName" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
       <div><label for="qcCat">القسم</label><select id="qcCat" autocomplete="off"></select></div>
-      <div><label for="qcUnit">الوحدة</label><select id="qcUnit" autocomplete="off"><option value="piece">قطعة</option><option value="carton">كرتونة</option></select></div>
+      <div><label for="qcUnit">الوحدة</label><select id="qcUnit" autocomplete="off"><option value="piece">قطعة</option><option value="carton">كرتونة</option><option value="kg">كيلو</option></select></div>
       <div><label for="qcSell">سعر البيع (ج)</label><input id="qcSell" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
-      <div><label for="qcBuy">سعر الشراء (ج)</label><input id="qcBuy" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
+      <div><label for="qcBuy">التكلفة (ج)</label><input id="qcBuy" type="number" min="0" step="0.25" dir="ltr" autocomplete="off" /></div>
+      <div><label for="qcQty">الكمية الحالية</label><input id="qcQty" type="number" min="0" step="0.001" dir="ltr" placeholder="0" autocomplete="off" /></div>
+      <div style="display:flex;align-items:center;gap:8px;padding-top:22px"><input id="qcWeight" type="checkbox" style="width:20px;height:20px" /><label for="qcWeight" style="margin:0">يباع بالوزن</label></div>
       <div class="full" id="qcNewCatRow" style="display:none">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <input id="qcNewCatName" placeholder="اسم القسم الجديد" style="flex:1;min-width:160px" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
@@ -1056,9 +1062,19 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       </div>
     </div>
     <div class="toolbar" style="margin-top:14px">
-      <button type="button" class="btn-green" id="qcSave">حفظ وتكويد</button>
+      <button type="button" class="btn-green" id="qcSave">حفظ وإضافة للفاتورة</button>
       <button type="button" class="btn-ghost" id="qcCancel">إلغاء</button>
     </div>
+  </div>
+</div>
+<!-- بحث عن منتج من غير إضافة للفاتورة -->
+<div id="lookupModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:560px">
+    <h3 style="margin-top:0">بحث عن منتج</h3>
+    <p class="mini" style="margin-top:0">شوف الصنف وسعره والمتوفر من غير ما يضاف للفاتورة.</p>
+    <input id="lookupInput" placeholder="اكتب جزء من الاسم أو الباركود…" autocomplete="off" type="search" name="q-lookup" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" />
+    <div id="lookupList" class="lookup-list"></div>
+    <div class="toolbar" style="margin-top:14px"><button type="button" class="btn-ghost" id="lookupClose">إغلاق</button></div>
   </div>
 </div>
 </body>

@@ -374,6 +374,12 @@ function renderCart(){
   $("tVatLbl").textContent = "ضريبة القيمة المضافة ("+vatPctLabel()+(vatMode()==="included"?" — مشمولة":"")+")";
   $("tVat").textContent = fmtP(tot.vat);
   $("tGrand").textContent = fmtP(tot.total);
+  /* شاشة هادية: سطور الحساب الوسيطة بتظهر بس لما ليها قيمة */
+  var showRows = tot.disc > 0;
+  if($("rowSub")) $("rowSub").style.display = showRows ? "" : "none";
+  if($("rowDisc")) $("rowDisc").style.display = showRows ? "" : "none";
+  if($("rowAfter")) $("rowAfter").style.display = showRows ? "" : "none";
+  if($("rowVat")) $("rowVat").style.display = tot.vat > 0 ? "" : "none";
   var pc = $("pos2Count");
   if(pc){
     var qtyMilli = 0;

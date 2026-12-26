@@ -1342,3 +1342,28 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 .pstock-line.low{color:var(--red)}
 .pthumb-qty{font-size:22px;direction:ltr;unicode-bidi:isolate}
 .pthumb-qty.low{background:var(--red)!important}
+
+/* ===== شاشة كاشير هادية (2026-12-26): عناصر أقل ومساحات أوسع ===== */
+.pos-layout{gap:20px}
+.search-row{align-items:flex-end;gap:10px}
+.search-row input{min-height:58px;font-size:18px;padding:14px 16px}
+.pos-icon-btn{flex:0 0 auto;width:58px;height:58px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(6,63,49,.07)}
+.pos-icon-btn:hover{border-color:var(--green);color:var(--green)}
+.pos-icon-add{background:var(--grad-pay);color:#fff;border-color:transparent;font-size:30px}
+.pos-icon-add:hover{color:#fff;filter:brightness(1.07)}
+.cat-chips{margin:4px 0 14px}
+.prod-grid{gap:14px}
+.cart-card .totals .grand{font-size:30px;padding:16px}
+#checkoutBtn{min-height:70px;font-size:20px}
+.fn-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.fn-bar button{border:1.5px solid var(--line);background:var(--surface);border-radius:13px;padding:10px 4px;font-weight:800;font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center}
+.fn-bar button small{color:var(--muted,#888);font-size:11px;font-weight:700}
+.fn-bar button:hover{border-color:var(--green);color:var(--green)}
+.lookup-list{margin-top:12px;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.lookup-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:11px 14px;background:var(--surface2)}
+.lookup-row .lk-name{flex:1;font-weight:800;display:flex;flex-direction:column}
+.lookup-row .lk-name small{color:var(--muted,#888);font-weight:600}
+.lookup-row .lk-price{font-weight:900;color:var(--green);font-size:17px}
+.lookup-row .lk-stock{font-weight:800;min-width:70px;text-align:left}
+.lookup-row .lk-stock.out{color:var(--red)}
+@media (max-width:760px){.search-row{flex-direction:row}.pos-icon-btn{width:52px;height:52px}.fn-bar{grid-template-columns:repeat(5,1fr)}}

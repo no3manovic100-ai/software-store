@@ -1099,6 +1099,8 @@ function openQuickCode(opts){
   $("qcBarcode").value = opts.barcode || "";
   $("qcName").value = "";
   $("qcUnit").value = "piece";
+  if($("qcQty")) $("qcQty").value = "";
+  if($("qcWeight")) $("qcWeight").checked = false;
   $("qcSell").value = "";
   if($("qcBuy")) $("qcBuy").value = "";
   qcShowNewCatRow(false);
@@ -1117,10 +1119,11 @@ async function qcSave(){
     catId = await qcCreateCategory();
     if(!catId) return;   // القسم ما اتعملش — بنوقف بدل ما نحفظ من غير قسم
   }
-  var unit = ($("qcUnit") && $("qcUnit").value) || "piece";
+  var unit = ($("qcWeight") && $("qcWeight").checked) ? "kg" : (($("qcUnit") && $("qcUnit").value) || "piece");
+  var qtyMilli = $("qcQty") ? parseQty($("qcQty").value) : 0;
   var sell = parseMoney($("qcSell").value);
   var buy = $("qcBuy") ? parseMoney($("qcBuy").value) : 0;
-  if(!code){ toast("الباركود مطلوب — امسحه أو اكتبه."); return; }
+  if(!code) code = "Q" + Date.now().toString(36).toUpperCase(); /* باركود داخلي لو مفيش باركود */
   if(!name){ toast("اسم المنتج مطلوب."); return; }
   if(!(sell > 0)){ toast("سعر البيع لازم يكون أكبر من صفر."); return; }
   var dup = S.products.filter(function(p){ return String(p.barcode)===code; })[0];
@@ -1132,17 +1135,27 @@ async function qcSave(){
   }
   var rec = { id: uid(), store_id:S.store.id, name:name, barcode:code, category:catName || "باقي", category_id:catId,
     item_code:"", unit:unit, carton_factor:1, buy_price:buy, sell_price:sell,
-    stock_milli:0, min_milli:0, expiry_date:null, active:true, updated_at:new Date().toISOString() };
+    stock_milli:qtyMilli, min_milli:0, expiry_date:null, active:true, updated_at:new Date().toISOString() };
   await dbPut("products", rec);
   if(isCloud()){ await idbTx(["outbox"],"readwrite", function(t){ outboxPut(t,"product",rec,rec.id); }); }
   $("quickCodeModal").classList.add("hidden");
   await loadProducts();
   renderInventory(); renderCats(); renderProducts();
   await refreshPending(); flushOutbox(true);
-  toast("اتكوّد المنتج: "+rec.name);
+  toast("اتحفظ المنتج: "+rec.name);
   if(_qcAfter && _qcAfter.addToCart){
     _qcAfter = null;
-    try{ addToCart(rec.id, null); toast("اتضاف للسلة: "+rec.name); }catch(e){}
+    try{
+      addToCart(rec.id, null);
+      var inCart = (S.cart||[]).some(function(l){ return l.pid===rec.id; });
+      if(!inCart){
+        S.cart.push({ pid:rec.id, name:rec.name, unit:rec.unit,
+          factor:(rec.unit==="carton" ? (rec.carton_factor||1) : 1),
+          milli:1000, unit_price:rec.sell_price });
+        import("./cart.js").then(function(M){ if(M && M.renderCart) M.renderCart(); }).catch(function(){});
+      }
+      toast("اتضاف للفاتورة: "+rec.name);
+    }catch(e){}
     var pr = $("encodePrompt"); if(pr) pr.remove();
   } else { _qcAfter = null; }
 }

@@ -54,7 +54,7 @@ function renderProducts(){
   var q = ($("searchInput").value||"").trim(); /* خانة موحدة: باركود أو جزء من الاسم */
   // الشكل الأول: مفيش أصناف غير لما يكتب أو يختار قسم. الشكل التاني:
   // شبكة المنتجات باينة على طول زي شاشات نقاط البيع المقسومة.
-  var browsing = posLayout2() || !!q || (S.cat && S.cat !== "الكل");
+  var browsing = true; /* شبكة الأصناف باينة على طول زي شاشات الكاشير الهادية */
   if($("posIdle")) $("posIdle").classList.toggle("hidden", browsing);
   if($("prodGrid")) $("prodGrid").classList.toggle("hidden", !browsing);
   if($("catChips")) $("catChips").classList.toggle("hidden", !browsing);
@@ -453,6 +453,12 @@ document.addEventListener("keydown", function(e){
   if(e.key === "F2" || (!typing && e.key === "/")){
     e.preventDefault(); var si = $("searchInput"); si.focus(); si.select(); return;
   }
+  if(e.key === "F3"){
+    e.preventDefault(); var tg = $("tgDiscount"); if(tg) tg.click(); return;
+  }
+  if(e.key === "F6"){
+    e.preventDefault(); var tc = $("tgCustomer"); if(tc) tc.click(); return;
+  }
   if(e.key === "F4"){
     e.preventDefault(); var bi = $("searchInput"); bi.focus(); bi.select(); return;
   }
@@ -510,5 +516,50 @@ document.addEventListener("keydown", function(e){
   if(e.key === "+" || e.key === "="){ e.preventDefault(); adjustLastQty(1); return; }
   if(e.key === "-" || e.key === "_"){ e.preventDefault(); adjustLastQty(-1); return; }
 });
+
+/* ===== بحث عن منتج من غير إضافة + إضافة سريعة + أزرار وظايف ===== */
+function renderLookup(){
+  var box = $("lookupList"); if(!box) return;
+  var q = normAr(($("lookupInput").value||"").trim());
+  var list = S.products.filter(function(p){
+    return !q || normAr(p.name).indexOf(q)>=0 || normAr(p.barcode).indexOf(q)>=0 || normAr(p.item_code||"").indexOf(q)>=0;
+  }).slice(0, 60);
+  box.innerHTML = list.length ? list.map(function(p){
+    var out = (p.stock_milli||0) <= 0;
+    return '<div class="lookup-row"><span class="lk-name">'+esc(p.name)+'<small>'+esc(p.category||"")+'</small></span>'
+      +'<span class="lk-price">'+fmtP(p.sell_price)+'</span>'
+      +'<span class="lk-stock'+(out?" out":"")+'">'+(out?"نفد":qtyLabel(p.stock_milli||0, p.unit))+'</span></div>';
+  }).join("") : '<div class="empty-note">مفيش أصناف مطابقة.</div>';
+}
+(function(){
+  var lb = $("lookupBtn");
+  if(lb) lb.addEventListener("click", function(){
+    $("lookupModal").classList.remove("hidden");
+    $("lookupInput").value = ($("searchInput").value||"");
+    renderLookup();
+    setTimeout(function(){ try{ $("lookupInput").focus(); $("lookupInput").select(); }catch(e){} }, 60);
+  });
+  var li = $("lookupInput");
+  if(li) li.addEventListener("input", renderLookup);
+  var lc = $("lookupClose");
+  if(lc) lc.addEventListener("click", function(){ $("lookupModal").classList.add("hidden"); var si=$("searchInput"); if(si) si.focus(); });
+  var lm = $("lookupModal");
+  if(lm) lm.addEventListener("click", function(e){ if(e.target===lm) lm.classList.add("hidden"); });
+  var qa = $("quickAddBtn");
+  if(qa) qa.addEventListener("click", function(){
+    import("./inventory.js").then(function(M){
+      if(M && M.openQuickCode) M.openQuickCode({ thenAddToCart:true });
+    }).catch(function(){ toast("مش قادر أفتح الإضافة السريعة."); });
+  });
+  var fns = document.querySelectorAll(".fn-bar button");
+  for(var i=0;i<fns.length;i++) fns[i].addEventListener("click", function(){
+    var fn = this.getAttribute("data-fn");
+    if(fn==="discount"){ var a=$("tgDiscount"); if(a) a.click(); }
+    else if(fn==="customer"){ var b=$("tgCustomer"); if(b) b.click(); }
+    else if(fn==="qty") openQtyEditor();
+    else if(fn==="del"){ var r=deleteSelectedLine(); toast(r ? "اتمسح من السلة: "+r.name : "السلة فاضية — مفيش صنف متعلّم عليه يتمسح."); }
+    else if(fn==="pay"){ var c=$("checkoutBtn"); if(c) c.click(); }
+  });
+})();
 
 export { renderCats, renderProducts, prodById, addToCart, payBtns, renderPayButtons, posDesign, setPosDesign };
