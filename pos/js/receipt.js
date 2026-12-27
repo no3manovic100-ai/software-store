@@ -78,6 +78,7 @@ function openPrintPreview(title, html, kind){
   pendingPrint = { html:html, kind:kind||"receipt" };
   $("printModalTitle").textContent = title;
   $("printPreview").innerHTML = '<div class="preview-doc">'+html+'</div>';
+  var a4=$("doPrintA4Btn"); if(a4) a4.classList.toggle("hidden", kind!=="report");
   $("printModal").classList.remove("hidden");
 }
 
@@ -117,7 +118,7 @@ for(var pi=0;pi<prBtns.length;pi++){
     var kind = this.getAttribute("data-print-report");
     var html = await reportHTML(kind);
     var titles = { today:"تقرير مبيعات اليوم", top:"أكثر الأصناف مبيعاً", stock:"تقرير الجرد" };
-    openPrintPreview(titles[kind], html, "receipt");
+    openPrintPreview(titles[kind], html, "report");
   });
 }
 
