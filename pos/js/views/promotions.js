@@ -19,8 +19,22 @@ function valueText(p){
 function renderPromotions(){
  var root=$("promoRoot"); if(!root)return;
  var list=S.promos||[];
- var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><span style="flex:1"></span><button class="btn-green" id="promoNew">+ عرض جديد</button></div>';
+ var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span><button class="btn-green" id="promoNew">+ عرض جديد</button></div>';
  if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
+ if(tab==="coupons"){var coupons=list.filter(function(x){return x.kind==="coupon";});
+  root.innerHTML=tabs+'<div class="card"><h3>توليد كوبونات</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><div><label>اسم الحملة</label><input id="cpName" value="كوبون" style="width:100%"></div><div><label>عدد الكوبونات</label><input id="cpCount" type="number" value="10" style="width:100%"></div><div><label>نوع القيمة</label><select id="cpType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ جنيه</option></select></div><div><label>القيمة</label><input id="cpValue" type="number" value="10" style="width:100%"></div><div><label>حد أقصى للاستخدام لكل كوبون</label><input id="cpMax" type="number" value="1" style="width:100%"></div></div><button class="btn-green" id="cpGen" style="margin-top:12px">توليد الكوبونات</button></div>'
+  +'<div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>الكوبون</th><th>الرمز</th><th>القيمة</th><th>الاستخدامات</th><th>الحالة</th></tr></thead><tbody>'
+  +(coupons.length?coupons.map(function(c){return '<tr><td>'+esc(c.name)+'</td><td><b>'+esc(c.code||"")+'</b></td><td>'+esc(valueText(c))+'</td><td>'+fmtN(c.uses_count||0)+(c.max_uses?' / '+fmtN(c.max_uses):'')+'</td><td>'+(c.active===false?"متوقف":"شغال")+'</td></tr>';}).join(""):'<tr><td colspan="5" style="text-align:center">مفيش كوبونات لسه</td></tr>')
+  +'</tbody></table></div>';
+  bindTabs();
+  $("cpGen").onclick=async function(){var n=Math.max(1,Math.min(200,Number($("cpCount").value||1)));var vt=$("cpType").value;var val=Number($("cpValue").value||0);
+   try{for(var i=0;i<n;i++){var code="CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
+    var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),starts_at:new Date().toISOString().slice(0,10)+"T00:00:00",ends_at:"2099-12-31T23:59:59"};
+    if(vt==="percent")payload.value_bp=Math.round(val*100);else payload.value_amount=parseMoney(String(val));
+    await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});}
+    await loadPromos();renderPromotions();toast("اتولدت الكوبونات");}
+   catch(e){toast("مقدرناش نولد: "+(e.message||e));}};
+  return;}
  root.innerHTML=tabs+'<div class="card" style="margin-bottom:12px">العروض تُطبّق تلقائيًا في شاشة الكاشير حسب أولويتها. العرض غير القابل للتراكم يمنع تطبيق عرض آخر على نفس السطر.</div>'
  +'<div class="card"><table class="tbl"><thead><tr><th>العرض</th><th>النوع</th><th>النطاق</th><th>القيمة</th><th>الرمز</th><th>من</th><th>إلى</th><th>الاستخدامات</th><th>كلّفي</th><th></th></tr></thead><tbody>'
  +(list.length?list.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' <span class="badge low">متوقف</span>':'')+'</td><td>'+esc(KIND[p.kind]||p.kind)+'</td><td>'+esc(SCOPE[p.scope]||p.scope)+'</td><td>'+esc(valueText(p))+'</td><td>'+esc(p.code||"—")+'</td><td>'+day(p.starts_at)+'</td><td>'+day(p.ends_at)+'</td><td>'+fmtN(p.uses_count||0)+(p.max_uses?' / '+fmtN(p.max_uses):'')+'</td><td>'+fmtP(0)+'</td><td><button class="btn-ghost btn-sm" data-pedit="'+esc(p.id)+'">تعديل</button> <button class="btn-ghost btn-sm" data-pdel="'+esc(p.id)+'">حذف</button></td></tr>';}).join(""):'<tr><td colspan="10" style="text-align:center">لا توجد عروض بعد</td></tr>')
@@ -53,7 +67,7 @@ function openPromo(p){
  +'<div><label>نوع العرض</label><select id="pmKind" style="width:100%">'+Object.keys(KIND).slice(0,8).map(function(k){return '<option value="'+k+'"'+(p.kind===k?" selected":"")+'>'+KIND[k]+'</option>';}).join("")+'</select></div>'
  +'<div><label>النطاق</label><select id="pmScope" style="width:100%">'+["products","categories","invoice","all"].map(function(k){return '<option value="'+k+'"'+(p.scope===k?" selected":"")+'>'+SCOPE[k]+'</option>';}).join("")+'</select></div>'
  +'<div><label>نوع القيمة</label><select id="pmValType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ</option></select></div>'
- +'<div><label>القيمة</label><input id="pmValue" type="number" step="0.01" value="'+(p.value_bp?p.value_bp/100:(p.value_amount?p.value_amount/100:""))+'" style="width:100%"></div>'
+ +'<div><label id="pmValueLabel">القيمة</label><input id="pmValue" type="number" step="0.01" value="'+(p.value_bp?p.value_bp/100:(p.value_amount?p.value_amount/100:""))+'" style="width:100%"></div>'
  +'<div><label>رمز الكوبون</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
  +'<div><label>اشتر / كمية</label><input id="pmBuy" type="number" value="'+(p.buy_milli?p.buy_milli/1000:(p.min_qty_milli?p.min_qty_milli/1000:""))+'" style="width:100%"></div>'
  +'<div><label>خد مجانًا / سعر الحزمة</label><input id="pmFree" type="number" step="0.01" value="'+(p.free_milli?p.free_milli/1000:(p.bundle_price?p.bundle_price/100:""))+'" style="width:100%"></div>'
@@ -81,15 +95,15 @@ function openPromo(p){
      gift_product_id:$("pmGift").value||null,
      hour_from:$("pmHourFrom").value===""?null:Number($("pmHourFrom").value),
      hour_to:$("pmHourTo").value===""?null:Number($("pmHourTo").value),
-     starts_at:$("pmStart").value?$("pmStart").value+"T00:00:00":null,
-     ends_at:$("pmEnd").value?$("pmEnd").value+"T23:59:59":null};
+     starts_at:($("pmStart").value||new Date().toISOString().slice(0,10))+"T00:00:00",
+     ends_at:($("pmEnd").value||"2099-12-31")+"T23:59:59"};
    if(vt==="percent")payload.value_bp=Math.round(val*100); else payload.value_amount=parseMoney(String(val));
    if(kind==="bxgy"){payload.buy_milli=Math.round(Number($("pmBuy").value||0)*1000);payload.free_milli=Math.round(Number($("pmFree").value||0)*1000);}
    if(kind==="qty_discount"||kind==="bundle"){payload.min_qty_milli=Math.round(Number($("pmBuy").value||0)*1000);}
    if(kind==="bundle"||kind==="special_price"){payload.bundle_price=parseMoney($("pmFree").value);}
    if(p.id)payload.id=p.id;
    if(!payload.name){toast("اكتب اسم العرض");return false;}
-   try{await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});toast("اتحفظ العرض");await loadPromos();renderPromotions();renderCart();}
+   try{await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});await loadPromos();tab="list";renderPromotions();toast("اتحفظ العرض");return true;}
    catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
  }}]);
  if(p.gift_product_id)$("pmGift").value=p.gift_product_id;
@@ -114,7 +128,7 @@ function openPromo(p){
   show("pmFree",["bxgy","bundle","special_price"].indexOf(k)>=0);
   show("pmGift",k==="free_gift");
   show("pmHourFrom",k==="happy_hour");show("pmHourTo",k==="happy_hour");}
- $("pmKind").onchange=toggleFields;toggleFields();var pr=$("pmPriority");if(pr)pr.oninput=function(){$("pmPriorityVal").textContent=pr.value;};
+ $("pmKind").onchange=toggleFields;toggleFields();var vtEl=$("pmValType");function valLabel(){var l=$("pmValueLabel");if(l)l.textContent=vtEl.value==="percent"?"القيمة %":"القيمة بالجنيه";}if(vtEl){vtEl.onchange=valLabel;valLabel();}var pr=$("pmPriority");if(pr)pr.oninput=function(){$("pmPriorityVal").textContent=pr.value;};
 }
 async function renderPromotionsView(){try{await loadPromos();}catch(e){}renderPromotions();}
 export { renderPromotionsView };
