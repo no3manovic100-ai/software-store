@@ -47,7 +47,17 @@ function paintStockRep(){
        empty:'<tr><td colspan="6" class="empty-note">مفيش أصناف في المخزون.</td></tr>' });
 }
 
+var _salesRowBound=false;
 function paintSales(){
+  if(!_salesRowBound){ _salesRowBound=true;
+    document.addEventListener("click", function(e){
+      var row=e.target.closest && e.target.closest("[data-sale-row]");
+      if(!row || e.target.closest("button")) return;
+      var id=row.getAttribute("data-sale-row");
+      var s=REP_SALES.filter(function(x){return x.id===id;})[0];
+      if(s && typeof openInvoiceDetail==="function") openInvoiceDetail(s);
+    });
+  }
   paintPaged($("salesBody"), REP_SALES, function(s){
     var badge = s.void ? '<span class="badge low">ملغاة</span>' : (s.type==="return" ? '<span class="badge warn">مرتجع</span>' : '<span class="badge ok">بيع</span>');
     var pays = salePayments(s).list;
@@ -64,30 +74,6 @@ function paintSales(){
   }, { state:salesPage, colspan:7, unit:"فاتورة", repaint:paintSales, pageSize:REP_PAGE,
        empty:'<tr><td colspan="7" class="empty-note">مفيش فواتير مطابقة للفلاتر دي.</td></tr>',
        after:function(){
-         document.querySelectorAll("[data-sale-row]").forEach(function(row){
-           row.addEventListener("click", async function(e){
-             if(e.target.closest("button")) return;
-             var id=this.getAttribute("data-sale-row");
-             var s=REP_SALES.filter(function(x){return x.id===id;})[0] || await dbGet("sales",id);
-             if(!s) return;
-             var items=(s.items&&s.items.length)?s.items:(await dbAll("sale_items")).filter(function(x){return x.sale_id===s.id;});
-             var pays=salePayments(s).list;
-             var html='<div class="grid kpis" style="grid-template-columns:repeat(4,1fr)">'
-               +'<div class="card kpi"><div class="num">'+fmtN(s.invoice_no)+'</div><div class="lbl">رقم الفاتورة</div></div>'
-               +'<div class="card kpi"><div class="num">'+fmtP(s.total)+'</div><div class="lbl">الإجمالي</div></div>'
-               +'<div class="card kpi"><div class="num">'+fmtP(s.discount||0)+'</div><div class="lbl">الخصم</div></div>'
-               +'<div class="card kpi"><div class="num">'+esc(s.customer_name||"—")+'</div><div class="lbl">العميل</div></div></div>'
-               +'<p class="mini">'+isoDay(s.created_at)+' '+timeStr(s.created_at)+' · الكاشير: '+esc(s.cashier_name||"—")+'</p>'
-               +'<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'
-               +items.map(function(it){return '<tr><td>'+esc(it.name)+'</td><td>'+((it.milli||0)/1000)+'</td><td>'+fmtP(it.price||0)+'</td><td>'+fmtP(Math.round((it.price||0)*(it.milli||0)/1000))+'</td></tr>';}).join("")
-               +'</tbody></table></div>'
-               +'<div class="totals" style="margin-top:10px">'
-               +pays.map(function(x){return '<div class="row"><span>'+esc(resolvePayKey(x.method,s,pays.length===1).name)+'</span><b>'+fmtP(x.amount)+'</b></div>';}).join("")
-               +'<div class="row grand"><span>الإجمالي</span><span>'+fmtP(s.total)+'</span></div></div>';
-             var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(860px,96vw)";m.style.width="min(860px,96vw)";}
-             genModal("فاتورة "+fmtN(s.invoice_no), html, [{label:"إغلاق",close:true}]);
-           });
-         });
          var rb = document.querySelectorAll("[data-reprint]");
          for(var i=0;i<rb.length;i++){
            rb[i].addEventListener("click", async function(){
