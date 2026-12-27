@@ -54,7 +54,7 @@ function paintSales(){
       var row=e.target.closest && e.target.closest("[data-sale-row]");
       if(!row || e.target.closest("button")) return;
       var id=row.getAttribute("data-sale-row");
-      var s=REP_SALES.filter(function(x){return x.id===id;})[0];
+      var s=REP_SALES.filter(function(x){return String(x.id)===String(id);})[0];
       if(s && typeof openInvoiceDetail==="function") openInvoiceDetail(s);
     });
   }
