@@ -148,8 +148,16 @@ $("stkMoveForm").addEventListener("submit", async function(e){
 async function loadMoves(){
   movesPage.shown = PAGE_SIZE;
   if(!online()){ MOVES=[]; renderMoves(); return; }
-  var from = $("stkFrom").value || isoDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  var to = $("stkTo").value || isoDay(new Date());
+  var per=($("stkPeriod")||{}).value||"month", now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var from=isoDay(new Date(now.getFullYear(),now.getMonth(),1)), to=isoDay(now);
+  if(per==="today")from=to; else if(per==="yesterday"){from=isoDay(new Date(d0-86400000));to=from;}
+  else if(per==="week")from=isoDay(new Date(d0-(d0.getDay()+1)%7*86400000));
+  else if(per==="lastweek"){to=isoDay(new Date(d0-((d0.getDay()+1)%7+1)*86400000));from=isoDay(new Date(new Date(to)-6*86400000));}
+  else if(per==="lastmonth"){from=isoDay(new Date(now.getFullYear(),now.getMonth()-1,1));to=isoDay(new Date(now.getFullYear(),now.getMonth(),0));}
+  else if(per==="7")from=isoDay(new Date(d0-6*86400000));
+  else if(per==="30")from=isoDay(new Date(d0-29*86400000));
+  else if(per==="year")from=isoDay(new Date(now.getFullYear(),0,1));
+  else if(per==="custom"){from=$("stkFrom").value||from;to=$("stkTo").value||to;}
   try{ MOVES = (await sbRpc("pos_moves_list", { p_token:S.sbToken, p_from:from, p_to:to })) || []; }
   catch(e){ MOVES = []; }
   renderMoves();
@@ -169,7 +177,8 @@ function renderMoves(){
        empty:'<tr><td colspan="6" class="empty-note">مفيش حركات في الفترة دي.</td></tr>' });
 }
 
-$("stkRun").addEventListener("click", loadMoves);
+if($("stkPeriod")) $("stkPeriod").addEventListener("change", function(){ var c=$("stkCustom"); if(c)c.style.display=this.value==="custom"?"inline-flex":"none"; loadMoves(); });
+["stkFrom","stkTo"].forEach(function(id){ if($(id)) $(id).addEventListener("change", loadMoves); });
 
 
 /* ---- التحويلات ---- */

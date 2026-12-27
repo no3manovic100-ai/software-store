@@ -204,7 +204,6 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <button class="nav-btn" data-view="customers" data-perm="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 6a3 3 0 0 1 0 6"/><path d="M18 20c0-2.2-1-4.2-2.5-5.5"/></svg>العملاء</button>
       <button class="nav-btn" data-view="reports" data-perm="view_reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>التقارير</button>
       <button class="nav-btn" data-view="audit" data-perm="view_audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11h9M9 15h6M6 3h12a1 1 0 0 1 1 1v17l-4-2-3 2-3-2-4 2V4a1 1 0 0 1 1-1Z"/></svg>سجل التعديلات</button>
-      <button class="nav-btn hidden" data-view="stock" data-perm="inventory_edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h16v11H4z"/><path d="M4 9l2-5h12l2 5"/><path d="M9 13h6"/></svg>حركة المخزون</button>
       <button class="nav-btn" data-view="users" data-perm="manage_users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>المستخدمون</button>
       <button class="nav-btn" data-view="roles" data-perm="manage_roles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V7l8-4Z"/><path d="m9 12 2 2 4-4"/></svg>الأدوار والصلاحيات</button>
       <button class="nav-btn" data-view="promotions" data-perm="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 12.6 12 21.2 3.4 12.6V3.4h9.2l8 8Z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>العروض</button>
@@ -668,9 +667,8 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div class="card" style="overflow:auto">
         <h3 style="margin:0 0 10px;font-size:16px">سجل الحركات</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
-          <div class="field" style="min-width:150px"><label for="stkFrom">من</label><input id="stkFrom" type="date" autocomplete="off" /></div>
-          <div class="field" style="min-width:150px"><label for="stkTo">إلى</label><input id="stkTo" type="date" autocomplete="off" /></div>
-          <button type="button" class="btn-green btn-sm" id="stkRun">تحديث</button>
+          <div class="field" style="min-width:180px"><label for="stkPeriod">الفترة</label><select id="stkPeriod"><option value="today">اليوم</option><option value="yesterday">أمس</option><option value="week">الأسبوع الحالي</option><option value="lastweek">الأسبوع الماضي</option><option value="month" selected>الشهر الحالي</option><option value="lastmonth">الشهر الماضي</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="year">السنة الحالية</option><option value="custom">فترة مخصصة</option></select></div>
+          <span id="stkCustom" style="display:none;gap:8px"><input id="stkFrom" type="date" style="width:auto"> <input id="stkTo" type="date" style="width:auto"></span>
         </div>
         <table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>النوع</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>الموظف</th></tr></thead><tbody id="stkMoves"></tbody></table>
       </div>
