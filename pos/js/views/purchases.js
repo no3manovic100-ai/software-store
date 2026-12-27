@@ -462,7 +462,7 @@ $("dirConfirm").addEventListener("click", async function(){
 
 
 
-function closeGenModal(){ $("genModal").classList.add("hidden"); var m=document.querySelector("#genModal .modal"); if(m)m.style.maxWidth="460px"; }
+function closeGenModal(){ $("genModal").classList.add("hidden"); var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="460px";m.style.maxHeight="";m.style.padding="";} }
 function wideGenModal(w){ var m=document.querySelector("#genModal .modal"); if(m)m.style.maxWidth=w+"px"; }
 function exportRows(kind,name,head,rows){
   var esc2=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';};
@@ -639,18 +639,18 @@ function purNewInvoice(prefill){
      +'<div class="field" style="flex:1;min-width:150px"><label>رقم فاتورة المورد</label><input id="purInvRef"></div>'
      +'<div class="field" style="flex:1;min-width:150px"><label>التاريخ</label><input id="purInvDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'
      +'<div class="field" style="margin-top:8px"><label>ابحث أو امسح باركود ثم Enter لإضافة الأصناف</label><input id="purInvSearch" placeholder="اسم الصنف أو الباركود"></div><div id="purInvPick"></div>'
-     +'<div style="overflow:auto;margin-top:8px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>مجاني</th><th>التكلفة (ج)</th><th>سعر البيع (ج)</th><th>الإجمالي</th><th></th></tr></thead><tbody>'
+     +'<div style="overflow:auto;margin-top:6px;max-height:190px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>مجاني</th><th>التكلفة (ج)</th><th>سعر البيع (ج)</th><th>الإجمالي</th><th></th></tr></thead><tbody>'
      +(lines.map(function(l,i){return '<tr><td>'+esc(l.name)+'</td><td><input type="number" min="0" step="1" value="'+(l.milli/1000)+'" data-pilqty="'+i+'" style="width:80px"></td><td><input type="number" min="0" step="1" value="'+((l.free_milli||0)/1000)+'" data-pilfree="'+i+'" style="width:70px"></td><td><input type="number" min="0" step="0.25" value="'+(l.unit_cost/100)+'" data-pilcost="'+i+'" style="width:90px"></td><td><input type="number" min="0" step="0.25" value="'+((l.sell_price||0)/100)+'" data-pilsell="'+i+'" style="width:90px"></td><td>'+fmtP(Math.round(l.milli*l.unit_cost/1000))+'</td><td><button type="button" class="btn-ghost btn-sm" data-pildel="'+i+'">حذف</button></td></tr>';}).join("")||'<tr><td colspan="7" class="empty-note">ضيف أصناف من البحث.</td></tr>')
      +'</tbody></table></div>'
-     +'<h4 style="margin:14px 0 6px">مصاريف الشحنة</h4><div id="purExpList">'+expenses.map(function(e,i){return '<div style="display:flex;gap:8px;margin-bottom:6px"><input value="'+esc(e.name)+'" data-expname="'+i+'" placeholder="اسم المصروف" style="flex:1"><input type="number" min="0" step="0.25" value="'+(e.amount/100)+'" data-expamt="'+i+'" style="width:110px"><button type="button" class="btn-ghost btn-sm" data-expdel="'+i+'">حذف</button></div>';}).join("")+'</div>'
+     +'<h4 style="margin:8px 0 4px">مصاريف الشحنة</h4><div id="purExpList">'+expenses.map(function(e,i){return '<div style="display:flex;gap:8px;margin-bottom:6px"><input value="'+esc(e.name)+'" data-expname="'+i+'" placeholder="اسم المصروف" style="flex:1"><input type="number" min="0" step="0.25" value="'+(e.amount/100)+'" data-expamt="'+i+'" style="width:110px"><button type="button" class="btn-ghost btn-sm" data-expdel="'+i+'">حذف</button></div>';}).join("")+'</div>'
      +'<button type="button" class="btn-ghost btn-sm" id="purExpAdd">+ إضافة مصروف على الشحنة (يتوزع على تكلفة الأصناف)</button>'
-     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><div class="field" style="flex:1;min-width:140px"><label>المدفوع الآن (ج)</label><input id="purInvPaid" type="number" min="0" step="0.25" value="0"></div>'
+     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div class="field" style="flex:1;min-width:140px"><label>المدفوع الآن (ج)</label><input id="purInvPaid" type="number" min="0" step="0.25" value="0"></div>'
      +'<div class="field" style="flex:1;min-width:140px"><label>طريقة الدفع</label><select id="purInvMethod"><option value="cash">نقدي</option><option value="card">شبكة</option><option value="wallet">محفظة</option></select></div>'
      +'<div class="field" style="flex:2;min-width:180px"><label>ملاحظة</label><input id="purInvNote"></div></div>'
      +'<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="purInvUpdatePrices" checked> تحديث التكلفة وسعر البيع في بطاقة المنتج</label>'
      +'<div class="totals" style="margin-top:10px"><div class="row"><span>مجموع الأصناف</span><span>'+fmtP(t.items)+'</span></div><div class="row"><span>مصاريف الشحنة</span><span>'+fmtP(t.exp)+'</span></div><div class="row grand"><span>الإجمالي</span><span>'+fmtP(t.total)+'</span></div></div>'
      +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" id="purInvSave" style="flex:1">حفظ الفاتورة</button><button class="btn-ghost" id="purInvCancel">إلغاء</button></div>');
-    wideGenModal(900);
+    wideGenModal(900); var _m=document.querySelector('#genModal .modal'); if(_m){_m.style.maxHeight='96vh';_m.style.padding='16px 20px';}
     var keep={sup:$("purInvSup").value};
     function bindNum(attr,key,parse){document.querySelectorAll("["+attr+"]").forEach(function(inp){inp.addEventListener("change",function(){lines[Number(this.getAttribute(attr))][key]=parse(this.value);paint();});});}
     bindNum("data-pilqty","milli",parseQty);bindNum("data-pilfree","free_milli",parseQty);bindNum("data-pilcost","unit_cost",parseMoney);bindNum("data-pilsell","sell_price",parseMoney);
