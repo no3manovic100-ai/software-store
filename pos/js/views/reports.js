@@ -476,7 +476,7 @@ async function renderReports(){
     _si.forEach(function(l){ if(_saleIds[l.sale_id]){ var pr=S.products.filter(function(x){return x.id===l.product_id;})[0]; if(pr) _itemsCost += Math.round((pr.buy_price||0)*(l.milli||0)/1000); } });
   }catch(e){}
   var margin = gross - _itemsCost;
-  var balDetail = methodEntries.map(function(r){ return esc(r.name)+' '+fmtP(methodNetMode?r.net:r.sale); }).join(' · ') || '—';
+  var balDetail = methodEntries.map(function(r){ return esc(r.name)+' '+fmtP(methodNetMode?r.net:r.sale); }).join('<br>') || '—';
   $("reportKpis").innerHTML =
     '<div class="card kpi"><div class="num">'+fmtP(gross)+'</div><div class="lbl">إجمالي المبيعات</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtN(invCount)+'</div><div class="lbl">عدد الفواتير</div></div>'
@@ -484,7 +484,7 @@ async function renderReports(){
     +'<div class="card kpi"><div class="num">'+fmtP(CO_LAST.supplier||0)+'</div><div class="lbl">تحصيلات لموردين</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP((CO_LAST.expense||0)+(CO_LAST.other||0))+'</div><div class="lbl">مصروفات</div></div>'
     +'<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي المبيعات</div></div>'
-    +'<div class="card kpi"><div class="num" style="font-size:14px;line-height:1.7">'+balDetail+'</div><div class="lbl">تفصيل الأرصدة</div></div>'
+    +'<div class="card kpi"><div class="num" style="font-size:14px;line-height:1.9;text-align:right">'+balDetail+'</div><div class="lbl">تفصيل الأرصدة</div></div>'
     +(shop ? '' : '<div class="card kpi" style="border:1px dashed var(--red)"><div class="num" style="font-size:14px">من الجهاز ده</div><div class="lbl">مفيش اتصال — مش أرقام المحل</div></div>');
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
     +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(invCount)+'</b></div>'
