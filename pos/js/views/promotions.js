@@ -66,7 +66,7 @@ function openPromo(p){
  +'<div><label>إلى تاريخ</label><input id="pmEnd" type="date" value="'+day(p.ends_at).replace("—","")+'" style="width:100%"></div>'
  +'<div><label>حد أدنى لقيمة الفاتورة</label><input id="pmMinInv" type="number" step="0.01" value="'+(p.min_invoice?p.min_invoice/100:"")+'" style="width:100%"></div>'
  +'<div><label>حد أقصى للاستخدامات</label><input id="pmMaxUses" type="number" value="'+(p.max_uses||"")+'" style="width:100%"><div class="mini">0 = بلا حدّ</div></div>'
- +'<div><label>الأولوية</label><input id="pmPriority" type="range" min="1" max="20" value="'+(p.priority||10)+'" style="width:100%" oninput="document.getElementById('pmPriorityVal').textContent=this.value"> <b id="pmPriorityVal">'+(p.priority||10)+'</b><div class="mini">الأصغر يُطبَّق أولًا</div></div></div>'
+ +'<div><label>الأولوية</label><input id="pmPriority" type="range" min="1" max="20" value="'+(p.priority||10)+'" style="width:100%"> <b id="pmPriorityVal">'+(p.priority||10)+'</b><div class="mini">الأصغر يُطبَّق أولًا</div></div></div>'
  +'<div style="margin-top:12px"><label>أيام الأسبوع (فارغ = كل الأيام)</label><div>'+DAYS.map(function(d,i){var on=(p.weekdays||[]).indexOf(i)>=0;return '<button type="button" class="pmDayBtn" data-day="'+i+'" style="margin-inline-end:6px;padding:6px 14px;border-radius:999px;border:1px solid #ccc;background:'+(on?'#1b7f4d':'#fff')+';color:'+(on?'#fff':'#333')+'">'+d+'</button>';}).join("")+'</div></div>'
  +'<div style="display:flex;gap:20px;margin-top:12px"><label><input type="checkbox" id="pmStack"'+(p.stackable?" checked":"")+'> يمكن تراكمه مع عروض أخرى</label><label><input type="checkbox" id="pmActive"'+(p.active!==false?" checked":"")+'> العرض مفعَّل</label></div>';
  var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(980px,96vw)";m.style.width="min(980px,96vw)";}
@@ -114,7 +114,7 @@ function openPromo(p){
   show("pmFree",["bxgy","bundle","special_price"].indexOf(k)>=0);
   show("pmGift",k==="free_gift");
   show("pmHourFrom",k==="happy_hour");show("pmHourTo",k==="happy_hour");}
- $("pmKind").onchange=toggleFields;toggleFields();
+ $("pmKind").onchange=toggleFields;toggleFields();var pr=$("pmPriority");if(pr)pr.oninput=function(){$("pmPriorityVal").textContent=pr.value;};
 }
 async function renderPromotionsView(){try{await loadPromos();}catch(e){}renderPromotions();}
 export { renderPromotionsView };
