@@ -179,6 +179,7 @@ async function openInvoiceDetail(s){
   var canAct = kind === "sale" && !s.void;
   var box = $("invDetail");
   if(!box) return;
+  if(box.parentElement !== document.body) document.body.appendChild(box);
   box.innerHTML =
     '<div class="modal-bg" id="invDetailBg"><div class="modal inv-detail">'
     + '<h3>فاتورة '+fmtN(s.invoice_no)+' — '+invKindLabel(kind)+(s.void ? ' (ملغاة)' : '')+'</h3>'
