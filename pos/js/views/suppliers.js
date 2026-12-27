@@ -240,7 +240,7 @@ async function renderSuppliersView(){
   var tabs=[["suppliers","الموردين"],["due","ما علينا"]];
   box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">الموردون</h3><button class="btn-green" id="supAddBtn">+ إضافة مورد</button></div>'
    +'<div class="settings-nav" style="margin:12px 0">'+tabs.map(function(t){return '<button type="button" class="settings-nav-btn'+(supTab===t[0]?" active":"")+'" data-suptab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div><div id="supTabBody"></div>';
-  box.querySelectorAll("[data-suptab]").forEach(function(b){b.addEventListener("click",function(){supTab=this.getAttribute("data-suptab");renderSuppliersView();});});
+  box.querySelectorAll("[data-suptab]").forEach(function(b){b.addEventListener("click",function(){supTab=this.getAttribute("data-suptab");var d=$("supDetail");if(d)d.classList.add("hidden");CURRENT=null;renderSuppliersView();});});
   $("supAddBtn").addEventListener("click",function(){supModal(null);});
   if(supTab==="suppliers"){
     $("supTabBody").innerHTML='<div class="card" style="overflow:auto"><table style="width:100%"><thead><tr><th>المورد</th><th>المندوب</th><th>رقم الموبايل</th><th>رقم آخر</th><th>الرصيد</th><th>إجراءات</th></tr></thead><tbody>'
