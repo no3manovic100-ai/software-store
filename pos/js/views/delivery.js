@@ -367,9 +367,9 @@ function act(a, id, btn){
       })
       .catch(function(e){ toast("مش قادر أعمل الفاتورة: " + (e.message || e)); if(btn) btn.disabled = false; });
   } else if(a === "print"){
-    openPrintPreview("فاتورة أوردر دليفري #" + o.order_no, orderReceipt(o), "receipt");
+    openPrintPreview("فاتورة أوردر دليفري #" + docNo("delivery", o.order_no), orderReceipt(o), "receipt");
   } else if(a === "prep"){
-    openPrintPreview("أوردر #" + o.order_no + " — من غير أسعار", prepSlip(o), "receipt");
+    openPrintPreview("أوردر #" + docNo("delivery", o.order_no) + " — من غير أسعار", prepSlip(o), "receipt");
   } else if(a === "edit"){
     openEdit(o);
   } else if(a === "delete"){
@@ -390,7 +390,7 @@ function setStatus(o, patch){
    من تاب «المحل والفاتورة»، وبيتزود عليها بيانات التوصيل تحت. */
 function orderReceipt(o){
   var sale = {
-    invoice_no: o.invoice_no || o.order_no,
+    invoice_no: o.invoice_no || o.order_no, order_no: o.order_no,
     created_at: o.created_at,
     cashier_name: (S.user && S.user.name) || "",
     register_id: (S.store && S.store.register_id) || "1",
@@ -458,7 +458,7 @@ async function openEdit(o){
     + '<div style="margin-top:10px"><label>إضافة صنف بالباركود أو جزء من الاسم</label><input id="eoAddSearch" placeholder="ابحث وضيف صنف للفاتورة" style="width:100%"><div id="eoAddPick"></div></div>' +
     '<div style="margin-top:10px"><b>الأصناف</b> <small style="color:#6b7a74">— عدّل الكمية أو احذف صنف، والإجمالي هيتحسب من السيرفر</small>' + rows + "</div>";
   var _m=document.querySelector("#genModal .modal"); if(_m){_m.style.maxWidth="min(980px,96vw)";_m.style.width="min(980px,96vw)";}
-  genModal("تعديل أوردر #" + o.order_no, body, [
+  genModal("تعديل أوردر #" + docNo("delivery", o.order_no), body, [
     { label:"حفظ التعديل", cls:"btn-green", cb:function(){
         var items = [];
         (o.items || []).forEach(function(i, idx){
