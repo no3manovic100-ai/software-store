@@ -60,23 +60,23 @@ function openPromo(p){
  +'<div><label>صنف الهدية</label><select id="pmGift" style="width:100%"><option value="">—</option>'+prods+'</select></div>'
  +'<div><label>من ساعة</label><input id="pmHourFrom" type="number" min="0" max="23" value="'+(p.hour_from??"")+'" style="width:100%"></div>'
  +'<div><label>إلى ساعة</label><input id="pmHourTo" type="number" min="0" max="24" value="'+(p.hour_to??"")+'" style="width:100%"></div></div>'
- +'<div class="card" style="margin-top:12px"><b>الأصناف/الأقسام المستهدفة</b><select id="pmTargets" multiple size="6" style="width:100%;margin-top:8px">'+prods+cats+'</select><div class="mini">اختر وأضف… (Ctrl لاختيار أكتر من واحد)</div></div>'
+ +'<div class="card" style="margin-top:12px"><b>الأصناف/الأقسام المستهدفة</b><input id="pmTargetSearch" placeholder="ابحث بالباركود أو جزء من الاسم…" style="width:100%;margin-top:8px"><div id="pmTargetResults"></div><div id="pmTargetChips" style="margin-top:8px"></div></div>'
  +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px">'
  +'<div><label>من تاريخ</label><input id="pmStart" type="date" value="'+day(p.starts_at).replace("—","")+'" style="width:100%"></div>'
  +'<div><label>إلى تاريخ</label><input id="pmEnd" type="date" value="'+day(p.ends_at).replace("—","")+'" style="width:100%"></div>'
  +'<div><label>حد أدنى لقيمة الفاتورة</label><input id="pmMinInv" type="number" step="0.01" value="'+(p.min_invoice?p.min_invoice/100:"")+'" style="width:100%"></div>'
  +'<div><label>حد أقصى للاستخدامات</label><input id="pmMaxUses" type="number" value="'+(p.max_uses||"")+'" style="width:100%"><div class="mini">0 = بلا حدّ</div></div>'
- +'<div><label>الأولوية</label><input id="pmPriority" type="number" value="'+(p.priority||10)+'" style="width:100%"><div class="mini">الأصغر يُطبَّق أولًا</div></div></div>'
- +'<div style="margin-top:12px"><label>أيام الأسبوع (فارغ = كل الأيام)</label><div>'+DAYS.map(function(d,i){return '<label style="margin-inline-end:10px"><input type="checkbox" class="pmDay" value="'+i+'"'+((p.weekdays||[]).indexOf(i)>=0?" checked":"")+'> '+d+'</label>';}).join("")+'</div></div>'
+ +'<div><label>الأولوية</label><input id="pmPriority" type="range" min="1" max="20" value="'+(p.priority||10)+'" style="width:100%" oninput="document.getElementById('pmPriorityVal').textContent=this.value"> <b id="pmPriorityVal">'+(p.priority||10)+'</b><div class="mini">الأصغر يُطبَّق أولًا</div></div></div>'
+ +'<div style="margin-top:12px"><label>أيام الأسبوع (فارغ = كل الأيام)</label><div>'+DAYS.map(function(d,i){var on=(p.weekdays||[]).indexOf(i)>=0;return '<button type="button" class="pmDayBtn" data-day="'+i+'" style="margin-inline-end:6px;padding:6px 14px;border-radius:999px;border:1px solid #ccc;background:'+(on?'#1b7f4d':'#fff')+';color:'+(on?'#fff':'#333')+'">'+d+'</button>';}).join("")+'</div></div>'
  +'<div style="display:flex;gap:20px;margin-top:12px"><label><input type="checkbox" id="pmStack"'+(p.stackable?" checked":"")+'> يمكن تراكمه مع عروض أخرى</label><label><input type="checkbox" id="pmActive"'+(p.active!==false?" checked":"")+'> العرض مفعَّل</label></div>';
  var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(980px,96vw)";m.style.width="min(980px,96vw)";}
  genModal(p.id?"تعديل عرض":"عرض جديد",body,[{label:"حفظ",cls:"btn-green",cb:async function(){
    var kind=$("pmKind").value, vt=$("pmValType").value, val=Number($("pmValue").value||0);
    var payload={name:$("pmName").value.trim(),kind:kind,scope:$("pmScope").value,
-     targets:[...$("pmTargets").selectedOptions].map(function(o){return o.value;}),
+     targets:window._pmTargets||[],
      code:$("pmCode").value.trim()||null,priority:Number($("pmPriority").value||10),
      stackable:$("pmStack").checked,active:$("pmActive").checked,
-     weekdays:[...document.querySelectorAll(".pmDay:checked")].map(function(c){return Number(c.value);}),
+     weekdays:[...document.querySelectorAll(".pmDayBtn.on")].map(function(c){return Number(c.getAttribute("data-day"));}),
      min_invoice:parseMoney($("pmMinInv").value),max_uses:Number($("pmMaxUses").value||0),
      gift_product_id:$("pmGift").value||null,
      hour_from:$("pmHourFrom").value===""?null:Number($("pmHourFrom").value),
@@ -93,7 +93,28 @@ function openPromo(p){
    catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
  }}]);
  if(p.gift_product_id)$("pmGift").value=p.gift_product_id;
- if(p.targets)[...$("pmTargets").options].forEach(function(o){o.selected=p.targets.indexOf(o.value)>=0;});
+ window._pmTargets=(p.targets||[]).slice();
+ function chips(){var box=$("pmTargetChips");if(!box)return;box.innerHTML=window._pmTargets.map(function(t){var pr=(S.products||[]).filter(function(x){return x.id===t;})[0];return '<span class="chip" style="margin-inline-end:6px">'+esc(pr?pr.name:t)+' <a href="#" data-rm="'+esc(t)+'">×</a></span>';}).join("");
+  box.querySelectorAll("[data-rm]").forEach(function(a){a.onclick=function(e){e.preventDefault();window._pmTargets=window._pmTargets.filter(function(x){return x!==a.getAttribute("data-rm");});chips();};});}
+ chips();
+ var ts=$("pmTargetSearch");
+ if(ts)ts.oninput=function(){var q=ts.value.trim().toLowerCase();var box=$("pmTargetResults");if(!q){box.innerHTML="";return;}
+  var hits=(S.products||[]).filter(function(x){return (x.name||"").toLowerCase().indexOf(q)>=0||String(x.barcode||"").indexOf(q)>=0;}).slice(0,8);
+  var catHits=[...new Set((S.products||[]).map(function(x){return x.category;}).filter(Boolean))].filter(function(c){return c.toLowerCase().indexOf(q)>=0;});
+  box.innerHTML=hits.map(function(x){return '<button type="button" class="btn-ghost btn-sm" data-add="'+esc(x.id)+'" style="margin:4px">'+esc(x.name)+'</button>';}).join("")+catHits.map(function(c){return '<button type="button" class="btn-ghost btn-sm" data-add="'+esc(c)+'" style="margin:4px">قسم: '+esc(c)+'</button>';}).join("");
+  box.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){var v=b.getAttribute("data-add");if(window._pmTargets.indexOf(v)<0)window._pmTargets.push(v);chips();};});};
+ document.querySelectorAll(".pmDayBtn").forEach(function(b){if((p.weekdays||[]).indexOf(Number(b.getAttribute("data-day")))>=0)b.classList.add("on");
+  b.onclick=function(){b.classList.toggle("on");var on=b.classList.contains("on");b.style.background=on?"#1b7f4d":"#fff";b.style.color=on?"#fff":"#333";};});
+ function toggleFields(){var k=$("pmKind").value;
+  var show=function(id,on){var el=$(id);if(el&&el.parentElement)el.parentElement.style.display=on?"":"none";};
+  show("pmValType",["percent","coupon","happy_hour","qty_discount"].indexOf(k)>=0);
+  show("pmValue",["percent","coupon","happy_hour","qty_discount"].indexOf(k)>=0);
+  show("pmCode",k==="coupon");
+  show("pmBuy",["bxgy","qty_discount","bundle"].indexOf(k)>=0);
+  show("pmFree",["bxgy","bundle","special_price"].indexOf(k)>=0);
+  show("pmGift",k==="free_gift");
+  show("pmHourFrom",k==="happy_hour");show("pmHourTo",k==="happy_hour");}
+ $("pmKind").onchange=toggleFields;toggleFields();
 }
 async function renderPromotionsView(){try{await loadPromos();}catch(e){}renderPromotions();}
 export { renderPromotionsView };
