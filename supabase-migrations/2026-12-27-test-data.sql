@@ -16,9 +16,9 @@ begin
   values(v_store,v_sup,v_sinv,50000,'cash',now(),'دفعة تجريبية','تجريبي');
   select id into v_cust from public.customers where store_id=v_store order by created_at limit 1;
   if v_cust is not null and not exists(select 1 from public.customer_ledger where store_id=v_store and customer_id=v_cust and note like '%تجريبي%') then
-    insert into public.customer_ledger(store_id,customer_id,kind,amount,note,created_by_name)
-    values(v_store,v_cust,'debt',45000,'فاتورة آجل تجريبية','تجريبي'),
-          (v_store,v_cust,'payment',20000,'تحصيل تجريبي','تجريبي');
+    insert into public.customer_ledger(store_id,customer_id,kind,amount,note)
+    values(v_store,v_cust,'debt',45000,'فاتورة آجل تجريبية'),
+          (v_store,v_cust,'payment',20000,'تحصيل تجريبي');
     update public.customers set balance=balance+25000 where id=v_cust;
   end if;
 end $$;
