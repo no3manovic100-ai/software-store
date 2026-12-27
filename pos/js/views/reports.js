@@ -425,7 +425,7 @@ async function renderDeliveryReports(){
       +'<select id="dlvPeriod" style="width:auto;min-width:160px">'
       +[["today","اليوم"],["yesterday","أمس"],["week","الأسبوع الحالي"],["lastweek","الأسبوع الماضي"],["month","الشهر الحالي"],["lastmonth","الشهر الماضي"],["7","آخر 7 أيام"],["30","آخر 30 يوم"],["year","السنة الحالية"],["custom","فترة مخصصة"]].map(function(o){return '<option value="'+o[0]+'"'+(DLV_PERIOD===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")
       +'</select>'
-      +(DLV_PERIOD==="custom"?'<input id="dlvFrom" type="date" value="'+esc(DLV_FROM)+'" style="width:auto"><input id="dlvTo" type="date" value="'+esc(DLV_TO)+'" style="width:auto">':'')<span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
+      +(DLV_PERIOD==="custom"?'<input id="dlvFrom" type="date" value="'+esc(DLV_FROM)+'" style="width:auto"><input id="dlvTo" type="date" value="'+esc(DLV_TO)+'" style="width:auto">':'')+'<span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
       + (list.length
         ? '<div class="table-wrap"><table><thead><tr><th>الأوردر</th><th>الوقت</th><th>العميل</th><th>الحالة</th><th>الفاتورة</th><th>الإجمالي</th></tr></thead><tbody>'
           + list.map(function(o){ return '<tr><td><b dir="ltr">#'+esc(o.order_no)+'</b></td><td><span dir="ltr">'+isoDay(o.created_at)+'</span><br><span class="mini">'+timeStr(o.created_at)+'</span></td><td>'+esc(o.customer_name||"—")+'<br><span class="mini" dir="ltr">'+esc(o.phone||"")+'</span></td><td>'+esc(DLV_STATUS[o.status]||o.status||"")+'</td><td>'+(o.invoice_no?fmtN(o.invoice_no):"—")+'</td><td><b>'+fmtP(o.total||0)+'</b></td></tr>'; }).join("")

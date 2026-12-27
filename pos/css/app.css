@@ -1990,3 +1990,5 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .settings-nav,.tabs{top:56px!important;padding-top:12px!important}
 .settings-nav,.tabs{top:44px!important}
 #cashOutCard .tabs{position:sticky;top:96px;z-index:55}
+
+body.nav-pinned #navToggle{display:none!important}
