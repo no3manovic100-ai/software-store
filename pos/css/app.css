@@ -1979,3 +1979,5 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 #genBody .kpis{grid-template-columns:repeat(3,1fr)!important}
 .topbar,.settings-nav,.tabs{background:#e9efec!important;box-shadow:0 1px 0 var(--line)}
 .topbar{margin-top:-18px;padding-top:18px}
+.topbar{z-index:95!important}
+.settings-nav,.tabs{top:74px!important}
