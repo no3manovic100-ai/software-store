@@ -485,7 +485,7 @@ function purRange(){
 }
 function purPeriodSel(id){
   var opts=[["today","اليوم"],["yesterday","أمس"],["week","آخر 7 أيام"],["month","الشهر الحالي"],["lastmonth","الشهر الماضي"],["year","السنة الحالية"],["custom","فترة مخصصة"]];
-  return '<select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(purPeriod===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select>'
+  return '<select id="'+id+'" style="width:auto;min-width:170px">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(purPeriod===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select>'
    +(purPeriod==="custom"?'<input type="date" id="purFrom" value="'+purCustom.from+'"><input type="date" id="purTo" value="'+purCustom.to+'">':"");
 }
 function purBindPeriod(){
@@ -517,13 +517,13 @@ async function purInvoicesTab(){
   var total=rows.reduce(function(a,x){return a+(x.total||0);},0), paid=rows.reduce(function(a,x){return a+(x.paid||0);},0);
   var bySup={}; rows.forEach(function(x){bySup[x.supplier_name]=(bySup[x.supplier_name]||0)+(x.total||0);});
   $("purBody").innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+purPeriodSel("purPeriod")
-   +'<select id="purSupF"><option value="">كل الموردين</option>'+SUP.map(function(s){return '<option value="'+esc(s.id)+'"'+(purSupplierF===s.id?" selected":"")+'>'+esc(s.name)+'</option>';}).join("")+'</select>'
+   +'<select id="purSupF" style="width:auto;min-width:190px"><option value="">كل الموردين</option>'+SUP.map(function(s){return '<option value="'+esc(s.id)+'"'+(purSupplierF===s.id?" selected":"")+'>'+esc(s.name)+'</option>';}).join("")+'</select>'
    +'<span style="flex:1"></span><button class="btn-ghost btn-sm" id="purXls">Excel</button><button class="btn-ghost btn-sm" id="purCsv">CSV</button><button class="btn-ghost btn-sm" id="purPrint">طباعة</button></div>'
-   +'<div class="kpi-grid" style="margin:12px 0">'
-   +'<div class="kpi"><div class="kpi-label">عدد الفواتير</div><div class="kpi-value">'+rows.length+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">إجمالي المشتريات</div><div class="kpi-value">'+fmtP(total)+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">المدفوع</div><div class="kpi-value">'+fmtP(paid)+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">المتبقي للموردين</div><div class="kpi-value">'+fmtP(total-paid)+'</div></div></div>'
+   +'<div class="kpis" style="margin:12px 0">'
+   +'<div class="kpi"><div class="lbl">عدد الفواتير</div><div class="num">'+rows.length+'</div></div>'
+   +'<div class="kpi"><div class="lbl">إجمالي المشتريات</div><div class="num">'+fmtP(total)+'</div></div>'
+   +'<div class="kpi"><div class="lbl">المدفوع</div><div class="num">'+fmtP(paid)+'</div></div>'
+   +'<div class="kpi"><div class="lbl">المتبقي للموردين</div><div class="num">'+fmtP(total-paid)+'</div></div></div>'
    +'<div class="card" style="overflow:auto"><table style="width:100%"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>المورد</th><th>مرجع المورد</th><th>القطع</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>'
    +(rows.map(function(x){return '<tr data-purinv="'+esc(x.id)+'" style="cursor:pointer"><td>'+fmtPnum(x.invoice_no)+'</td><td>'+esc(String(x.date).slice(0,10))+'</td><td>'+esc(x.supplier_name)+'</td><td>'+esc(x.supplier_ref||"—")+'</td><td>'+(x.pieces/1000)+'</td><td>'+fmtP(x.total)+'</td><td>'+fmtP(x.paid)+'</td><td>'+fmtP(x.total-x.paid)+'</td></tr>';}).join("")||'<tr><td colspan="8" class="empty-note">مفيش فواتير شراء في الفترة دي.</td></tr>')
    +'</tbody><tfoot><tr><td colspan="5">الإجمالي</td><td>'+fmtP(total)+'</td><td>'+fmtP(paid)+'</td><td>'+fmtP(total-paid)+'</td></tr></tfoot></table><div class="mini">'+rows.length+' سجل</div></div>'
@@ -541,10 +541,10 @@ async function purInvoiceDetail(id){
   if(!d) return toast("الفاتورة مش موجودة");
   var inv=d.invoice, items=d.items||[];
   genModal("فاتورة شراء "+fmtPnum(inv.invoice_no),
-   '<div class="kpi-grid"><div class="kpi"><div class="kpi-label">المورد</div><div class="kpi-value" style="font-size:15px">'+esc(inv.supplier_name)+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">التاريخ</div><div class="kpi-value" style="font-size:15px">'+esc(String(inv.date).slice(0,10))+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">الإجمالي</div><div class="kpi-value">'+fmtP(inv.total)+'</div></div>'
-   +'<div class="kpi"><div class="kpi-label">المتبقي</div><div class="kpi-value">'+fmtP(inv.total-inv.paid)+'</div></div></div>'
+   '<div class="kpis"><div class="kpi"><div class="lbl">المورد</div><div class="num" style="font-size:15px">'+esc(inv.supplier_name)+'</div></div>'
+   +'<div class="kpi"><div class="lbl">التاريخ</div><div class="num" style="font-size:15px">'+esc(String(inv.date).slice(0,10))+'</div></div>'
+   +'<div class="kpi"><div class="lbl">الإجمالي</div><div class="num">'+fmtP(inv.total)+'</div></div>'
+   +'<div class="kpi"><div class="lbl">المتبقي</div><div class="num">'+fmtP(inv.total-inv.paid)+'</div></div></div>'
    +'<div style="overflow:auto;margin-top:10px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>مجاني</th><th>التكلفة</th><th>بعد المصاريف</th><th>الإجمالي</th><th>مرتجع</th></tr></thead><tbody>'
    +items.map(function(it){return '<tr><td>'+esc(it.name)+'</td><td>'+(it.milli/1000)+'</td><td>'+((it.free_milli||0)/1000)+'</td><td>'+fmtP(it.unit_cost)+'</td><td>'+fmtP(it.landed_cost)+'</td><td>'+fmtP(it.line_total)+'</td><td>'+((it.returned_milli||0)/1000)+'</td></tr>';}).join("")
    +'</tbody></table></div>'
@@ -602,7 +602,7 @@ async function purSuggestedTab(){
     if(need>0) rows.push({p:p,daily:daily,need:need,supplier:lastSup[p.id]||"—",cost:Math.round(need*(p.buy_price||0)/1000)});
   });
   var total=rows.reduce(function(a,x){return a+x.cost;},0);
-  $("purBody").innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="purSugSup"><option value="">كل الموردين</option>'+SUP.map(function(s){return '<option>'+esc(s.name)+'</option>';}).join("")+'</select>'
+  $("purBody").innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="purSugSup" style="width:auto;min-width:190px"><option value="">كل الموردين</option>'+SUP.map(function(s){return '<option>'+esc(s.name)+'</option>';}).join("")+'</select>'
    +'<label>تغطية أيام: <input id="purCover" type="number" min="1" value="'+purCoverDays+'" style="width:70px"></label><button class="btn-ghost btn-sm" id="purCoverGo">تحديث</button>'
    +'<span style="flex:1"></span><button class="btn-ghost btn-sm" id="purSugXls">Excel</button><button class="btn-ghost btn-sm" id="purSugCsv">CSV</button><button class="btn-ghost btn-sm" onclick="window.print()">طباعة</button></div>'
    +'<div class="notice" style="margin:12px 0">الاقتراح بيجمع بين حد الطلب ومعدل البيع اليومي آخر 30 يومًا. التكلفة التقديرية '+fmtP(total)+'.</div>'
