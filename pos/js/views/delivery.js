@@ -434,6 +434,7 @@ function prepSlip(o){
 
 /* تعديل الأوردر: كميات، حذف أصناف، بيانات العميل، الحالة */
 function openEdit(o){
+  if(!D.cfg) loadDrivers();
   var rows = (o.items || []).map(function(i, idx){
     return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f0" data-erow="' + idx + '">' +
       '<span style="flex:1">' + esc(i.name) + ' <small style="color:#6b7a74">(' + money(i.price) + ")</small></span>" +
@@ -447,7 +448,13 @@ function openEdit(o){
     '<div><label>الموبايل</label><input id="eoPhone" dir="ltr" value="' + esc(o.phone || "") + '"></div>' +
     '<div class="full"><label>العنوان</label><input id="eoAddr" value="' + esc(o.address || "") + '"></div>' +
     '<div class="full"><label>ملاحظات</label><input id="eoNotes" value="' + esc(o.notes || "") + '"></div>' +
-    '<div><label>الحالة</label><select id="eoStatus">' +
+    '<div><label>الطيار</label><select id="eoDriver"><option value="">من غير طيار</option>'
+      + D.drivers.filter(function(d){return d.active!==false;}).map(function(d){return '<option value="'+d.id+'"'+(d.name===o.driver_name?' selected':'')+'>'+esc(d.name)+'</option>';}).join("")
+    + '</select></div>'
+    + '<div><label>المنطقة</label><select id="eoZone"><option value="">من غير منطقة</option>'
+      + ((D.cfg&&D.cfg.zones)||[]).map(function(z){return '<option value="'+z.id+'"'+(z.name===o.zone_name?' selected':'')+'>'+esc(z.name)+'</option>';}).join("")
+    + '</select></div>'
+    + '<div><label>الحالة</label><select id="eoStatus">' +
       Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") +
     "</select></div></div>" +
     '<div style="margin-top:10px"><b>الأصناف</b> <small style="color:#6b7a74">— عدّل الكمية أو احذف صنف، والإجمالي هيتحسب من السيرفر</small>' + rows + "</div>";
@@ -468,7 +475,9 @@ function openEdit(o){
           phone: document.getElementById("eoPhone").value.trim(),
           address: document.getElementById("eoAddr").value.trim(),
           notes: document.getElementById("eoNotes").value.trim(),
-          status: document.getElementById("eoStatus").value
+          status: document.getElementById("eoStatus").value,
+          driver_id: document.getElementById("eoDriver").value || null,
+          zone_id: document.getElementById("eoZone").value || null
         };
         sbRpc("pos_online_order_edit", { p_token:S.sbToken, p_order_id:o.id, p_items:items, p_patch:patch })
           .then(function(){ toast("اتعدل الأوردر رقم " + o.order_no); loadOrders(true); })
