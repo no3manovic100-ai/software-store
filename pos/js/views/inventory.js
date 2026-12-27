@@ -212,6 +212,8 @@ var INV_SECTIONS = [
   { id:"cats",  label:"الأقسام" },
   { id:"warehouse", label:"المخزن" },
   { id:"transfers", label:"تحويل بين الفروع" },
+  { id:"stkregister", label:"تسجيل حركة" },
+  { id:"stklog", label:"سجل الحركات" },
   { id:"tools", label:"الاستيراد والباركود" }
 ];
 var _invSections = null;

@@ -7,7 +7,7 @@ import { prodById, renderProducts } from "./cashier.js";
 /* ===================== حركة المخزون ===================== */
 
 var MOVES = [], BATCHES = [], TRS = [], EXP = null;
-var picked = null;
+var picked = null; var stkLines=[];
 var movesPage = pageState(), trPage = pageState(), batchPage = pageState();
 var trLines = [];
 
@@ -20,28 +20,18 @@ function note(m){ $("stkNote").innerHTML = m ? '<div class="notice">'+esc(m)+'</
    «تسجيل حركة»، وجدول السجل مع «سجل الحركات». */
 var stkSections = null;
 function ensureStockLayout(){
-  var host = $("view-stock");
+  var host = $("view-inventory");
   if(!host) return;
-  stkSections = ensureSections(host, "stock", [
-    { id:"register", label:"تسجيل حركة" },
-    { id:"log", label:"سجل الحركات" }
-  ]);
-  if(host.dataset.stkMoved) return;
-  host.dataset.stkMoved = "1";
+  var navBtns = host.querySelectorAll("[data-secbtn]");
+  function pane(id){ return document.getElementById("invSec-"+id); }
   function moveCard(elId, secId){
-    var el = $(elId);
-    if(!el) return;
-    var card = el.closest(".card") || el;
-    card.style.maxWidth = "100%";
-    stkSections.host(secId).appendChild(card);
+    var el=$(elId); if(!el) return;
+    var card=el.closest(".card")||el; card.style.maxWidth="100%";
+    var target=pane(secId); if(target && card.parentNode!==target) target.appendChild(card);
   }
-  moveCard("stkMoveForm", "register");
-  moveCard("stkBatches", "register");
-  moveCard("trSave", "register");   /* تحويل لفرع تاني */
-  moveCard("stkMoves", "log");
-  /* الشبكة اللي كانت شايلة أول كرتين بقت فاضية: نشيلها عشان ما تعملش
-     مسافة ولا سكرول أفقي على الموبايل */
-  host.querySelectorAll(".grid").forEach(function(g){ if(!g.children.length) g.remove(); });
+  moveCard("stkMoveForm","stkregister");
+  moveCard("stkBatches","stkregister");
+  moveCard("stkMoves","stklog");
 }
 
 /* كمية حركة المخزون بالقطع بس (حتى للأصناف اللي بتتوزن): عدد صحيح،
@@ -89,10 +79,26 @@ async function selectProduct(id){
   picked = p;
   $("stkSearch").value = "";
   $("stkPick").innerHTML = "";
-  $("stkPicked").innerHTML = '<div class="chip">الصنف: <b>'+esc(p.name)+'</b> · المتاح '+qtyLabel(p.stock_milli||0,p.unit)+'</div>';
+  if(!stkLines.filter(function(l){return l.id===p.id;}).length)
+    stkLines.push({id:p.id,name:p.name,unit:p.unit,stock_milli:p.stock_milli||0,qty:1,kind:"adjust_in",reason:""});
+  renderStkLines();
   await loadBatches(id);
 }
 
+function renderStkLines(){
+  var el=$("stkLines"); if(!el) return;
+  el.innerHTML=stkLines.map(function(l,i){
+    return '<tr><td><b>'+esc(l.name)+'</b></td><td>'+qtyLabel(l.stock_milli,l.unit)+'</td>'
+    +'<td><input type="number" min="1" step="1" value="'+l.qty+'" data-stkqty="'+i+'" dir="ltr" style="width:80px"></td>'
+    +'<td><select data-stkkind="'+i+'" style="width:auto"><option value="adjust_in"'+(l.kind==="adjust_in"?" selected":"")+'>إضافة للمخزون</option><option value="adjust_out"'+(l.kind==="adjust_out"?" selected":"")+'>خصم من المخزون</option><option value="waste"'+(l.kind==="waste"?" selected":"")+'>هالك</option><option value="count"'+(l.kind==="count"?" selected":"")+'>جرد (زيادة)</option></select></td>'
+    +'<td><input value="'+esc(l.reason)+'" data-stkreason="'+i+'" placeholder="السبب" style="min-width:130px"></td>'
+    +'<td><button type="button" class="btn-ghost btn-sm" data-stkdel="'+i+'">حذف</button></td></tr>';
+  }).join("") || '<tr><td colspan="6" class="empty-note">ابحث بالاسم أو الباركود وضيف أصناف للحركة.</td></tr>';
+  el.querySelectorAll("[data-stkqty]").forEach(function(x){x.addEventListener("input",function(){stkLines[+this.getAttribute("data-stkqty")].qty=this.value;});});
+  el.querySelectorAll("[data-stkkind]").forEach(function(x){x.addEventListener("change",function(){stkLines[+this.getAttribute("data-stkkind")].kind=this.value;});});
+  el.querySelectorAll("[data-stkreason]").forEach(function(x){x.addEventListener("input",function(){stkLines[+this.getAttribute("data-stkreason")].reason=this.value;});});
+  el.querySelectorAll("[data-stkdel]").forEach(function(x){x.addEventListener("click",function(){stkLines.splice(+this.getAttribute("data-stkdel"),1);renderStkLines();});});
+}
 async function loadBatches(pid){
   batchPage.shown = PAGE_SIZE;
   if(!online()){ BATCHES = []; renderBatches(); return; }
@@ -116,23 +122,28 @@ $("stkSearch").addEventListener("input", renderPick);
 $("stkMoveForm").addEventListener("submit", async function(e){
   e.preventDefault();
   if(!online()) return toast("حركة المخزون بتحتاج اتصال بالإنترنت.");
-  if(!picked) return toast("اختار الصنف الأول");
-  var kind = $("stkKind").value;
-  var pieces = parsePieces($("stkQty").value);
-  if(pieces===null) return toast("الكمية بالقطع بس — اكتب عدد صحيح أكبر من صفر، من غير كسور.");
-  var milli = pieces * 1000;
-  var reason = $("stkReason").value.trim();
-  if((kind==="waste"||kind==="adjust_out") && !reason) return toast("لازم تكتب السبب");
+  if(!stkLines.length) return toast("ضيف صنف واحد على الأقل");
+  for(var i=0;i<stkLines.length;i++){
+    if(parsePieces(stkLines[i].qty)===null) return toast("كمية "+stkLines[i].name+" لازم عدد صحيح أكبر من صفر");
+    if((stkLines[i].kind==="waste"||stkLines[i].kind==="adjust_out") && !String(stkLines[i].reason||"").trim())
+      return toast("لازم تكتب سبب "+stkLines[i].name);
+  }
+  var now=new Date(), day=isoDay(now).replace(/-/g,"");
+  var key="pos_stk_seq_"+day, seq=1;
+  try{ seq=(parseInt(localStorage.getItem(key)||"0",10)||0)+1; localStorage.setItem(key,String(seq)); }catch(err){}
+  var code="SM-"+day+"-"+String(seq).padStart(2,"0");
   try{
-    var r = await sbRpc("pos_stock_move", { p_token:S.sbToken, p_payload:{
-      product_id: picked.id, kind: kind, milli: milli, reason: reason || null,
-      note: $("stkNoteField").value.trim() || null } });
-    toast("اتسجلت الحركة — الرصيد بقى "+qtyLabel(r.stock_milli, picked.unit));
-    $("stkQty").value="1"; $("stkReason").value=""; $("stkNoteField").value="";
-    await loadProducts(); renderProducts();
-    await selectProduct(picked.id);
-    await loadMoves();
-  } catch(err){ toast("مقدرناش: "+(err.message||err)); }
+    for(var j=0;j<stkLines.length;j++){
+      var l=stkLines[j];
+      await sbRpc("pos_stock_move", { p_token:S.sbToken, p_payload:{
+        product_id:l.id, kind:l.kind, milli:parsePieces(l.qty)*1000,
+        reason:String(l.reason||"").trim()||null,
+        note:code+(($("stkNoteField").value.trim())?" · "+$("stkNoteField").value.trim():"") } });
+    }
+    toast("اتسجلت حركة المخزون "+code+" ("+stkLines.length+" صنف)");
+    stkLines=[]; renderStkLines(); $("stkNoteField").value="";
+    await loadProducts(); renderProducts(); await loadMoves();
+  }catch(err){ toast("مقدرناش: "+(err.message||err)); }
 });
 
 async function loadMoves(){
@@ -184,7 +195,7 @@ function renderTrLines(){
   });
 }
 
-$("trSearch").addEventListener("input", function(){
+if($("trSearch")) $("trSearch").addEventListener("input", function(){
   var q = (this.value||"").trim();
   if(!q){ $("trPick").innerHTML=""; return; }
   var hits = S.products.filter(function(p){ return p.name.indexOf(q)>=0 || String(p.barcode||"").indexOf(q)>=0; }).slice(0,8);
@@ -203,7 +214,7 @@ $("trSearch").addEventListener("input", function(){
   });
 });
 
-$("trSave").addEventListener("click", async function(){
+if($("trSave")) $("trSave").addEventListener("click", async function(){
   if(!online()) return toast("التحويلات بتحتاج اتصال.");
   var branch = $("trBranch").value.trim();
   if(!branch) return toast("اكتب اسم الفرع المستلم");
