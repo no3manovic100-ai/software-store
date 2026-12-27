@@ -47,7 +47,7 @@ async function toggleBellPanel(){
   var panel=$("notifyPanel");
   if(panel){panel.remove();return;}
   panel=document.createElement("div");panel.id="notifyPanel";
-  panel.style.cssText="position:fixed;top:56px;inset-inline-end:12px;width:min(380px,92vw);max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9998";
+  var br=$("notifyBtn").getBoundingClientRect();panel.style.cssText="position:fixed;top:"+(br.bottom+8)+"px;left:"+Math.max(8,Math.min(br.left,window.innerWidth-388))+"px;width:min(380px,92vw);max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9998";
   panel.innerHTML='<div style="padding:12px;font-weight:700;border-bottom:1px solid var(--line,#e3e8e4)">الإشعارات</div><div id="notifyList"><div class="mini" style="padding:12px">جاري التحميل…</div></div>';
   document.body.appendChild(panel);
   shown=10;
