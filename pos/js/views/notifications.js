@@ -2,7 +2,9 @@ import { sbRpc } from "../api.js";
 import { S } from "../config.js";
 import { $, dateTimeStr, esc, fmtP, qtyLabel } from "../util.js";
 
-var cache=null, shown=10;
+var cache=null, shown=10, seenIds=null;
+function ding(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var ctx=new C();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);o.start();o.stop(ctx.currentTime+.4);}catch(e){}}
+async function pollNotifications(){var list=await loadNotifications();var ids=list.map(function(n){return n.id;});if(seenIds){var fresh=ids.filter(function(id){return seenIds.indexOf(id)<0;});if(fresh.length)ding();}seenIds=ids;updateBellBadge();}
 function buildNotifications(){
   var out=[], now=Date.now();
   (S.products||[]).forEach(function(p){
@@ -70,4 +72,4 @@ async function renderNotificationsView(){
   host.querySelectorAll("[data-notify]").forEach(function(x){x.onclick=function(){markRead(x.getAttribute("data-notify"));import("../router.js").then(function(m){m.switchView(x.getAttribute("data-view-go"));});};});
   updateBellBadge();
 }
-export { renderNotificationsView, toggleBellPanel, updateBellBadge, loadNotifications };
+export { renderNotificationsView, toggleBellPanel, updateBellBadge, loadNotifications, pollNotifications };
