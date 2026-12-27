@@ -2,7 +2,7 @@ import { auditRecord, flushOutbox, isCloud, outboxPut, refreshPending, sbRpc } f
 import { requireManager } from "../auth.js";
 import { S } from "../config.js";
 import { dbAll, dbDel, dbPut, idbTx } from "../db.js";
-import { printDoc } from "../print.js";
+import { printDoc, barcodeSVG } from "../print.js";
 import { $, dateTimeStr, esc, fmtN, fmtP, fmtPnum, genModal, normAr, toast, uid } from "../util.js";
 
 /* ===================== ملصقات الأسعار + مصروفات الصندوق =====================
@@ -66,15 +66,7 @@ function barcodeBars(code){
   return bars;
 }
 
-function barcodeHTML(code){
-  var bars = barcodeBars(code);
-  var x = 0, rects = "";
-  bars.forEach(function(w, i){
-    if(i % 2 === 0) rects += '<rect x="'+x+'" y="0" width="'+w+'" height="34" fill="#111"/>';
-    x += w + 1;
-  });
-  return '<svg viewBox="0 0 '+x+' 34" preserveAspectRatio="none" style="width:100%;height:34px;display:block" aria-hidden="true">'+rects+'</svg>';
-}
+function barcodeHTML(code){ try{return barcodeSVG(String(code||""),34);}catch(e){return ""; } }
 
 /* ===================== ملصقات الأسعار ===================== */
 
@@ -82,7 +74,7 @@ var labelSel = {};   /* productId -> copies */
 var labelSize = "40x60";
 
 function labelHTML(p, size){
-  var dims = { "40x60":[60,40], "40x40":[40,40], "25x40":[40,25] }[size] || [60,40];
+  var dims = size==="custom" ? [Number(window._labelW||60),Number(window._labelH||40)] : ({ "40x60":[60,40], "40x40":[40,40], "25x40":[40,25] }[size] || [60,40]);
   return '<div class="price-label" style="width:'+dims[0]+'mm;height:'+dims[1]+'mm">'
     + '<div class="pl-store">'+esc(S.store ? S.store.name : "")+'</div>'
     + '<div class="pl-name">'+esc(p.name)+'</div>'
@@ -124,14 +116,15 @@ function renderLabelsView(){
       + '<div class="form-grid" style="margin-top:10px">'
       + '<div><label for="labelSearch">بحث عن صنف</label><input id="labelSearch" type="search" name="q-labelsearch" placeholder="اسم الصنف أو الباركود" autocomplete="off" /></div>'
       + '<div><label for="labelSize">مقاس الملصق</label><select id="labelSize">'
-      + '<option value="40x60" selected>بطاقة رف 60×40 مم</option><option value="40x40">40×40 مم</option><option value="25x40">صغير 40×25 مم</option>'
-      + '</select></div></div></div>'
+      + '<option value="40x60" selected>بطاقة رف 60×40 مم</option><option value="40x40">40×40 مم</option><option value="25x40">صغير 40×25 مم</option><option value="custom">مقاس محدد</option>'
+      + '</select><div id="labelCustom" style="display:none;margin-top:8px;gap:8px"><label>العرض (مم) <input id="labelW" type="number" value="60" style="width:80px"></label> <label>الطول (مم) <input id="labelH" type="number" value="40" style="width:80px"></label></div></div></div></div>'
       + '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">'
       + '<div class="card"><h3 style="margin-top:0;font-size:16px">الأصناف</h3><div id="labelList"></div></div>'
       + '<div class="card"><h3 style="margin-top:0;font-size:16px">معاينة الملصق</h3><div id="labelPreview"></div></div>'
       + '</div>';
     $("labelSearch").addEventListener("input", renderLabelList);
-    $("labelSize").addEventListener("change", function(){ labelSize = this.value; renderLabelPreview(); });
+    $("labelSize").addEventListener("change", function(){ labelSize = this.value; $("labelCustom").style.display=labelSize==="custom"?"flex":"none"; renderLabelPreview(); });
+    ["labelW","labelH"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){window._labelW=$("labelW").value;window._labelH=$("labelH").value;renderLabelPreview();});});
     $("labelPrintBtn").addEventListener("click", function(){
       var list = selectedLabels();
       if(!list.length){ toast("اختار صنف واحد على الأقل وعدد النسخ."); return; }

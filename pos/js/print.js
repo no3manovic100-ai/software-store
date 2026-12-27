@@ -330,7 +330,7 @@ function code128Bits(text){
 
 function barcodeSVG(text, heightPx){
   var bits = code128Bits(text);
-  var mw = 2, h = heightPx || 60;
+  var mw = 2, h = heightPx || 60; bits='0000000000'+bits+'0000000000';
   var w = bits.length * mw;
   var rects = "", x = 0;
   while(x < bits.length){
@@ -341,7 +341,7 @@ function barcodeSVG(text, heightPx){
       x = j;
     } else x++;
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">'
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="display:block">'
     + '<rect width="' + w + '" height="' + h + '" fill="#fff"/><g fill="#000">' + rects + '</g></svg>';
 }
 
