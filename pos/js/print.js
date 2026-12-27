@@ -341,7 +341,7 @@ function barcodeSVG(text, heightPx){
       x = j;
     } else x++;
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="display:block">'
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" direction="ltr" style="display:block;direction:ltr">'
     + '<rect width="' + w + '" height="' + h + '" fill="#fff"/><g fill="#000">' + rects + '</g></svg>';
 }
 

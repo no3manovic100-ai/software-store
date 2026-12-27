@@ -79,7 +79,7 @@ function labelHTML(p, size){
     + '<div class="pl-store">'+esc(S.store ? S.store.name : "")+'</div>'
     + '<div class="pl-name">'+esc(p.name)+'</div>'
     + '<div class="pl-price">'+fmtPnum(p.sell_price)+' <small>جنيه</small></div>'
-    + barcodeHTML(p.barcode || p.item_code || "")
+    + '<div dir="ltr">'+barcodeHTML(p.barcode || p.item_code || "")+"</div>"
     + '<div class="pl-code" dir="ltr">'+esc(p.barcode || p.item_code || "")+'</div>'
     + '</div>';
 }
