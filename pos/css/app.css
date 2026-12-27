@@ -1986,3 +1986,4 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 /* سبب الفراغ: .main padding-top:0 فالهامش السالب كان بيزق الشريط فوق الشاشة */
 .topbar{margin:0 -22px 16px!important}
 .settings-nav,.tabs{top:64px!important}
+.settings-nav,.tabs{background:#e9efec!important;margin-left:-22px;margin-right:-22px;padding:26px 22px 10px!important;justify-content:flex-start}
