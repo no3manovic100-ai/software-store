@@ -77,6 +77,8 @@ var toastTimer=null;
 
 function toast(msg){
   var t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+  var err=/مقدرناش|مش |مفيش|خطأ|غلط|فشل|لازم|اكتب|اختار|مالكش|انتهت|غير|مش موجود|مش متاح|اترفض|محظور|قافل|تعذر|تعذّر/.test(String(msg||""));
+  t.style.background=err?"#c62828":"#1b7f4d"; t.style.zIndex="9999";
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.add("hidden"); },3200);
 }
 
