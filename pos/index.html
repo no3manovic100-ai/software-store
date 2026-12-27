@@ -280,7 +280,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
             <div id="cartCountLine" class="cart-count-line">0 صنف · 0 قطعة</div>
             <div class="totals">
               <div class="row" id="rowSub"><span>الإجمالي قبل العروض</span><b id="tSub">٠٫٠٠ ج</b></div>
-              <div class="row" id="rowDisc"><span>خصم العروض</span><b id="tDisc" style="color:var(--red)">− ٠٫٠٠ ج</b></div>
+              <div style="display:flex;gap:6px;margin:6px 0"><input id="couponCode" placeholder="رمز الكوبون" style="flex:1"><button type="button" class="btn-ghost btn-sm" id="couponApply">تطبيق</button></div><div class="row" id="rowDisc"><span>خصم العروض</span><b id="tDisc" style="color:var(--red)">− ٠٫٠٠ ج</b></div>
               <div class="row" id="rowManualDisc" style="display:none"><span>خصم إضافي</span><b id="tManualDisc" style="color:var(--red)">− ٠٫٠٠ ج</b></div>
               <div class="row" id="rowAfter" style="font-size:16px;font-weight:900"><span>الإجمالي بعد العروض</span><b id="tAfter">٠٫٠٠ ج</b></div>
               <div class="row" id="rowVat"><span id="tVatLbl">ضريبة القيمة المضافة (١٤٪)</span><b id="tVat">٠٫٠٠ ج</b></div>
@@ -851,40 +851,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
       <div id="rolesList"></div>
     </section>
 
-    <section id="view-promotions" class="hidden">
-      <div class="card" style="margin-bottom:16px">
-        <h3 style="margin-top:0">عرض جديد</h3>
-        <form id="promoForm" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end" autocomplete="off">
-          <div class="field" style="flex:1;min-width:200px"><label for="promoName">اسم العرض</label><input id="promoName" placeholder="مثال: خصم ١٠٪ على الأرز" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div class="field"><label for="promoKind">النوع</label><select id="promoKind" autocomplete="off">
-            <option value="percent">نسبة مئوية</option>
-            <option value="amount">مبلغ ثابت</option>
-            <option value="qty_break">سعر كمية</option>
-            <option value="bxgy">اشتر X خد Y</option>
-          </select></div>
-          <div class="field"><label for="promoScope">بيتطبق على</label><select id="promoScope" autocomplete="off">
-            <option value="product">صنف</option>
-            <option value="category">فئة</option>
-          </select></div>
-          <div class="field" id="promoFProduct" style="min-width:180px"><label for="promoProduct">الصنف</label><select id="promoProduct" autocomplete="off"></select></div>
-          <div class="field" id="promoFCategory" style="min-width:180px"><label for="promoCategory">الفئة</label><input id="promoCategory" list="promoCats" placeholder="مثال: مشروبات" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /><datalist id="promoCats"></datalist></div>
-          <div class="field" id="promoFPercent"><label for="promoPercent">النسبة ٪</label><input id="promoPercent" type="number" min="0" max="100" step="0.5" dir="ltr" autocomplete="off" /></div>
-          <div class="field" id="promoFAmount"><label for="promoAmount">المبلغ (ج)</label><input id="promoAmount" inputmode="decimal" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div class="field" id="promoFQty"><label for="promoMinQty">الكمية</label><input id="promoMinQty" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
-          <div class="field" id="promoFQty2"><label for="promoBundle">بسعر (ج)</label><input id="promoBundle" inputmode="decimal" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" /></div>
-          <div class="field" id="promoFBxgy"><label for="promoBuy">اشتر</label><input id="promoBuy" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
-          <div class="field" id="promoFBxgy2"><label for="promoFree">خد مجاناً</label><input id="promoFree" type="number" min="0" step="1" dir="ltr" autocomplete="off" /></div>
-          <div class="field"><label for="promoStart">من تاريخ</label><input id="promoStart" type="date" dir="ltr" autocomplete="off" /></div>
-          <div class="field"><label for="promoEnd">لحد تاريخ (اختياري)</label><input id="promoEnd" type="date" dir="ltr" autocomplete="off" /></div>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="promoActive" checked> مفعّل</label>
-          <button type="submit" class="btn-green" id="promoSubmit">إضافة العرض</button>
-          <button type="button" class="btn-ghost hidden" id="promoCancel">إلغاء التعديل</button>
-        </form>
-        <div class="mini" style="margin-top:8px">العرض بيتحسب على السيرفر وقت الفاتورة، والجهاز بيعرضه على الشاشة. لو أكتر من عرض ينطبق على نفس الصنف، بيتطبق الأوفر للعميل — مش بيتجمعوا.</div>
-      </div>
-      <div id="promoList"></div>
-    </section>
-
+    <section id="view-promotions" class="hidden"><div id="promoRoot"></div></section>
     <section id="view-labels" class="hidden"></section>
     <section id="view-cash" class="hidden"></section>
     <section id="view-delivery" class="hidden"></section>

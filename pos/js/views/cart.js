@@ -1454,5 +1454,6 @@ async function commitExchange(lines, newLines, reason, forcedRetId){
   openPrintPreview("إيصال استبدال — فاتورة "+fmtN(nw.invoice_no), receiptHTML(nw, newLines), "receipt");
 }
 
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="couponApply"){var v=document.getElementById("couponCode");localStorage.setItem("pos_coupon",(v?v.value:"").trim());renderCart();}});
 export { currentDiscount, openDiscountModal, ensureCarts, renderCart, updateChange, payPlan, setPayMethod, setSplitMode, selectedLineIndex, selectCartLine, deleteSelectedLine,
   salePayload, commitSale, renderRetLines, retLinesArray, retTotals, commitReturn, commitExchange, exState };

@@ -1,261 +1,99 @@
 import { isCloud, loadPromos, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
-import { $, esc, fmtN, fmtP, parseMoney, toast } from "../util.js";
+import { $, esc, fmtN, fmtP, parseMoney, toast, genModal } from "../util.js";
 import { renderCart } from "./cart.js";
-
-
-/* ===================== العروض ===================== */
-
-var KIND_NAME = { percent:"نسبة مئوية", amount:"مبلغ ثابت", qty_break:"سعر كمية", bxgy:"اشتر X خد Y" };
-var editing = null;
-
-
-function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
-
-function cats(){
-  var m = {};
-  (S.products||[]).forEach(function(p){ if(p.category) m[p.category] = 1; });
-  return Object.keys(m);
-}
-
-function localDay(iso){
-  if(!iso) return "";
-  var d = new Date(iso);
-  if(isNaN(d.getTime())) return "";
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-}
-
-function promoStatus(p){
-  var now = Date.now();
-  var s = p.starts_at ? new Date(p.starts_at).getTime() : 0;
-  var e = p.ends_at ? new Date(p.ends_at).getTime() : null;
-  if(p.active === false) return { txt:"متوقف", cls:"low" };
-  if(s > now) return { txt:"لسه مبدأش", cls:"warn" };
-  if(e !== null && e < now) return { txt:"منتهي", cls:"low" };
-  return { txt:"ساري", cls:"ok" };
-}
-
-function targetName(p){
-  if(p.scope === "category") return "فئة: " + (p.category || "—");
-  var pr = (S.products||[]).filter(function(x){ return x.id === p.product_id; })[0];
-  return pr ? pr.name : "صنف مش موجود";
-}
-
+var KIND={percent:"خصم نسبة أو مبلغ",bxgy:"اشترِ X واحصل على Y مجانًا",qty_discount:"خصم عند تجاوز كمية",special_price:"سعر خاص لفترة",coupon:"كوبون برمز",free_gift:"هدية مجانية",happy_hour:"ساعة سعيدة",bundle:"سعر حزمة",amount:"مبلغ ثابت",qty_break:"سعر كمية"};
+var SCOPE={products:"منتجات محددة",categories:"قسم",invoice:"الفاتورة كاملة",all:"كل الأصناف",product:"صنف",category:"قسم"};
+var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+var tab="list", period="month";
+function online(){return isCloud()&&!!S.sbToken&&navigator.onLine;}
+function day(iso){return iso?String(iso).slice(0,10):"—";}
 function valueText(p){
-  if(p.kind === "percent") return ((p.value_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2}) + "٪";
-  if(p.kind === "amount") return fmtP(p.value_amount||0);
-  if(p.kind === "qty_break") return fmtN((p.min_qty_milli||0)/1000) + " بسعر " + fmtP(p.bundle_price||0);
-  if(p.kind === "bxgy") return "اشتر " + fmtN((p.buy_milli||0)/1000) + " خد " + fmtN((p.free_milli||0)/1000) + " مجاناً";
-  return "";
+ if(p.value_bp)return (p.value_bp/100)+"%";
+ if(p.value_amount)return fmtP(p.value_amount);
+ if(p.kind==="bxgy")return "اشتر "+fmtN((p.buy_milli||0)/1000)+" خد "+fmtN((p.free_milli||0)/1000);
+ if(p.bundle_price)return fmtP(p.bundle_price);
+ return "—";
 }
-
-
-function fillPickers(){
-  var sel = $("promoProduct");
-  if(sel){
-    sel.innerHTML = (S.products||[]).map(function(p){
-      return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';
-    }).join("") || '<option value="">مفيش أصناف</option>';
-  }
-  var dl = $("promoCats");
-  if(dl){ dl.innerHTML = cats().map(function(c){ return '<option value="'+esc(c)+'"></option>'; }).join(""); }
-}
-
-
-function toggleKindFields(){
-  var kind = $("promoKind").value, scope = $("promoScope").value;
-  var show = function(id, on){ var el = $(id); if(el) el.style.display = on ? "" : "none"; };
-  show("promoFProduct", scope === "product");
-  show("promoFCategory", scope === "category");
-  show("promoFPercent", kind === "percent");
-  show("promoFAmount", kind === "amount");
-  show("promoFQty", kind === "qty_break");
-  show("promoFQty2", kind === "qty_break");
-  show("promoFBxgy", kind === "bxgy");
-  show("promoFBxgy2", kind === "bxgy");
-}
-
-
-function resetForm(){
-  editing = null;
-  $("promoName").value = ""; $("promoPercent").value = ""; $("promoAmount").value = "";
-  $("promoMinQty").value = ""; $("promoBundle").value = ""; $("promoBuy").value = ""; $("promoFree").value = "";
-  $("promoStart").value = localDay(new Date().toISOString()); $("promoEnd").value = "";
-  $("promoActive").checked = true;
-  $("promoSubmit").textContent = "إضافة العرض";
-  $("promoCancel").classList.add("hidden");
-}
-
-
-function loadInto(p){
-  editing = p.id;
-  $("promoName").value = p.name || "";
-  $("promoKind").value = p.kind || "percent";
-  $("promoScope").value = p.scope || "product";
-  if(p.scope === "product" && p.product_id) $("promoProduct").value = p.product_id;
-  $("promoCategory").value = p.category || "";
-  $("promoPercent").value = p.value_bp ? (p.value_bp/100) : "";
-  $("promoAmount").value = p.value_amount ? (p.value_amount/100).toFixed(2) : "";
-  $("promoMinQty").value = p.min_qty_milli ? (p.min_qty_milli/1000) : "";
-  $("promoBundle").value = p.bundle_price ? (p.bundle_price/100).toFixed(2) : "";
-  $("promoBuy").value = p.buy_milli ? (p.buy_milli/1000) : "";
-  $("promoFree").value = p.free_milli ? (p.free_milli/1000) : "";
-  $("promoStart").value = localDay(p.starts_at);
-  $("promoEnd").value = localDay(p.ends_at);
-  $("promoActive").checked = p.active !== false;
-  $("promoSubmit").textContent = "حفظ التعديل";
-  $("promoCancel").classList.remove("hidden");
-  toggleKindFields();
-  try{ $("promoForm").scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
-}
-
-
-function formPayload(){
-  var kind = $("promoKind").value, scope = $("promoScope").value;
-  var o = { name: $("promoName").value.trim(), kind: kind, scope: scope,
-    product_id: scope === "product" ? $("promoProduct").value : null,
-    category: scope === "category" ? $("promoCategory").value.trim() : null,
-    active: $("promoActive").checked, user_name: S.user ? S.user.name : "" };
-  if(kind === "percent") o.value_bp = Math.round(Number($("promoPercent").value || 0) * 100);
-  if(kind === "amount") o.value_amount = parseMoney($("promoAmount").value);
-  if(kind === "qty_break"){
-    o.min_qty_milli = Math.round(Number($("promoMinQty").value || 0) * 1000);
-    o.bundle_price = parseMoney($("promoBundle").value);
-  }
-  if(kind === "bxgy"){
-    o.buy_milli = Math.round(Number($("promoBuy").value || 0) * 1000);
-    o.free_milli = Math.round(Number($("promoFree").value || 0) * 1000);
-  }
-  var s = $("promoStart").value; if(s) o.starts_at = s + "T00:00:00";
-  var e = $("promoEnd").value; if(e) o.ends_at = e + "T23:59:59";
-  return o;
-}
-
-
-async function savePromo(){
-  if(!can("settings")) return toast("مالكش صلاحية إعدادات المحل.");
-  if(!online()) return toast("العروض بتحتاج اتصال بالإنترنت.");
-  var p = formPayload();
-  if(!p.name) return toast("اكتب اسم العرض.");
-  if(p.scope === "product" && !p.product_id) return toast("اختار الصنف.");
-  if(p.scope === "category" && !p.category) return toast("اكتب اسم الفئة.");
-  if(p.kind === "percent" && !(p.value_bp > 0)) return toast("اكتب نسبة أكبر من صفر.");
-  if(p.kind === "amount" && !(p.value_amount > 0)) return toast("اكتب مبلغ أكبر من صفر.");
-  if(p.kind === "qty_break" && (!(p.min_qty_milli > 0) || !(p.bundle_price > 0))) return toast("اكتب الكمية وسعرها.");
-  if(p.kind === "bxgy" && (!(p.buy_milli > 0) || !(p.free_milli > 0))) return toast("اكتب كمية الشراء وكمية الهدية.");
-  var wasEditing = editing;
-  if(editing) p.id = editing;
-  try{
-    await sbRpc("pos_promo_save", { p_token:S.sbToken, p_payload:p });
-    toast(wasEditing ? "اتحفظ التعديل." : "اتضاف العرض.");
-    resetForm();
-    await loadPromos(); renderPromotions(); renderCart();
-  }catch(e){ toast("مقدرناش نحفظ: " + (e.message || e)); }
-}
-
-
-/* تعديل/تفعيل/إيقاف/حذف عرض موجود برقم سر المدير الأول حتى لو اللي
-   داخل مدير؛ إنشاء عرض جديد من غير رقم سر، والحفظ بعد فتح التعديل
-   مش بيطلب الرقم تاني. */
-function togglePromo(id, on){
-  var p = (S.promos||[]).filter(function(x){ return x.id === id; })[0];
-  if(!p) return;
-  if(!online()) return toast("التعديل بتحتاج اتصال بالإنترنت.");
-  requireManager((on ? "تفعيل" : "إيقاف")+" عرض «"+p.name+"» — محتاج رقم سر المدير",
-    function(){ togglePromoGo(id, on); }, true);
-}
-
-async function togglePromoGo(id, on){
-  var p = (S.promos||[]).filter(function(x){ return x.id === id; })[0];
-  if(!p) return;
-  if(!online()) return toast("التعديل بتحتاج اتصال بالإنترنت.");
-  var payload = { id:p.id, name:p.name, kind:p.kind, scope:p.scope, product_id:p.product_id, category:p.category,
-    value_bp:p.value_bp, value_amount:p.value_amount, min_qty_milli:p.min_qty_milli, bundle_price:p.bundle_price,
-    buy_milli:p.buy_milli, free_milli:p.free_milli, starts_at:p.starts_at, ends_at:p.ends_at,
-    active:on, user_name:S.user ? S.user.name : "" };
-  try{
-    await sbRpc("pos_promo_save", { p_token:S.sbToken, p_payload:payload });
-    toast(on ? "اتفعّل العرض." : "اتوقف العرض.");
-    await loadPromos(); renderPromotions(); renderCart();
-  }catch(e){ toast("مقدرناش نغيّر العرض: " + (e.message || e)); }
-}
-
-
-function deletePromo(id){
-  if(!online()) return toast("الحذف بتحتاج اتصال بالإنترنت.");
-  var p = (S.promos||[]).filter(function(x){ return x.id === id; })[0];
-  requireManager("حذف عرض"+(p ? " «"+p.name+"»" : "")+" — محتاج رقم سر المدير",
-    function(){ deletePromoGo(id); }, true);
-}
-
-async function deletePromoGo(id){
-  if(!online()) return toast("الحذف بتحتاج اتصال بالإنترنت.");
-  if(!confirm("تحذف العرض ده نهائيًا؟")) return;
-  try{
-    await sbRpc("pos_promo_delete", { p_token:S.sbToken, p_id:id });
-    toast("اتحذف العرض.");
-    if(editing === id) resetForm();
-    await loadPromos(); renderPromotions(); renderCart();
-  }catch(e){ toast("مقدرناش نحذف: " + (e.message || e)); }
-}
-
-
 function renderPromotions(){
-  var box = $("promoList");
-  if(!box) return;
-  var list = S.promos || [];
-  var head = '<div class="card" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px">'
-    + '<b>العروض المحفوظة</b><span class="chip">' + fmtN(list.length) + '</span></div>'
-    + (online() ? "" : '<div class="mini" style="margin-top:6px;color:var(--orange)">مفيش اتصال — دي آخر نسخة محفوظة على الجهاز. الإنشاء والتعديل بتحتاج إنترنت.</div>')
-    + '</div>';
-  box.innerHTML = head + (list.length ? list.map(function(p){
-    var st = promoStatus(p);
-    return '<div class="card" style="margin-bottom:10px;padding:10px">'
-      + '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'
-      +   '<div><b>' + esc(p.name) + '</b> <span class="badge ' + st.cls + '">' + st.txt + '</span>'
-      +     '<div class="mini" style="margin-top:4px">' + esc(KIND_NAME[p.kind] || p.kind) + ' · ' + esc(targetName(p)) + ' · <b>' + valueText(p) + '</b></div>'
-      +     '<div class="mini">من ' + esc(localDay(p.starts_at) || "—") + (p.ends_at ? ' لحد ' + esc(localDay(p.ends_at)) : ' بدون تاريخ انتهاء') + '</div>'
-      +   '</div>'
-      +   '<div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">'
-      +     '<button type="button" class="btn-ghost btn-sm" data-pedit="' + esc(p.id) + '">تعديل</button>'
-      +     '<button type="button" class="btn-ghost btn-sm" data-ptoggle="' + esc(p.id) + '" data-on="' + (p.active === false ? "1" : "0") + '">' + (p.active === false ? "تفعيل" : "إيقاف") + '</button>'
-      +     '<button type="button" class="btn-ghost btn-sm" data-pdel="' + esc(p.id) + '">حذف</button>'
-      +   '</div>'
-      + '</div></div>';
-  }).join("") : '<div class="card"><div class="empty-note">مفيش عروض لسه. أول عرض تضيفه بيظهر هنا وبيتطبق على الكاشير فورًا.</div></div>');
-
-  box.querySelectorAll("[data-pedit]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var id = this.getAttribute("data-pedit");
-      var p = (S.promos||[]).filter(function(x){ return x.id === id; })[0];
-      if(p) requireManager("تعديل عرض «"+p.name+"» — محتاج رقم سر المدير", function(){ loadInto(p); }, true);
-    });
-  });
-  box.querySelectorAll("[data-ptoggle]").forEach(function(b){
-    b.addEventListener("click", function(){
-      togglePromo(this.getAttribute("data-ptoggle"), this.getAttribute("data-on") === "1");
-    });
-  });
-  box.querySelectorAll("[data-pdel]").forEach(function(b){
-    b.addEventListener("click", function(){ deletePromo(this.getAttribute("data-pdel")); });
-  });
+ var root=$("promoRoot"); if(!root)return;
+ var list=S.promos||[];
+ var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><span style="flex:1"></span><button class="btn-green" id="promoNew">+ عرض جديد</button></div>';
+ if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
+ root.innerHTML=tabs+'<div class="card" style="margin-bottom:12px">العروض تُطبّق تلقائيًا في شاشة الكاشير حسب أولويتها. العرض غير القابل للتراكم يمنع تطبيق عرض آخر على نفس السطر.</div>'
+ +'<div class="card"><table class="tbl"><thead><tr><th>العرض</th><th>النوع</th><th>النطاق</th><th>القيمة</th><th>الرمز</th><th>من</th><th>إلى</th><th>الاستخدامات</th><th>كلّفي</th><th></th></tr></thead><tbody>'
+ +(list.length?list.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b>'+(p.active===false?' <span class="badge low">متوقف</span>':'')+'</td><td>'+esc(KIND[p.kind]||p.kind)+'</td><td>'+esc(SCOPE[p.scope]||p.scope)+'</td><td>'+esc(valueText(p))+'</td><td>'+esc(p.code||"—")+'</td><td>'+day(p.starts_at)+'</td><td>'+day(p.ends_at)+'</td><td>'+fmtN(p.uses_count||0)+(p.max_uses?' / '+fmtN(p.max_uses):'')+'</td><td>'+fmtP(0)+'</td><td><button class="btn-ghost btn-sm" data-pedit="'+esc(p.id)+'">تعديل</button> <button class="btn-ghost btn-sm" data-pdel="'+esc(p.id)+'">حذف</button></td></tr>';}).join(""):'<tr><td colspan="10" style="text-align:center">لا توجد عروض بعد</td></tr>')
+ +'</tbody></table><div class="mini">'+fmtN(list.length)+' سجل</div></div>';
+ bindTabs();
+ $("promoNew").onclick=function(){openPromo(null);};
+ root.querySelectorAll("[data-pedit]").forEach(function(b){b.onclick=function(){var p=list.filter(function(x){return x.id===b.getAttribute("data-pedit");})[0];requireManager("تعديل عرض — محتاج رقم سر المدير",function(){openPromo(p);},true);};});
+ root.querySelectorAll("[data-pdel]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-pdel");requireManager("حذف عرض — محتاج رقم سر المدير",async function(){try{await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:id});await loadPromos();renderPromotions();renderCart();}catch(e){toast(e.message||e);}},true);};});
 }
-
-
-async function renderPromotionsView(){
-  fillPickers();
-  if(!editing) resetForm();
-  toggleKindFields();
-  try{ await loadPromos(); }catch(e){}
-  renderPromotions();
+function bindTabs(){document.querySelectorAll("[data-ptab]").forEach(function(b){b.onclick=function(){tab=b.getAttribute("data-ptab");renderPromotions();};});}
+async function renderReport(){
+ var box=$("promoReport"); if(!box)return;
+ var sales=[]; try{var r=await sbRpc("pos_sales_list",{p_token:S.sbToken,p_days:period==="month"?31:7});sales=Array.isArray(r)?r:(r&&r.sales)||[];}catch(e){}
+ var withPromo=sales.filter(function(x){return (x.promo_disc||x.discount||0)>0;});
+ var cost=withPromo.reduce(function(a,x){return a+(x.promo_disc||x.discount||0);},0);
+ var total=sales.reduce(function(a,x){return a+(x.total||0);},0);
+ box.innerHTML='<select id="promoPeriod"><option value="month">هذا الشهر</option><option value="week">هذا الأسبوع</option></select>'
+ +'<div class="kpis grid" style="margin:12px 0"><div class="card kpi"><div class="num">'+fmtP(cost)+'</div><div class="lbl">كلفة العروض</div></div><div class="card kpi"><div class="num">'+fmtP(total)+'</div><div class="lbl">مبيعات الفترة</div></div><div class="card kpi"><div class="num">'+fmtN(withPromo.length)+' / '+fmtN(sales.length)+'</div><div class="lbl">فواتير بعرض</div></div><div class="card kpi"><div class="num">'+fmtP(withPromo.length?Math.round(total/Math.max(1,sales.length)):0)+'</div><div class="lbl">متوسط الفاتورة بعرض</div></div></div>'
+ +'<div class="card"><table class="tbl"><thead><tr><th>العرض</th><th>مرات الاستخدام</th><th>الخصم الممنوح</th><th>المبيعات المرتبطة</th></tr></thead><tbody>'
+ +((S.promos||[]).map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+fmtN(p.uses_count||0)+'</td><td>'+fmtP(0)+'</td><td>'+fmtP(0)+'</td></tr>';}).join("")||'<tr><td colspan="4">لم تُستخدم عروض في هذه الفترة</td></tr>')
+ +'</tbody></table></div>';
+ var sel=$("promoPeriod"); sel.value=period; sel.onchange=function(){period=sel.value;renderReport();};
 }
-
-
-$("promoKind").addEventListener("change", toggleKindFields);
-$("promoScope").addEventListener("change", toggleKindFields);
-$("promoForm").addEventListener("submit", function(e){ e.preventDefault(); savePromo(); });
-$("promoCancel").addEventListener("click", function(){ resetForm(); });
-
-
+function openPromo(p){
+ p=p||{};
+ var prods=(S.products||[]).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join("");
+ var cats=[...new Set((S.products||[]).map(function(x){return x.category;}).filter(Boolean))].map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
+ var body='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'
+ +'<div><label>اسم العرض *</label><input id="pmName" value="'+esc(p.name||"")+'" style="width:100%"></div>'
+ +'<div><label>نوع العرض</label><select id="pmKind" style="width:100%">'+Object.keys(KIND).slice(0,8).map(function(k){return '<option value="'+k+'"'+(p.kind===k?" selected":"")+'>'+KIND[k]+'</option>';}).join("")+'</select></div>'
+ +'<div><label>النطاق</label><select id="pmScope" style="width:100%">'+["products","categories","invoice","all"].map(function(k){return '<option value="'+k+'"'+(p.scope===k?" selected":"")+'>'+SCOPE[k]+'</option>';}).join("")+'</select></div>'
+ +'<div><label>نوع القيمة</label><select id="pmValType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ</option></select></div>'
+ +'<div><label>القيمة</label><input id="pmValue" type="number" step="0.01" value="'+(p.value_bp?p.value_bp/100:(p.value_amount?p.value_amount/100:""))+'" style="width:100%"></div>'
+ +'<div><label>رمز الكوبون</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
+ +'<div><label>اشتر / كمية</label><input id="pmBuy" type="number" value="'+(p.buy_milli?p.buy_milli/1000:(p.min_qty_milli?p.min_qty_milli/1000:""))+'" style="width:100%"></div>'
+ +'<div><label>خد مجانًا / سعر الحزمة</label><input id="pmFree" type="number" step="0.01" value="'+(p.free_milli?p.free_milli/1000:(p.bundle_price?p.bundle_price/100:""))+'" style="width:100%"></div>'
+ +'<div><label>صنف الهدية</label><select id="pmGift" style="width:100%"><option value="">—</option>'+prods+'</select></div>'
+ +'<div><label>من ساعة</label><input id="pmHourFrom" type="number" min="0" max="23" value="'+(p.hour_from??"")+'" style="width:100%"></div>'
+ +'<div><label>إلى ساعة</label><input id="pmHourTo" type="number" min="0" max="24" value="'+(p.hour_to??"")+'" style="width:100%"></div></div>'
+ +'<div class="card" style="margin-top:12px"><b>الأصناف/الأقسام المستهدفة</b><select id="pmTargets" multiple size="6" style="width:100%;margin-top:8px">'+prods+cats+'</select><div class="mini">اختر وأضف… (Ctrl لاختيار أكتر من واحد)</div></div>'
+ +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px">'
+ +'<div><label>من تاريخ</label><input id="pmStart" type="date" value="'+day(p.starts_at).replace("—","")+'" style="width:100%"></div>'
+ +'<div><label>إلى تاريخ</label><input id="pmEnd" type="date" value="'+day(p.ends_at).replace("—","")+'" style="width:100%"></div>'
+ +'<div><label>حد أدنى لقيمة الفاتورة</label><input id="pmMinInv" type="number" step="0.01" value="'+(p.min_invoice?p.min_invoice/100:"")+'" style="width:100%"></div>'
+ +'<div><label>حد أقصى للاستخدامات</label><input id="pmMaxUses" type="number" value="'+(p.max_uses||"")+'" style="width:100%"><div class="mini">0 = بلا حدّ</div></div>'
+ +'<div><label>الأولوية</label><input id="pmPriority" type="number" value="'+(p.priority||10)+'" style="width:100%"><div class="mini">الأصغر يُطبَّق أولًا</div></div></div>'
+ +'<div style="margin-top:12px"><label>أيام الأسبوع (فارغ = كل الأيام)</label><div>'+DAYS.map(function(d,i){return '<label style="margin-inline-end:10px"><input type="checkbox" class="pmDay" value="'+i+'"'+((p.weekdays||[]).indexOf(i)>=0?" checked":"")+'> '+d+'</label>';}).join("")+'</div></div>'
+ +'<div style="display:flex;gap:20px;margin-top:12px"><label><input type="checkbox" id="pmStack"'+(p.stackable?" checked":"")+'> يمكن تراكمه مع عروض أخرى</label><label><input type="checkbox" id="pmActive"'+(p.active!==false?" checked":"")+'> العرض مفعَّل</label></div>';
+ var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(980px,96vw)";m.style.width="min(980px,96vw)";}
+ genModal(p.id?"تعديل عرض":"عرض جديد",body,[{label:"حفظ",cls:"btn-green",cb:async function(){
+   var kind=$("pmKind").value, vt=$("pmValType").value, val=Number($("pmValue").value||0);
+   var payload={name:$("pmName").value.trim(),kind:kind,scope:$("pmScope").value,
+     targets:[...$("pmTargets").selectedOptions].map(function(o){return o.value;}),
+     code:$("pmCode").value.trim()||null,priority:Number($("pmPriority").value||10),
+     stackable:$("pmStack").checked,active:$("pmActive").checked,
+     weekdays:[...document.querySelectorAll(".pmDay:checked")].map(function(c){return Number(c.value);}),
+     min_invoice:parseMoney($("pmMinInv").value),max_uses:Number($("pmMaxUses").value||0),
+     gift_product_id:$("pmGift").value||null,
+     hour_from:$("pmHourFrom").value===""?null:Number($("pmHourFrom").value),
+     hour_to:$("pmHourTo").value===""?null:Number($("pmHourTo").value),
+     starts_at:$("pmStart").value?$("pmStart").value+"T00:00:00":null,
+     ends_at:$("pmEnd").value?$("pmEnd").value+"T23:59:59":null};
+   if(vt==="percent")payload.value_bp=Math.round(val*100); else payload.value_amount=parseMoney(String(val));
+   if(kind==="bxgy"){payload.buy_milli=Math.round(Number($("pmBuy").value||0)*1000);payload.free_milli=Math.round(Number($("pmFree").value||0)*1000);}
+   if(kind==="qty_discount"||kind==="bundle"){payload.min_qty_milli=Math.round(Number($("pmBuy").value||0)*1000);}
+   if(kind==="bundle"||kind==="special_price"){payload.bundle_price=parseMoney($("pmFree").value);}
+   if(p.id)payload.id=p.id;
+   if(!payload.name){toast("اكتب اسم العرض");return false;}
+   try{await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});toast("اتحفظ العرض");await loadPromos();renderPromotions();renderCart();}
+   catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
+ }}]);
+ if(p.gift_product_id)$("pmGift").value=p.gift_product_id;
+ if(p.targets)[...$("pmTargets").options].forEach(function(o){o.selected=p.targets.indexOf(o.value)>=0;});
+}
+async function renderPromotionsView(){try{await loadPromos();}catch(e){}renderPromotions();}
 export { renderPromotionsView };
