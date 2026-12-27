@@ -429,7 +429,7 @@ async function renderDeliveryReports(){
       +(DLV_PERIOD==="custom"?'<input id="dlvFrom" type="date" value="'+esc(DLV_FROM)+'" style="width:auto"><input id="dlvTo" type="date" value="'+esc(DLV_TO)+'" style="width:auto">':'')+'<span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
       + (list.length
         ? '<div class="table-wrap"><table><thead><tr><th>الأوردر</th><th>الوقت</th><th>العميل</th><th>الحالة</th><th>الفاتورة</th><th>الإجمالي</th></tr></thead><tbody>'
-          + list.map(function(o){ return '<tr data-dlv-row="'+esc(o.order_no)+'" style="cursor:pointer"><td><b dir="ltr">#'+esc(o.order_no)+'</b></td><td><span dir="ltr">'+isoDay(o.created_at)+'</span><br><span class="mini">'+timeStr(o.created_at)+'</span></td><td>'+esc(o.customer_name||"—")+'<br><span class="mini" dir="ltr">'+esc(o.phone||"")+'</span></td><td>'+esc(DLV_STATUS[o.status]||o.status||"")+'</td><td>'+(o.invoice_no?fmtN(o.invoice_no):"—")+'</td><td><b>'+fmtP(o.total||0)+'</b></td></tr>'; }).join("")
+          + list.map(function(o){ return '<tr data-dlv-row="'+esc(o.order_no)+'" style="cursor:pointer"><td><b dir="ltr">#'+esc(o.order_no)+'</b></td><td><span dir="ltr">'+isoDay(o.created_at)+'</span><br><span class="mini">'+timeStr(o.created_at)+'</span></td><td>'+esc(o.customer_name||"—")+'<br><span class="mini" dir="ltr">'+esc(o.phone||"")+'</span></td><td>'+esc(DLV_STATUS[o.status]||o.status||"")+'</td><td>'+(o.invoice_no?docNo("sale",o.invoice_no):"—")+'</td><td><b>'+fmtP(o.total||0)+'</b></td></tr>'; }).join("")
           + '</tbody></table></div>'
         : '<div class="empty-note">مفيش أوردرات دليفري مطابقة.</div>');
     var dq=$("dlvQ"); if(dq) dq.addEventListener("input",function(){DLV_Q=this.value;var v=this.value,pos=this.selectionStart;renderDeliveryReports().then(function(){var n=$("dlvQ");if(n){n.focus();n.setSelectionRange(pos,pos);}});});
@@ -450,7 +450,7 @@ async function renderDeliveryReports(){
               return '<tr><td>'+esc(it.name||"")+'</td><td>'+q+'</td><td>'+fmtP(pr)+'</td><td>'+fmtP(it.line_total!=null?it.line_total:Math.round(pr*q))+'</td></tr>';}).join("")
             +'</tbody></table></div>':'<div class="empty-note">أصناف الأوردر مش متاحة.</div>');
         var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(860px,96vw)";m.style.width="min(860px,96vw)";}
-        u.genModal("أوردر دليفري #"+o.order_no, html, [{label:"إغلاق",close:true}]);
+        u.genModal("أوردر دليفري #"+docNo("delivery",o.order_no), html, [{label:"إغلاق",close:true}]);
       });
     });});
   }catch(e){
