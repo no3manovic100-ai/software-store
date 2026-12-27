@@ -22,7 +22,7 @@ function renderPromotions(){
  var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span>'+(tab==="list"?'<button class="btn-green" id="promoNew">+ عرض جديد</button>':tab==="coupons"?'<button class="btn-green" id="cpOpenGen">+ توليد كوبون</button>':"")+'</div>';
  if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
  if(tab==="coupons"){var coupons=list.filter(function(x){return x.kind==="coupon";});
-  var groups={};coupons.forEach(function(c){var k=c.name+"|"+valueText(c);(groups[k]=groups[k]||[]).push(c);});
+  var groups={};coupons.forEach(function(c){var k=c.name+"|"+valueText(c)+"|"+((c.targets||[])[0]||"");(groups[k]=groups[k]||[]).push(c);});
   root.innerHTML=tabs
   +'<div class="card"><table class="tbl"><thead><tr><th>عرض الكوبون</th><th>القيمة</th><th>الاستخدامات</th><th>من</th><th>إلى</th></tr></thead><tbody>'
   +(Object.keys(groups).length?Object.keys(groups).map(function(k){var g=groups[k];var used=g.reduce(function(a,c){return a+(c.uses_count||0);},0);var total=g.reduce(function(a,c){return a+(c.max_uses||0);},0);
@@ -30,12 +30,14 @@ function renderPromotions(){
   +'</tbody></table></div>';
   bindTabs();
   root.querySelectorAll("[data-cpgroup]").forEach(function(r){r.onclick=function(){var g=groups[r.getAttribute("data-cpgroup")];
-   genModal(g[0].name,'<table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th></tr></thead><tbody>'
-   +g.map(function(c){return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+(c.active===false?"متوقف":"شغال")+'</td></tr>';}).join("")
-   +'</tbody></table>',[{label:"إغلاق",close:true}]);};});
+   genModal(g[0].name,'<div style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th><th>تاريخ الاستخدام</th><th>رقم الفاتورة</th></tr></thead><tbody>'
+   +g.map(function(c){var st=c.active===false?"منتهي":((c.max_uses&&(c.uses_count||0)>=c.max_uses)?"مستخدم":"فعال");
+     return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+st+'</td><td>'+(c.used_at?day(c.used_at):"—")+'</td><td>'+esc(c.used_invoice||"—")+'</td></tr>';}).join("")
+   +'</tbody></table></div>',[{label:"إغلاق",close:true}]);};});
   $("cpOpenGen").onclick=function(){
    var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
    +'<div><label>اسم عرض الكوبون</label><input id="cpName" value="كوبون" style="width:100%"></div>'
+   +'<div><label>معرف الكوبون</label><input id="cpGroup" placeholder="RAMADAN" style="width:100%"></div>'
    +'<div><label>النوع</label><select id="cpMode" style="width:100%"><option value="multi">كوبونات متعددة برموز مختلفة</option><option value="fixed">كوبون ثابت برمز واحد</option></select></div>'
    +'<div id="cpCountWrap"><label>عدد الكوبونات</label><input id="cpCount" type="number" value="10" style="width:100%"></div>'
    +'<div id="cpCodeWrap" style="display:none"><label>رمز الكوبون الثابت</label><input id="cpCode" placeholder="RAMADAN10" style="width:100%"></div>'
@@ -48,8 +50,8 @@ function renderPromotions(){
      var fixed=$("cpMode").value==="fixed";
      var n=fixed?1:Math.max(1,Math.min(200,Number($("cpCount").value||1)));
      var vt=$("cpType").value,val=Number($("cpValue").value||0);
-     try{for(var i=0;i<n;i++){var code=fixed?($("cpCode").value.trim()||"CP-"+Math.random().toString(36).slice(2,8).toUpperCase()):"CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
-      var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),
+     try{var grpId=$("cpGroup").value.trim()||"CPG-"+Math.random().toString(36).slice(2,8).toUpperCase();for(var i=0;i<n;i++){var code=fixed?($("cpCode").value.trim()||"CP-"+Math.random().toString(36).slice(2,8).toUpperCase()):"CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
+      var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[grpId],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),
        starts_at:($("cpStart").value||new Date().toISOString().slice(0,10))+"T00:00:00",ends_at:($("cpEnd").value||"2099-12-31")+"T23:59:59"};
       if(vt==="percent")payload.value_bp=Math.round(val*100);else payload.value_amount=parseMoney(String(val));
       await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});}
@@ -94,7 +96,7 @@ function openPromo(p){
  +'<div><label>النطاق</label><select id="pmScope" style="width:100%">'+["products","categories","invoice","all"].map(function(k){return '<option value="'+k+'"'+(p.scope===k?" selected":"")+'>'+SCOPE[k]+'</option>';}).join("")+'</select></div>'
  +'<div><label>نوع القيمة</label><select id="pmValType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ</option></select></div>'
  +'<div><label id="pmValueLabel">القيمة</label><input id="pmValue" type="number" step="0.01" value="'+(p.value_bp?p.value_bp/100:(p.value_amount?p.value_amount/100:""))+'" style="width:100%"></div>'
- +'<div><label>رمز الكوبون</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
+ +'<div><label>معرف الكوبون</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
  +'<div><label>اشتر / كمية</label><input id="pmBuy" type="number" value="'+(p.buy_milli?p.buy_milli/1000:(p.min_qty_milli?p.min_qty_milli/1000:""))+'" style="width:100%"></div>'
  +'<div><label>خد مجانًا / سعر الحزمة</label><input id="pmFree" type="number" step="0.01" value="'+(p.free_milli?p.free_milli/1000:(p.bundle_price?p.bundle_price/100:""))+'" style="width:100%"></div>'
  +'<div><label>صنف الهدية</label><select id="pmGift" style="width:100%"><option value="">—</option>'+prods+'</select></div>'

@@ -7,7 +7,10 @@ function promoActive(p, at){
   if(p.weekdays&&p.weekdays.length&&p.weekdays.indexOf(d.getDay())<0) return false;
   if(p.kind==="happy_hour"&&p.hour_from!=null&&p.hour_to!=null){var h=d.getHours(); if(h<p.hour_from||h>=p.hour_to) return false;}
   if(p.max_uses>0&&(p.uses_count||0)>=p.max_uses) return false;
-  if(p.kind==="coupon"){var c=(localStorage.getItem("pos_coupon")||"").trim().toUpperCase(); if(!p.code||c!==String(p.code).toUpperCase()) return false;}
+  if(p.kind==="coupon"){var c=(localStorage.getItem("pos_coupon")||"").trim().toUpperCase(); if(!c) return false;
+   var grp=String(p.code||"").toUpperCase();
+   var match=c===grp || (S.promos||[]).some(function(x){return x.kind==="coupon"&&String(x.code||"").toUpperCase()===c&&((x.targets||[]).map(function(t){return String(t).toUpperCase();}).indexOf(grp)>=0);});
+   if(!match) return false;}
   return true;
 }
 function valueDisc(p,gross){
