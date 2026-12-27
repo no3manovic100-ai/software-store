@@ -68,11 +68,21 @@ function openDB(){
 }
 
 function idbReq(r){ return new Promise(function(res,rej){ r.onsuccess=function(){res(r.result);}; r.onerror=function(){rej(r.error);}; }); }
+async function ensureDB(){ if(!_db) await openDB(); return _db; }
+function isClosing(e){ return /closing|closed|InvalidState/i.test(String((e&&e.message)||e||"")); }
+async function withDB(fn){
+  await ensureDB();
+  try{ return await fn(); }
+  catch(e){ if(!isClosing(e)) throw e; _db=null; await openDB(); return await fn(); }
+}
 
 
 /* معاملة واحدة (atomic): أي خطأ = إلغاء كل حاجة فيها */
 
 function idbTx(names, mode, fn){
+  return withDB(function(){ return idbTxOnce(names, mode, fn); });
+}
+function idbTxOnce(names, mode, fn){
   return new Promise(function(resolve,reject){
     var t, done=false;
     try { t = _db.transaction(names, mode); }
@@ -87,9 +97,9 @@ function idbTx(names, mode, fn){
   });
 }
 
-async function dbGet(store, key){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).get(key)); }
+async function dbGet(store, key){ return withDB(async function(){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).get(key)); }); }
 
-async function dbAll(store){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).getAll()); }
+async function dbAll(store){ return withDB(async function(){ var t=_db.transaction(store,"readonly"); return idbReq(t.objectStore(store).getAll()); }); }
 
 async function dbPut(store, val){ return idbTx([store],"readwrite", function(t){ t.objectStore(store).put(val); }); }
 
