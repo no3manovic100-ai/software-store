@@ -22,18 +22,43 @@ function renderPromotions(){
  var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span><button class="btn-green" id="promoNew">+ عرض جديد</button></div>';
  if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
  if(tab==="coupons"){var coupons=list.filter(function(x){return x.kind==="coupon";});
-  root.innerHTML=tabs+'<div class="card"><h3>توليد كوبونات</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><div><label>اسم الحملة</label><input id="cpName" value="كوبون" style="width:100%"></div><div><label>عدد الكوبونات</label><input id="cpCount" type="number" value="10" style="width:100%"></div><div><label>نوع القيمة</label><select id="cpType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ جنيه</option></select></div><div><label>القيمة</label><input id="cpValue" type="number" value="10" style="width:100%"></div><div><label>حد أقصى للاستخدام لكل كوبون</label><input id="cpMax" type="number" value="1" style="width:100%"></div></div><button class="btn-green" id="cpGen" style="margin-top:12px">توليد الكوبونات</button></div>'
-  +'<div class="card" style="margin-top:12px"><table class="tbl"><thead><tr><th>الكوبون</th><th>الرمز</th><th>القيمة</th><th>الاستخدامات</th><th>الحالة</th></tr></thead><tbody>'
-  +(coupons.length?coupons.map(function(c){return '<tr><td>'+esc(c.name)+'</td><td><b>'+esc(c.code||"")+'</b></td><td>'+esc(valueText(c))+'</td><td>'+fmtN(c.uses_count||0)+(c.max_uses?' / '+fmtN(c.max_uses):'')+'</td><td>'+(c.active===false?"متوقف":"شغال")+'</td></tr>';}).join(""):'<tr><td colspan="5" style="text-align:center">مفيش كوبونات لسه</td></tr>')
+  var groups={};coupons.forEach(function(c){var k=c.name+"|"+valueText(c);(groups[k]=groups[k]||[]).push(c);});
+  root.innerHTML=tabs+'<div style="margin-bottom:12px"><button class="btn-green" id="cpOpenGen">+ توليد كوبونات</button></div>'
+  +'<div class="card"><table class="tbl"><thead><tr><th>عرض الكوبون</th><th>القيمة</th><th>الاستخدامات</th><th>من</th><th>إلى</th></tr></thead><tbody>'
+  +(Object.keys(groups).length?Object.keys(groups).map(function(k){var g=groups[k];var used=g.reduce(function(a,c){return a+(c.uses_count||0);},0);var total=g.reduce(function(a,c){return a+(c.max_uses||0);},0);
+    return '<tr data-cpgroup="'+esc(k)+'" style="cursor:pointer"><td><b>'+esc(g[0].name)+'</b></td><td>'+esc(valueText(g[0]))+'</td><td>'+fmtN(used)+' / '+fmtN(total||g.length)+'</td><td>'+day(g[0].starts_at)+'</td><td>'+day(g[0].ends_at)+'</td></tr>';}).join(""):'<tr><td colspan="5" style="text-align:center">مفيش كوبونات لسه</td></tr>')
   +'</tbody></table></div>';
   bindTabs();
-  $("cpGen").onclick=async function(){var n=Math.max(1,Math.min(200,Number($("cpCount").value||1)));var vt=$("cpType").value;var val=Number($("cpValue").value||0);
-   try{for(var i=0;i<n;i++){var code="CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
-    var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),starts_at:new Date().toISOString().slice(0,10)+"T00:00:00",ends_at:"2099-12-31T23:59:59"};
-    if(vt==="percent")payload.value_bp=Math.round(val*100);else payload.value_amount=parseMoney(String(val));
-    await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});}
-    await loadPromos();renderPromotions();toast("اتولدت الكوبونات");}
-   catch(e){toast("مقدرناش نولد: "+(e.message||e));}};
+  root.querySelectorAll("[data-cpgroup]").forEach(function(r){r.onclick=function(){var g=groups[r.getAttribute("data-cpgroup")];
+   genModal(g[0].name,'<table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th></tr></thead><tbody>'
+   +g.map(function(c){return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+(c.active===false?"متوقف":"شغال")+'</td></tr>';}).join("")
+   +'</tbody></table>',[{label:"إغلاق",close:true}]);};});
+  $("cpOpenGen").onclick=function(){
+   var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+   +'<div><label>اسم عرض الكوبون</label><input id="cpName" value="كوبون" style="width:100%"></div>'
+   +'<div><label>النوع</label><select id="cpMode" style="width:100%"><option value="multi">كوبونات متعددة برموز مختلفة</option><option value="fixed">كوبون ثابت برمز واحد</option></select></div>'
+   +'<div id="cpCountWrap"><label>عدد الكوبونات</label><input id="cpCount" type="number" value="10" style="width:100%"></div>'
+   +'<div id="cpCodeWrap" style="display:none"><label>رمز الكوبون الثابت</label><input id="cpCode" placeholder="RAMADAN10" style="width:100%"></div>'
+   +'<div><label>نوع القيمة</label><select id="cpType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ جنيه</option></select></div>'
+   +'<div><label id="cpValueLabel">القيمة %</label><input id="cpValue" type="number" value="10" style="width:100%"></div>'
+   +'<div><label>عدد مرات الاستخدام</label><input id="cpMax" type="number" value="1" style="width:100%"></div>'
+   +'<div><label>من تاريخ</label><input id="cpStart" type="date" style="width:100%"></div>'
+   +'<div><label>إلى تاريخ</label><input id="cpEnd" type="date" style="width:100%"></div></div>';
+   genModal("توليد كوبونات",body,[{label:"توليد",cls:"btn-green",cb:async function(){
+     var fixed=$("cpMode").value==="fixed";
+     var n=fixed?1:Math.max(1,Math.min(200,Number($("cpCount").value||1)));
+     var vt=$("cpType").value,val=Number($("cpValue").value||0);
+     try{for(var i=0;i<n;i++){var code=fixed?($("cpCode").value.trim()||"CP-"+Math.random().toString(36).slice(2,8).toUpperCase()):"CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
+      var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),
+       starts_at:($("cpStart").value||new Date().toISOString().slice(0,10))+"T00:00:00",ends_at:($("cpEnd").value||"2099-12-31")+"T23:59:59"};
+      if(vt==="percent")payload.value_bp=Math.round(val*100);else payload.value_amount=parseMoney(String(val));
+      await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});}
+      await loadPromos();renderPromotions();toast("اتولدت الكوبونات");return true;}
+     catch(e){toast("مقدرناش نولد: "+(e.message||e));return false;}
+   }}]);
+   $("cpMode").onchange=function(){var f=$("cpMode").value==="fixed";$("cpCountWrap").style.display=f?"none":"";$("cpCodeWrap").style.display=f?"":"none";};
+   $("cpType").onchange=function(){$("cpValueLabel").textContent=$("cpType").value==="percent"?"القيمة %":"القيمة بالجنيه";};
+  };
   return;}
  root.innerHTML=tabs+'<div class="card" style="margin-bottom:12px">العروض تُطبّق تلقائيًا في شاشة الكاشير حسب أولويتها. العرض غير القابل للتراكم يمنع تطبيق عرض آخر على نفس السطر.</div>'
  +'<div class="card"><table class="tbl"><thead><tr><th>العرض</th><th>النوع</th><th>النطاق</th><th>القيمة</th><th>الرمز</th><th>من</th><th>إلى</th><th>الاستخدامات</th><th>كلّفي</th><th></th></tr></thead><tbody>'
