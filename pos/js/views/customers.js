@@ -52,24 +52,13 @@ function openCustModalGo(id){
   genModal(c ? "تعديل عميل" : "عميل جديد",
     '<div class="form-grid">'
     +'<div class="full"><label for="cuName">الاسم</label><input id="cuName" value="'+esc(c?c.name:"")+'" /></div>'
-    +'<div><label for="cuPhone">الهاتف</label><input id="cuPhone" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone?c.phone:"")+'" /></div>'
-    +'<div><label for="cuPhone2">هاتف آخر</label><input id="cuPhone2" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone2?c.phone2:"")+'" /></div>'
-    +'<div class="full"><label for="cuAddr">العنوان</label><input id="cuAddr" value="'+esc(c&&c.address?c.address:"")+'" /></div>'
-    +'<div><label for="cuEmail">البريد</label><input id="cuEmail" dir="ltr" style="text-align:left" value="'+esc(c&&c.email?c.email:"")+'" /></div>'
-    +'<div><label for="cuTax">الرقم الضريبي</label><input id="cuTax" value="'+esc(c&&c.tax_no?c.tax_no:"")+'" /></div>'
-    +'<div><label for="cuLimit">السقف الائتماني (ج)</label><input id="cuLimit" type="number" step="0.01" value="'+((c&&c.credit_limit?c.credit_limit:0)/100)+'" /></div>'
-    +'<div><label for="cuGroup">المجموعة</label><select id="cuGroup"><option value="">بلا مجموعة</option>'+["جملة","قطاعي","VIP"].map(function(g){return '<option'+(c&&c.cust_group===g?" selected":"")+'>'+g+'</option>';}).join("")+'</select></div>'
-    +'<div><label for="cuLoyalty">بطاقة الولاء</label><input id="cuLoyalty" value="'+esc(c&&c.loyalty_card?c.loyalty_card:"")+'" /></div>'
-    +'<div><label for="cuBirth">تاريخ الميلاد</label><input id="cuBirth" type="date" value="'+esc(c&&c.birth_date?c.birth_date:"")+'" /></div>'
-    +'<div class="full"><label for="cuNotes">ملاحظات</label><textarea id="cuNotes" rows="3">'+esc(c&&c.notes?c.notes:"")+'</textarea></div>'
-    +'<div class="full"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cuActive"'+(!c||c.active!==false?" checked":"")+'> فعال</label></div>'
-    +'</div>',
+    +'<div><label for="cuPhone">الهاتف</label><input id="cuPhone" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone?c.phone:"")+'" /></div>',
     [{ label:"حفظ", cls:"btn-green", cb: async function(){
       var name = $("cuName").value.trim();
       if(!name){ toast("اسم العميل مطلوب."); return false; }
       var rec = Object.assign({}, c || { id:uid(), balance:0, points:0, created_at:new Date().toISOString() }, {
-        name:name, phone:$("cuPhone").value.trim(), phone2:$("cuPhone2").value.trim(), address:$("cuAddr").value.trim(), notes:$("cuNotes").value.trim(),
-        email:$("cuEmail").value.trim(), tax_no:$("cuTax").value.trim(), cust_group:$("cuGroup").value, loyalty_card:$("cuLoyalty").value.trim(), birth_date:$("cuBirth").value||null, active:$("cuActive").checked,
+        name:name, phone:$("cuPhone").value.trim(), address:$("cuAddr").value.trim(), notes:$("cuNotes").value.trim(),
+active:$("cuActive").checked,
         credit_limit: Math.round((parseFloat($("cuLimit").value)||0)*100)
       });
       await saveCustomer(rec);
@@ -142,9 +131,7 @@ async function openStatement(id){
   var head = '<div class="stat-line"><span>المستحق الحالي</span><b>'+fmtP(c.balance||0)+'</b></div>'
     + (c.credit_limit > 0
       ? '<div class="stat-line"><span>الحد الائتماني</span><b>'+fmtP(c.credit_limit)+'</b></div>'
-        + '<div class="stat-line"><span>المتاح للشراء بالآجل</span><b>'+fmtP(avail)+'</b></div>'
-      : '<div class="stat-line"><span>الحد الائتماني</span><b>غير محدد</b></div>')
-    + '<div class="stat-line"><span>النقاط</span><b>'+fmtN(c.points||0)+'</b></div>';
+      : '<div class="stat-line"><span>الحد الائتماني</span><b>غير محدد</b></div>');
   var table = ledger.length
     ? '<div class="table-wrap" style="margin-top:10px;max-height:46vh;overflow:auto"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>'
       + ledger.map(function(r){
@@ -164,13 +151,7 @@ async function openStatement(id){
     +'<div id="custCardStmt">'+table+'</div>'
     +'<div id="custCardData" class="hidden">'+head
     +'<div class="stat-line"><span>الهاتف</span><b>'+esc(c.phone||"—")+'</b></div>'
-    +'<div class="stat-line"><span>هاتف آخر</span><b>'+esc(c.phone2||"—")+'</b></div>'
     +'<div class="stat-line"><span>العنوان</span><b>'+esc(c.address||"—")+'</b></div>'
-    +'<div class="stat-line"><span>البريد</span><b>'+esc(c.email||"—")+'</b></div>'
-    +'<div class="stat-line"><span>الرقم الضريبي</span><b>'+esc(c.tax_no||"—")+'</b></div>'
-    +'<div class="stat-line"><span>المجموعة</span><b>'+esc(c.cust_group||"بلا مجموعة")+'</b></div>'
-    +'<div class="stat-line"><span>بطاقة الولاء</span><b>'+esc(c.loyalty_card||"—")+'</b></div>'
-    +'<div class="stat-line"><span>تاريخ الميلاد</span><b>'+esc(c.birth_date||"—")+'</b></div>'
     +'<div class="stat-line"><span>ملاحظات</span><b>'+esc(c.notes||"—")+'</b></div></div>';
   genModal(c.name, cardHead, [
     { label:"تعديل", cls:"btn-green", cb:function(){ openCustModal(id); return true; } },

@@ -1964,3 +1964,12 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 /* كل التابات في كل الصفحات بنفس شكل تابات الوردية والفوكس بتاعها */
 .settings-nav-btn,.wh-tab,.pc-tab,.inv-tabs button{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:800;min-height:40px;cursor:pointer}
 .settings-nav-btn.active,.wh-tab.active,.pc-tab.active,.inv-tabs button.active{background:linear-gradient(135deg,var(--teal2),var(--teal));border-color:transparent;color:#fff}
+
+/* الجزء اللي فوق ثابت في أي صفحة: الشريط العلوي والتابات */
+.topbar{position:sticky;top:0;z-index:90;background:var(--bg);padding:8px 0}
+.settings-nav{position:sticky;top:58px;z-index:80;background:var(--bg);padding:6px 0}
+/* أزرار التابات صغيرة على قد الكلمة زي الورديات */
+.settings-nav-btn{flex:0 0 auto!important}
+/* النافذة ما تتقصش من فوق: العنوان ثابت والمحتوى بيتمرر */
+#genModal .modal{overflow:hidden}
+#genModal #genTitle{flex:0 0 auto}
