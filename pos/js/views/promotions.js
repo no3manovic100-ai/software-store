@@ -30,10 +30,17 @@ function renderPromotions(){
   +'</tbody></table></div>';
   bindTabs();
   root.querySelectorAll("[data-cpgroup]").forEach(function(r){r.onclick=function(){var g=groups[r.getAttribute("data-cpgroup")];
-   genModal(g[0].name,'<div style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th><th>تاريخ الاستخدام</th><th>رقم الفاتورة</th></tr></thead><tbody>'
+   genModal(g[0].name,'<div style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th><th>تاريخ الاستخدام</th><th>رقم الفاتورة</th><th></th></tr></thead><tbody>'
    +g.map(function(c){var st=c.active===false?"منتهي":((c.max_uses&&(c.uses_count||0)>=c.max_uses)?"مستخدم":"فعال");
-     return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+st+'</td><td>'+(c.used_at?day(c.used_at):"—")+'</td><td>'+esc(c.used_invoice||"—")+'</td></tr>';}).join("")
-   +'</tbody></table></div>',[{label:"إغلاق",close:true}]);};});
+     return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+st+'</td><td>'+(c.used_at?day(c.used_at):"—")+'</td><td>'+esc(c.used_invoice||"—")+'</td><td><button class="btn-ghost btn-sm" data-cpdel="'+esc(c.id)+'" title="حذف الكوبون">×</button></td></tr>';}).join("")
+   +'</tbody></table></div>',
+   [{label:"إغلاق",close:true},
+    {label:"تعديل",cb:function(){openPromo(g[0]);return true;}},
+    {label:(g[0].active===false?"فتح":"قفل"),cb:async function(){try{for(var i=0;i<g.length;i++){var c=Object.assign({},g[i],{active:g[0].active===false});await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:c});}await loadPromos();renderPromotions();toast("اتحدثت الحالة");return true;}catch(e){toast("مقدرناش: "+(e.message||e));return false;}}},
+    {label:"مسح",cb:async function(){if(!confirm("مسح عرض الكوبون كله؟"))return false;try{for(var i=0;i<g.length;i++)await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:g[i].id});await loadPromos();renderPromotions();toast("اتمسح");return true;}catch(e){toast("مقدرناش نمسح: "+(e.message||e));return false;}}}]);
+   var m=document.querySelector("#genModal .modal");if(m){m.style.maxWidth="min(980px,96vw)";m.style.width="min(980px,96vw)";}
+   document.querySelectorAll("[data-cpdel]").forEach(function(b){b.onclick=async function(){if(!confirm("حذف الكوبون ده؟"))return;try{await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:b.getAttribute("data-cpdel")});await loadPromos();renderPromotions();var row=b.closest("tr");if(row)row.remove();toast("اتحذف الكوبون");}catch(e){toast("مقدرناش نحذف: "+(e.message||e));}};});
+  };});
   $("cpOpenGen").onclick=function(){
    var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
    +'<div><label>اسم عرض الكوبون</label><input id="cpName" value="كوبون" style="width:100%"></div>'
