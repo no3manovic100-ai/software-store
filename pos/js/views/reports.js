@@ -159,6 +159,7 @@ function ensureReportSections(){
   var dlv = $("dlvRepCard");
   if(dlv) sec.host("delivery").appendChild(dlv);
   ensureCashOutCard(sec);
+  var _co=$("cashOutCard"); if(_co) sec.host("summary").appendChild(_co);
   return sec;
 }
 
