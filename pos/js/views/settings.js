@@ -36,7 +36,8 @@ var SETTINGS_SECTIONS = [
   { id:"online",   label:"الدليفري والأونلاين" },
   { id:"security", label:"أرقام سرية" },
   { id:"numbering", label:"الترقيم" },
-  { id:"branches", label:"الفروع" }
+  { id:"branches", label:"الفروع" },
+  { id:"shortcuts", label:"اختصارات الأصناف" }
 ];
 var _settingsSection = null;
 function settingsHost(id){
@@ -125,6 +126,17 @@ function ensureSettingsLayout(){
   var bcard=document.createElement("div"); bcard.className="card"; bcard.id="branchesCard";
   bcard.innerHTML='<h3 style="margin-top:0">الفروع</h3><div id="branchList">جاري التحميل…</div><button type="button" class="btn-green" id="branchAdd" style="margin-top:12px">+ فرع جديد</button>';
   settingsHost("branches").appendChild(bcard);
+  var scard=document.createElement("div");scard.className="card";
+  var scIds=[];try{scIds=JSON.parse(localStorage.getItem("pos_shortcuts")||"[]");}catch(e){}
+  scard.innerHTML='<h3 style="margin-top:0">اختصارات الأصناف</h3><p class="hint-line">علّم على الأصناف اللي عايزها قدامك على طول في شاشة الكاشير. لو مفيش ولا صنف متعلم، كل الأصناف هتظهر زي دلوقتي.</p><input id="scSearch" placeholder="ابحث بالاسم أو الباركود" style="margin-bottom:10px"><div id="scList" style="max-height:420px;overflow:auto"></div>';
+  settingsHost("shortcuts").appendChild(scard);
+  function paintSc(){
+    var q=($("scSearch").value||"").trim();
+    var list=(S.products||[]).filter(function(p){return !q||p.name.indexOf(q)>=0||String(p.barcode||"").indexOf(q)>=0;});
+    $("scList").innerHTML=list.map(function(p){return '<label style="display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line)"><input type="checkbox" data-sc="'+esc(p.id)+'" '+(scIds.indexOf(p.id)>=0?"checked":"")+' style="width:auto"><span>'+esc(p.name)+'</span></label>';}).join("")||'<div class="mini">مفيش أصناف.</div>';
+    $("scList").querySelectorAll("[data-sc]").forEach(function(c){c.onchange=function(){var id=c.getAttribute("data-sc");if(c.checked&&scIds.indexOf(id)<0)scIds.push(id);if(!c.checked)scIds=scIds.filter(function(x){return x!==id;});try{localStorage.setItem("pos_shortcuts",JSON.stringify(scIds));}catch(e){} toast("اتحفظت الاختصارات");};});
+  }
+  $("scSearch").addEventListener("input",paintSc); paintSc();
   async function loadBranchList(){try{var r=await sbRpc("pos_branches",{p_token:S.sbToken});var list=(r&&r.branches)||[];
     $("branchList").innerHTML=list.length?'<table class="tbl"><thead><tr><th>الفرع</th><th>الكود</th><th></th></tr></thead><tbody>'+list.map(function(b){return '<tr><td><b>'+esc(b.name)+'</b></td><td>'+esc(b.code||"")+'</td><td>'+(b.is_current?"الحالي":"")+'</td></tr>';}).join("")+'</tbody></table>':"مفيش فروع";
    }catch(e){$("branchList").textContent="مقدرناش نجيب الفروع: "+(e.message||e);}}
