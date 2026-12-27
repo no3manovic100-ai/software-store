@@ -344,12 +344,16 @@ function machinePickerModel(machines){
 }
 
 /* تثبيت الجهاز على ماكينة مختارة وبعدها المطالبة بيها (claim) */
+function savedMachineNumber(){
+  try{ var v=localStorage.getItem("pos_machine_"+(S.store&&S.store.id||"")); return v?Number(v):null; }catch(e){ return null; }
+}
 async function enterMachine(number){
   var r = await chooseMachine(number);
   if(!r || !r.number) throw new Error((r && (r.message || r.error)) || "مش قادر أربط الجهاز بالماكينة دي");
   var cl = await claimRegister();
   if(cl && cl.error) throw new Error(cl.error);
   _machineEntered = true;
+  try{ localStorage.setItem("pos_machine_"+(S.store&&S.store.id||""), String(number)); }catch(e){}
   return r;
 }
 
@@ -384,6 +388,13 @@ async function pickMachineAtEntry(){
     machines = machines.filter(function(m){ return Number(m.number) === firstNum; });
   }
   var model = machinePickerModel(machines);
+  /* نفس الجهاز بعد ريفريش: الماكينة اللي اختارها قبل كده محفوظة على
+     الجهاز، فلو لسه فاضية أو مفتوحة عليه يدخل عليها على طول من غير
+     منتقي. المنتقي بيظهر أول مرة بس، أو لو ماكينته اتاخدت في مكان تاني. */
+  var savedNum = savedMachineNumber();
+  var savedRow = savedNum!==null ? model.rows.filter(function(r){return r.number===savedNum;})[0] : null;
+  if(savedRow && savedRow.selectable && model.direct===null) model.direct = savedRow.number;
+  if(savedRow && savedRow.selectable) model.preselect = savedRow.number;
   if(!model.rows.length){ showMachineBlocked("كل الماكينات متوقفة — شغّل ماكينة من الإعدادات الأول."); return { error:"no_active_machine" }; }
   if(model.direct !== null){
     try { return await enterMachine(model.direct); }
