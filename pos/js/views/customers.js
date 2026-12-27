@@ -153,6 +153,8 @@ async function openStatement(id){
     +'<div class="stat-line"><span>الهاتف</span><b>'+esc(c.phone||"—")+'</b></div>'
     +'<div class="stat-line"><span>العنوان</span><b>'+esc(c.address||"—")+'</b></div>'
     +'<div class="stat-line"><span>ملاحظات</span><b>'+esc(c.notes||"—")+'</b></div></div>';
+  document.querySelectorAll("#genModal [data-close]").forEach(function(b){b.addEventListener("click",function(){var m=document.querySelector("#genModal .modal");if(m){m.style.maxWidth="";m.style.width="";m.style.height="";}});});
+  var _gm=document.querySelector("#genModal .modal"); if(_gm){_gm.style.maxWidth="min(960px,96vw)";_gm.style.width="min(960px,96vw)";_gm.style.height="min(88dvh,820px)";}
   genModal(c.name, cardHead, [
     { label:"تعديل", cls:"btn-green", cb:function(){ openCustModal(id); return true; } },
     { label:"تحصيل دفعة", cls:"btn-green", cb:function(){ openPayModal(id); return true; } },
