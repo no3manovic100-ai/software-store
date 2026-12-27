@@ -70,4 +70,4 @@ async function renderNotificationsView(){
   host.querySelectorAll("[data-notify]").forEach(function(x){x.onclick=function(){markRead(x.getAttribute("data-notify"));import("../router.js").then(function(m){m.switchView(x.getAttribute("data-view-go"));});};});
   updateBellBadge();
 }
-export { renderNotificationsView, toggleBellPanel, updateBellBadge };
+export { renderNotificationsView, toggleBellPanel, updateBellBadge, loadNotifications };

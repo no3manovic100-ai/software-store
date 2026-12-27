@@ -225,7 +225,7 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !d
 window.POS = { S, dbAll, dbGet, dbPut, addToCart, switchView, renderAll, flushOutbox, loadProducts, calcTotals };
 
 var _nb=$("notifyBtn"); if(_nb) _nb.addEventListener("click",function(){ import("./views/notifications.js").then(function(m){ m.toggleBellPanel(); }); });
-boot();
+boot().then(function(){ import("./views/notifications.js").then(function(m){ m.loadNotifications().then(function(){ m.updateBellBadge(); }); }); });
 
 
 export { boot };
