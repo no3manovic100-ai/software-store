@@ -122,7 +122,7 @@ function paintSupplierReports(){
   }, { state:srBalPage, colspan:3, unit:"مورد", repaint:paintSupplierReports,
        empty:'<tr><td colspan="3" class="empty-note">مفيش موردين.</td></tr>' });
   paintPaged($("srReceipts"), SR_REC, function(r){
-    return '<tr><td>'+fmtPnum(r.receipt_no)+'</td><td>'+esc(r.supplier)+'</td><td>'+fmtP(r.total_cost)+'</td><td>'+String(r.received_at).slice(0,10)+'</td></tr>';
+    return '<tr data-sr-rec="'+esc(r.supplier)+'|'+r.total_cost+'|'+String(r.received_at).slice(0,10)+'" style="cursor:pointer"><td>'+fmtPnum(r.receipt_no)+'</td><td>'+esc(r.supplier)+'</td><td>'+fmtP(r.total_cost)+'</td><td>'+String(r.received_at).slice(0,10)+'</td></tr>';
   }, { state:srRecPage, colspan:4, unit:"استلام", repaint:paintSupplierReports,
        empty:'<tr><td colspan="4" class="empty-note">مفيش مشتريات في الفترة دي.</td></tr>' });
   paintPaged($("srBySupplier"), SR_BY, function(x){
@@ -826,6 +826,17 @@ async function renderSupplierReports(){
 }
 
 $("srRun").addEventListener("click", renderSupplierReports);
+document.addEventListener("click", async function(e){
+  var row=e.target.closest && e.target.closest("[data-sr-rec]"); if(!row) return;
+  var parts=row.getAttribute("data-sr-rec").split("|");
+  try{
+    var list=(await sbRpc("pos_purchase_invoices_list",{p_token:S.sbToken,p_from:"2020-01-01",p_to:"2100-01-01"}))||[];
+    var inv=list.filter(function(x){return x.supplier_name===parts[0] && String(x.total)===parts[1];})[0]
+      || list.filter(function(x){return x.supplier_name===parts[0];})[0];
+    if(!inv) return toast("فاتورة الشراء دي مش مسجلة في المشتريات الجديدة");
+    var m=await import("./purchases.js"); m.purInvoiceDetail(inv.id);
+  }catch(err){ toast("مقدرناش نفتح الفاتورة: "+(err.message||err)); }
+});
 if($("srPeriod")) $("srPeriod").addEventListener("change", function(){
   document.querySelectorAll(".sr-custom").forEach(function(el){ el.classList.toggle("hidden", $("srPeriod").value!=="custom"); });
   renderSupplierReports();

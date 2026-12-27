@@ -691,4 +691,4 @@ function purNewInvoice(prefill){
   paint();
 }
 
-export { renderPurchasesView };
+export { renderPurchasesView, purInvoiceDetail };
