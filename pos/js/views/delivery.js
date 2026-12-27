@@ -11,7 +11,7 @@ import { requireManager } from "../auth.js";
 
 var D = {
   orders: [],
-  filter: "open",
+  filter: "all",
   drivers: [],
   cfg: null,
   timer: null,
@@ -190,7 +190,6 @@ function startTimer(){
 
 function paintChips(){
   var chips = [
-    { id:"open", label:"الشغال" },
     { id:"new", label:"جديد" },
     { id:"done", label:"اتسلّم" },
     { id:"all", label:"الكل" }
