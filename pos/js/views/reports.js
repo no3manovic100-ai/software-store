@@ -800,8 +800,19 @@ async function renderSupplierReports(){
     return;
   }
   var now = new Date();
-  var from = $("srFrom").value || isoDay(new Date(now.getFullYear(), now.getMonth(), 1));
-  var to = $("srTo").value || isoDay(now);
+  var per = ($("srPeriod")||{}).value || "month";
+  var d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var f=d0, tt=d0;
+  if(per==="yesterday"){ f=new Date(d0-86400000); tt=f; }
+  else if(per==="week"){ f=new Date(d0-(d0.getDay()+1)%7*86400000); }
+  else if(per==="lastweek"){ tt=new Date(d0-((d0.getDay()+1)%7+1)*86400000); f=new Date(tt-6*86400000); }
+  else if(per==="month"){ f=new Date(now.getFullYear(),now.getMonth(),1); }
+  else if(per==="lastmonth"){ f=new Date(now.getFullYear(),now.getMonth()-1,1); tt=new Date(now.getFullYear(),now.getMonth(),0); }
+  else if(per==="7"){ f=new Date(d0-6*86400000); }
+  else if(per==="30"){ f=new Date(d0-29*86400000); }
+  else if(per==="year"){ f=new Date(now.getFullYear(),0,1); }
+  var from = per==="custom" ? ($("srFrom").value || isoDay(f)) : isoDay(f);
+  var to = per==="custom" ? ($("srTo").value || isoDay(tt)) : isoDay(tt);
   try{
     var bal = (await sbRpc("pos_report_supplier_balances", { p_token:S.sbToken })) || [];
     var pur = await sbRpc("pos_report_purchases", { p_token:S.sbToken, p_from:from, p_to:to });
@@ -815,6 +826,10 @@ async function renderSupplierReports(){
 }
 
 $("srRun").addEventListener("click", renderSupplierReports);
+if($("srPeriod")) $("srPeriod").addEventListener("change", function(){
+  document.querySelectorAll(".sr-custom").forEach(function(el){ el.classList.toggle("hidden", $("srPeriod").value!=="custom"); });
+  renderSupplierReports();
+});
 
 /* ===================== كارت الفلوس اللي خرجت من الدرج =====================
    من حركات الصندوق (cash_moves): مدفوعات موردين من تاب تقفيل الوردية
