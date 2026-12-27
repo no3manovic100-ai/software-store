@@ -48,7 +48,7 @@ function receiptHTML(sale, items){
     +'</tbody></table>'
     +(show("subtotal") ? '<div class="r"><span>الإجمالي قبل العروض</span><span>'+fmtPnum(sale.subtotal)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="r"><span>قيمة العروض والخصومات</span><span>-'+fmtPnum(sale.discount||0)+'</span></div>' : '')
-    +(show("subtotal") ? '<div class="tot r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
+    +(show("subtotal") ? '<div class="r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
     +(show("vat") ? '<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>' : '')
     +(sale.delivery_fee ? '<div class="r"><span>سعر الدليفري</span><span>'+fmtPnum(sale.delivery_fee)+'</span></div>' : '')
     +'<div class="r"><span>عدد الأصناف</span><span>'+fmtN(itemsCount)+'</span></div>'
@@ -60,7 +60,6 @@ function receiptHTML(sale, items){
     +(pays.list.length>1 ? pays.list.map(function(x){
         return '<div class="r"><span>'+esc(PM.label(x.method))+'</span><span>'+fmtPnum(x.amount)+'</span></div>';
       }).join("") : '')
-    +(pays.cash>0 && sale.type!=="return" ? '<div class="r"><span>المطلوب نقدي</span><span>'+fmtPnum(sale.total)+'</span></div><div class="r"><span>نقدي مدفوع</span><span>'+fmtPnum(sale.paid)+'</span></div><div class="r"><span>المستحق نقدي</span><span>'+fmtPnum(sale.change||0)+'</span></div>' : '')
     +(sale.reason ? '<div class="sep"></div><div class="small">السبب: '+esc(sale.reason)+'</div>' : '')
     +'<div class="sep"></div>'
     +(show("qr") ? '<div class="qrbox">QR<br>'+esc(qrText).slice(0,60)+'</div><div class="c small">امسح الكود للتحقق من الفاتورة</div>' : '')

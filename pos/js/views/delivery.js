@@ -433,8 +433,8 @@ function prepSlip(o){
 }
 
 /* تعديل الأوردر: كميات، حذف أصناف، بيانات العميل، الحالة */
-function openEdit(o){
-  if(!D.cfg) loadDrivers();
+async function openEdit(o){
+  if(!D.cfg){ try{ D.cfg=await sbRpc("pos_online_settings_get",{p_token:S.sbToken}); D.drivers=(D.cfg&&D.cfg.drivers)||[]; }catch(e){} }
   var rows = (o.items || []).map(function(i, idx){
     return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f0" data-erow="' + idx + '">' +
       '<span style="flex:1">' + esc(i.name) + ' <small style="color:#6b7a74">(' + money(i.price) + ")</small></span>" +
@@ -458,6 +458,7 @@ function openEdit(o){
       Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") +
     "</select></div></div>" +
     '<div style="margin-top:10px"><b>الأصناف</b> <small style="color:#6b7a74">— عدّل الكمية أو احذف صنف، والإجمالي هيتحسب من السيرفر</small>' + rows + "</div>";
+  var _m=document.querySelector("#genModal .modal"); if(_m){_m.style.maxWidth="min(980px,96vw)";_m.style.width="min(980px,96vw)";}
   genModal("تعديل أوردر #" + o.order_no, body, [
     { label:"حفظ التعديل", cls:"btn-green", cb:function(){
         var items = [];
