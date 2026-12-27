@@ -79,7 +79,8 @@ async function renderReport(){
  box.innerHTML='<select id="promoPeriod"><option value="month">هذا الشهر</option><option value="week">هذا الأسبوع</option></select>'
  +'<div class="kpis grid" style="margin:12px 0"><div class="card kpi"><div class="num">'+fmtP(cost)+'</div><div class="lbl">كلفة العروض</div></div><div class="card kpi"><div class="num">'+fmtP(total)+'</div><div class="lbl">مبيعات الفترة</div></div><div class="card kpi"><div class="num">'+fmtN(withPromo.length)+' / '+fmtN(sales.length)+'</div><div class="lbl">فواتير بعرض</div></div><div class="card kpi"><div class="num">'+fmtP(withPromo.length?Math.round(total/Math.max(1,sales.length)):0)+'</div><div class="lbl">متوسط الفاتورة بعرض</div></div></div>'
  +'<div class="card"><table class="tbl"><thead><tr><th>العرض</th><th>مرات الاستخدام</th><th>الخصم الممنوح</th><th>المبيعات المرتبطة</th></tr></thead><tbody>'
- +((S.promos||[]).map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+fmtN(p.uses_count||0)+'</td><td>'+fmtP(0)+'</td><td>'+fmtP(0)+'</td></tr>';}).join("")||'<tr><td colspan="4">لم تُستخدم عروض في هذه الفترة</td></tr>')
+ +(function(){var g={};(S.promos||[]).forEach(function(p){var k=p.kind==="coupon"?p.name+"|"+valueText(p):p.id;(g[k]=g[k]||{name:p.name,uses:0}).uses+=(p.uses_count||0);});
+ return Object.keys(g).map(function(k){return '<tr><td>'+esc(g[k].name)+'</td><td>'+fmtN(g[k].uses)+'</td><td>'+fmtP(0)+'</td><td>'+fmtP(0)+'</td></tr>';}).join("")||'<tr><td colspan="4">لم تُستخدم عروض في هذه الفترة</td></tr>';})()
  +'</tbody></table></div>';
  var sel=$("promoPeriod"); sel.value=period; sel.onchange=function(){period=sel.value;renderReport();};
 }
