@@ -158,24 +158,21 @@ function paintDlvCustom(){
 }
 function dlvDays(){ return {today:1,yesterday:2,week:7,lastweek:14,month:31,lastmonth:62,"7":7,"30":30,year:366,custom:366}[DLV_PER]||30; }
 function loadReport(days){
-  if(days) REP_DAYS = days;
-  if(!S.sbToken) return;
-  var grid = document.getElementById("dlvRepGrid");
-  var per = document.getElementById("dlvRepPeriod");
-  if(!grid) return;
-  if(per) per.textContent = REP_DAYS === 1 ? "النهارده" : ("آخر " + REP_DAYS + " يوم");
-  sbRpc("pos_online_report", { p_token:S.sbToken, p_days:REP_DAYS }).then(function(r){
-    if(!r || r.ok === false){ grid.innerHTML = '<div class="dlv-time">مش قادر أجيب التقرير</div>'; return; }
-    var top = (r.drivers || []).slice(0,3).map(function(d){ return d.name + " (" + d.count + ")"; }).join("، ");
-    grid.innerHTML =
-      stat("أوردرات", r.orders) +
-      stat("اتسلّم", r.done) +
-      stat("ملغي", r.cancelled) +
-      stat("مبيعات الأونلاين", money(r.online_sales)) +
-      stat("رسوم التوصيل", money(r.delivery_fees)) +
-      stat("الإجمالي", money(r.online_sales)) +
-      (top ? stat("الطيارين", top) : "");
-  }).catch(function(){ grid.innerHTML = '<div class="dlv-time">مش قادر أجيب التقرير</div>'; });
+  var grid=document.getElementById("dlvRepGrid"); if(!grid) return;
+  var list=filteredBase().filter(function(o){return o.status!=="cancelled";});
+  var all=filteredBase();
+  var fees=list.reduce(function(a,o){return a+(o.delivery_fee||0);},0);
+  var sales=list.reduce(function(a,o){return a+((o.total||0)-(o.delivery_fee||0));},0);
+  var drv={}; list.forEach(function(o){var n=o.driver_name||"من غير طيار";drv[n]=(drv[n]||0)+1;});
+  var top=Object.keys(drv).sort(function(a,b){return drv[b]-drv[a];}).slice(0,3).map(function(n){return n+" ("+drv[n]+")";}).join("، ");
+  grid.innerHTML =
+    stat("أوردرات", all.length) +
+    stat("اتسلّم", all.filter(function(o){return o.status==="done";}).length) +
+    stat("ملغي", all.filter(function(o){return o.status==="cancelled";}).length) +
+    stat("مبيعات الأونلاين", money(sales)) +
+    stat("رسوم التوصيل", money(fees)) +
+    stat("الإجمالي", money(sales)) +
+    (top ? stat("الطيارين", top) : "");
 }
 
 function stat(label, val){
@@ -208,8 +205,8 @@ function paintChips(){
   });
 }
 
-function filtered(){
-  var base = D.orders.filter(function(o){
+function filteredBase(){
+  return D.orders.filter(function(o){
     if(DLV_DRV && (o.driver_name||"")!==DLV_DRV) return false;
     if(DLV_ZONE && (o.zone_name||"")!==DLV_ZONE) return false;
     var day=String(o.created_at||"").slice(0,10), now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -226,6 +223,9 @@ function filtered(){
     else if(DLV_PER==="custom"){f=DLV_FROM||null;tt=DLV_TO||tt;}
     if(f&&day<f)return false; if(day>tt)return false; return true;
   });
+}
+function filtered(){
+  var base = filteredBase();
   if(D.filter === "all") return base;
   if(D.filter === "open") return base.filter(function(o){ return o.status !== "done" && o.status !== "cancelled"; });
   return base.filter(function(o){ return o.status === D.filter; });
@@ -263,6 +263,7 @@ function loadDrivers(){
 }
 
 function paintList(){
+  loadReport();
   var drv=document.getElementById("dlvDrvF"), zn=document.getElementById("dlvZoneF");
   if(drv){ var names={}; D.orders.forEach(function(o){if(o.driver_name)names[o.driver_name]=1;}); D.drivers.forEach(function(d){if(d.name)names[d.name]=1;});
     drv.innerHTML='<option value="">كل الطيارين</option>'+Object.keys(names).map(function(n){return '<option'+(DLV_DRV===n?' selected':'')+'>'+esc(n)+'</option>';}).join(""); }
