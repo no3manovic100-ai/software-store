@@ -9,11 +9,16 @@ begin
   if p_items is not null then
     if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'لازم يفضل صنف واحد على الأقل'; end if;
     delete from public.online_order_items i where i.order_id=o.id
-      and not exists(select 1 from jsonb_array_elements(p_items) e where (e->>'id')::uuid=i.id);
+      and not exists(select 1 from jsonb_array_elements(p_items) e where nullif(e->>'id','') is not null and (e->>'id')::uuid=i.id);
+    insert into public.online_order_items(order_id, product_id, name, unit, factor, milli, unit_price, line_total)
+    select o.id, pr.id, pr.name, pr.unit, 1, greatest(coalesce((e->>'milli')::bigint,1000),1),
+           pr.sell_price, round(pr.sell_price*greatest(coalesce((e->>'milli')::bigint,1000),1)/1000.0)::bigint
+      from jsonb_array_elements(p_items) e join public.products pr on pr.id=(e->>'product_id')::uuid
+     where nullif(e->>'id','') is null;
     for v_item in select * from jsonb_array_elements(p_items) loop
       update public.online_order_items set milli=greatest(coalesce((v_item->>'milli')::bigint,milli),1),
         line_total=round(unit_price*greatest(coalesce((v_item->>'milli')::bigint,milli),1)/1000.0)::bigint
-       where id=(v_item->>'id')::uuid and order_id=o.id;
+       where nullif(v_item->>'id','') is not null and id=(v_item->>'id')::uuid and order_id=o.id;
     end loop;
     select coalesce(sum(line_total),0) into v_sub from public.online_order_items where order_id=o.id;
     if coalesce(o.vat_mode,'included')='included' then

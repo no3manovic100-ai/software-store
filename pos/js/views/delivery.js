@@ -443,20 +443,19 @@ async function openEdit(o){
       '<button type="button" class="dlv-btn warn" data-edel="' + idx + '">حذف</button></div>';
   }).join("");
   var body =
-    '<div class="form-grid">' +
-    '<div><label>اسم العميل</label><input id="eoName" value="' + esc(o.customer_name || "") + '"></div>' +
-    '<div><label>الموبايل</label><input id="eoPhone" dir="ltr" value="' + esc(o.phone || "") + '"></div>' +
-    '<div class="full"><label>العنوان</label><input id="eoAddr" value="' + esc(o.address || "") + '"></div>' +
-    '<div class="full"><label>ملاحظات</label><input id="eoNotes" value="' + esc(o.notes || "") + '"></div>' +
-    '<div><label>الطيار</label><select id="eoDriver"><option value="">من غير طيار</option>'
-      + D.drivers.filter(function(d){return d.active!==false;}).map(function(d){return '<option value="'+d.id+'"'+(d.name===o.driver_name?' selected':'')+'>'+esc(d.name)+'</option>';}).join("")
-    + '</select></div>'
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'
+    + '<div><label>اسم العميل</label><input id="eoName" value="' + esc(o.customer_name || "") + '"></div>'
+    + '<div><label>الموبايل</label><input id="eoPhone" dir="ltr" value="' + esc(o.phone || "") + '"></div>'
+    + '<div><label>العنوان</label><input id="eoAddr" value="' + esc(o.address || "") + '"></div>'
+    + '<div><label>الطيار</label><select id="eoDriver"><option value="">من غير طيار</option>'
+      + D.drivers.filter(function(d){return d.active!==false;}).map(function(d){return '<option value="'+d.id+'"'+(d.name===o.driver_name?' selected':'')+'>'+esc(d.name)+'</option>';}).join("") + '</select></div>'
     + '<div><label>المنطقة</label><select id="eoZone"><option value="">من غير منطقة</option>'
-      + ((D.cfg&&D.cfg.zones)||[]).map(function(z){return '<option value="'+z.id+'"'+(z.name===o.zone_name?' selected':'')+'>'+esc(z.name)+'</option>';}).join("")
-    + '</select></div>'
-    + '<div><label>الحالة</label><select id="eoStatus">' +
-      Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") +
-    "</select></div></div>" +
+      + ((D.cfg&&D.cfg.zones)||[]).map(function(z){return '<option value="'+z.id+'"'+(z.name===o.zone_name?' selected':'')+'>'+esc(z.name)+'</option>';}).join("") + '</select></div>'
+    + '<div><label>الحالة</label><select id="eoStatus">'
+      + Object.keys(STATUS).map(function(k){ return '<option value="' + k + '"' + (o.status === k ? " selected" : "") + ">" + STATUS[k].label + "</option>"; }).join("") + '</select></div>'
+    + '<div><label>ملاحظات</label><input id="eoNotes" value="' + esc(o.notes || "") + '"></div>'
+    + '</div>'
+    + '<div style="margin-top:10px"><label>إضافة صنف بالباركود أو جزء من الاسم</label><input id="eoAddSearch" placeholder="ابحث وضيف صنف للفاتورة" style="width:100%"><div id="eoAddPick"></div></div>' +
     '<div style="margin-top:10px"><b>الأصناف</b> <small style="color:#6b7a74">— عدّل الكمية أو احذف صنف، والإجمالي هيتحسب من السيرفر</small>' + rows + "</div>";
   var _m=document.querySelector("#genModal .modal"); if(_m){_m.style.maxWidth="min(980px,96vw)";_m.style.width="min(980px,96vw)";}
   genModal("تعديل أوردر #" + o.order_no, body, [
@@ -467,10 +466,10 @@ async function openEdit(o){
           if(!row || row.style.display === "none") return;
           var q = parseFloat(document.querySelector('[data-eqty="' + idx + '"]').value);
           if(!(q > 0)) return;
-          items.push({ id:i.id, milli:Math.round(q * 1000) });
+          items.push({ id:i.id, product_id:i.product_id, milli:Math.round(q * 1000) });
         });
         if(!items.length){ toast("لازم يفضل صنف واحد على الأقل — أو احذف الأوردر كامل"); return false; }
-        if(items.some(function(x){ return !x.id; })){ toast("الأصناف دي من نسخة قديمة — حدّث الصفحة وحاول تاني"); return false; }
+        
         var patch = {
           customer_name: document.getElementById("eoName").value.trim(),
           phone: document.getElementById("eoPhone").value.trim(),
@@ -486,6 +485,18 @@ async function openEdit(o){
         return true;
       } }
   ]);
+  var addInp=document.getElementById("eoAddSearch");
+  if(addInp) addInp.addEventListener("input", function(){
+    var q=this.value.trim(), pick=document.getElementById("eoAddPick");
+    if(!q){pick.innerHTML="";return;}
+    var hits=S.products.filter(function(p){return p.name.indexOf(q)>=0||String(p.barcode||"").indexOf(q)>=0;}).slice(0,8);
+    pick.innerHTML=hits.map(function(p){return '<button type="button" class="btn-ghost btn-sm" data-eoadd="'+esc(p.id)+'" style="margin:4px 0 0 6px">'+esc(p.name)+'</button>';}).join("");
+    pick.querySelectorAll("[data-eoadd]").forEach(function(b){b.onclick=function(){
+      var prod=S.products.filter(function(x){return String(x.id)===b.getAttribute("data-eoadd");})[0]; if(!prod)return;
+      o.items=o.items||[]; o.items.push({id:null,product_id:prod.id,name:prod.name,milli:1000,price:prod.sell_price,unit:prod.unit});
+      openEdit(o);
+    };});
+  });
   document.querySelectorAll("[data-edel]").forEach(function(b){
     b.onclick = function(){
       var row = document.querySelector('[data-erow="' + b.getAttribute("data-edel") + '"]');
