@@ -462,7 +462,8 @@ $("dirConfirm").addEventListener("click", async function(){
 
 
 
-function closeGenModal(){ $("genModal").classList.add("hidden"); }
+function closeGenModal(){ $("genModal").classList.add("hidden"); var m=document.querySelector("#genModal .modal"); if(m)m.style.maxWidth="460px"; }
+function wideGenModal(w){ var m=document.querySelector("#genModal .modal"); if(m)m.style.maxWidth=w+"px"; }
 function exportRows(kind,name,head,rows){
   var esc2=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';};
   var csv="\ufeff"+[head].concat(rows).map(function(r){return r.map(esc2).join(",");}).join("\n");
@@ -549,7 +550,7 @@ async function purInvoiceDetail(id){
    +items.map(function(it){return '<tr><td>'+esc(it.name)+'</td><td>'+(it.milli/1000)+'</td><td>'+((it.free_milli||0)/1000)+'</td><td>'+fmtP(it.unit_cost)+'</td><td>'+fmtP(it.landed_cost)+'</td><td>'+fmtP(it.line_total)+'</td><td>'+((it.returned_milli||0)/1000)+'</td></tr>';}).join("")
    +'</tbody></table></div>'
    +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn-ghost" id="purDClose">إغلاق</button><button class="btn-ghost" id="purDReturn">مرتجع للمورد</button><button class="btn-green" id="purDPay">تسديد</button><button class="btn-ghost" id="purDCancel" style="color:#b3261e">إلغاء الفاتورة</button></div>');
-  $("purDClose").addEventListener("click",closeGenModal);
+  wideGenModal(820); $("purDClose").addEventListener("click",closeGenModal);
   $("purDPay").addEventListener("click",function(){
     genModal("تسديد للمورد",'<div class="field"><label>المبلغ (ج)</label><input id="purPayAmt" type="number" min="0" step="0.25" value="'+((inv.total-inv.paid)/100)+'"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn-green" id="purPayGo">تسديد</button><button class="btn-ghost" id="purPayNo">إلغاء</button></div>');
     $("purPayNo").addEventListener("click",closeGenModal);
@@ -649,6 +650,7 @@ function purNewInvoice(prefill){
      +'<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="purInvUpdatePrices" checked> تحديث التكلفة وسعر البيع في بطاقة المنتج</label>'
      +'<div class="totals" style="margin-top:10px"><div class="row"><span>مجموع الأصناف</span><span>'+fmtP(t.items)+'</span></div><div class="row"><span>مصاريف الشحنة</span><span>'+fmtP(t.exp)+'</span></div><div class="row grand"><span>الإجمالي</span><span>'+fmtP(t.total)+'</span></div></div>'
      +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn-green" id="purInvSave" style="flex:1">حفظ الفاتورة</button><button class="btn-ghost" id="purInvCancel">إلغاء</button></div>');
+    wideGenModal(900);
     var keep={sup:$("purInvSup").value};
     function bindNum(attr,key,parse){document.querySelectorAll("["+attr+"]").forEach(function(inp){inp.addEventListener("change",function(){lines[Number(this.getAttribute(attr))][key]=parse(this.value);paint();});});}
     bindNum("data-pilqty","milli",parseQty);bindNum("data-pilfree","free_milli",parseQty);bindNum("data-pilcost","unit_cost",parseMoney);bindNum("data-pilsell","sell_price",parseMoney);
