@@ -1951,3 +1951,10 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .chip.sync-ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
 .chip.sync-pending{background:var(--red-soft);color:var(--red);border-color:var(--red)}
 .chip.sync-local{background:var(--surface);color:#8a938e;border-color:var(--line)}
+
+/* النوافذ على أي زووم: الشاشة كلها جوه حدود الشاشة، المحتوى بيتمرر
+   جواها وأزرار الإجراءات ثابتة تحت باينة دايمًا */
+#genModal .modal{display:flex;flex-direction:column;max-height:94dvh}
+#genModal #genBody{overflow-y:auto;min-height:0;flex:1 1 auto}
+#genModal .actions{flex:0 0 auto}
+.modal-bg{align-items:center}
