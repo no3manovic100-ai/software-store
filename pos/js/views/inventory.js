@@ -243,6 +243,9 @@ function ensureInventoryLayout(){
         if(b && b.getAttribute("data-secbtn") === "archived") renderArchived();
         if(b && b.getAttribute("data-secbtn") === "warehouse") renderWarehouse();
         if(b && b.getAttribute("data-secbtn") === "transfers") renderTransfersPage();
+        if(b && (b.getAttribute("data-secbtn") === "stkregister" || b.getAttribute("data-secbtn") === "stklog")){
+          import("./stock.js").then(function(m){ m.renderStockView(); });
+        }
         if(b && b.getAttribute("data-secbtn") === "cats"){
           renderCatTable();
           if(online()) loadCategories().then(function(){ renderCatTable(); fillCatSelect($("pfCat") ? $("pfCat").value || null : null); });
