@@ -48,7 +48,7 @@ async function toggleBellPanel(){
   if(panel){panel.remove();return;}
   panel=document.createElement("div");panel.id="notifyPanel";
   var br=$("notifyBtn").getBoundingClientRect();panel.style.cssText="position:fixed;top:"+(br.bottom+8)+"px;left:"+Math.max(8,Math.min(br.left,window.innerWidth-388))+"px;width:min(380px,92vw);max-height:70vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:9998";
-  panel.innerHTML='<div style="padding:12px;font-weight:700;border-bottom:1px solid var(--line,#e3e8e4)">الإشعارات</div><div id="notifyList"><div class="mini" style="padding:12px">جاري التحميل…</div></div>';
+  panel.innerHTML='<div style="padding:12px;font-weight:700;border-bottom:1px solid var(--line,#e3e8e4);display:flex;justify-content:space-between;align-items:center"><span>الإشعارات</span><button class="btn-ghost btn-sm" id="notifyMarkAll">تعليم كمقروء</button></div><div id="notifyList"><div class="mini" style="padding:12px">جاري التحميل…</div></div>';
   document.body.appendChild(panel);
   shown=10;
   var list=await loadNotifications();
@@ -59,6 +59,7 @@ async function toggleBellPanel(){
     el.querySelectorAll("[data-notify]").forEach(function(x){x.onclick=function(){markRead(x.getAttribute("data-notify"));panel.remove();import("../router.js").then(function(m){m.switchView(x.getAttribute("data-view-go"));});};});
   }
   paint(); updateBellBadge();
+  var ma=$("notifyMarkAll"); if(ma)ma.onclick=function(){try{localStorage.setItem("pos_notify_read",JSON.stringify(list.map(function(n){return n.id;})));}catch(e){} paint(); updateBellBadge();};
   panel.onscroll=function(){if(panel.scrollTop+panel.clientHeight>=panel.scrollHeight-40&&shown<list.length){shown+=10;paint();}};
   setTimeout(function(){document.addEventListener("click",function h(e){if(!panel.contains(e.target)&&e.target.id!=="notifyBtn"&&!$("notifyBtn").contains(e.target)){panel.remove();document.removeEventListener("click",h);}});},0);
 }
