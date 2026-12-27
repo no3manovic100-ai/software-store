@@ -109,21 +109,28 @@ async function probeConnection(){
   return S.online !== false;
 }
 
+
+function setSyncChip(chip,state,label){
+  var slash=state==="local"?'<line x1="3" y1="21" x2="21" y2="3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>':"";
+  chip.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 18h10a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.2 10 4 4 0 0 0 7 18Z" fill="currentColor" opacity="'+(state==="local"?"0.35":"1")+'"/>'+slash+'</svg><span>'+label+'</span>';
+  chip.className="chip sync-"+state;
+  chip.title=label;
+}
 async function refreshPending(){
   S.pending = await pendingCount();
   var chip = $("syncChip");
-  if(S.mode!=="supabase"){ chip.textContent="محلي — كل البيانات على الجهاز"; chip.className="chip"; announceMode(); return; }
-  if(S.syncPaused){ chip.textContent="محلي — المزامنة موقوفة يدويًا"+(S.pending>0?" · "+fmtN(S.pending)+" عملية مستنية":""); chip.className="chip pending"; try{ await renderSyncBanner(); }catch(e){} announceMode(); return; }
+  if(S.mode!=="supabase"){ setSyncChip(chip,"local","محلي"); announceMode(); return; }
+  if(S.syncPaused){ setSyncChip(chip,S.pending>0?"pending":"local",S.pending>0?"عمليات معلقة · "+fmtN(S.pending):"محلي"); try{ await renderSyncBanner(); }catch(e){} announceMode(); return; }
   /* فاضل كام رقم فاتورة على الماكينة دي — بنوريه في البادج لو قرب يخلص */
   var bl = null; try{ bl = await blockLeft(); }catch(e){ console.warn("[api:refreshPending:block-left]", e); }
   var lowTxt = (bl === null || bl > 10) ? "" : (bl <= 0 ? " · أرقام الفواتير خلصت" : " · فاضل "+fmtN(bl)+" رقم فاتورة");
-  if(!S.online){ chip.textContent="محلي أوفلاين · "+fmtN(S.pending)+" عملية مستنية المزامنة"+lowTxt; chip.className="chip pending bad"; try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } announceMode(); return; }
+  if(!S.online){ setSyncChip(chip,S.pending>0?"pending":"local",S.pending>0?"عمليات معلقة · "+fmtN(S.pending):"محلي"); try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner-offline]", e); } announceMode(); return; }
   if(S.pending>0){
-    if(!S.sbToken){ chip.textContent="محتاج تسجيل دخول · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending bad"; }
-    else { chip.textContent="مزامنة · "+fmtN(S.pending)+" مستنية"; chip.className="chip pending"; }
+    if(!S.sbToken){ setSyncChip(chip,"pending","عمليات معلقة · "+fmtN(S.pending)); }
+    else { setSyncChip(chip,"pending","عمليات معلقة · "+fmtN(S.pending)); }
   }
-  else { chip.textContent="متزامن مع Supabase ✓"; chip.className="chip pending ok"; }
-  if(lowTxt){ chip.textContent += lowTxt; chip.className += " bad"; }
+  else { setSyncChip(chip,"ok","متزامن"); }
+  if(lowTxt){ chip.title += lowTxt; }
   try{ await renderSyncBanner(); }catch(e){ console.warn("[api:refreshPending:sync-banner]", e); }
   announceMode();
 }

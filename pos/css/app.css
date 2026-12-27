@@ -1947,3 +1947,7 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 
 #genModal .modal{overflow:visible;max-height:96vh}
 #genModal.modal-bg{overflow:hidden}
+
+.chip.sync-ok{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.chip.sync-pending{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+.chip.sync-local{background:var(--surface);color:#8a938e;border-color:var(--line)}
