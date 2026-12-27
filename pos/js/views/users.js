@@ -169,6 +169,10 @@ async function openUserModal(u){
   var fields={};
   try{ var all=await sbRpc("pos_user_fields",{p_token:S.sbToken}); (all||[]).forEach(function(x){fields[x.id]=x;}); }catch(e){}
   var f=u?(fields[u.id]||{}):{};
+  if(!ROLES.length){ try{ await loadUsers(); }catch(e){} }
+  var branches=[];
+  try{ var br=await sbRpc("pos_branches",{p_token:S.sbToken}); branches=(br&&br.branches)||br||[]; }catch(e){}
+  if(!branches.length && S.store) branches=[{id:S.store.id,name:S.store.name}];
   var branch=(S.store&&S.store.name)||"";
   var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
     +'<div><label>الاسم</label><input id="umName" value="'+esc(u?u.name:"")+'"></div>'
@@ -176,7 +180,7 @@ async function openUserModal(u){
     +'<div><label>كلمة المرور</label><div style="display:flex;gap:6px"><input id="umPin" type="password" style="flex:1"><button type="button" class="btn-ghost btn-sm" data-eye="umPin">👁</button></div></div>'
     +'<div><label>تأكيد كلمة المرور</label><div style="display:flex;gap:6px"><input id="umPin2" type="password" style="flex:1"><button type="button" class="btn-ghost btn-sm" data-eye="umPin2">👁</button></div></div>'
     +'<div><label>الصلاحية</label><select id="umRole">'+roleOptions(u?u.role_id:null)+'</select></div>'
-    +'<div><label>الفرع</label><input id="umBranch" value="'+esc(f.branch||branch)+'"></div>'
+    +'<div><label>الفرع</label><select id="umBranch">'+branches.map(function(b){var n=b.name||b;return '<option'+((f.branch||branch)===n?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select></div>'
     +'<div><label>رقم التليفون</label><input id="umPhone" dir="ltr" value="'+esc(f.phone||"")+'"></div></div>';
   genModal(u?("تعديل مستخدم: "+u.name):"إضافة مستخدم", body, [{label:"حفظ",cls:"btn-green",cb:async function(){
     var name=$("umName").value.trim(), pin=$("umPin").value.trim(), pin2=$("umPin2").value.trim();

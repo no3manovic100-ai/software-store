@@ -16,7 +16,7 @@ function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
 
 async function loadRoles(){
   if(!online()) return false;
-  ROLES = (await sbRpc("pos_roles_list", { p_token:S.sbToken })) || [];
+  var _r = await sbRpc("pos_roles_list", { p_token:S.sbToken }); ROLES = Array.isArray(_r) ? _r : ((_r && (_r.roles || _r.rows)) || []);
   if(!CATALOG.length) CATALOG = (await sbRpc("pos_perms_list", { p_token:S.sbToken })) || [];
   return true;
 }
