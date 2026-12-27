@@ -1975,3 +1975,5 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 #genModal #genTitle{flex:0 0 auto}
 .tabs{position:sticky;top:58px;z-index:80;background:var(--bg);padding:6px 0}
 #supDetail .card:first-child{position:sticky;top:58px;z-index:70}
+.modal-bg{z-index:300!important}
+#genBody .kpis{grid-template-columns:repeat(3,1fr)!important}
