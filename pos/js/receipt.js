@@ -39,7 +39,8 @@ function receiptHTML(sale, items){
     +'<div class="r">'+(show("date") ? '<span>التاريخ <b>'+dateStr(sale.created_at)+'</b></span>' : '<span></span>')
     +(show("time") ? '<span>'+timeStr(sale.created_at)+'</span>' : '')+'</div>'
     +(show("cashier") && sale.cashier_name ? '<div class="r"><span>الكاشير</span><span>'+esc(sale.cashier_name)+'</span></div>' : '')
-    +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
+     +(sale.customer_name ? '<div class="r"><span>العميل</span><span>'+esc(sale.customer_name)+'</span></div>' : '')
+    +(sale.driver_name ? '<div class="r"><span>الطيار</span><span>'+esc(sale.driver_name)+'</span></div>' : '')
     +(show("register") ? '<div class="r"><span>الماكينة</span><span>'+esc(String(sale.register_id||"1"))+'</span></div>' : '')
     +(sale.type==="return" && sale.ref_invoice_id ? '<div class="r"><span>مرجع الفاتورة</span><span>'+esc(String(sale.ref_no||""))+'</span></div>' : '')
     +'<table class="rc-tbl"><thead><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'

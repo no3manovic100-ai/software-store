@@ -184,7 +184,7 @@ async function openInvoiceDetail(s){
     '<div class="modal-bg" id="invDetailBg"><div class="modal inv-detail">'
     + '<h3>فاتورة '+docNo(s.type==='return'?'return':'sale', s.invoice_no)+' — '+invKindLabel(kind)+(s.void ? ' (ملغاة)' : '')+'</h3>'
     + '<div class="mini" style="margin-bottom:10px">'+esc(dateTimeStr(s.created_at))
-    + ' · العميل: <b>'+esc(s.customer_name || "نقدي")+'</b> · الكاشير: '+esc(s.cashier_name || "—")+'</div>'
+    + ' · العميل: <b>'+esc(s.customer_name || "نقدي")+'</b> · الكاشير: '+esc(s.cashier_name || "—")+(s.driver_name?' · الطيار: <b>'+esc(s.driver_name)+'</b>':'')+'</div>'
     + (items.length
         ? '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'
           + items.map(function(it){
