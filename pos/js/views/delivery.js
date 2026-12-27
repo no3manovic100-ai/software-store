@@ -127,18 +127,34 @@ export function renderDelivery(){
       '<span class="dlv-time" id="dlvHint"></span></div>' +
     '<div class="dlv-rep" id="dlvRep"><div class="dlv-rep-head"><b>تقرير الأوردرات</b>' +
       '<span class="dlv-time" id="dlvRepPeriod"></span></div><div class="dlv-rep-grid" id="dlvRepGrid"></div></div>' +
-    '<div class="dlv-chips" id="dlvChips"></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><select id="dlvPer" style="width:auto;min-width:160px">'
+    +[["today","اليوم"],["yesterday","أمس"],["week","الأسبوع الحالي"],["lastweek","الأسبوع الماضي"],["month","الشهر الحالي"],["lastmonth","الشهر الماضي"],["7","آخر 7 أيام"],["30","آخر 30 يوم"],["year","السنة الحالية"],["custom","فترة مخصصة"]].map(function(o){return '<option value="'+o[0]+'"'+(DLV_PER===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")
+    +'</select><span id="dlvCustom"></span><select id="dlvDrvF" style="width:auto;min-width:150px"><option value="">كل الطيارين</option></select>'
+    +'<select id="dlvZoneF" style="width:auto;min-width:150px"><option value="">كل المناطق</option></select></div>'
+    + '<div class="dlv-chips" id="dlvChips"></div>' +
     '<div class="dlv-list" id="dlvList"><div class="dlv-empty">جاري التحميل…</div></div>';
   var rb = document.getElementById("dlvRefresh");
   if(rb) rb.onclick = function(){ loadOrders(true); };
   paintChips();
+  var dp=document.getElementById("dlvPer"); if(dp) dp.onchange=function(){DLV_PER=this.value;paintDlvCustom();loadOrders(true);};
+  var dd=document.getElementById("dlvDrvF"); if(dd) dd.onchange=function(){DLV_DRV=this.value;paintList();};
+  var dz=document.getElementById("dlvZoneF"); if(dz) dz.onchange=function(){DLV_ZONE=this.value;paintList();};
+  paintDlvCustom();
   loadOrders(false);
   loadReport();
   startTimer();
 }
 
-var REP_DAYS = 7;
+var REP_DAYS = 30; var DLV_PER="30", DLV_DRV="", DLV_ZONE="", DLV_FROM="", DLV_TO="";
 
+function paintDlvCustom(){
+  var c=document.getElementById("dlvCustom"); if(!c) return;
+  c.innerHTML = DLV_PER==="custom" ? '<input id="dlvFrom" type="date" value="'+DLV_FROM+'" style="width:auto"> <input id="dlvTo" type="date" value="'+DLV_TO+'" style="width:auto">' : "";
+  var f=document.getElementById("dlvFrom"), t=document.getElementById("dlvTo");
+  if(f) f.onchange=function(){DLV_FROM=this.value;paintList();};
+  if(t) t.onchange=function(){DLV_TO=this.value;paintList();};
+}
+function dlvDays(){ return {today:1,yesterday:2,week:7,lastweek:14,month:31,lastmonth:62,"7":7,"30":30,year:366,custom:366}[DLV_PER]||30; }
 function loadReport(days){
   if(days) REP_DAYS = days;
   if(!S.sbToken) return;
@@ -155,8 +171,7 @@ function loadReport(days){
       stat("ملغي", r.cancelled) +
       stat("مبيعات الأونلاين", money(r.online_sales)) +
       stat("رسوم التوصيل", money(r.delivery_fees)) +
-      stat("متوسط الأوردر", money(r.avg_order)) +
-      stat("مبيعات الكاشير", money(r.cashier_sales)) +
+      stat("الإجمالي", money(r.online_sales)) +
       (top ? stat("الطيارين", top) : "");
     var head = document.querySelector("#dlvRep .dlv-rep-head");
     if(head && !head.querySelector("[data-rep]")){
@@ -201,14 +216,31 @@ function paintChips(){
 }
 
 function filtered(){
-  if(D.filter === "all") return D.orders;
-  if(D.filter === "open") return D.orders.filter(function(o){ return o.status !== "done" && o.status !== "cancelled"; });
-  return D.orders.filter(function(o){ return o.status === D.filter; });
+  var base = D.orders.filter(function(o){
+    if(DLV_DRV && (o.driver_name||"")!==DLV_DRV) return false;
+    if(DLV_ZONE && (o.zone_name||"")!==DLV_ZONE) return false;
+    var day=String(o.created_at||"").slice(0,10), now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var iso=function(d){return d.toISOString().slice(0,10);};
+    var f=null,tt=iso(d0);
+    if(DLV_PER==="today")f=tt; else if(DLV_PER==="yesterday"){f=iso(new Date(d0-86400000));tt=f;}
+    else if(DLV_PER==="week")f=iso(new Date(d0-(d0.getDay()+1)%7*86400000));
+    else if(DLV_PER==="lastweek"){tt=iso(new Date(d0-((d0.getDay()+1)%7+1)*86400000));f=iso(new Date(new Date(tt)-6*86400000));}
+    else if(DLV_PER==="month")f=iso(new Date(now.getFullYear(),now.getMonth(),1));
+    else if(DLV_PER==="lastmonth"){f=iso(new Date(now.getFullYear(),now.getMonth()-1,1));tt=iso(new Date(now.getFullYear(),now.getMonth(),0));}
+    else if(DLV_PER==="7")f=iso(new Date(d0-6*86400000));
+    else if(DLV_PER==="30")f=iso(new Date(d0-29*86400000));
+    else if(DLV_PER==="year")f=iso(new Date(now.getFullYear(),0,1));
+    else if(DLV_PER==="custom"){f=DLV_FROM||null;tt=DLV_TO||tt;}
+    if(f&&day<f)return false; if(day>tt)return false; return true;
+  });
+  if(D.filter === "all") return base;
+  if(D.filter === "open") return base.filter(function(o){ return o.status !== "done" && o.status !== "cancelled"; });
+  return base.filter(function(o){ return o.status === D.filter; });
 }
 
 function loadOrders(quiet, fromTimer){
   if(!S.sbToken){ paintError("محتاج تكون داخل في وضع Supabase عشان تستقبل أوردرات أونلاين."); return; }
-  sbRpc("pos_online_orders", { p_token:S.sbToken, p_days:2 }).then(function(r){
+  sbRpc("pos_online_orders", { p_token:S.sbToken, p_days:dlvDays() }).then(function(r){
     var list = (r && r.orders) || [];
     var newCount = list.filter(function(o){ return o.status === "new"; }).length;
     if(fromTimer && newCount > D.newSeen) beep();
@@ -238,6 +270,11 @@ function loadDrivers(){
 }
 
 function paintList(){
+  var drv=document.getElementById("dlvDrvF"), zn=document.getElementById("dlvZoneF");
+  if(drv){ var names={}; D.orders.forEach(function(o){if(o.driver_name)names[o.driver_name]=1;}); D.drivers.forEach(function(d){if(d.name)names[d.name]=1;});
+    drv.innerHTML='<option value="">كل الطيارين</option>'+Object.keys(names).map(function(n){return '<option'+(DLV_DRV===n?' selected':'')+'>'+esc(n)+'</option>';}).join(""); }
+  if(zn){ var zones={}; D.orders.forEach(function(o){if(o.zone_name)zones[o.zone_name]=1;});
+    zn.innerHTML='<option value="">كل المناطق</option>'+Object.keys(zones).map(function(n){return '<option'+(DLV_ZONE===n?' selected':'')+'>'+esc(n)+'</option>';}).join(""); }
   var l = document.getElementById("dlvList");
   if(!l) return;
   var list = filtered();
