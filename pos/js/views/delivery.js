@@ -125,8 +125,7 @@ export function renderDelivery(){
     '<div class="dlv-head"><h2>أوردرات الدليفري</h2>' +
       '<button class="dlv-btn" id="dlvRefresh">تحديث</button>' +
       '<span class="dlv-time" id="dlvHint"></span></div>' +
-    '<div class="dlv-rep" id="dlvRep"><div class="dlv-rep-head"><b>تقرير الأوردرات</b>' +
-      '<span class="dlv-time" id="dlvRepPeriod"></span></div><div class="dlv-rep-grid" id="dlvRepGrid"></div></div>' +
+    '<div class="dlv-rep" id="dlvRep"><div class="dlv-rep-head"><b>تقرير الأوردرات</b><span id="dlvFilters"></span></div><div class="dlv-rep-grid" id="dlvRepGrid"></div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><select id="dlvPer" style="width:auto;min-width:160px">'
     +[["today","اليوم"],["yesterday","أمس"],["week","الأسبوع الحالي"],["lastweek","الأسبوع الماضي"],["month","الشهر الحالي"],["lastmonth","الشهر الماضي"],["7","آخر 7 أيام"],["30","آخر 30 يوم"],["year","السنة الحالية"],["custom","فترة مخصصة"]].map(function(o){return '<option value="'+o[0]+'"'+(DLV_PER===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")
     +'</select><span id="dlvCustom"></span><select id="dlvDrvF" style="width:auto;min-width:150px"><option value="">كل الطيارين</option></select>'
@@ -136,6 +135,9 @@ export function renderDelivery(){
   var rb = document.getElementById("dlvRefresh");
   if(rb) rb.onclick = function(){ loadOrders(true); };
   paintChips();
+  var flt=document.querySelector('#view-delivery > div[style*="flex-wrap"]');
+  var fh=document.getElementById("dlvFilters");
+  if(flt&&fh){ flt.style.margin="0"; fh.appendChild(flt); }
   var dp=document.getElementById("dlvPer"); if(dp) dp.onchange=function(){DLV_PER=this.value;paintDlvCustom();loadOrders(true);};
   var dd=document.getElementById("dlvDrvF"); if(dd) dd.onchange=function(){DLV_DRV=this.value;paintList();};
   var dz=document.getElementById("dlvZoneF"); if(dz) dz.onchange=function(){DLV_ZONE=this.value;paintList();};
@@ -173,15 +175,6 @@ function loadReport(days){
       stat("رسوم التوصيل", money(r.delivery_fees)) +
       stat("الإجمالي", money(r.online_sales)) +
       (top ? stat("الطيارين", top) : "");
-    var head = document.querySelector("#dlvRep .dlv-rep-head");
-    if(head && !head.querySelector("[data-rep]")){
-      [["النهارده",1],["٧ أيام",7],["٣٠ يوم",30]].forEach(function(p){
-        var b = document.createElement("button");
-        b.className = "dlv-btn"; b.textContent = p[0]; b.setAttribute("data-rep", p[1]);
-        b.onclick = function(){ loadReport(p[1]); };
-        head.appendChild(b);
-      });
-    }
   }).catch(function(){ grid.innerHTML = '<div class="dlv-time">مش قادر أجيب التقرير</div>'; });
 }
 
