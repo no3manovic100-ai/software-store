@@ -390,6 +390,7 @@ async function deletedSales(){
 
 
 /* أوردرات الدليفري في تاب منفصلة بالتقارير: من السيرفر مباشرة */
+var DLV_Q="", DLV_PERIOD="30", DLV_FROM="", DLV_TO="";
 var DLV_STATUS = { new:"جديد", accepted:"مقبول", preparing:"بيتجهز", on_way:"في الطريق", done:"اتسلم", cancelled:"ملغي" };
 async function renderDeliveryReports(){
   var host = $("view-reports"); if(!host) return;
@@ -400,14 +401,40 @@ async function renderDeliveryReports(){
   box.innerHTML = '<b>أوردرات الدليفري</b><div class="empty-note">جاري التحميل…</div>';
   try{
     var r = await sbRpc("pos_online_orders", { p_token:S.sbToken, p_days:30 });
-    var list = (r && r.orders) || [];
+    var list = ((r && r.orders) || []).filter(function(o){
+      if(DLV_Q){ var q=normAr(DLV_Q); if(normAr(o.customer_name||"").indexOf(q)<0 && String(o.order_no||"").indexOf(DLV_Q)<0) return false; }
+      var day=isoDay(o.created_at), now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+      var f=null,tt=isoDay(d0);
+      if(DLV_PERIOD==="today") f=tt;
+      else if(DLV_PERIOD==="yesterday"){ f=isoDay(new Date(d0-86400000)); tt=f; }
+      else if(DLV_PERIOD==="week") f=isoDay(new Date(d0-(d0.getDay()+1)%7*86400000));
+      else if(DLV_PERIOD==="lastweek"){ tt=isoDay(new Date(d0-((d0.getDay()+1)%7+1)*86400000)); f=isoDay(new Date(new Date(tt)-6*86400000)); }
+      else if(DLV_PERIOD==="month") f=isoDay(new Date(now.getFullYear(),now.getMonth(),1));
+      else if(DLV_PERIOD==="lastmonth"){ f=isoDay(new Date(now.getFullYear(),now.getMonth()-1,1)); tt=isoDay(new Date(now.getFullYear(),now.getMonth(),0)); }
+      else if(DLV_PERIOD==="7") f=isoDay(new Date(d0-6*86400000));
+      else if(DLV_PERIOD==="30") f=isoDay(new Date(d0-29*86400000));
+      else if(DLV_PERIOD==="year") f=isoDay(new Date(now.getFullYear(),0,1));
+      else if(DLV_PERIOD==="custom"){ f=DLV_FROM||null; tt=DLV_TO||tt; }
+      if(f && day<f) return false;
+      if(day>tt) return false;
+      return true;
+    });
     var total = list.filter(function(o){ return o.status!=="cancelled"; }).reduce(function(a,o){ return a+(o.total||0); },0);
-    box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>أوردرات الدليفري</b><span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
+    box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><b>أوردرات الدليفري</b>'
+      +'<input id="dlvQ" placeholder="بحث برقم الأوردر أو الاسم" value="'+esc(DLV_Q)+'" style="width:auto;min-width:210px">'
+      +'<select id="dlvPeriod" style="width:auto;min-width:160px">'
+      +[["today","اليوم"],["yesterday","أمس"],["week","الأسبوع الحالي"],["lastweek","الأسبوع الماضي"],["month","الشهر الحالي"],["lastmonth","الشهر الماضي"],["7","آخر 7 أيام"],["30","آخر 30 يوم"],["year","السنة الحالية"],["custom","فترة مخصصة"]].map(function(o){return '<option value="'+o[0]+'"'+(DLV_PERIOD===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")
+      +'</select>'
+      +(DLV_PERIOD==="custom"?'<input id="dlvFrom" type="date" value="'+esc(DLV_FROM)+'" style="width:auto"><input id="dlvTo" type="date" value="'+esc(DLV_TO)+'" style="width:auto">':'')<span class="chip">'+fmtN(list.length)+' أوردر</span><span class="chip">الإجمالي '+fmtP(total)+'</span></div>'
       + (list.length
         ? '<div class="table-wrap"><table><thead><tr><th>الأوردر</th><th>الوقت</th><th>العميل</th><th>الحالة</th><th>الفاتورة</th><th>الإجمالي</th></tr></thead><tbody>'
           + list.map(function(o){ return '<tr><td><b dir="ltr">#'+esc(o.order_no)+'</b></td><td><span dir="ltr">'+isoDay(o.created_at)+'</span><br><span class="mini">'+timeStr(o.created_at)+'</span></td><td>'+esc(o.customer_name||"—")+'<br><span class="mini" dir="ltr">'+esc(o.phone||"")+'</span></td><td>'+esc(DLV_STATUS[o.status]||o.status||"")+'</td><td>'+(o.invoice_no?fmtN(o.invoice_no):"—")+'</td><td><b>'+fmtP(o.total||0)+'</b></td></tr>'; }).join("")
           + '</tbody></table></div>'
-        : '<div class="empty-note">مفيش أوردرات دليفري في آخر 30 يوم.</div>');
+        : '<div class="empty-note">مفيش أوردرات دليفري مطابقة.</div>');
+    var dq=$("dlvQ"); if(dq) dq.addEventListener("input",function(){DLV_Q=this.value;var v=this.value,pos=this.selectionStart;renderDeliveryReports().then(function(){var n=$("dlvQ");if(n){n.focus();n.setSelectionRange(pos,pos);}});});
+    var dp=$("dlvPeriod"); if(dp) dp.addEventListener("change",function(){DLV_PERIOD=this.value;renderDeliveryReports();});
+    var df=$("dlvFrom"); if(df) df.addEventListener("change",function(){DLV_FROM=this.value;renderDeliveryReports();});
+    var dt=$("dlvTo"); if(dt) dt.addEventListener("change",function(){DLV_TO=this.value;renderDeliveryReports();});
   }catch(e){
     box.innerHTML = '<b>أوردرات الدليفري</b><div class="empty-note">مش قادر أجيب الأوردرات: '+esc(e.message||e)+'</div>';
   }
