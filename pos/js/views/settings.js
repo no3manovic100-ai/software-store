@@ -912,26 +912,6 @@ $("setPinBtn").addEventListener("click", function(){
 });
 
 
-$("addUserBtn").addEventListener("click", function(){
-  requireManager("إضافة مستخدم — محتاج رقم سر المدير", function(){
-    genModal("إضافة مستخدم", '<div class="form-grid">'
-      +'<div class="full"><label for="guName">الاسم</label><input id="guName" /></div>'
-      +'<div><label for="guRole">الصلاحية</label><select id="guRole"><option value="cashier">كاشير</option><option value="manager">مدير</option></select></div>'
-      +'<div><label for="guPin">الرقم السري</label><input id="guPin" type="password" inputmode="numeric" dir="ltr" style="text-align:left" /></div></div>',
-      [{ label:"حفظ", cls:"btn-green", cb: async function(){
-        var name = $("guName").value.trim(), pin = $("guPin").value.trim(), role = $("guRole").value;
-        if(!name || pin.length<4){ toast("الاسم ورقم سري ٤ أرقام على الأقل."); return false; }
-        var u = { id:uid(), store_id:S.store.id, name:name, role:role, active:true, pin: await makeHash(pin), created_at:new Date().toISOString() };
-        await dbPut("users", u);
-        S.users = (await dbAll("users")).filter(function(x){ return x.store_id===S.store.id && x.active!==false; });
-        renderSettings();
-        toast("اتضاف المستخدم "+name);
-        return true;
-      }}]);
-  }, true);
-});
-
-
 $("backupBtn").addEventListener("click", async function(){
   var data = { store:S.store, exported_at:new Date().toISOString(),
     stores:await dbAll("stores"), users:await dbAll("users"), products:await dbAll("products"),
