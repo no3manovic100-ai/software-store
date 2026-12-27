@@ -141,7 +141,7 @@ function renderUsers(){
 }
 
 
-$("userAddForm").addEventListener("submit", async function(e){
+if($("userAddForm")) $("userAddForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var id = $("userEditId").value || null;
   var payload = { name:$("uName").value.trim(), role_id:$("uRole").value, pin:$("uPin").value.trim() || null };
@@ -159,7 +159,7 @@ $("userAddForm").addEventListener("submit", async function(e){
 });
 
 
-$("userCancelEdit").addEventListener("click", function(){
+if($("userCancelEdit")) $("userCancelEdit").addEventListener("click", function(){
   $("userEditId").value = ""; $("uName").value = ""; $("uPin").value = "";
   $("userFormTitle").textContent = "إضافة مستخدم";
 });

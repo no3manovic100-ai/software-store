@@ -147,7 +147,7 @@ async function deleteCategoryGo(id){
   }catch(e){ toast(e.message||"مقدرناش نمسح القسم"); }
 }
 
-$("catForm").addEventListener("submit", function(e){ e.preventDefault(); openCatModal(null, null); });
+if($("catForm")) $("catForm").addEventListener("submit", function(e){ e.preventDefault(); openCatModal(null, null); });
 
 
 /* إضافة قسم جديد من جوه فورم الصنف: اختيار «+ إضافة قسم جديد» بيفتح خانة صغيرة،
@@ -596,10 +596,10 @@ function renderArchived(){
   for(var i=0;i<rb.length;i++) rb[i].addEventListener("click", function(){ archiveProduct(this.getAttribute("data-restore"), false); });
 }
 
-$("invSearch").addEventListener("input", function(){ window.__invShown = INV_PAGE; renderInventory({ light:true }); });
+if($("invSearch")) $("invSearch").addEventListener("input", function(){ window.__invShown = INV_PAGE; renderInventory({ light:true }); });
 
 
-$("addProdBtn").addEventListener("click", function(){ openProdModal(null); });
+if($("addProdBtn")) $("addProdBtn").addEventListener("click", function(){ openProdModal(null); });
 if($("invPrintBarcodesBtn")) $("invPrintBarcodesBtn").addEventListener("click", openPrintBarcodes);
 /* زرار واضح في شريط الأصناف يوصل لقسم المؤرشفة والاسترجاع في كل التصميمات */
 if($("archivedJumpBtn")) $("archivedJumpBtn").addEventListener("click", function(){ invTab("archived"); });
@@ -619,7 +619,7 @@ function applyUnitUI(unit){
   }
 }
 
-$("pfUnit").addEventListener("change", function(){ applyUnitUI(this.value); });
+if($("pfUnit")) $("pfUnit").addEventListener("change", function(){ applyUnitUI(this.value); });
 
 
 var _afterSaveAdd = null;
@@ -690,10 +690,10 @@ function openProdModalGo(pid, opts){
   if(opts && opts.barcode && !p){ try{ $("pfName").focus(); }catch(e){} }
 }
 
-$("prodCancel").addEventListener("click", function(){ closeSug(); $("prodModal").classList.add("hidden"); });
+if($("prodCancel")) $("prodCancel").addEventListener("click", function(){ closeSug(); $("prodModal").classList.add("hidden"); });
 
 
-$("prodForm").addEventListener("submit", async function(e){
+if($("prodForm")) $("prodForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var id = $("pfId").value;
   var selCat = $("pfCat");

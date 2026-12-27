@@ -88,7 +88,7 @@ function renderSupList(){
        } });
 }
 
-$("supForm").addEventListener("submit", async function(e){
+if($("supForm")) $("supForm").addEventListener("submit", async function(e){
   e.preventDefault();
   if(!online()) return toast("الموردين بيحتاجوا اتصال بالإنترنت.");
   var payload = {
@@ -108,7 +108,7 @@ $("supForm").addEventListener("submit", async function(e){
   } catch(err){ toast("مقدرناش نحفظ: "+(err.message||err)); }
 });
 
-$("supCancelEdit").addEventListener("click", resetSupForm);
+if($("supCancelEdit")) $("supCancelEdit").addEventListener("click", resetSupForm);
 
 /* ---- بحث الموردين ---- */
 (function(){
@@ -178,7 +178,7 @@ async function openSupplier(id){
   } catch(e){ toast("مقدرناش نجيب كشف الحساب: "+(e.message||e)); }
 }
 
-$("supInvForm").addEventListener("submit", async function(e){
+if($("supInvForm")) $("supInvForm").addEventListener("submit", async function(e){
   e.preventDefault();
   if(!CURRENT) return;
   var total = parseMoney($("supInvTotal").value);
@@ -193,7 +193,7 @@ $("supInvForm").addEventListener("submit", async function(e){
   } catch(err){ toast("مقدرناش: "+(err.message||err)); }
 });
 
-$("supPayForm").addEventListener("submit", async function(e){
+if($("supPayForm")) $("supPayForm").addEventListener("submit", async function(e){
   e.preventDefault();
   if(!CURRENT) return;
   if(!can("pay_supplier")) return toast("مالكش صلاحية تسجيل مدفوعات الموردين.");
@@ -210,7 +210,7 @@ $("supPayForm").addEventListener("submit", async function(e){
   } catch(err){ toast("مقدرناش: "+(err.message||err)); }
 });
 
-$("supCloseDetail").addEventListener("click", function(){ $("supDetail").classList.add("hidden"); CURRENT=null; });
+if($("supCloseDetail")) $("supCloseDetail").addEventListener("click", function(){ $("supDetail").classList.add("hidden"); CURRENT=null; });
 
 
 var supTab="suppliers";

@@ -646,20 +646,20 @@ function setSplitMode(on){
   focusBarcode();
 }
 
-$("paidInput").addEventListener("input", updateChange);
+if($("paidInput")) $("paidInput").addEventListener("input", updateChange);
 
-$("saleCustomer").addEventListener("change", function(){ renderCart(); refreshPanelLabels(); setToggle("tgCustomer", "saleCustWrap", false); focusBarcode(); });
+if($("saleCustomer")) $("saleCustomer").addEventListener("change", function(){ renderCart(); refreshPanelLabels(); setToggle("tgCustomer", "saleCustWrap", false); focusBarcode(); });
 
-$("pointsUse").addEventListener("input", function(){ renderCart(); });
+if($("pointsUse")) $("pointsUse").addEventListener("input", function(){ renderCart(); });
 
-$("saleCustNew").addEventListener("click", function(){
+if($("saleCustNew")) $("saleCustNew").addEventListener("click", function(){
   setToggle("tgCustomer", "saleCustWrap", false);
   switchView("customers");
   openCustModal(null);
   setTimeout(function(){ var n = $("cuName"); if(n) n.focus(); }, 80);
 });
 
-$("clearCartBtn").addEventListener("click", function(){
+if($("clearCartBtn")) $("clearCartBtn").addEventListener("click", function(){
   var c = ensureCarts();
   c.lines.length = 0; c.discValue = ""; c.paid = "";
   S.cart = c.lines;
@@ -668,7 +668,7 @@ $("clearCartBtn").addEventListener("click", function(){
 });
 
 
-$("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
+if($("modeSale")) $("modeSale").addEventListener("click", function(){ document.body.classList.remove("returning"); $("salePane").classList.remove("hidden"); $("returnPane").classList.add("hidden"); $("exchangePane").classList.add("hidden"); });
 
 
 if($("modeReturn")) $("modeReturn").addEventListener("click", function(){ document.body.classList.add("returning"); $("salePane").classList.add("hidden"); $("returnPane").classList.remove("hidden"); $("exchangePane").classList.add("hidden"); });
@@ -764,7 +764,7 @@ function openDiscCalc(target, lineIdx){
 
 /* ---- إتمام البيع ---- */
 
-$("checkoutBtn").addEventListener("click", async function(){
+if($("checkoutBtn")) $("checkoutBtn").addEventListener("click", async function(){
   var active = ensureCarts(); /* الإتمام على الفاتورة الظاهرة النشطة، زي الضغط على الزرار بالظبط */
   var cartLines = active.lines.slice(); /* نسخة لحظة الضغط: أي استرجاع/تبديل ماكينة أو تاب بعد كده ما يغيّرش اللي بيتباع */
   if(!S.shift){ toast("افتح وردية الأول من صفحة الوردية."); switchView("shift"); return; }
@@ -911,7 +911,7 @@ async function commitSale(tot, plan, sid, cartLines, activeId){
 
 /* ===================== المرتجعات ===================== */
 
-$("loadInvoiceBtn").addEventListener("click", async function(){
+if($("loadInvoiceBtn")) $("loadInvoiceBtn").addEventListener("click", async function(){
   var no = parseInt(String($("retInvoiceNo").value).replace(/[^\d]/g,""),10);
   if(!no){ $("retInvoiceInfo").innerHTML='<div class="notice bad">ادخل رقم فاتورة صحيح.</div>'; return; }
   var sales = (await dbAll("sales")).filter(function(s){ return s.store_id===S.store.id; });
@@ -992,7 +992,7 @@ function retTotals(){
   return calcTotals(lines, 0);
 }
 
-$("confirmReturnBtn").addEventListener("click", function(){
+if($("confirmReturnBtn")) $("confirmReturnBtn").addEventListener("click", function(){
   if(!S.ret){ toast("حمّل فاتورة الأول."); return; }
   var lines = retLinesArray();
   if(!lines.length){ toast("اختار كمية واحدة على الأقل للمرتجع."); return; }
@@ -1122,7 +1122,7 @@ if($("modeExchange")) $("modeExchange").addEventListener("click", function(){
 });
 
 
-$("exLoadInvoiceBtn").addEventListener("click", async function(){
+if($("exLoadInvoiceBtn")) $("exLoadInvoiceBtn").addEventListener("click", async function(){
   var no = parseInt(String($("exInvoiceNo").value).replace(/[^\d]/g,""),10);
   var ex = exState();
   ex.sale=null; ex.items=[]; ex.returned={}; ex.retSel={}; ex.newLines=[];
@@ -1308,10 +1308,10 @@ function renderExPay(diff, ex){
 }
 
 
-$("exSearch").addEventListener("input", renderExPick);
+if($("exSearch")) $("exSearch").addEventListener("input", renderExPick);
 
 
-$("exConfirmBtn").addEventListener("click", function(){
+if($("exConfirmBtn")) $("exConfirmBtn").addEventListener("click", function(){
   var ex = exState();
   if(!ex.sale){ toast("حمّل فاتورة الأول."); return; }
   var lines = exRetLinesArray();

@@ -97,13 +97,13 @@ function renderProducts(){
   $("noProd").classList.toggle("hidden", list.length>0);
 }
 
-$("searchInput").addEventListener("input", renderProducts);
+if($("searchInput")) $("searchInput").addEventListener("input", renderProducts);
 
 
 
 /* باركود عادي: القارئ بيكتب الكود وينتهي بـ Enter */
 
-$("searchInput").addEventListener("keydown", function(e){
+if($("searchInput")) $("searchInput").addEventListener("keydown", function(e){
   if(e.key!=="Enter") return;
   e.preventDefault();
   var code = this.value.trim();

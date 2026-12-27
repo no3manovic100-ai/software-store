@@ -268,7 +268,7 @@ async function refreshUsersForSwitch(){
   refreshRememberUsers();
 }
 
-$("switchUserBtn").addEventListener("click", async function(){
+if($("switchUserBtn")) $("switchUserBtn").addEventListener("click", async function(){
   await refreshUsersForSwitch();
   S.user=null; S.cart=[]; S.managerUntil=0; $("app").classList.add("hidden"); openUserLogin();
 });
@@ -294,7 +294,7 @@ function requireManager(note, cb, force){
   setTimeout(function(){ $("mgrPin").focus(); },50);
 }
 
-$("pinModalCancel").addEventListener("click", function(){
+if($("pinModalCancel")) $("pinModalCancel").addEventListener("click", function(){
   $("pinModal").classList.add("hidden");
   try{ window.__posApprOps = null; }catch(e){ console.warn("[auth:pinModalCancel:clear-approval-ops]", e); }
   pinCb=null;
@@ -302,7 +302,7 @@ $("pinModalCancel").addEventListener("click", function(){
 });
 
 
-$("pinModalForm").addEventListener("submit", async function(e){
+if($("pinModalForm")) $("pinModalForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var pin = $("mgrPin").value.trim();
   var err = $("pinModalErr");

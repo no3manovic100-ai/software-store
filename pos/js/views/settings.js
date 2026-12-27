@@ -858,7 +858,7 @@ if($("restoreDataFile")) $("restoreDataFile").addEventListener("change", async f
   }catch(e){ toast(e.message || String(e)); }
 });
 
-$("saveSbBtn").addEventListener("click", function(){
+if($("saveSbBtn")) $("saveSbBtn").addEventListener("click", function(){
   var sbUrl = $("sbUrl").value.trim(), sbKey = $("sbKey").value.trim();
   gateEdit("حفظ إعدادات الاتصال — محتاج رقم سر المدير", async function(){
   S.cfg.sb_url = sbUrl;
@@ -876,10 +876,10 @@ $("saveSbBtn").addEventListener("click", function(){
 });
 
 
-$("syncNowBtn").addEventListener("click", function(){ S.syncPaused=false; probeConnection().then(function(){ paintMode(); flushOutbox(false); }); });
+if($("syncNowBtn")) $("syncNowBtn").addEventListener("click", function(){ S.syncPaused=false; probeConnection().then(function(){ paintMode(); flushOutbox(false); }); });
 
 
-$("saveStoreBtn").addEventListener("click", async function(){
+if($("saveStoreBtn")) $("saveStoreBtn").addEventListener("click", async function(){
   var rec = Object.assign({}, S.store, {
     name:$("stName").value.trim()||S.store.name, phone:$("stPhone").value.trim(), address:$("stAddress").value.trim(),
     tax_reg_no:$("stTax").value.trim(), register_id:$("stRegister").value.trim()||"1",
@@ -896,7 +896,7 @@ $("saveStoreBtn").addEventListener("click", async function(){
 });
 
 
-$("setPinBtn").addEventListener("click", function(){
+if($("setPinBtn")) $("setPinBtn").addEventListener("click", function(){
   var id = $("pinUserId").value, pin = $("pinNew").value.trim();
   if(!id) return;
   if(pin.length<4){ toast("الرقم السري لازم ٤ أرقام أو أكتر."); return; }
@@ -912,7 +912,7 @@ $("setPinBtn").addEventListener("click", function(){
 });
 
 
-$("backupBtn").addEventListener("click", async function(){
+if($("backupBtn")) $("backupBtn").addEventListener("click", async function(){
   var data = { store:S.store, exported_at:new Date().toISOString(),
     stores:await dbAll("stores"), users:await dbAll("users"), products:await dbAll("products"),
     sales:await dbAll("sales"), sale_items:await dbAll("sale_items"), shifts:await dbAll("shifts"),
@@ -926,7 +926,7 @@ $("backupBtn").addEventListener("click", async function(){
 });
 
 
-$("schemaBtn").addEventListener("click", function(){
+if($("schemaBtn")) $("schemaBtn").addEventListener("click", function(){
   genModal("كود SQL للمشروع", '<p class="hint-line">افتح ملف <b>supabase-schema.sql</b> اللي جمب الملف ده، وانسخ محتواه في SQL Editor في مشروع Supabase واضغط Run مرة واحدة. الملف فيه كل الجداول وسياسات RLS والدوال (RPC) اللي التطبيق بيستخدمها.</p>'
     +'<p class="hint-line">بعد التنفيذ، ارجع هنا وادخل رابط المشروع ومفتاح anon في «وضع التشغيل» واضغط «حفظ واختبار الاتصال».</p>',
     [{ label:"تمام", cls:"btn-green", cb:function(){ return true; } }]);

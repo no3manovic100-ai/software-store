@@ -870,7 +870,7 @@ async function renderSupplierReports(){
   }
 }
 
-$("srRun").addEventListener("click", renderSupplierReports);
+if($("srRun")) $("srRun").addEventListener("click", renderSupplierReports);
 document.addEventListener("click", async function(e){
   var row=e.target.closest && e.target.closest("[data-sr-rec]"); if(!row) return;
   var parts=row.getAttribute("data-sr-rec").split("|");

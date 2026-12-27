@@ -60,6 +60,6 @@ async function renderAudit(){
   paintAudit();
 }
 
-$("auditFilter").addEventListener("change", renderAudit);
+if($("auditFilter")) $("auditFilter").addEventListener("change", renderAudit);
 
 export { AUDIT_LABELS, renderAudit };

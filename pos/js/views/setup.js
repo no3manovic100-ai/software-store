@@ -33,7 +33,7 @@ function showStoreLogin(){
 }
 
 
-$("setupForm").addEventListener("submit", async function(e){
+if($("setupForm")) $("setupForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var errBox = $("setupErr");
   errBox.classList.add("hidden");
@@ -177,7 +177,7 @@ function demoProducts(){
 
 /* ---- دخول المحل ---- */
 
-$("storeForm").addEventListener("submit", async function(e){
+if($("storeForm")) $("storeForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var err = $("storeErr");
   err.classList.add("hidden");
@@ -241,16 +241,16 @@ $("storeForm").addEventListener("submit", async function(e){
 });
 
 
-$("backToStore").addEventListener("click", function(){
+if($("backToStore")) $("backToStore").addEventListener("click", function(){
   S.store=null; S.user=null; S.users=[]; S.sbToken=null;
   $("userLogin").classList.add("hidden"); $("storeLogin").classList.remove("hidden");
 });
 
 
-$("toSetupBtn").addEventListener("click", showSetup);
+if($("toSetupBtn")) $("toSetupBtn").addEventListener("click", showSetup);
 
 
-$("toStoreLoginBtn").addEventListener("click", showStoreLogin);
+if($("toStoreLoginBtn")) $("toStoreLoginBtn").addEventListener("click", showStoreLogin);
 
 
 /* ---- استرجاع كلمة سر المحل ---- */
@@ -264,10 +264,10 @@ function showRecover(){
   $("recCode").focus();
 }
 
-$("toRecoverBtn").addEventListener("click", showRecover);
-$("recBack").addEventListener("click", function(){ $("recoverScreen").classList.add("hidden"); showStoreLogin(); });
+if($("toRecoverBtn")) $("toRecoverBtn").addEventListener("click", showRecover);
+if($("recBack")) $("recBack").addEventListener("click", function(){ $("recoverScreen").classList.add("hidden"); showStoreLogin(); });
 
-$("recForm").addEventListener("submit", async function(e){
+if($("recForm")) $("recForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var err = $("recErr");
   err.classList.add("hidden");
@@ -324,7 +324,7 @@ function openUserLogin(){
   }
 }
 
-$("userForm").addEventListener("submit", async function(e){
+if($("userForm")) $("userForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var err=$("userErr");
   err.classList.add("hidden");

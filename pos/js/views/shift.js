@@ -205,7 +205,7 @@ async function renderOrphanCard(){
       : '<div class="empty-note">كل فواتير النهاردة مربوطة بوردية.</div>');
 }
 
-$("openShiftBtn").addEventListener("click", async function(){
+if($("openShiftBtn")) $("openShiftBtn").addEventListener("click", async function(){
   if(S.shift){ toast("فيه وردية مفتوحة بالفعل."); return; }
   var today = isoDay(new Date());
   var dayClosed = (await dbAll("shifts")).some(function(x){
@@ -341,7 +341,7 @@ function readDenoms(){
   return counts;
 }
 
-$("printXBtn").addEventListener("click", async function(){
+if($("printXBtn")) $("printXBtn").addEventListener("click", async function(){
   if(!S.shift){ toast("مفيش وردية مفتوحة."); return; }
   var html = await shiftReportHTML("X", null);
   openPrintPreview("تقرير وردية", html, "receipt");
@@ -396,13 +396,13 @@ async function openZModal(mode){
   $("zModal").classList.remove("hidden");
   setTimeout(function(){ $("zCounted").focus(); },50);
 }
-$("printZBtn").addEventListener("click", function(){ openZModal("shift"); });
+if($("printZBtn")) $("printZBtn").addEventListener("click", function(){ openZModal("shift"); });
 if($("handoverBtn")) $("handoverBtn").addEventListener("click", function(){ openZModal("handover"); });
 if($("dayCloseBtn")) $("dayCloseBtn").addEventListener("click", function(){ openZModal("day"); });
 if($("dayTransferBtn")) $("dayTransferBtn").addEventListener("click", function(){ openZModal("handover"); });
 
 
-$("zCounted").addEventListener("input", async function(){
+if($("zCounted")) $("zCounted").addEventListener("input", async function(){
   var list = await shiftSales();
   var t = shiftTotals(list);
   var col = await shiftCollections();
@@ -414,10 +414,10 @@ $("zCounted").addEventListener("input", async function(){
 });
 
 
-$("zCancelBtn").addEventListener("click", function(){ $("zModal").classList.add("hidden"); });
+if($("zCancelBtn")) $("zCancelBtn").addEventListener("click", function(){ $("zModal").classList.add("hidden"); });
 
 
-$("zConfirmBtn").addEventListener("click", async function(){
+if($("zConfirmBtn")) $("zConfirmBtn").addEventListener("click", async function(){
   if(!S.shift){ return; }
   /* تقرير Z نهائي: مينفعش يتقفل وفيه استبدال لسه ما اتزامنش — الصفوف المحلية وقتها تقديرية */
   if(isCloud()){

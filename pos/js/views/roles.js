@@ -122,7 +122,7 @@ function renderRoles(){
 }
 
 
-$("roleForm").addEventListener("submit", async function(e){
+if($("roleForm")) $("roleForm").addEventListener("submit", async function(e){
   e.preventDefault();
   var name = $("newRoleName").value.trim();
   if(!name) return toast("اكتب اسم الدور");

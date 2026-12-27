@@ -117,9 +117,9 @@ function renderBatches(){
        empty:'<tr><td colspan="4" class="empty-note">اختار صنف لعرض التشغيلات.</td></tr>' });
 }
 
-$("stkSearch").addEventListener("input", renderPick);
+if($("stkSearch")) $("stkSearch").addEventListener("input", renderPick);
 
-$("stkMoveForm").addEventListener("submit", async function(e){
+if($("stkMoveForm")) $("stkMoveForm").addEventListener("submit", async function(e){
   e.preventDefault();
   if(!online()) return toast("حركة المخزون بتحتاج اتصال بالإنترنت.");
   if(!stkLines.length) return toast("ضيف صنف واحد على الأقل");

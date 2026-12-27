@@ -81,10 +81,10 @@ function openPrintPreview(title, html, kind){
   $("printModal").classList.remove("hidden");
 }
 
-$("printCancelBtn").addEventListener("click", function(){ $("printModal").classList.add("hidden"); });
+if($("printCancelBtn")) $("printCancelBtn").addEventListener("click", function(){ $("printModal").classList.add("hidden"); });
 
 
-$("doPrintA4Btn").addEventListener("click", function(){
+if($("doPrintA4Btn")) $("doPrintA4Btn").addEventListener("click", function(){
   if(!pendingPrint) return;
   $("printModal").classList.add("hidden");
   var htmlA4 = pendingPrint.html;
@@ -100,7 +100,7 @@ $("doPrintA4Btn").addEventListener("click", function(){
   }
   printDoc(htmlA4, "a4", {forceBrowser:true}).catch(function(err){ toast("فشلت الطباعة: "+(err.message||err)); });
 });
-$("doPrintBtn").addEventListener("click", function(){
+if($("doPrintBtn")) $("doPrintBtn").addEventListener("click", function(){
   if(!pendingPrint) return;
   $("printModal").classList.add("hidden");
   printDoc(pendingPrint.html, pendingPrint.kind).catch(function(err){

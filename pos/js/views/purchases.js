@@ -282,9 +282,9 @@ function renderPoLines(){
   $("poTotal").textContent = fmtP(total);
 }
 
-$("poSearch").addEventListener("input", renderPoPick);
+if($("poSearch")) $("poSearch").addEventListener("input", renderPoPick);
 
-$("poSave").addEventListener("click", async function(){
+if($("poSave")) $("poSave").addEventListener("click", async function(){
   if(!online()) return toast("أوامر الشراء بتحتاج اتصال بالإنترنت.");
   if(!$("poSupplier").value) return toast("اختار المورد");
   if(!poLines.length) return toast("ضيف صنف واحد على الأقل");
@@ -380,9 +380,9 @@ function renderRecLines(){
   $("recTotal").textContent = fmtP(total);
 }
 
-$("recCancel").addEventListener("click", function(){ $("recPanel").classList.add("hidden"); recPO=null; recLines=[]; });
+if($("recCancel")) $("recCancel").addEventListener("click", function(){ $("recPanel").classList.add("hidden"); recPO=null; recLines=[]; });
 
-$("recConfirm").addEventListener("click", async function(){
+if($("recConfirm")) $("recConfirm").addEventListener("click", async function(){
   if(!recPO) return;
   var _b = this; if(_b.disabled) return; _b.disabled = true;
   try{
@@ -423,7 +423,7 @@ function renderDirLines(){
   });
 }
 
-$("dirSearch").addEventListener("input", function(){
+if($("dirSearch")) $("dirSearch").addEventListener("input", function(){
   var q = (this.value||"").trim();
   if(!q){ $("dirPick").innerHTML=""; return; }
   var hits = S.products.filter(function(p){ var nq = normAr(q); return normAr(p.name).indexOf(nq)>=0 || normAr(p.barcode).indexOf(nq)>=0 || normAr(p.item_code||"").indexOf(nq)>=0; }).slice(0,8);
@@ -440,7 +440,7 @@ $("dirSearch").addEventListener("input", function(){
   });
 });
 
-$("dirConfirm").addEventListener("click", async function(){
+if($("dirConfirm")) $("dirConfirm").addEventListener("click", async function(){
   if(!online()) return toast("الاستلام بيحتاج اتصال.");
   if(!$("recSupplier").value) return toast("اختار المورد");
   if(!dirLines.length) return toast("ضيف صنف واحد على الأقل");
