@@ -519,11 +519,11 @@ async function purInvoicesTab(){
   $("purBody").innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+purPeriodSel("purPeriod")
    +'<select id="purSupF" style="width:auto;min-width:190px"><option value="">كل الموردين</option>'+SUP.map(function(s){return '<option value="'+esc(s.id)+'"'+(purSupplierF===s.id?" selected":"")+'>'+esc(s.name)+'</option>';}).join("")+'</select>'
    +'<span style="flex:1"></span><button class="btn-ghost btn-sm" id="purXls">Excel</button><button class="btn-ghost btn-sm" id="purCsv">CSV</button><button class="btn-ghost btn-sm" id="purPrint">طباعة</button></div>'
-   +'<div class="kpis" style="margin:12px 0">'
-   +'<div class="kpi"><div class="lbl">عدد الفواتير</div><div class="num">'+rows.length+'</div></div>'
-   +'<div class="kpi"><div class="lbl">إجمالي المشتريات</div><div class="num">'+fmtP(total)+'</div></div>'
-   +'<div class="kpi"><div class="lbl">المدفوع</div><div class="num">'+fmtP(paid)+'</div></div>'
-   +'<div class="kpi"><div class="lbl">المتبقي للموردين</div><div class="num">'+fmtP(total-paid)+'</div></div></div>'
+   +'<div class="grid kpis" style="margin:12px 0">'
+   +'<div class="card kpi"><div class="num">'+rows.length+'</div><div class="lbl">عدد الفواتير</div></div>'
+   +'<div class="card kpi"><div class="num">'+fmtP(total)+'</div><div class="lbl">إجمالي المشتريات</div></div>'
+   +'<div class="card kpi"><div class="num">'+fmtP(paid)+'</div><div class="lbl">المدفوع</div></div>'
+   +'<div class="card kpi"><div class="num">'+fmtP(total-paid)+'</div><div class="lbl">المتبقي للموردين</div></div></div>'
    +'<div class="card" style="overflow:auto"><table style="width:100%"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>المورد</th><th>مرجع المورد</th><th>القطع</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>'
    +(rows.map(function(x){return '<tr data-purinv="'+esc(x.id)+'" style="cursor:pointer"><td>'+fmtPnum(x.invoice_no)+'</td><td>'+esc(String(x.date).slice(0,10))+'</td><td>'+esc(x.supplier_name)+'</td><td>'+esc(x.supplier_ref||"—")+'</td><td>'+(x.pieces/1000)+'</td><td>'+fmtP(x.total)+'</td><td>'+fmtP(x.paid)+'</td><td>'+fmtP(x.total-x.paid)+'</td></tr>';}).join("")||'<tr><td colspan="8" class="empty-note">مفيش فواتير شراء في الفترة دي.</td></tr>')
    +'</tbody><tfoot><tr><td colspan="5">الإجمالي</td><td>'+fmtP(total)+'</td><td>'+fmtP(paid)+'</td><td>'+fmtP(total-paid)+'</td></tr></tfoot></table><div class="mini">'+rows.length+' سجل</div></div>'
@@ -541,10 +541,10 @@ async function purInvoiceDetail(id){
   if(!d) return toast("الفاتورة مش موجودة");
   var inv=d.invoice, items=d.items||[];
   genModal("فاتورة شراء "+fmtPnum(inv.invoice_no),
-   '<div class="kpis"><div class="kpi"><div class="lbl">المورد</div><div class="num" style="font-size:15px">'+esc(inv.supplier_name)+'</div></div>'
-   +'<div class="kpi"><div class="lbl">التاريخ</div><div class="num" style="font-size:15px">'+esc(String(inv.date).slice(0,10))+'</div></div>'
-   +'<div class="kpi"><div class="lbl">الإجمالي</div><div class="num">'+fmtP(inv.total)+'</div></div>'
-   +'<div class="kpi"><div class="lbl">المتبقي</div><div class="num">'+fmtP(inv.total-inv.paid)+'</div></div></div>'
+   '<div class="grid kpis"><div class="card kpi"><div class="num" style="font-size:15px">'+esc(inv.supplier_name)+'</div><div class="lbl">المورد</div></div>'
+   +'<div class="card kpi"><div class="num" style="font-size:15px">'+esc(String(inv.date).slice(0,10))+'</div><div class="lbl">التاريخ</div></div>'
+   +'<div class="card kpi"><div class="num">'+fmtP(inv.total)+'</div><div class="lbl">الإجمالي</div></div>'
+   +'<div class="card kpi"><div class="num">'+fmtP(inv.total-inv.paid)+'</div><div class="lbl">المتبقي</div></div></div>'
    +'<div style="overflow:auto;margin-top:10px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>مجاني</th><th>التكلفة</th><th>بعد المصاريف</th><th>الإجمالي</th><th>مرتجع</th></tr></thead><tbody>'
    +items.map(function(it){return '<tr><td>'+esc(it.name)+'</td><td>'+(it.milli/1000)+'</td><td>'+((it.free_milli||0)/1000)+'</td><td>'+fmtP(it.unit_cost)+'</td><td>'+fmtP(it.landed_cost)+'</td><td>'+fmtP(it.line_total)+'</td><td>'+((it.returned_milli||0)/1000)+'</td></tr>';}).join("")
    +'</tbody></table></div>'
