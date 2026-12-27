@@ -16,9 +16,12 @@ function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
 
 async function loadRoles(){
   if(!online()) return false;
-  var _r = await sbRpc("pos_roles_list", { p_token:S.sbToken }); ROLES = Array.isArray(_r) ? _r : ((_r && (_r.roles || _r.rows)) || []);
-  var _c = await sbRpc("pos_perms_list", { p_token:S.sbToken });
-CATALOG = Array.isArray(_c) ? _c : ((_c && (_c.perms || _c.catalog || _c.rows)) || []);
+  try{ var _r = await sbRpc("pos_roles_list", { p_token:S.sbToken });
+    ROLES = Array.isArray(_r) ? _r : ((_r && (_r.roles || _r.rows)) || []);
+  }catch(e){ toast("مقدرناش نجيب الأدوار: "+(e.message||e)); }
+  try{ var _c = await sbRpc("pos_perms_list", { p_token:S.sbToken });
+    CATALOG = Array.isArray(_c) ? _c : ((_c && (_c.perms || _c.catalog || _c.rows)) || []);
+  }catch(e){ toast("مقدرناش نجيب الصلاحيات: "+(e.message||e)); }
   return true;
 }
 
