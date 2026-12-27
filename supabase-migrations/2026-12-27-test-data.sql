@@ -10,8 +10,8 @@ begin
   values(v_store,v_sup,'TEST-100',current_date,125000,'فاتورة تجريبية') returning id into v_sinv;
   insert into public.purchase_invoices(store_id,supplier_id,supplier_invoice_id,invoice_no,supplier_ref,date,total,paid,note)
   values(v_store,v_sup,v_sinv,9001,'TEST-100',current_date,125000,50000,'فاتورة تجريبية') returning id into v_inv;
-  insert into public.purchase_invoice_items(store_id,invoice_id,product_id,name,milli,free_milli,unit_cost,landed_cost,sell_price,line_total)
-  select v_store,v_inv,id,name,20000,1000,buy_price,round(buy_price*1.04),sell_price,20000*buy_price/1000 from public.products where store_id=v_store and active order by name limit 3;
+  insert into public.purchase_invoice_items(store_id,invoice_id,product_id,name,milli,free_milli,unit_cost,landed_cost,line_total)
+  select v_store,v_inv,id,name,20000,1000,buy_price,round(buy_price*1.04),20000*buy_price/1000 from public.products where store_id=v_store and active order by name limit 3;
   insert into public.supplier_payments(store_id,supplier_id,invoice_id,amount,method,paid_at,notes,created_by_name)
   values(v_store,v_sup,v_sinv,50000,'cash',now(),'دفعة تجريبية','تجريبي');
   select id into v_cust from public.customers where store_id=v_store order by created_at limit 1;
