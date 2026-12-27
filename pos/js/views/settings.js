@@ -35,7 +35,8 @@ var SETTINGS_SECTIONS = [
   { id:"backup",   label:"المزامنة والنسخة الاحتياطية" },
   { id:"online",   label:"الدليفري والأونلاين" },
   { id:"security", label:"أرقام سرية" },
-  { id:"numbering", label:"الترقيم" }
+  { id:"numbering", label:"الترقيم" },
+  { id:"branches", label:"الفروع" }
 ];
 var _settingsSection = null;
 function settingsHost(id){
@@ -120,6 +121,19 @@ function ensureSettingsLayout(){
     var n={}; ["sale","purchase","return","shift","stock","delivery"].forEach(function(k){ n[k]=($("num_"+k).value||"").trim().toUpperCase(); });
     try{ await sbRpc("pos_numbering_save",{p_token:S.sbToken,p_numbering:n}); try{localStorage.setItem("pos_numbering",JSON.stringify(n));}catch(e){} toast("اتحفظ الترقيم للمحل ده"); }
     catch(e){ toast("مقدرناش نحفظ: "+(e.message||e)); }
+  });
+  var bcard=document.createElement("div"); bcard.className="card"; bcard.id="branchesCard";
+  bcard.innerHTML='<h3 style="margin-top:0">الفروع</h3><div id="branchList">جاري التحميل…</div><button type="button" class="btn-green" id="branchAdd" style="margin-top:12px">+ فرع جديد</button>';
+  settingsHost("branches").appendChild(bcard);
+  async function loadBranchList(){try{var r=await sbRpc("pos_branches",{p_token:S.sbToken});var list=(r&&r.branches)||[];
+    $("branchList").innerHTML=list.length?'<table class="tbl"><thead><tr><th>الفرع</th><th>الكود</th><th></th></tr></thead><tbody>'+list.map(function(b){return '<tr><td><b>'+esc(b.name)+'</b></td><td>'+esc(b.code||"")+'</td><td>'+(b.is_current?"الحالي":"")+'</td></tr>';}).join("")+'</tbody></table>':"مفيش فروع";
+   }catch(e){$("branchList").textContent="مقدرناش نجيب الفروع: "+(e.message||e);}}
+  loadBranchList();
+  bcard.querySelector("#branchAdd").addEventListener("click",function(){
+    genModal("فرع جديد",'<div class="form-grid"><div class="field"><label>اسم الفرع</label><input id="brName"></div><div class="field"><label>كود الفرع</label><input id="brCode" dir="ltr"></div><div class="field"><label>العنوان</label><input id="brAddress"></div><div class="field"><label>التليفون</label><input id="brPhone"></div></div>',
+    [{label:"حفظ",cls:"btn-green",cb:async function(){if(!$("brName").value.trim()){toast("اكتب اسم الفرع");return false;}
+      try{await sbRpc("pos_branch_add",{p_token:S.sbToken,p_name:$("brName").value.trim(),p_code:$("brCode").value.trim(),p_address:$("brAddress").value.trim(),p_phone:$("brPhone").value.trim()});
+       await loadBranchList();toast("اتضاف الفرع");return true;}catch(e){toast("مقدرناش نضيف: "+(e.message||e));return false;}}}]);
   });
   var saved = null;
   try{ saved = localStorage.getItem("pos_settings_section"); }catch(e){}
