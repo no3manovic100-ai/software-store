@@ -114,11 +114,11 @@ function ensureSettingsLayout(){
     +'<button type="button" class="btn-green" id="numSave">حفظ الترقيم</button> <span class="mini" id="numPreview"></span>';
   settingsHost("numbering").appendChild(ncard);
   (async function(){ try{ var n=await sbRpc("pos_numbering_get",{p_token:S.sbToken});
-    ["sale","purchase","return","shift","stock"].forEach(function(k){ if(n&&n[k]) $("num_"+k).value=n[k]; });
+    ["sale","purchase","return","shift","stock"].forEach(function(k){ if(n&&n[k]) $("num_"+k).value=n[k]; }); try{localStorage.setItem("pos_numbering",JSON.stringify(n||{}));}catch(e){}
   }catch(e){} })();
   ncard.querySelector("#numSave").addEventListener("click", async function(){
     var n={}; ["sale","purchase","return","shift","stock"].forEach(function(k){ n[k]=($("num_"+k).value||"").trim().toUpperCase(); });
-    try{ await sbRpc("pos_numbering_save",{p_token:S.sbToken,p_numbering:n}); toast("اتحفظ الترقيم للمحل ده"); }
+    try{ await sbRpc("pos_numbering_save",{p_token:S.sbToken,p_numbering:n}); try{localStorage.setItem("pos_numbering",JSON.stringify(n));}catch(e){} toast("اتحفظ الترقيم للمحل ده"); }
     catch(e){ toast("مقدرناش نحفظ: "+(e.message||e)); }
   });
   var saved = null;

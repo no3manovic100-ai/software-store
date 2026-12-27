@@ -5,7 +5,7 @@ import { dbAll, dbDel, dbGet, dbPut, idbTx } from "../db.js";
 import { payLabel, salePayments } from "../money.js";
 import * as PM from "../paymethods.js";
 import { openPrintPreview, receiptHTML, } from "../receipt.js";
-import { $, csvCell, genModal, parseMoney, uid, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast } from "../util.js";
+import { $, csvCell, genModal, parseMoney, uid, dateTimeStr, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, qtyLabel, toast, docNo } from "../util.js";
 import { switchView } from "../router.js";
 import { voidSale } from "./reports.js";
 
@@ -127,7 +127,7 @@ function paintInvoices(range){
     var kind = invKind(s);
     var cnt = (s.items && s.items.length) ? s.items.length : (INV_ITEMS_COUNT[s.id] || s.items_count || null);
     return '<tr class="inv-row'+(INV_SEL === s.id ? ' sel' : '')+'" data-inv="'+esc(s.id)+'">'
-      + '<td><b>'+fmtN(s.invoice_no)+'</b>'
+      + '<td><b>'+docNo(s.type==='return'?'return':'sale', s.invoice_no)+'</b>'
       + (kind !== "sale" ? ' <span class="badge '+(kind === "return" ? "warn" : "ok")+'">'+invKindLabel(kind)+'</span>' : '')
       + (s.void ? ' <span class="badge low">ملغاة</span>' : '') + '</td>'
       + '<td>'+esc(dateTimeStr(s.created_at))+'</td>'
@@ -182,7 +182,7 @@ async function openInvoiceDetail(s){
   if(box.parentElement !== document.body) document.body.appendChild(box);
   box.innerHTML =
     '<div class="modal-bg" id="invDetailBg"><div class="modal inv-detail">'
-    + '<h3>فاتورة '+fmtN(s.invoice_no)+' — '+invKindLabel(kind)+(s.void ? ' (ملغاة)' : '')+'</h3>'
+    + '<h3>فاتورة '+docNo(s.type==='return'?'return':'sale', s.invoice_no)+' — '+invKindLabel(kind)+(s.void ? ' (ملغاة)' : '')+'</h3>'
     + '<div class="mini" style="margin-bottom:10px">'+esc(dateTimeStr(s.created_at))
     + ' · العميل: <b>'+esc(s.customer_name || "نقدي")+'</b> · الكاشير: '+esc(s.cashier_name || "—")+'</div>'
     + (items.length
@@ -209,7 +209,7 @@ async function openInvoiceDetail(s){
   $("invDetailBg").addEventListener("click", function(e){ if(e.target === this) close(); });
   $("invClose").addEventListener("click", close);
   $("invPrint").addEventListener("click", function(){
-    openPrintPreview("فاتورة "+fmtN(s.invoice_no), receiptHTML(s, items), "receipt");
+    openPrintPreview("فاتورة "+docNo(s.type==='return'?'return':'sale', s.invoice_no), receiptHTML(s, items), "receipt");
   });
   if(canAct){
     $("invEdit").addEventListener("click", function(){ editInvoiceFull(s, items, close); });
@@ -217,7 +217,7 @@ async function openInvoiceDetail(s){
     $("invExchange").addEventListener("click", function(){ close(); goReturnExchange(s, true); });
     $("invCancel").addEventListener("click", function(){
       window.__posApprOps = [{ kind:"void", op_id:s.id, amount:s.total || null }];
-      requireManager("إلغاء فاتورة رقم "+fmtN(s.invoice_no)+" كلها — محتاج رقم سر المدير", async function(){
+      requireManager("إلغاء فاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" كلها — محتاج رقم سر المدير", async function(){
         close();
         await voidSale(s.id);
         await loadInvoices(); applyInvFilters();
@@ -243,7 +243,7 @@ async function editInvoiceFull(s, items, closeDetail){
       return '<option value="'+esc(pr.id)+'"'+(pr.id===sel?' selected':'')+'>'+esc(pr.name)+'</option>';
     }).join("");
   };
-  genModal("تعديل فاتورة " + fmtN(s.invoice_no),
+  genModal("تعديل فاتورة " + docNo(s.type==='return'?'return':'sale', s.invoice_no),
     '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>'
     + '<tbody id="invEditRows"></tbody></table></div>'
     + '<div class="field" style="margin-top:10px"><label>إضافة صنف بالباركود</label>'
@@ -267,7 +267,7 @@ async function editInvoiceFull(s, items, closeDetail){
       var discount = Math.min(s.discount || 0, subtotal);
       var total = subtotal - discount;
       window.__posApprOps = [{ kind:"sale_edit", op_id:s.id, amount:total }];
-      requireManager("تعديل فاتورة " + fmtN(s.invoice_no) + " — محتاج رقم سر المدير", async function(){
+      requireManager("تعديل فاتورة " + docNo(s.type==='return'?'return':'sale', s.invoice_no) + " — محتاج رقم سر المدير", async function(){
         var oldItems = (await dbAll("sale_items")).filter(function(x){ return x.sale_id === s.id; });
         var local = await dbGet("sales", s.id);
         var target = local || s;
@@ -301,7 +301,7 @@ async function editInvoiceFull(s, items, closeDetail){
               bucket:target.pay_method, approval:S.approval || null }, s.id);
         });
         await refreshPending(); flushOutbox(true);
-        toast("اتعدلت فاتورة " + fmtN(s.invoice_no) + " وبقى إجماليها " + fmtP(total) + ".");
+        toast("اتعدلت فاتورة " + docNo(s.type==='return'?'return':'sale', s.invoice_no) + " وبقى إجماليها " + fmtP(total) + ".");
         if(closeDetail) closeDetail();
         await loadInvoices(); applyInvFilters();
       }, true);
@@ -461,7 +461,7 @@ function printInvoices(){
     + '<p dir="ltr">' + esc(range.from) + ' — ' + esc(range.to) + '</p>'
     + '<table><thead><tr><th>الرقم</th><th>التاريخ</th><th>العميل</th><th>الكاشير</th><th>النوع</th><th>الخصم</th><th>الإجمالي</th></tr></thead><tbody>'
     + INV_ROWS.map(function(s){
-        return '<tr><td>'+fmtN(s.invoice_no)+'</td><td>'+esc(dateTimeStr(s.created_at))+'</td>'
+        return '<tr><td>'+docNo(s.type==='return'?'return':'sale', s.invoice_no)+'</td><td>'+esc(dateTimeStr(s.created_at))+'</td>'
           + '<td>'+esc(s.customer_name || "نقدي")+'</td><td>'+esc(s.cashier_name || "—")+'</td>'
           + '<td>'+invKindLabel(invKind(s))+(s.void ? " (ملغاة)" : "")+'</td>'
           + '<td>'+fmtP(s.discount || 0)+'</td><td>'+fmtP(s.total)+'</td></tr>';

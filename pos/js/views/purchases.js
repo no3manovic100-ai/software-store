@@ -1,7 +1,7 @@
 import { flushOutbox, isCloud, loadProducts, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
-import { $, ensureSections, genModal, normAr, esc, fmtP, fmtPnum, pageState, paintPaged, parseMoney, parseQty, qtyLabel, toast, uid, dateStr, timeStr, dateTimeStr } from "../util.js";
+import { $, ensureSections, genModal, normAr, esc, fmtP, fmtPnum, pageState, paintPaged, parseMoney, parseQty, qtyLabel, toast, uid, dateStr, timeStr, dateTimeStr, docNo } from "../util.js";
 import { prodById } from "./cashier.js";
 
 
@@ -541,7 +541,7 @@ async function purInvoiceDetail(id){
   var d=await sbRpc("pos_purchase_invoice_detail",{p_token:S.sbToken,p_id:id});
   if(!d) return toast("الفاتورة مش موجودة");
   var inv=d.invoice, items=d.items||[];
-  genModal("فاتورة شراء "+fmtPnum(inv.invoice_no),
+  genModal("فاتورة شراء "+docNo('purchase', inv.invoice_no),
    '<div class="grid kpis"><div class="card kpi"><div class="num" style="font-size:15px">'+esc(inv.supplier_name)+'</div><div class="lbl">المورد</div></div>'
    +'<div class="card kpi"><div class="num" style="font-size:15px">'+esc(String(inv.date).slice(0,10))+'</div><div class="lbl">التاريخ</div></div>'
    +'<div class="card kpi"><div class="num">'+fmtP(inv.total)+'</div><div class="lbl">الإجمالي</div></div>'
@@ -574,7 +574,7 @@ async function purInvoiceDetail(id){
     });
   });
   $("purDCancel").addEventListener("click",function(){
-    requireManager("إلغاء فاتورة شراء رقم "+fmtPnum(inv.invoice_no)+" — هيتخصم مخزونها من الأصناف ويتلغي أثرها على حساب المورد. محتاج رقم سر المدير",async function(){
+    requireManager("إلغاء فاتورة شراء رقم "+docNo('purchase', inv.invoice_no)+" — هيتخصم مخزونها من الأصناف ويتلغي أثرها على حساب المورد. محتاج رقم سر المدير",async function(){
       try{await sbRpc("pos_purchase_invoice_cancel",{p_token:S.sbToken,p_id:id});closeGenModal();toast("اتلغت الفاتورة");await loadProducts();renderPurchasesView();}
       catch(e){toast("مقدرناش: "+(e.message||e));}
     });

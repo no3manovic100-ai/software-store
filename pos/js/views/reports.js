@@ -5,7 +5,7 @@ import { dbAll, dbGet, idbReq, idbTx } from "../db.js";
 import { payLabel, salePayments } from "../money.js";
 import * as PM from "../paymethods.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
-import { $, PAGE_SIZE, ensureSections, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, pageState, paintPaged, qtyLabel, timeStr, toast } from "../util.js";
+import { $, PAGE_SIZE, ensureSections, esc, fmtN, fmtP, fmtPnum, isoDay, normAr, pageState, paintPaged, qtyLabel, timeStr, toast, docNo } from "../util.js";
 import { renderProducts } from "./cashier.js";
 import { renderShiftChip } from "./shift.js";
 
@@ -63,7 +63,7 @@ function paintSales(){
     var pays = salePayments(s).list;
     var payTxt = pays.length ? pays.map(function(x){ return esc(resolvePayKey(x.method, s, pays.length===1).name); }).join(" + ") : esc(payLabel(s.pay_method));
     var reg = String(s.register_id || "1");
-    return '<tr data-sale-row="'+esc(s.id)+'" style="cursor:pointer"><td><b>'+fmtN(s.invoice_no)+'</b><br><span class="mini">'+esc(MACHINE_NAMES[reg] || ("ماكينة "+reg))+' · '+esc(s.cashier_name||"")+'</span></td>'
+    return '<tr data-sale-row="'+esc(s.id)+'" style="cursor:pointer"><td><b>'+docNo(s.type==='return'?'return':'sale', s.invoice_no)+'</b><br><span class="mini">'+esc(MACHINE_NAMES[reg] || ("ماكينة "+reg))+' · '+esc(s.cashier_name||"")+'</span></td>'
       +'<td><span dir="ltr">'+isoDay(s.created_at)+'</span><br><span class="mini">'+timeStr(s.created_at)+'</span></td>'
       +'<td>'+esc(s.customer_name || "—")+'</td>'
       +'<td>'+badge+'</td><td>'+payTxt+'</td><td><b>'+fmtP(s.total)+'</b></td>'
@@ -83,7 +83,7 @@ function paintSales(){
              if(!s) return;
              var items = (s.items && s.items.length) ? s.items
                : (await dbAll("sale_items")).filter(function(x){ return x.sale_id===s.id; });
-             openPrintPreview("فاتورة "+fmtN(s.invoice_no), receiptHTML(s, items), "receipt");
+             openPrintPreview("فاتورة "+docNo(s.type==='return'?'return':'sale', s.invoice_no), receiptHTML(s, items), "receipt");
            });
          }
          var vb = document.querySelectorAll("[data-void]");
@@ -104,7 +104,7 @@ function paintSales(){
 
 function paintTrash(){
   paintPaged($("trashBody"), TRASH_ROWS, function(s){
-    return '<tr><td>'+fmtN(s.invoice_no)+'</td><td>'+timeStr(s.created_at)+'</td><td>'+fmtP(s.total)+'</td>'
+    return '<tr><td>'+docNo(s.type==='return'?'return':'sale', s.invoice_no)+'</td><td>'+timeStr(s.created_at)+'</td><td>'+fmtP(s.total)+'</td>'
       +'<td>'+esc(s.deleted_by||"—")+'</td><td>'+esc(s.delete_reason||"—")+'</td>'
       +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-restore="'+esc(s.id)+'">استرجاع</button></td></tr>';
   }, { state:trashPage, colspan:6, unit:"فاتورة", repaint:paintTrash,
@@ -736,20 +736,20 @@ async function deleteSale(id){
   if(s.type!=="sale") return toast("المرتجعات والاستبدالات مالهاش حذف.");
   var all = await dbAll("sales");
   var linked = all.some(function(x){ return x.store_id===S.store.id && x.ref_invoice_id===id; });
-  if(linked) return toast("الفاتورة رقم "+fmtN(s.invoice_no)+" عليها مرتجع أو استبدال — مش ممكن تتحذف.");
+  if(linked) return toast("الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" عليها مرتجع أو استبدال — مش ممكن تتحذف.");
   if(s.shift_id){
     var sh = null;
     try{ sh = await dbGet("shifts", s.shift_id); }catch(e){}
     if(sh && sh.status==="closed"){
-      return toast("الفاتورة رقم "+fmtN(s.invoice_no)+" تابعة لوردية مقفولة — مينفعش تتحذف. المدير يقدر يلغيها بدل كده.");
+      return toast("الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" تابعة لوردية مقفولة — مينفعش تتحذف. المدير يقدر يلغيها بدل كده.");
     }
   }
   /* حذف فاتورة برقم سر المدير الأول حتى لو اللي داخل مدير (زي الإلغاء) */
-  requireManager("حذف فاتورة رقم "+fmtN(s.invoice_no)+" — محتاج رقم سر المدير", function(){ deleteSaleGo(s); }, true);
+  requireManager("حذف فاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" — محتاج رقم سر المدير", function(){ deleteSaleGo(s); }, true);
 }
 
 async function deleteSaleGo(s){
-  var reason = window.prompt("سبب حذف الفاتورة رقم "+fmtN(s.invoice_no)+"؟", "");
+  var reason = window.prompt("سبب حذف الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+"؟", "");
   if(reason===null) return;
   reason = String(reason).trim();
   if(!reason) return toast("اكتب سبب الحذف الأول.");
@@ -769,7 +769,7 @@ async function deleteSaleGo(s){
   } catch(err){ return toast(err.message||"فشل حذف الفاتورة"); }
   await loadProducts(); renderReports(); renderProducts(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
-  toast("اتحذفت الفاتورة رقم "+fmtN(s.invoice_no)+" ورجع المخزون — تقدر ترجّعها من سلة المحذوفات.");
+  toast("اتحذفت الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" ورجع المخزون — تقدر ترجّعها من سلة المحذوفات.");
 }
 
 
@@ -784,7 +784,7 @@ async function restoreSale(id){
   });
   if(short.length) return toast("المخزون مش كافي لاسترجاع الفاتورة: "+short.map(function(x){ return x.name; }).join("، "));
   /* استرجاع فاتورة محذوفة برقم سر المدير الأول حتى لو اللي داخل مدير */
-  requireManager("استرجاع فاتورة رقم "+fmtN(s.invoice_no)+" من سلة المحذوفات — محتاج رقم سر المدير",
+  requireManager("استرجاع فاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" من سلة المحذوفات — محتاج رقم سر المدير",
     function(){ restoreSaleGo(s, items); }, true);
 }
 
@@ -804,7 +804,7 @@ async function restoreSaleGo(s, items){
   } catch(err){ return toast(err.message||"فشل استرجاع الفاتورة"); }
   await loadProducts(); renderReports(); renderProducts(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
-  toast("رجعت الفاتورة رقم "+fmtN(s.invoice_no)+" للتقارير.");
+  toast("رجعت الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" للتقارير.");
 }
 
 async function voidSale(id){
@@ -827,7 +827,7 @@ async function voidSale(id){
   await loadProducts();
   renderReports(); renderProducts(); renderShiftChip();
   await refreshPending(); flushOutbox(true);
-  toast("اتلغت الفاتورة رقم "+fmtN(s.invoice_no)+" ورجع المخزون.");
+  toast("اتلغت الفاتورة رقم "+docNo(s.type==='return'?'return':'sale', s.invoice_no)+" ورجع المخزون.");
 }
 
 
