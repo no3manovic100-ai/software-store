@@ -52,16 +52,24 @@ function openCustModalGo(id){
   genModal(c ? "تعديل عميل" : "عميل جديد",
     '<div class="form-grid">'
     +'<div class="full"><label for="cuName">الاسم</label><input id="cuName" value="'+esc(c?c.name:"")+'" /></div>'
-    +'<div><label for="cuPhone">التليفون</label><input id="cuPhone" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone?c.phone:"")+'" /></div>'
-    +'<div><label for="cuLimit">الحد الائتماني (ج)</label><input id="cuLimit" type="number" step="0.01" value="'+((c&&c.credit_limit?c.credit_limit:0)/100)+'" /></div>'
+    +'<div><label for="cuPhone">الهاتف</label><input id="cuPhone" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone?c.phone:"")+'" /></div>'
+    +'<div><label for="cuPhone2">هاتف آخر</label><input id="cuPhone2" dir="ltr" style="text-align:left" value="'+esc(c&&c.phone2?c.phone2:"")+'" /></div>'
     +'<div class="full"><label for="cuAddr">العنوان</label><input id="cuAddr" value="'+esc(c&&c.address?c.address:"")+'" /></div>'
-    +'<div class="full"><label for="cuNotes">ملاحظات</label><input id="cuNotes" value="'+esc(c&&c.notes?c.notes:"")+'" /></div>'
+    +'<div><label for="cuEmail">البريد</label><input id="cuEmail" dir="ltr" style="text-align:left" value="'+esc(c&&c.email?c.email:"")+'" /></div>'
+    +'<div><label for="cuTax">الرقم الضريبي</label><input id="cuTax" value="'+esc(c&&c.tax_no?c.tax_no:"")+'" /></div>'
+    +'<div><label for="cuLimit">السقف الائتماني (ج)</label><input id="cuLimit" type="number" step="0.01" value="'+((c&&c.credit_limit?c.credit_limit:0)/100)+'" /></div>'
+    +'<div><label for="cuGroup">المجموعة</label><select id="cuGroup"><option value="">بلا مجموعة</option>'+["جملة","قطاعي","VIP"].map(function(g){return '<option'+(c&&c.cust_group===g?" selected":"")+'>'+g+'</option>';}).join("")+'</select></div>'
+    +'<div><label for="cuLoyalty">بطاقة الولاء</label><input id="cuLoyalty" value="'+esc(c&&c.loyalty_card?c.loyalty_card:"")+'" /></div>'
+    +'<div><label for="cuBirth">تاريخ الميلاد</label><input id="cuBirth" type="date" value="'+esc(c&&c.birth_date?c.birth_date:"")+'" /></div>'
+    +'<div class="full"><label for="cuNotes">ملاحظات</label><textarea id="cuNotes" rows="3">'+esc(c&&c.notes?c.notes:"")+'</textarea></div>'
+    +'<div class="full"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cuActive"'+(!c||c.active!==false?" checked":"")+'> فعال</label></div>'
     +'</div>',
     [{ label:"حفظ", cls:"btn-green", cb: async function(){
       var name = $("cuName").value.trim();
       if(!name){ toast("اسم العميل مطلوب."); return false; }
       var rec = Object.assign({}, c || { id:uid(), balance:0, points:0, created_at:new Date().toISOString() }, {
-        name:name, phone:$("cuPhone").value.trim(), address:$("cuAddr").value.trim(), notes:$("cuNotes").value.trim(),
+        name:name, phone:$("cuPhone").value.trim(), phone2:$("cuPhone2").value.trim(), address:$("cuAddr").value.trim(), notes:$("cuNotes").value.trim(),
+        email:$("cuEmail").value.trim(), tax_no:$("cuTax").value.trim(), cust_group:$("cuGroup").value, loyalty_card:$("cuLoyalty").value.trim(), birth_date:$("cuBirth").value||null, active:$("cuActive").checked,
         credit_limit: Math.round((parseFloat($("cuLimit").value)||0)*100)
       });
       await saveCustomer(rec);
@@ -147,7 +155,25 @@ async function openStatement(id){
             + '<td><b>'+fmtP(r.running)+'</b></td></tr>';
         }).join("") + '</tbody></table></div>'
     : '<div class="empty-note">مفيش حركات مسجلة على العميل ده لسه.</div>';
-  genModal("كشف حساب — " + c.name, head + table, [
+  var debit=ledger.filter(function(r){return r.amount>0;}).reduce(function(a,r){return a+r.amount;},0);
+  var credit=ledger.filter(function(r){return r.amount<0;}).reduce(function(a,r){return a-r.amount;},0);
+  var cardHead='<div class="grid kpis"><div class="card kpi"><div class="num">'+fmtP(c.balance||0)+'</div><div class="lbl">الرصيد (عليه)</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(debit)+'</div><div class="lbl">إجمالي المدين</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(credit)+'</div><div class="lbl">إجمالي الدائن</div></div></div>'
+    +'<div class="settings-nav" style="margin:12px 0"><button type="button" class="settings-nav-btn active" data-custcardtab="stmt">كشف الحساب</button><button type="button" class="settings-nav-btn" data-custcardtab="data">البيانات</button></div>'
+    +'<div id="custCardStmt">'+table+'</div>'
+    +'<div id="custCardData" class="hidden">'+head
+    +'<div class="stat-line"><span>الهاتف</span><b>'+esc(c.phone||"—")+'</b></div>'
+    +'<div class="stat-line"><span>هاتف آخر</span><b>'+esc(c.phone2||"—")+'</b></div>'
+    +'<div class="stat-line"><span>العنوان</span><b>'+esc(c.address||"—")+'</b></div>'
+    +'<div class="stat-line"><span>البريد</span><b>'+esc(c.email||"—")+'</b></div>'
+    +'<div class="stat-line"><span>الرقم الضريبي</span><b>'+esc(c.tax_no||"—")+'</b></div>'
+    +'<div class="stat-line"><span>المجموعة</span><b>'+esc(c.cust_group||"بلا مجموعة")+'</b></div>'
+    +'<div class="stat-line"><span>بطاقة الولاء</span><b>'+esc(c.loyalty_card||"—")+'</b></div>'
+    +'<div class="stat-line"><span>تاريخ الميلاد</span><b>'+esc(c.birth_date||"—")+'</b></div>'
+    +'<div class="stat-line"><span>ملاحظات</span><b>'+esc(c.notes||"—")+'</b></div></div>';
+  genModal(c.name, cardHead, [
+    { label:"تعديل", cls:"btn-green", cb:function(){ openCustModal(id); return true; } },
     { label:"تحصيل دفعة", cls:"btn-green", cb:function(){ openPayModal(id); return true; } },
     { label:"طباعة كشف الحساب", cls:"btn-ghost", cb:function(){
         var html = '<div dir="rtl" style="font-family:inherit"><h3 style="text-align:center">'+esc(S.store.name)+' — كشف حساب عميل</h3>'
@@ -166,6 +192,11 @@ async function openStatement(id){
         return false;
       } }
   ]);
+  document.querySelectorAll("[data-custcardtab]").forEach(function(b){b.addEventListener("click",function(){
+    document.querySelectorAll("[data-custcardtab]").forEach(function(x){x.classList.toggle("active",x===b);});
+    $("custCardStmt").classList.toggle("hidden",b.getAttribute("data-custcardtab")!=="stmt");
+    $("custCardData").classList.toggle("hidden",b.getAttribute("data-custcardtab")!=="data");
+  });});
 }
 
 function renderCustomers(){
@@ -176,19 +207,19 @@ function renderCustomers(){
   var sum = $("custSummary");
   if(sum) sum.innerHTML = '<span>عدد العملاء: <b>'+fmtN(CUST.length)+'</b></span><span>إجمالي المستحق: <b>'+fmtP(total)+'</b></span><span>إجمالي النقاط: <b>'+fmtN(pts)+'</b></span>';
   /* الملخص فوق محسوب على العملاء كلهم؛ الرسم بس اللي على دفعات */
-  paintPaged(box, CUST, function(c){
+  var q=(($("custSearch")||{}).value||"").trim();
+  var rows=q?CUST.filter(function(c){return (c.name||"").indexOf(q)>=0||(c.phone||"").indexOf(q)>=0;}):CUST;
+  paintPaged(box, rows, function(c){
     var over = c.credit_limit>0 && (c.balance||0) >= c.credit_limit;
-    return '<tr><td><b>'+esc(c.name)+'</b>'+(c.address?'<br><span class="mini">'+esc(c.address)+'</span>':'')+'</td>'
+    return '<tr data-cust-row="'+esc(c.id)+'" style="cursor:pointer"><td><b>'+esc(c.name)+'</b></td>'
       +'<td style="direction:ltr;text-align:right">'+esc(c.phone||"—")+'</td>'
-      +'<td'+(over?' style="color:var(--red);font-weight:900"':'')+'><b>'+fmtP(c.balance||0)+'</b></td>'
-      +'<td>'+(c.credit_limit>0?fmtP(c.credit_limit):"—")+'</td>'
-      +'<td>'+fmtN(c.points||0)+'</td>'
-      +'<td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-cust-edit="'+esc(c.id)+'">تعديل</button>'
-      +' <button class="btn-ghost btn-sm" data-cust-pay="'+esc(c.id)+'">تحصيل</button>'
-      +(featureOn("customer_statement") ? ' <button class="btn-ghost btn-sm" data-cust-stmt="'+esc(c.id)+'">كشف حساب</button>' : '')+'</td></tr>';
+      +'<td>'+esc(c.address||"—")+'</td>'
+      +'<td>'+(c.credit_limit>0?fmtP(c.credit_limit):"بلا حدّ")+'</td>'
+      +'<td'+(over?' style="color:var(--red);font-weight:900"':' style="color:var(--red)"')+'><b>'+fmtP(c.balance||0)+'</b></td></tr>';
   }, { state:custPage, colspan:6, unit:"عميل", repaint:renderCustomers,
        empty:'<tr><td colspan="6" class="empty-note">مفيش عملاء لسه — اضغط «عميل جديد».</td></tr>',
        after:function(){
+         document.querySelectorAll("[data-cust-row]").forEach(function(tr){tr.addEventListener("click",function(){openStatement(this.getAttribute("data-cust-row"));});});
          var eb = document.querySelectorAll("[data-cust-edit]");
          for(var i=0;i<eb.length;i++) eb[i].addEventListener("click", function(){ openCustModal(this.getAttribute("data-cust-edit")); });
          var sb = document.querySelectorAll("[data-cust-stmt]");
@@ -204,6 +235,16 @@ async function renderCustomersView(){
   await loadCustomersLocal();
   renderCustomers();
   if($("custAddBtn")) $("custAddBtn").onclick = function(){ openCustModal(null); };
+  if($("custSearch")) $("custSearch").oninput = function(){ renderCustomers(); };
+  function custExport(kind){
+    var head=["الاسم","الهاتف","العنوان","السقف","الرصيد عليه"];
+    var rows=CUST.map(function(c){return [c.name,c.phone||"",c.address||"",c.credit_limit>0?c.credit_limit/100:"بلا حد",(c.balance||0)/100];});
+    var csv="\ufeff"+[head].concat(rows).map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(",");}).join("\n");
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download="customers"+(kind==="xls"?".xls":".csv");a.click();
+  }
+  if($("custXls")) $("custXls").onclick=function(){custExport("xls");};
+  if($("custCsv")) $("custCsv").onclick=function(){custExport("csv");};
 }
 
 export { renderCustomersView, renderCustomers, loadCustomersLocal, saveCustomer, custById, CUST, statementRows, openStatement, openCustModal };

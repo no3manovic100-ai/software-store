@@ -1,7 +1,7 @@
 import { isCloud, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
-import { $, esc, fmtP, fmtPnum, pageState, paintPaged, parseMoney, toast } from "../util.js";
+import { $, esc, fmtP, fmtPnum, pageState, paintPaged, parseMoney, toast, genModal } from "../util.js";
 import * as SPM from "../supplierpaymethods.js";
 
 
@@ -206,17 +206,67 @@ $("supPayForm").addEventListener("submit", async function(e){
 
 $("supCloseDetail").addEventListener("click", function(){ $("supDetail").classList.add("hidden"); CURRENT=null; });
 
+
+var supTab="suppliers";
+function supModal(sup){
+  genModal(sup?"تعديل مورد":"إضافة مورد",
+   '<div class="form-grid">'
+   +'<div class="full"><label>الاسم</label><input id="smName" value="'+esc(sup?sup.name:"")+'"></div>'
+   +'<div><label>اسم المندوب</label><input id="smRep" value="'+esc(sup&&sup.rep_name?sup.rep_name:"")+'"></div>'
+   +'<div><label>رقم الموبايل</label><input id="smPhone" dir="ltr" style="text-align:left" value="'+esc(sup&&sup.phone?sup.phone:"")+'"></div>'
+   +'<div><label>رقم آخر</label><input id="smPhone2" dir="ltr" style="text-align:left" value="'+esc(sup&&sup.phone2?sup.phone2:"")+'"></div>'
+   +'<div class="full"><label>ملاحظات</label><input id="smNotes" value="'+esc(sup&&sup.notes?sup.notes:"")+'"></div></div>',
+   [{label:"حفظ",cls:"btn-green",cb:async function(){
+     var name=$("smName").value.trim(); if(!name){toast("اسم المورد مطلوب");return false;}
+     try{
+       await sbRpc("pos_supplier_save2",{p_token:S.sbToken,p_payload:{id:sup?sup.id:null,name:name,rep_name:$("smRep").value.trim(),phone:$("smPhone").value.trim(),phone2:$("smPhone2").value.trim(),notes:$("smNotes").value.trim()}});
+       toast(sup?"اتحفظ التعديل":"اتضاف المورد"); renderSuppliersView(); return true;
+     }catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
+   }}]);
+}
 async function renderSuppliersView(){
-  if(!online()){
-    note("الموردين وكشوف الحساب بتحتاج اتصال بالإنترنت — البيانات محفوظة على السيرفر.");
-    $("supBody").innerHTML = '<tr><td colspan="4" class="empty-note">مفيش اتصال.</td></tr>';
-    return;
+  var host=$("view-suppliers"); if(!host) return;
+  Array.prototype.forEach.call(host.children,function(c){ if(c.id!=="supNew"&&c.id!=="supDetail") c.style.display="none"; });
+  var box=$("supNew"); if(!box){box=document.createElement("div");box.id="supNew";host.insertBefore(box,host.firstChild);}
+  if(!online()){box.innerHTML='<div class="notice">الموردين بيحتاجوا اتصال بالإنترنت.</div>';return;}
+  try{ SUPPLIERS=(await sbRpc("pos_suppliers_list2",{p_token:S.sbToken}))||[]; }
+  catch(e){ try{await loadSuppliers();}catch(e2){} }
+  var tabs=[["suppliers","الموردين"],["due","ما علينا"]];
+  box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">الموردون</h3><button class="btn-green" id="supAddBtn">+ إضافة مورد</button></div>'
+   +'<div class="settings-nav" style="margin:12px 0">'+tabs.map(function(t){return '<button type="button" class="settings-nav-btn'+(supTab===t[0]?" active":"")+'" data-suptab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div><div id="supTabBody"></div>';
+  box.querySelectorAll("[data-suptab]").forEach(function(b){b.addEventListener("click",function(){supTab=this.getAttribute("data-suptab");renderSuppliersView();});});
+  $("supAddBtn").addEventListener("click",function(){supModal(null);});
+  if(supTab==="suppliers"){
+    $("supTabBody").innerHTML='<div class="card" style="overflow:auto"><table style="width:100%"><thead><tr><th>المورد</th><th>المندوب</th><th>رقم الموبايل</th><th>رقم آخر</th><th>الرصيد</th><th>إجراءات</th></tr></thead><tbody>'
+     +(SUPPLIERS.map(function(x){return '<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.rep_name||"—")+'</td><td>'+esc(x.phone||"—")+'</td><td>'+esc(x.phone2||"—")+'</td><td><b>'+fmtP(x.balance||0)+'</b></td><td style="white-space:nowrap"><button class="btn-ghost btn-sm" data-supview2="'+esc(x.id)+'">كشف حساب</button> <button class="btn-ghost btn-sm" data-supedit2="'+esc(x.id)+'">تعديل</button></td></tr>';}).join("")||'<tr><td colspan="6" class="empty-note">مفيش موردين لسه — اضغط + إضافة مورد.</td></tr>')
+     +'</tbody></table></div>';
+    document.querySelectorAll("[data-supview2]").forEach(function(b){b.addEventListener("click",function(){openSupplier(this.getAttribute("data-supview2"));});});
+    document.querySelectorAll("[data-supedit2]").forEach(function(b){b.addEventListener("click",function(){
+      var x=SUPPLIERS.filter(function(y){return y.id===this.getAttribute("data-supedit2");})[0];
+      if(x)requireManager("تعديل مورد «"+x.name+"» — محتاج رقم سر المدير",function(){supModal(x);},true);
+    });});
+  } else {
+    var due=SUPPLIERS.filter(function(x){return (x.balance||0)>0;});
+    var total=due.reduce(function(a,x){return a+(x.balance||0);},0);
+    var invCount=0;
+    try{var r=await sbRpc("pos_suppliers_due",{p_token:S.sbToken});invCount=(r&&r.invoice_count)||0;}catch(e){}
+    $("supTabBody").innerHTML='<div class="grid kpis" style="margin-bottom:12px">'
+     +'<div class="card kpi"><div class="num">'+fmtP(total)+'</div><div class="lbl">إجمالي ما علينا للموردين</div></div>'
+     +'<div class="card kpi"><div class="num">'+invCount+'</div><div class="lbl">عدد الفواتير</div></div>'
+     +'<div class="card kpi"><div class="num">'+fmtP(due.length?Math.round(total/due.length):0)+'</div><div class="lbl">متوسط الحساب</div></div></div>'
+     +'<div class="card" style="overflow:auto"><table style="width:100%"><thead><tr><th>الاسم</th><th>الهاتف</th><th>المبلغ</th><th></th></tr></thead><tbody>'
+     +(due.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone||"—")+'</td><td style="color:var(--red);font-weight:800">'+fmtP(x.balance)+'</td><td><button class="btn-ghost btn-sm" data-suppay2="'+esc(x.id)+'">تسديد</button></td></tr>';}).join("")||'<tr><td colspan="4" class="empty-note">مفيش حاجة علينا لموردين.</td></tr>')
+     +'</tbody><tfoot><tr><td colspan="2">الإجمالي</td><td>'+fmtP(total)+'</td><td></td></tr></tfoot></table><div class="mini">'+due.length+' سجل</div></div>';
+    document.querySelectorAll("[data-suppay2]").forEach(function(b){b.addEventListener("click",function(){
+      var x=SUPPLIERS.filter(function(y){return y.id===this.getAttribute("data-suppay2");})[0]; if(!x)return;
+      genModal("تسديد لـ "+x.name,'<div class="field"><label>المبلغ (ج)</label><input id="supPayAmt2" type="number" min="0" step="0.25" value="'+((x.balance||0)/100)+'"></div>',
+       [{label:"تسديد",cls:"btn-green",cb:async function(){
+         var amt=parseMoney($("supPayAmt2").value); if(amt<=0){toast("اكتب مبلغ صحيح");return false;}
+         try{await sbRpc("pos_supplier_payment_save",{p_token:S.sbToken,p_payload:{supplier_id:x.id,amount:amt,method:"cash",notes:"تسديد من ما علينا"}});toast("اتسجل التسديد");renderSuppliersView();return true;}
+         catch(e){toast("مقدرناش: "+(e.message||e));return false;}
+       }}]);
+    });});
   }
-  note("");
-  try{ await SPM.load(); } catch(e){}
-  fillPayMethods();
-  try { await loadSuppliers(); } catch(e){ note("مقدرناش نجيب الموردين: "+(e.message||e)); }
-  renderSupList();
 }
 
 export { renderSuppliersView, loadSuppliers, SUPPLIERS };
