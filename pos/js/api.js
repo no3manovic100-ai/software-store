@@ -455,6 +455,7 @@ async function pickMachineAtEntry(){
           }
         }
       });
+      ov.querySelectorAll("[data-force]").forEach(function(b){b.addEventListener("click",function(){var pin=prompt("رقم سر المدير لتحرير الماكينة");if(!pin)return;sbRpc("pos_machine_force_release",{p_token:S.sbToken,p_number:Number(b.getAttribute("data-force")),p_pin:pin}).then(async function(){var fresh=await machinesList();model=machinePickerModel(fresh||[]);selected=model.preselect;render("اتحررت الماكينة");}).catch(function(e){render(String((e&&e.message)||e));});});});
       var first = ov.querySelector(".machine-picker-row.selected") || enterBtn;
       if(first) first.focus();
     }
