@@ -1313,7 +1313,7 @@ body.design-new .auth-wrap{background:linear-gradient(90deg,#fff 50%,#0b1f3a 50%
 
 /* ملصقات الأسعار + فئات النقد (2026-12-20.2) */
 .label-sheet{display:flex;flex-wrap:wrap;gap:10px}
-.price-label{border:1.5px solid var(--border,#ccc);border-radius:8px;padding:6px;text-align:center;overflow:hidden;background:#fff;color:#111;box-sizing:border-box}
+.price-label{border:1.5px solid var(--border,#ccc);border-radius:8px;padding:6px;text-align:center;overflow:hidden;background:#fff;color:#111;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
 .pl-store{font-size:10px;color:#666}
 .pl-name{font-weight:800;font-size:14px;line-height:1.35}
 .pl-price{font-weight:900;font-size:24px;line-height:1.25;color:var(--teal,#0f766e)}
