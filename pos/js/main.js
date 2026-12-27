@@ -224,6 +224,7 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !d
 // خطاف تشخيص: الكود القديم كان كله على window، وده بيخلي أدوات الفحص تقرا الحالة
 window.POS = { S, dbAll, dbGet, dbPut, addToCart, switchView, renderAll, flushOutbox, loadProducts, calcTotals };
 
+var _nb=$("notifyBtn"); if(_nb) _nb.addEventListener("click",function(){ switchView("notifications"); });
 boot();
 
 

@@ -18,12 +18,13 @@ import { renderStockView } from "./views/stock.js";
 import { renderShift, renderShiftBanner, renderShiftChip } from "./views/shift.js";
 import { renderLabelsView, renderCashView } from "./views/extras.js";
 import { renderDelivery } from "./views/delivery.js";
+import { renderNotificationsView } from "./views/notifications.js";
 
 
 
 /* ===================== التنقل ===================== */
 
-var VIEW_TITLES = { pos:"الكاشير", invoices:"الفواتير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات والصندوق", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
+var VIEW_TITLES = { pos:"الكاشير", invoices:"الفواتير", customers:"العملاء", inventory:"المخزون", suppliers:"الموردين", purchases:"المشتريات", stock:"حركة المخزون", reports:"التقارير", shift:"الورديات والصندوق", audit:"سجل التعديلات", users:"المستخدمون", roles:"الأدوار والصلاحيات", promotions:"العروض والتسعير", labels:"ملصقات الأسعار", notifications:"الإشعارات", cash:"المصروفات والصندوق", delivery:"أوردرات الدليفري", settings:"الإعدادات" };
 
 
 var VIEW_FEATURE = { labels:"labels", cash:"cash_expenses", delivery:"online_delivery" };
@@ -53,7 +54,7 @@ function switchView(v){
     var _rm = JSON.parse(localStorage.getItem("pos_remember_v1")||"null");
     if(_rm && _rm.userId){ _rm.view = v; localStorage.setItem("pos_remember_v1", JSON.stringify(_rm)); }
   }catch(e){}
-  ["pos","invoices","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","promotions","customers","labels","cash","delivery","settings"].forEach(function(name){
+  ["pos","invoices","inventory","stock","suppliers","purchases","reports","shift","audit","users","roles","promotions","customers","labels","notifications","cash","delivery","settings"].forEach(function(name){
     var el = $("view-"+name); if(el) el.classList.toggle("hidden", name!==v);
   });
   var btns = document.querySelectorAll("#mainNav .nav-btn");
@@ -72,6 +73,7 @@ function switchView(v){
   if(v==="roles") renderRolesView();
   if(v==="promotions") renderPromotionsView();
   if(v==="labels") renderLabelsView();
+  if(v==="notifications") renderNotificationsView();
   if(v==="cash") renderCashView();
   if(v==="delivery") renderDelivery();
   if(v==="settings") renderSettings();
