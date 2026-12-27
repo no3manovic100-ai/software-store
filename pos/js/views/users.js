@@ -169,7 +169,27 @@ $("userCancelEdit").addEventListener("click", function(){
 });
 
 
+function ensureUserTabs(){
+  var host=$("view-users"); if(!host||document.getElementById("usrTabs")) return;
+  var nav=document.createElement("div"); nav.id="usrTabs"; nav.className="settings-nav";
+  nav.innerHTML='<button type="button" class="settings-nav-btn active" data-utab="users">المستخدمين</button><button type="button" class="settings-nav-btn" data-utab="roles">الأدوار والصلاحيات</button>';
+  host.insertBefore(nav, host.firstChild);
+  var wrap=document.createElement("div"); wrap.id="usrPane-users";
+  while(host.children.length>1) wrap.appendChild(host.children[1]);
+  host.appendChild(wrap);
+  var roles=$("view-roles"), rp=document.createElement("div"); rp.id="usrPane-roles"; rp.className="hidden";
+  if(roles){ while(roles.firstChild) rp.appendChild(roles.firstChild); }
+  host.appendChild(rp);
+  nav.addEventListener("click", function(e){
+    var b=e.target.closest?e.target.closest("[data-utab]"):null; if(!b)return;
+    nav.querySelectorAll("[data-utab]").forEach(function(x){x.classList.toggle("active",x===b);});
+    $("usrPane-users").classList.toggle("hidden", b.getAttribute("data-utab")!=="users");
+    $("usrPane-roles").classList.toggle("hidden", b.getAttribute("data-utab")!=="roles");
+    if(b.getAttribute("data-utab")==="roles") import("./roles.js").then(function(m){m.renderRolesView();});
+  });
+}
 async function renderUsersView(){
+  ensureUserTabs();
   try { await loadUsers(); } catch(e){ /* أوفلاين أو مفيش صلاحية */ }
   renderUsers();
 }
