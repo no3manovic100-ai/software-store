@@ -468,18 +468,22 @@ async function renderReports(){
     invCount = shop.invoice_count||0; retCount = shop.return_count||0;
     discTotal = shop.discount_total||0; vatTotal = shop.vat_total||0;
   }
-  /* كروت الطرق المفعّلة بس: صافي معلّم بوضوح من السيرفر، أو بيع ومرتجعات من الجهاز */
-  var methodCards = methodEntries.map(function(r){
-    if(methodNetMode)
-      return '<div class="card kpi orange"><div class="num">'+fmtP(r.net)+'</div><div class="lbl">صافي بيع '+esc(r.name)+' (بعد المرتجعات)</div></div>';
-    return '<div class="card kpi orange"><div class="num">'+fmtP(r.sale)+'</div><div class="lbl">إجمالي بيع '+esc(r.name)+'</div></div>'
-      +'<div class="card kpi"><div class="num">'+fmtP(r.ret)+'</div><div class="lbl">إجمالي مرتجعات '+esc(r.name)+'</div></div>';
-  }).join("");
+  /* كروت ملخص اليوم بترتيب محمد */
+  var gross = sum(salesOnly);
+  var _itemsCost = 0;
+  try{ var _si = await dbAll("sale_items"); var _saleIds = {}; salesOnly.forEach(function(x){_saleIds[x.id]=1;});
+    _si.forEach(function(l){ if(_saleIds[l.sale_id]){ var pr=S.products.filter(function(x){return x.id===l.product_id;})[0]; if(pr) _itemsCost += Math.round((pr.buy_price||0)*(l.milli||0)/1000); } });
+  }catch(e){}
+  var margin = gross - _itemsCost;
+  var balDetail = methodEntries.map(function(r){ return esc(r.name)+' '+fmtP(methodNetMode?r.net:r.sale); }).join(' · ') || '—';
   $("reportKpis").innerHTML =
-    '<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي مبيعات اليوم</div></div>'
-    +'<div class="card kpi"><div class="num">'+fmtN(invCount)+'</div><div class="lbl">فواتير بيع اليوم</div></div>'
-    + methodCards
-    +'<div class="card kpi"><div class="num">'+fmtP(vatTotal)+'</div><div class="lbl">ضريبة اليوم</div></div>'
+    '<div class="card kpi"><div class="num">'+fmtP(gross)+'</div><div class="lbl">إجمالي المبيعات</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtN(invCount)+'</div><div class="lbl">عدد الفواتير</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(margin)+'</div><div class="lbl">هامش الربح</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(CO_LAST.supplier||0)+'</div><div class="lbl">تحصيلات لموردين</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP((CO_LAST.expense||0)+(CO_LAST.other||0))+'</div><div class="lbl">مصروفات</div></div>'
+    +'<div class="card kpi"><div class="num">'+fmtP(net)+'</div><div class="lbl">صافي المبيعات</div></div>'
+    +'<div class="card kpi"><div class="num" style="font-size:14px;line-height:1.7">'+balDetail+'</div><div class="lbl">تفصيل الأرصدة</div></div>'
     +(shop ? '' : '<div class="card kpi" style="border:1px dashed var(--red)"><div class="num" style="font-size:14px">من الجهاز ده</div><div class="lbl">مفيش اتصال — مش أرقام المحل</div></div>');
   $("todayReport").innerHTML = '<div class="totals" style="border:none;padding:0">'
     +'<div class="row"><span>عدد فواتير البيع</span><b>'+fmtN(invCount)+'</b></div>'
