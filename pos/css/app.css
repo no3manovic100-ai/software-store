@@ -1989,3 +1989,4 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .settings-nav,.tabs{background:#e9efec!important;margin-left:-22px;margin-right:-22px;padding:26px 22px 10px!important;justify-content:flex-start}
 .settings-nav,.tabs{top:56px!important;padding-top:12px!important}
 .settings-nav,.tabs{top:44px!important}
+#cashOutCard .tabs{position:sticky;top:96px;z-index:55}
