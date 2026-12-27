@@ -66,7 +66,7 @@ function renderProducts(){
     return;
   }
   var nq = normAr(q);
-  var scIds=[];try{scIds=JSON.parse(localStorage.getItem("pos_shortcuts")||"[]");}catch(e){}
+  var scIds=[];try{scIds=JSON.parse(localStorage.getItem("pos_shortcuts_"+(S.user&&S.user.id||"all"))||"[]");}catch(e){}
   var list = S.products.filter(function(p){
     return (!scIds.length || nq || scIds.indexOf(p.id)>=0) &&
       (S.cat==="الكل" || p.category===S.cat) &&

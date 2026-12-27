@@ -127,14 +127,14 @@ function ensureSettingsLayout(){
   bcard.innerHTML='<h3 style="margin-top:0">الفروع</h3><div id="branchList">جاري التحميل…</div><button type="button" class="btn-green" id="branchAdd" style="margin-top:12px">+ فرع جديد</button>';
   settingsHost("branches").appendChild(bcard);
   var scard=document.createElement("div");scard.className="card";
-  var scIds=[];try{scIds=JSON.parse(localStorage.getItem("pos_shortcuts")||"[]");}catch(e){}
+  var scIds=[];try{scIds=JSON.parse(localStorage.getItem("pos_shortcuts_"+(S.user&&S.user.id||"all"))||"[]");}catch(e){}
   scard.innerHTML='<h3 style="margin-top:0">اختصارات الأصناف</h3><p class="hint-line">علّم على الأصناف اللي عايزها قدامك على طول في شاشة الكاشير. لو مفيش ولا صنف متعلم، كل الأصناف هتظهر زي دلوقتي.</p><input id="scSearch" placeholder="ابحث بالاسم أو الباركود" style="margin-bottom:10px"><div id="scList" style="max-height:420px;overflow:auto"></div>';
   settingsHost("shortcuts").appendChild(scard);
   function paintSc(){
     var q=($("scSearch").value||"").trim();
     var list=(S.products||[]).filter(function(p){return !q||p.name.indexOf(q)>=0||String(p.barcode||"").indexOf(q)>=0;});
     $("scList").innerHTML=list.map(function(p){return '<label style="display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line)"><input type="checkbox" data-sc="'+esc(p.id)+'" '+(scIds.indexOf(p.id)>=0?"checked":"")+' style="width:auto"><span>'+esc(p.name)+'</span></label>';}).join("")||'<div class="mini">مفيش أصناف.</div>';
-    $("scList").querySelectorAll("[data-sc]").forEach(function(c){c.onchange=function(){var id=c.getAttribute("data-sc");if(c.checked&&scIds.indexOf(id)<0)scIds.push(id);if(!c.checked)scIds=scIds.filter(function(x){return x!==id;});try{localStorage.setItem("pos_shortcuts",JSON.stringify(scIds));}catch(e){} toast("اتحفظت الاختصارات");};});
+    $("scList").querySelectorAll("[data-sc]").forEach(function(c){c.onchange=function(){var id=c.getAttribute("data-sc");if(c.checked&&scIds.indexOf(id)<0)scIds.push(id);if(!c.checked)scIds=scIds.filter(function(x){return x!==id;});try{localStorage.setItem("pos_shortcuts_"+(S.user&&S.user.id||"all"),JSON.stringify(scIds));}catch(e){} toast("اتحفظت الاختصارات");};});
   }
   $("scSearch").addEventListener("input",paintSc); paintSc();
   async function loadBranchList(){try{var r=await sbRpc("pos_branches",{p_token:S.sbToken});var list=(r&&r.branches)||[];
