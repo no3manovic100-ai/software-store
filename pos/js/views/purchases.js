@@ -502,7 +502,7 @@ async function renderPurchasesView(){
   try{ await loadSuppliers(); }catch(e){}
   var tabs=[["invoices","الفواتير"],["returns","مرتجع المشتريات"],["suggested","أوامر شراء مقترحة"]];
   box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 style="margin:0">المشتريات</h3><button class="btn-green" id="purAdd">+ فاتورة شراء</button></div>'
-   +'<div class="inv-tabs" style="margin:12px 0">'+tabs.map(function(t){return '<button type="button" class="inv-tab'+(purTab===t[0]?" active":"")+'" data-purtab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div><div id="purBody">بيحمّل…</div>';
+   +'<div class="settings-nav" style="margin:12px 0">'+tabs.map(function(t){return '<button type="button" class="settings-nav-btn'+(purTab===t[0]?" active":"")+'" data-purtab="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div><div id="purBody">بيحمّل…</div>';
   box.querySelectorAll("[data-purtab]").forEach(function(b){b.addEventListener("click",function(){purTab=this.getAttribute("data-purtab");renderPurchasesView();});});
   $("purAdd").addEventListener("click",function(){purNewInvoice();});
   try{

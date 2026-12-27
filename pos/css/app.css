@@ -1958,3 +1958,5 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 #genModal #genBody{overflow-y:auto;min-height:0;flex:1 1 auto}
 #genModal .actions{flex:0 0 auto}
 .modal-bg{align-items:center}
+#genModal{align-items:center!important;padding:14px}
+#genModal .modal{margin:0!important;max-height:calc(100dvh - 28px)!important}
