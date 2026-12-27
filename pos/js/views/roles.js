@@ -17,7 +17,8 @@ function online(){ return isCloud() && !!S.sbToken && navigator.onLine; }
 async function loadRoles(){
   if(!online()) return false;
   var _r = await sbRpc("pos_roles_list", { p_token:S.sbToken }); ROLES = Array.isArray(_r) ? _r : ((_r && (_r.roles || _r.rows)) || []);
-  if(!CATALOG.length) CATALOG = (await sbRpc("pos_perms_list", { p_token:S.sbToken })) || [];
+  var _c = await sbRpc("pos_perms_list", { p_token:S.sbToken });
+CATALOG = Array.isArray(_c) ? _c : ((_c && (_c.perms || _c.catalog || _c.rows)) || []);
   return true;
 }
 
@@ -40,7 +41,8 @@ function permBoxes(role){
 }
 
 
-function openRoleModal(role){
+async function openRoleModal(role){
+  if(!CATALOG.length){ try{ await loadRoles(); }catch(e){} }
   var body='<div><label>الدور</label><input id="rmName" value="'+esc(role?role.name:"")+'" style="width:100%"></div>'
     +'<div style="margin-top:10px"><label>الصلاحيات</label>'+permBoxes(role||{id:"new",perms:[]})+'</div>';
   var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(900px,96vw)";m.style.width="min(900px,96vw)";}
