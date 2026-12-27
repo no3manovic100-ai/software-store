@@ -46,12 +46,12 @@ function receiptHTML(sale, items){
     +'<table class="rc-tbl"><thead><tr><th>الصنف</th><th>العدد</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'
     + rows
     +'</tbody></table>'
+    +'<div class="r"><span>عدد الأصناف</span><span>'+fmtN(itemsCount)+'</span></div>'
     +(show("subtotal") ? '<div class="r"><span>الإجمالي قبل العروض</span><span>'+fmtPnum(sale.subtotal)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="r"><span>قيمة العروض والخصومات</span><span>-'+fmtPnum(sale.discount||0)+'</span></div>' : '')
     +(show("subtotal") ? '<div class="r"><span>الإجمالي بعد العروض</span><span>'+fmtPnum((sale.subtotal||0)-(sale.discount||0))+' ج</span></div>' : '')
     +(show("vat") ? '<div class="r vatline"><span>ض.ق.م ('+((sale.vat_bp||0)/100).toLocaleString("ar-EG-u-nu-latn",{maximumFractionDigits:2})+'٪'+(sale.vat_mode==="included"?" مشمولة":"")+')</span><span>'+fmtPnum(sale.vat)+'</span></div>' : '')
     +(sale.delivery_fee ? '<div class="r"><span>سعر الدليفري</span><span>'+fmtPnum(sale.delivery_fee)+'</span></div>' : '')
-    +'<div class="r"><span>عدد الأصناف</span><span>'+fmtN(itemsCount)+'</span></div>'
     +'<div class="tot r"><span>'+(sale.type==="return"?"المبلغ المسترد":"المجموع الكلي")+'</span><span>'+fmtPnum(sale.total)+' ج</span></div>'
     +(sale.credit_amount>0 ? '<div class="r"><span>'+(sale.type==="return"?"آجل اتخصم من المستحق":"آجل على العميل")+'</span><span>'+fmtPnum(sale.credit_amount)+'</span></div>' : '')
     +(sale.customer_balance!=null ? '<div class="r"><span>المستحق بعد الفاتورة</span><span>'+fmtPnum(sale.customer_balance)+'</span></div>' : '')
