@@ -491,7 +491,7 @@ async function renderReports(){
     +'<div class="row"><span>عدد المرتجعات</span><b>'+fmtN(retCount)+'</b></div>'
     +'<div class="row"><span>إجمالي الخصومات</span><b>'+fmtP(discTotal)+'</b></div>'
     +'<div class="row"><span>الضريبة المحتسبة</span><b>'+fmtP(vatTotal)+'</b></div>'
-    + methodEntries.map(function(r){
+    + methodEntries.filter(function(r){return r.configured;}).map(function(r){
         return methodNetMode
           ? '<div class="row"><span>صافي بيع '+esc(r.name)+' (بعد المرتجعات)</span><b>'+fmtP(r.net)+'</b></div>'
           : '<div class="row"><span>إجمالي بيع '+esc(r.name)+'</span><b>'+fmtP(r.sale)+'</b></div>'
