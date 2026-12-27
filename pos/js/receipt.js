@@ -86,7 +86,18 @@ $("printCancelBtn").addEventListener("click", function(){ $("printModal").classL
 $("doPrintA4Btn").addEventListener("click", function(){
   if(!pendingPrint) return;
   $("printModal").classList.add("hidden");
-  printDoc(pendingPrint.html, "a4", {forceBrowser:true}).catch(function(err){ toast("فشلت الطباعة: "+(err.message||err)); });
+  var htmlA4 = pendingPrint.html;
+  if(($("printModalTitle").textContent||"").indexOf("الجرد")>=0){
+    var cv=0,sv=0;
+    var rows=S.products.map(function(p){var q=(p.stock_milli||0)/1000;cv+=Math.round(p.buy_price*q);sv+=Math.round(p.sell_price*q);
+      return '<tr><td>'+esc(p.name)+'</td><td>'+qtyLabel(p.stock_milli||0,p.unit)+'</td><td>'+fmtP(p.buy_price)+'</td><td>'+fmtP(Math.round(p.buy_price*q))+'</td><td>'+fmtP(p.sell_price)+'</td><td>'+fmtP(Math.round(p.sell_price*q))+'</td></tr>';}).join("");
+    htmlA4='<div dir="rtl" style="font-family:inherit;color:#000"><h2 style="text-align:center;margin:0">'+esc(S.store.name)+' — تقرير الجرد</h2>'
+      +'<p style="text-align:center">'+dateStr(new Date())+' — '+timeStr(new Date())+' — '+esc(S.user.name)+'</p>'
+      +'<table style="width:100%;border-collapse:collapse" border="1" cellpadding="6"><thead><tr><th>الصنف</th><th>الكمية الحالية</th><th>سعر الشراء</th><th>قيمة المخزون (شراء)</th><th>سعر البيع</th><th>القيمة المتوقعة (بيع)</th></tr></thead><tbody>'+rows+'</tbody>'
+      +'<tfoot><tr><td colspan="3"><b>الإجمالي</b></td><td><b>'+fmtP(cv)+'</b></td><td></td><td><b>'+fmtP(sv)+'</b></td></tr></tfoot></table>'
+      +'<p>هامش متوقع: <b>'+fmtP(sv-cv)+'</b></p></div>';
+  }
+  printDoc(htmlA4, "a4", {forceBrowser:true}).catch(function(err){ toast("فشلت الطباعة: "+(err.message||err)); });
 });
 $("doPrintBtn").addEventListener("click", function(){
   if(!pendingPrint) return;
