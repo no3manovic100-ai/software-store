@@ -501,4 +501,4 @@ async function renderInvoicesView(){
   applyInvFilters();
 }
 
-export { renderInvoicesView };
+export { renderInvoicesView, openInvoiceDetail };

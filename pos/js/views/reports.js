@@ -55,7 +55,7 @@ function paintSales(){
       if(!row || e.target.closest("button")) return;
       var id=row.getAttribute("data-sale-row");
       var s=REP_SALES.filter(function(x){return String(x.id)===String(id);})[0];
-      if(s && typeof openInvoiceDetail==="function") openInvoiceDetail(s);
+      if(s) import("./invoices.js").then(function(m){ m.openInvoiceDetail(s); });
     });
   }
   paintPaged($("salesBody"), REP_SALES, function(s){
