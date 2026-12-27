@@ -1981,3 +1981,5 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .topbar{margin-top:-18px;padding-top:18px}
 .topbar{z-index:95!important}
 .settings-nav,.tabs{top:74px!important}
+.topbar{margin:-18px -20px 16px!important;padding:14px 20px!important;z-index:120!important;border-bottom:1px solid var(--line)}
+.settings-nav,.tabs{z-index:60!important}
