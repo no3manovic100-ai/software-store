@@ -79,7 +79,9 @@ function confirmDeleteUser(u){
 function renderUsers(){
   if(!can("manage_users")){
     $("usersBody").innerHTML = '<tr><td colspan="5" class="empty-note">مالكش صلاحية إدارة المستخدمين.</td></tr>';
-    $("usersNote").innerHTML = "";
+    $("usersNote").innerHTML = '<div style="margin-bottom:12px"><button type="button" class="btn-green" id="addUserBtn">+ إضافة مستخدم</button></div>';
+  var _f=$("userAddForm"); if(_f&&_f.closest(".card")) _f.closest(".card").style.display="none";
+  var _ab=$("addUserBtn"); if(_ab) _ab.onclick=function(){ openUserModal(null); };
     return;
   }
   if(!online()){
@@ -87,7 +89,9 @@ function renderUsers(){
     $("usersBody").innerHTML = '<tr><td colspan="5" class="empty-note">مفيش اتصال.</td></tr>';
     return;
   }
-  $("usersNote").innerHTML = "";
+  $("usersNote").innerHTML = '<div style="margin-bottom:12px"><button type="button" class="btn-green" id="addUserBtn">+ إضافة مستخدم</button></div>';
+  var _f=$("userAddForm"); if(_f&&_f.closest(".card")) _f.closest(".card").style.display="none";
+  var _ab=$("addUserBtn"); if(_ab) _ab.onclick=function(){ openUserModal(null); };
   // القايمة دايماً من أدوار المحل الحالية (أي دور جديد أو اسم متغيّر يظهر هنا فوراً)
   $("uRole").innerHTML = roleOptions($("uRole").value || null);
   $("usersBody").innerHTML = USERS.map(function(u){
@@ -127,15 +131,7 @@ function renderUsers(){
           if(!pin) return;
           await sbRpc("pos_user_reset_pin", { p_token:S.sbToken, p_user_id:id, p_pin:pin });
           toast("اتغيّر الرقم السري لـ "+u.name);
-        } else {
-          $("uName").value = u.name;
-          $("uRole").innerHTML = roleOptions(u.role_id);
-          $("uPin").value = "";
-          $("userEditId").value = u.id;
-          $("userFormTitle").textContent = "تعديل مستخدم: " + u.name;
-          $("uName").focus();
-          return;
-        }
+        } else { openUserModal(u); return; }
         await loadUsers(); renderUsers();
       } catch(e){ toast("مقدرناش: "+(e.message||e)); }
       }, true);
@@ -169,6 +165,35 @@ $("userCancelEdit").addEventListener("click", function(){
 });
 
 
+async function openUserModal(u){
+  var fields={};
+  try{ var all=await sbRpc("pos_user_fields",{p_token:S.sbToken}); (all||[]).forEach(function(x){fields[x.id]=x;}); }catch(e){}
+  var f=u?(fields[u.id]||{}):{};
+  var branch=(S.store&&S.store.name)||"";
+  var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+    +'<div><label>الاسم</label><input id="umName" value="'+esc(u?u.name:"")+'"></div>'
+    +'<div><label>اسم الدخول</label><input id="umUser" value="'+esc(f.username||"")+'"></div>'
+    +'<div><label>كلمة المرور</label><div style="display:flex;gap:6px"><input id="umPin" type="password" style="flex:1"><button type="button" class="btn-ghost btn-sm" data-eye="umPin">👁</button></div></div>'
+    +'<div><label>تأكيد كلمة المرور</label><div style="display:flex;gap:6px"><input id="umPin2" type="password" style="flex:1"><button type="button" class="btn-ghost btn-sm" data-eye="umPin2">👁</button></div></div>'
+    +'<div><label>الصلاحية</label><select id="umRole">'+roleOptions(u?u.role_id:null)+'</select></div>'
+    +'<div><label>الفرع</label><input id="umBranch" value="'+esc(f.branch||branch)+'"></div>'
+    +'<div><label>رقم التليفون</label><input id="umPhone" dir="ltr" value="'+esc(f.phone||"")+'"></div></div>';
+  genModal(u?("تعديل مستخدم: "+u.name):"إضافة مستخدم", body, [{label:"حفظ",cls:"btn-green",cb:async function(){
+    var name=$("umName").value.trim(), pin=$("umPin").value.trim(), pin2=$("umPin2").value.trim();
+    if(!name){toast("الاسم مطلوب");return false;}
+    if(pin!==pin2){toast("كلمة المرور وتأكيدها مش زي بعض");return false;}
+    if(!u&&!pin){toast("كلمة المرور مطلوبة للمستخدم الجديد");return false;}
+    try{
+      var payload={name:name,role_id:$("umRole").value,pin:pin||null}; if(u)payload.id=u.id;
+      var r=await sbRpc("pos_user_save",{p_token:S.sbToken,p_payload:payload});
+      var uid=u?u.id:(r&&(r.id||r.user_id));
+      if(!uid){ await loadUsers(); var nu=USERS.filter(function(x){return x.name===name;})[0]; uid=nu&&nu.id; }
+      if(uid) await sbRpc("pos_user_fields_save",{p_token:S.sbToken,p_id:uid,p_username:$("umUser").value.trim(),p_phone:$("umPhone").value.trim(),p_branch:$("umBranch").value.trim()});
+      toast(u?"اتحفظ التعديل":"اتضاف المستخدم"); await loadUsers(); renderUsers();
+    }catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
+  }}]);
+  document.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(){var i=$(b.getAttribute("data-eye"));i.type=i.type==="password"?"text":"password";};});
+}
 function ensureUserTabs(){
   var host=$("view-users"); if(!host||document.getElementById("usrTabs")) return;
   var nav=document.createElement("div"); nav.id="usrTabs"; nav.className="settings-nav";

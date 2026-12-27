@@ -1,7 +1,7 @@
 import { isCloud, sbRpc } from "../api.js";
 import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
-import { $, esc, toast } from "../util.js";
+import { $, esc, toast, genModal } from "../util.js";
 
 
 /* ===================== الأدوار والصلاحيات ===================== */
@@ -40,6 +40,20 @@ function permBoxes(role){
 }
 
 
+function openRoleModal(role){
+  var body='<div><label>الدور</label><input id="rmName" value="'+esc(role?role.name:"")+'" style="width:100%"></div>'
+    +'<div style="margin-top:10px"><label>الصلاحيات</label>'+permBoxes(role||{id:"new",perms:[]})+'</div>';
+  var m=document.querySelector("#genModal .modal"); if(m){m.style.maxWidth="min(900px,96vw)";m.style.width="min(900px,96vw)";}
+  genModal(role?("تعديل دور: "+role.name):"إضافة دور", body, [{label:"حفظ",cls:"btn-green",cb:async function(){
+    var name=$("rmName").value.trim(); if(!name){toast("اكتب اسم الدور");return false;}
+    var perms=[]; document.querySelectorAll('#genBody input[type=checkbox][data-perm]').forEach(function(c){if(c.checked)perms.push(c.getAttribute("data-perm"));});
+    try{
+      var payload={name:name,perms:perms}; if(role)payload.id=role.id;
+      await sbRpc("pos_role_save",{p_token:S.sbToken,p_payload:payload});
+      toast("اتحفظ الدور"); await loadRoles(); renderRoles();
+    }catch(e){toast("مقدرناش نحفظ: "+(e.message||e));return false;}
+  }}]);
+}
 function renderRoles(){
   if(!can("manage_roles")){
     $("rolesList").innerHTML = '<div class="card">مالكش صلاحية إدارة الأدوار.</div>';
@@ -49,27 +63,14 @@ function renderRoles(){
     $("rolesList").innerHTML = '<div class="card">إدارة الأدوار بتحتاج اتصال بالإنترنت.</div>';
     return;
   }
-  var _savedRole = null;
-  try{ _savedRole = localStorage.getItem("pos_roles_current"); }catch(e){}
-  var _curRole = ROLES.some(function(r){ return String(r.id) === String(_savedRole); }) ? String(_savedRole) : (ROLES[0] ? String(ROLES[0].id) : "");
+  var _rf=$("roleForm"); if(_rf&&_rf.closest(".card")) _rf.closest(".card").style.display="none";
   $("rolesList").innerHTML =
-    '<div class="settings-nav" role="group" aria-label="الأدوار">'
-    + ROLES.map(function(r){
-        return '<button type="button" class="settings-nav-btn'+(String(r.id)===_curRole?' active':'')+'" data-rolebtn="'+esc(r.id)+'" aria-pressed="'+(String(r.id)===_curRole)+'">'+esc(r.name)+'</button>';
-      }).join("")
-    + '</div>'
-    + ROLES.map(function(r){
-    return '<div class="card role-card'+(String(r.id)===_curRole?'':' hidden')+'" data-rolecard="'+esc(r.id)+'">'
-      + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
-      +   '<input class="role-name" data-rid="'+esc(r.id)+'" value="'+esc(r.name)+'" style="font-weight:700;font-size:15px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:180px">'
-      +   (r.is_system ? '<span class="chip">دور مبدئي</span>' : '<span class="chip">'+esc(String(r.users||0))+' مستخدم</span>')
-      +   '<div style="flex:1"></div>'
-      +   '<button class="btn-green btn-sm" data-rsave="'+esc(r.id)+'">حفظ الصلاحيات</button>'
-      +   (r.is_system ? '' : ' <button class="btn-ghost btn-sm" data-rdel="'+esc(r.id)+'">حذف</button>')
-      + '</div>'
-      + permBoxes(r)
-      + '</div>';
-  }).join("") || '<div class="card">مفيش أدوار.</div>';
+    '<div style="margin-bottom:12px"><button type="button" class="btn-green" id="addRoleBtn">+ إضافة دور</button></div>'
+    + '<div class="card" style="padding:0;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>الدور</th><th>الوصف</th><th></th></tr></thead><tbody>'
+    + ROLES.map(function(r){ return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc((r.perms||[]).length+' صلاحية'+(r.is_system?' · دور مبدئي':' · '+(r.users||0)+' مستخدم'))+'</td><td><button class="btn-ghost btn-sm" data-redit="'+esc(r.id)+'">تعديل</button></td></tr>'; }).join("")
+    + '</tbody></table></div>';
+  var _arb=$("addRoleBtn"); if(_arb) _arb.onclick=function(){ openRoleModal(null); };
+  document.querySelectorAll("[data-redit]").forEach(function(b){ b.onclick=function(){ var r=ROLES.filter(function(x){return String(x.id)===b.getAttribute("data-redit");})[0]; if(r) openRoleModal(r); }; });
 
   document.querySelectorAll("[data-rolebtn]").forEach(function(b){
     b.addEventListener("click", function(){
