@@ -1960,3 +1960,7 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 .modal-bg{align-items:center}
 #genModal{align-items:center!important;padding:14px}
 #genModal .modal{margin:0!important;max-height:calc(100dvh - 28px)!important}
+
+/* كل التابات في كل الصفحات بنفس شكل تابات الوردية والفوكس بتاعها */
+.settings-nav-btn,.wh-tab,.pc-tab,.inv-tabs button{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:800;min-height:40px;cursor:pointer}
+.settings-nav-btn.active,.wh-tab.active,.pc-tab.active,.inv-tabs button.active{background:linear-gradient(135deg,var(--teal2),var(--teal));border-color:transparent;color:#fff}
