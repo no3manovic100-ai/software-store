@@ -19,11 +19,11 @@ function valueText(p){
 function renderPromotions(){
  var root=$("promoRoot"); if(!root)return;
  var list=(function(){var g={},out=[];(S.promos||[]).forEach(function(p){if(p.kind!=="coupon"){out.push(p);return;}var k=p.name+"|"+valueText(p);if(!g[k]){g[k]=Object.assign({},p,{uses_count:0,max_uses:0,_count:0});out.push(g[k]);}g[k].uses_count+=(p.uses_count||0);g[k].max_uses+=(p.max_uses||0);g[k]._count++;});return out;})();
- var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span><button class="btn-green" id="promoNew">+ عرض جديد</button></div>';
+ var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span>'+(tab==="list"?'<button class="btn-green" id="promoNew">+ عرض جديد</button>':tab==="coupons"?'<button class="btn-green" id="cpOpenGen">+ توليد كوبون</button>':"")+'</div>';
  if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
  if(tab==="coupons"){var coupons=list.filter(function(x){return x.kind==="coupon";});
   var groups={};coupons.forEach(function(c){var k=c.name+"|"+valueText(c);(groups[k]=groups[k]||[]).push(c);});
-  root.innerHTML=tabs+'<div style="margin-bottom:12px"><button class="btn-green" id="cpOpenGen">+ توليد كوبونات</button></div>'
+  root.innerHTML=tabs
   +'<div class="card"><table class="tbl"><thead><tr><th>عرض الكوبون</th><th>القيمة</th><th>الاستخدامات</th><th>من</th><th>إلى</th></tr></thead><tbody>'
   +(Object.keys(groups).length?Object.keys(groups).map(function(k){var g=groups[k];var used=g.reduce(function(a,c){return a+(c.uses_count||0);},0);var total=g.reduce(function(a,c){return a+(c.max_uses||0);},0);
     return '<tr data-cpgroup="'+esc(k)+'" style="cursor:pointer"><td><b>'+esc(g[0].name)+'</b></td><td>'+esc(valueText(g[0]))+'</td><td>'+fmtN(used)+' / '+fmtN(total||g.length)+'</td><td>'+day(g[0].starts_at)+'</td><td>'+day(g[0].ends_at)+'</td></tr>';}).join(""):'<tr><td colspan="5" style="text-align:center">مفيش كوبونات لسه</td></tr>')
