@@ -227,14 +227,14 @@ function filtered(){
   var base = filteredBase();
   if(D.filter === "all") return base;
   if(D.filter === "open") return base.filter(function(o){ return o.status !== "done" && o.status !== "cancelled"; });
-  return base.filter(function(o){ return o.status === D.filter; });
+  return base.filter(function(o){ return D.filter==="new" ? (o.status==="new"||o.status==="pending") : o.status === D.filter; });
 }
 
 function loadOrders(quiet, fromTimer){
   if(!S.sbToken){ paintError("محتاج تكون داخل في وضع Supabase عشان تستقبل أوردرات أونلاين."); return; }
   sbRpc("pos_online_orders", { p_token:S.sbToken, p_days:dlvDays() }).then(function(r){
     var list = (r && r.orders) || [];
-    var newCount = list.filter(function(o){ return o.status === "new"; }).length;
+    var newCount = list.filter(function(o){ return o.status === "new"||o.status==="pending"; }).length;
     if(fromTimer && newCount > D.newSeen) beep();
     D.newSeen = newCount;
     D.orders = list;
