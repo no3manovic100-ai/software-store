@@ -83,6 +83,11 @@ function openPrintPreview(title, html, kind){
 $("printCancelBtn").addEventListener("click", function(){ $("printModal").classList.add("hidden"); });
 
 
+$("doPrintA4Btn").addEventListener("click", function(){
+  if(!pendingPrint) return;
+  $("printModal").classList.add("hidden");
+  printDoc(pendingPrint.html, "a4", {forceBrowser:true}).catch(function(err){ toast("فشلت الطباعة: "+(err.message||err)); });
+});
 $("doPrintBtn").addEventListener("click", function(){
   if(!pendingPrint) return;
   $("printModal").classList.add("hidden");
