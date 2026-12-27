@@ -5,7 +5,7 @@
 
 import { S } from "../config.js";
 import { sbRpc } from "../api.js";
-import { $, esc, toast, genModal } from "../util.js";
+import { $, esc, toast, genModal, docNo } from "../util.js";
 import { openPrintPreview, receiptHTML } from "../receipt.js";
 import { requireManager } from "../auth.js";
 
@@ -316,7 +316,7 @@ function cardHTML(o){
   acts += '<button class="dlv-btn" data-act="print" data-id="' + o.id + '">طباعة الفاتورة</button>';
   if(o.invoice_no) acts += '<span class="dlv-time">فاتورة رقم ' + esc(o.invoice_no) + "</span>";
   return '<div class="dlv-card">' +
-    '<div class="dlv-top"><span class="dlv-no" dir="ltr">#' + esc(o.order_no) + '</span>' +
+    '<div class="dlv-top"><span class="dlv-no" dir="ltr">#' + docNo("delivery", o.order_no) + '</span>' +
       '<span class="dlv-time">' + esc(timeOf(o.created_at)) + '</span>' +
       '<span class="dlv-st ' + st.cls + '">' + st.label + "</span></div>" +
     '<div class="dlv-cust">' + esc(o.customer_name || "عميل") + " — " + '<a href="tel:' + esc(o.phone) + '" dir="ltr">' + esc(o.phone) + "</a></div>" +
@@ -359,7 +359,7 @@ function act(a, id, btn){
     setStatus(o, { status:"cancelled", cancel_reason:reason });
   } else if(a === "invoice"){
     if(btn) btn.disabled = true;
-    if(!confirm("تحويل الأوردر رقم " + o.order_no + " لفاتورة؟ هيخصم من المخزون ويتسجل في الوردية.")){ if(btn) btn.disabled = false; return; }
+    if(!confirm("تحويل الأوردر رقم " + docNo("delivery", o.order_no) + " لفاتورة؟ هيخصم من المخزون ويتسجل في الوردية.")){ if(btn) btn.disabled = false; return; }
     sbRpc("pos_online_order_invoice", { p_token:S.sbToken, p_order_id:o.id, p_register:(S.store && S.store.register_id) || "1" })
       .then(function(r){
         toast("اتعملت فاتورة رقم " + ((r && r.invoice_no) || ""));
@@ -373,9 +373,9 @@ function act(a, id, btn){
   } else if(a === "edit"){
     openEdit(o);
   } else if(a === "delete"){
-    if(!confirm("حذف الأوردر رقم " + o.order_no + " نهائياً بأصنافه؟ مش هيظهر تاني ولا في التقارير.")) return;
+    if(!confirm("حذف الأوردر رقم " + docNo("delivery", o.order_no) + " نهائياً بأصنافه؟ مش هيظهر تاني ولا في التقارير.")) return;
     sbRpc("pos_online_order_delete", { p_token:S.sbToken, p_order_id:o.id })
-      .then(function(){ toast("اتحذف الأوردر رقم " + o.order_no); loadOrders(true); })
+      .then(function(){ toast("اتحذف الأوردر رقم " + docNo("delivery", o.order_no)); loadOrders(true); })
       .catch(function(e){ toast(e.message || "مش قادر أحذف الأوردر"); });
   }
 }
@@ -404,7 +404,7 @@ function orderReceipt(o){
     return { name:i.name, milli:i.milli, unit:i.unit, unit_price:i.price, line_total:i.total, discount:0 };
   });
   var extra = '<div class="receipt-v2"><div class="sep"></div>'
-    + '<div class="c" style="font-weight:900">أوردر دليفري رقم ' + esc(o.order_no) + " — " + esc((STATUS[o.status]||{}).label || "") + "</div>"
+    + '<div class="c" style="font-weight:900">أوردر دليفري رقم ' + docNo("delivery", o.order_no) + " — " + esc((STATUS[o.status]||{}).label || "") + "</div>"
     + '<div class="r"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>"
     + '<div class="r"><span>العنوان</span><span>' + esc(o.address || "") + "</span></div>"
     + (o.zone_name ? '<div class="r"><span>المنطقة</span><span>' + esc(o.zone_name) + "</span></div>" : "")
@@ -422,7 +422,7 @@ function prepSlip(o){
   }).join("");
   return '<div class="receipt-v2 slip" style="text-align:center">' +
     '<img src="' + esc((S.store && S.store.logo) || 'assets/store-logo.png') + '" alt="" onerror="this.remove()" style="height:64px;width:auto;max-width:70%;object-fit:contain;display:block;margin:0 auto 4px">' +
-    '<div class="slip-h"><b>' + esc((S.store && S.store.name) || "") + '</b><br><b>أوردر دليفري</b> رقم ' + esc(o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div></div>" +
+    '<div class="slip-h"><b>' + esc((S.store && S.store.name) || "") + '</b><br><b>أوردر دليفري</b> رقم ' + docNo("delivery", o.order_no) + "<br>" + esc(timeOf(o.created_at)) + "</div></div>" +
     '<div class="receipt-v2 slip">' +
     '<div class="sl-row"><span>العميل</span><span>' + esc(o.customer_name || "") + "</span></div>" +
     '<div class="sl-row"><span>الموبايل</span><span dir="ltr">' + esc(o.phone || "") + "</span></div>" +
@@ -480,7 +480,7 @@ async function openEdit(o){
           zone_id: document.getElementById("eoZone").value || null
         };
         sbRpc("pos_online_order_edit", { p_token:S.sbToken, p_order_id:o.id, p_items:items, p_patch:patch })
-          .then(function(){ toast("اتعدل الأوردر رقم " + o.order_no); loadOrders(true); })
+          .then(function(){ toast("اتعدل الأوردر رقم " + docNo("delivery", o.order_no)); loadOrders(true); })
           .catch(function(e){ toast(e.message || "مش قادر أعدل الأوردر"); });
         return true;
       } }

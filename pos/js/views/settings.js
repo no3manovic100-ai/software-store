@@ -109,15 +109,15 @@ function ensureSettingsLayout(){
   paintDesignPicker();
   var ncard=document.createElement("div"); ncard.className="card"; ncard.id="numberingCard";
   ncard.innerHTML='<h3 style="margin-top:0">الترقيم</h3><p class="hint-line">بادئة كل نوع ترقيم للمحل ده، والتسلسل واحد على السيرفر لكل الأجهزة. الشكل: البادئة-التاريخ-الرقم.</p>'
-    +[["sale","فواتير المبيعات","INV"],["purchase","فواتير المشتريات","PUR"],["return","المرتجعات","RET"],["shift","الورديات","JZ"],["stock","حركات المخزون","SM"]].map(function(o){
+    +[["sale","فواتير المبيعات","INV"],["purchase","فواتير المشتريات","PUR"],["return","المرتجعات","RET"],["shift","الورديات","JZ"],["stock","حركات المخزون","SM"],["delivery","أوردرات الدليفري","DLV"]].map(function(o){
       return '<div class="field" style="max-width:320px"><label>'+o[1]+'</label><input id="num_'+o[0]+'" maxlength="6" dir="ltr" placeholder="'+o[2]+'" style="text-transform:uppercase"></div>';}).join("")
     +'<button type="button" class="btn-green" id="numSave">حفظ الترقيم</button> <span class="mini" id="numPreview"></span>';
   settingsHost("numbering").appendChild(ncard);
   (async function(){ try{ var n=await sbRpc("pos_numbering_get",{p_token:S.sbToken});
-    ["sale","purchase","return","shift","stock"].forEach(function(k){ if(n&&n[k]) $("num_"+k).value=n[k]; }); try{localStorage.setItem("pos_numbering",JSON.stringify(n||{}));}catch(e){}
+    ["sale","purchase","return","shift","stock","delivery"].forEach(function(k){ if(n&&n[k]) $("num_"+k).value=n[k]; }); try{localStorage.setItem("pos_numbering",JSON.stringify(n||{}));}catch(e){}
   }catch(e){} })();
   ncard.querySelector("#numSave").addEventListener("click", async function(){
-    var n={}; ["sale","purchase","return","shift","stock"].forEach(function(k){ n[k]=($("num_"+k).value||"").trim().toUpperCase(); });
+    var n={}; ["sale","purchase","return","shift","stock","delivery"].forEach(function(k){ n[k]=($("num_"+k).value||"").trim().toUpperCase(); });
     try{ await sbRpc("pos_numbering_save",{p_token:S.sbToken,p_numbering:n}); try{localStorage.setItem("pos_numbering",JSON.stringify(n));}catch(e){} toast("اتحفظ الترقيم للمحل ده"); }
     catch(e){ toast("مقدرناش نحفظ: "+(e.message||e)); }
   });
