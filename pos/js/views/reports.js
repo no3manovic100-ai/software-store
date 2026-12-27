@@ -837,6 +837,7 @@ document.addEventListener("click", async function(e){
     var m=await import("./purchases.js"); m.purInvoiceDetail(inv.id);
   }catch(err){ toast("مقدرناش نفتح الفاتورة: "+(err.message||err)); }
 });
+["srFrom","srTo"].forEach(function(id){ if($(id)) $(id).addEventListener("change", renderSupplierReports); });
 if($("srPeriod")) $("srPeriod").addEventListener("change", function(){
   document.querySelectorAll(".sr-custom").forEach(function(el){ el.classList.toggle("hidden", $("srPeriod").value!=="custom"); });
   renderSupplierReports();

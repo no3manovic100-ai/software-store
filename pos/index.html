@@ -513,7 +513,7 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <div class="field" style="min-width:170px"><label for="srPeriod">الفترة</label><select id="srPeriod"><option value="today">اليوم</option><option value="yesterday">أمس</option><option value="week">الأسبوع الحالي</option><option value="lastweek">الأسبوع الماضي</option><option value="month" selected>الشهر الحالي</option><option value="lastmonth">الشهر الماضي</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="year">السنة الحالية</option><option value="custom">فترة مخصصة</option></select></div>
           <div class="field sr-custom hidden" style="min-width:150px"><label for="srFrom">من تاريخ</label><input id="srFrom" type="date" autocomplete="off" /></div>
           <div class="field sr-custom hidden" style="min-width:150px"><label for="srTo">إلى تاريخ</label><input id="srTo" type="date" autocomplete="off" /></div>
-          <button type="button" class="btn-green btn-sm" id="srRun">تحديث</button>
+          <button type="button" class="btn-green btn-sm hidden" id="srRun">تحديث</button>
           <div class="chip">تكلفة البضاعة المشتراة: <b id="srPurchTotal">—</b></div>
         </div>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
