@@ -325,4 +325,8 @@ export function plainQtyInput(el){
   return el;
 }
 
-export function docNo(kind, no){ return String(no); }
+export function docNo(kind, no){
+  var def={sale:"INV",purchase:"PUR",return:"RET",shift:"JZ",stock:"SM"};
+  var n={}; try{ n=JSON.parse(localStorage.getItem("pos_numbering")||"{}"); }catch(e){}
+  return (n[kind]||def[kind]||"DOC")+"-"+no;
+}
