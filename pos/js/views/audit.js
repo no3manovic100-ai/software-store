@@ -49,8 +49,8 @@ async function renderAudit(){
       var srv = await sbRpc("pos_audit_list", { p_token:S.sbToken, p_limit:300 });
       if(Array.isArray(srv)){
         var seen = {};
-        rows.forEach(function(a){ seen[(a.at||"")+"|"+a.action+"|"+(a.ref||"")] = 1; });
-        srv.forEach(function(a){ if(!seen[(a.at||"")+"|"+a.action+"|"+(a.ref||"")]) rows.push(a); });
+        rows.forEach(function(a){ seen[a.action+"|"+(a.ref||"")] = 1; });
+        srv.forEach(function(a){ if(!a.ref || !seen[a.action+"|"+a.ref]) rows.push(a); });
       }
     }catch(e){ /* السجل المحلي شغال لو السيرفر مش متاح أو لسة ما اتحدّثش */ }
   }
