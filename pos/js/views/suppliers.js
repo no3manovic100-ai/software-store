@@ -165,6 +165,12 @@ async function openSupplier(id){
       return '<tr><td>'+esc(i.invoice_no||"—")+'</td><td>'+fmtP(i.total)+'</td>'
         + '<td>'+fmtP(i.paid||0)+'</td><td>'+String(i.issued_at).slice(0,10)+'</td></tr>';
     }).join("") || '<tr><td colspan="4" class="empty-note">مفيش فواتير.</td></tr>';
+    try{
+      var items=(await sbRpc("pos_supplier_items",{p_token:S.sbToken,p_supplier:id}))||[];
+      $("supItems").innerHTML=items.map(function(it){
+        return '<tr><td>'+fmtPnum(it.invoice_no)+(it.supplier_ref?' <span class="mini">('+esc(it.supplier_ref)+')</span>':'')+'</td><td>'+String(it.date).slice(0,10)+'</td><td>'+esc(it.name)+'</td><td>'+(it.milli/1000)+'</td><td>'+((it.free_milli||0)/1000)+'</td><td>'+((it.returned_milli||0)/1000)+'</td><td>'+fmtP(it.landed_cost)+'</td><td>'+fmtP(it.line_total)+'</td></tr>';
+      }).join("")||'<tr><td colspan="8" class="empty-note">مفيش أصناف مشتريات من المورد ده لسه.</td></tr>';
+    }catch(e){ $("supItems").innerHTML='<tr><td colspan="8" class="empty-note">مقدرناش نجيب الأصناف.</td></tr>'; }
     $("supPayments").innerHTML = (d.payments||[]).map(function(p){
       return '<tr><td>'+fmtP(p.amount)+'</td><td>'+esc(SPM.label(p.method))+'</td>'
         + '<td>'+String(p.paid_at).slice(0,10)+'</td><td>'+esc(p.notes||"—")+'</td></tr>';

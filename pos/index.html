@@ -740,6 +740,10 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم</th><th>التكلفة</th><th>التاريخ</th><th>استلمه</th></tr></thead><tbody id="supReceipts"></tbody></table>
         </div>
         <div class="card" style="margin-bottom:12px;overflow:auto">
+          <h4 style="margin:0 0 8px;font-size:15px">الأصناف</h4>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>فاتورة الشراء</th><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>مجاني</th><th>مرتجع</th><th>التكلفة</th><th>الإجمالي</th></tr></thead><tbody id="supItems"></tbody></table>
+        </div>
+        <div class="card" style="margin-bottom:12px;overflow:auto">
           <h4 style="margin:0 0 8px;font-size:15px">الفواتير</h4>
           <table style="width:100%;border-collapse:collapse"><thead><tr><th>رقم الفاتورة</th><th>الإجمالي</th><th>المدفوع</th><th>التاريخ</th></tr></thead><tbody id="supInvoices"></tbody></table>
           <form id="supInvForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px" autocomplete="off">
