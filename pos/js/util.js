@@ -127,6 +127,7 @@ function genModal(title, bodyHTML, buttons){
     });
     acts.appendChild(btn);
   });
+  if((buttons||[]).some(function(b){return b.close||b.label==="إغلاق";})){ $("genModal").classList.remove("hidden"); return; }
   var cancel = document.createElement("button");
   cancel.className = "btn-ghost"; cancel.textContent = "إلغاء";
   cancel.addEventListener("click", function(){ $("genModal").classList.add("hidden"); });
