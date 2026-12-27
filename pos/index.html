@@ -1019,6 +1019,8 @@ try{ localStorage.removeItem("pos_theme"); }catch(e){} document.documentElement.
     setTimeout(function(){ location.replace(location.pathname + "?fresh=" + Date.now()); }, 250);
   }
   window.__posHardReload = hardReload;
+  window.addEventListener("error",function(e){var sl=document.getElementById("bootSlow");if(sl){sl.classList.remove("hidden");sl.innerHTML="<p style=\"color:#c62828\">"+(e.message||"خطأ")+"<br>"+(e.filename||"")+":"+(e.lineno||"")+"</p>";}});
+  window.addEventListener("unhandledrejection",function(e){var sl=document.getElementById("bootSlow");if(sl){sl.classList.remove("hidden");sl.innerHTML="<p style=\"color:#c62828\">"+((e.reason&&e.reason.message)||e.reason||"خطأ")+"</p>";}});
   setTimeout(function(){
     var b = document.getElementById("bootScreen");
     if(!b || b.classList.contains("hidden")) return;
