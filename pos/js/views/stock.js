@@ -128,10 +128,9 @@ $("stkMoveForm").addEventListener("submit", async function(e){
     if((stkLines[i].kind==="waste"||stkLines[i].kind==="adjust_out") && !String(stkLines[i].reason||"").trim())
       return toast("لازم تكتب سبب "+stkLines[i].name);
   }
-  var now=new Date(), day=isoDay(now).replace(/-/g,"");
-  var key="pos_stk_seq_"+day, seq=1;
-  try{ seq=(parseInt(localStorage.getItem(key)||"0",10)||0)+1; localStorage.setItem(key,String(seq)); }catch(err){}
-  var code="SM-"+day+"-"+String(seq).padStart(2,"0");
+  var code;
+  try{ code=(await sbRpc("pos_next_code",{p_token:S.sbToken,p_kind:"stock"})).code; }
+  catch(err){ return toast("مقدرناش نجيب رقم الحركة من السيرفر: "+(err.message||err)); }
   try{
     for(var j=0;j<stkLines.length;j++){
       var l=stkLines[j];
