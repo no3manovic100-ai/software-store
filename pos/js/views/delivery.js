@@ -209,7 +209,7 @@ function filteredBase(){
     if(DLV_DRV && (o.driver_name||"")!==DLV_DRV) return false;
     if(DLV_ZONE && (o.zone_name||"")!==DLV_ZONE) return false;
     var day=String(o.created_at||"").slice(0,10), now=new Date(), d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    var iso=function(d){return d.toISOString().slice(0,10);};
+    var iso=function(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
     var f=null,tt=iso(d0);
     if(DLV_PER==="today")f=tt; else if(DLV_PER==="yesterday"){f=iso(new Date(d0-86400000));tt=f;}
     else if(DLV_PER==="week")f=iso(new Date(d0-(d0.getDay()+1)%7*86400000));
