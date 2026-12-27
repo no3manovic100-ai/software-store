@@ -75,7 +75,8 @@ var labelSize = "40x60";
 
 function labelHTML(p, size){
   var dims = size==="custom" ? [Number(window._labelW||60),Number(window._labelH||40)] : ({ "40x60":[60,40], "40x40":[40,40], "25x40":[40,25] }[size] || [60,40]);
-  return '<div class="price-label" style="width:'+dims[0]+'mm;height:'+dims[1]+'mm">'
+  var sc=Math.max(0.6,Math.min(dims[0]/60,dims[1]/40));
+  return '<div class="price-label" style="width:'+dims[0]+'mm;height:'+dims[1]+'mm;font-size:'+(14*sc)+'px">'
     + '<div class="pl-store">'+esc(S.store ? S.store.name : "")+'</div>'
     + '<div class="pl-name">'+esc(p.name)+'</div>'
     + '<div class="pl-price">'+fmtPnum(p.sell_price)+' <small>جنيه</small></div>'
