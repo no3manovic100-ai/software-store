@@ -2000,3 +2000,4 @@ body.nav-pinned #navToggle{display:none!important}
  .search-row label{display:none}
  .hint-line,.shortcuts-hint{display:none}
 }
+@media (max-width:760px){#topVersion,#topClock{display:none!important}}
