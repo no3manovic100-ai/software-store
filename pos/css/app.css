@@ -1998,3 +1998,5 @@ body.nav-pinned #navToggle{display:none!important}
 .qty-ctrl button{min-width:32px!important;min-height:32px!important}
 
 @media (max-width:760px){.totals .grand{background:var(--green-dark);color:#fff;font-size:18px}#tgPay{display:none!important}}
+.totals .grand{background:linear-gradient(135deg,#0d5a68,#083f49)!important;color:#fff!important}
+.totals .grand span{color:#fff!important}
