@@ -10,10 +10,7 @@ import { deleteSelectedLine, ensureCarts, openDiscountModal, renderCart, selecte
    ونفس المنطق والعناصر شغالة في الشكلين. */
 /* التصميم الجديد اتشال بطلب صاحب النظام — المتاح الأول والتاني بس،
    والأول هو الافتراضي. أي جهاز كان على "new" بيتحول للأول. */
-function posDesign(){
-  try{ var d = localStorage.getItem("pos_design"); if(d==="1"||d==="2") return d; }catch(e){}
-  return "1";
-}
+function posDesign(){ return "1"; }
 function posLayout2(){ return posDesign() !== "1"; }
 function applyPosLayout(){
   var d = posDesign();
