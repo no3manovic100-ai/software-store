@@ -2007,3 +2007,4 @@ body.nav-pinned #navToggle{display:none!important}
  .sidebar .nav-btn{min-height:44px;padding:8px 12px}
  .sidebar .nav-group{margin:8px 0 2px}
 }
+@media (max-width:760px){.sidebar{z-index:200}.drawer-backdrop{z-index:190}.topbar{z-index:90}}
