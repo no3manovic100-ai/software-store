@@ -2000,3 +2000,8 @@ body.nav-pinned #navToggle{display:none!important}
 @media (max-width:760px){.totals .grand{background:var(--green-dark);color:#fff;font-size:18px}#tgPay{display:none!important}}
 .totals .grand{background:linear-gradient(135deg,#0d5a68,#083f49)!important;color:#fff!important}
 .totals .grand span{color:#fff!important}
+@media (max-width:760px){
+ .tabs,.tab-row,.settings-nav,.inv-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .tabs::-webkit-scrollbar,.tab-row::-webkit-scrollbar{display:none}
+ .tabs>* ,.tab-row>*{flex:0 0 auto}
+}
