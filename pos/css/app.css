@@ -2009,3 +2009,10 @@ body.nav-pinned #navToggle{display:none!important}
 }
 @media (max-width:760px){.sidebar{z-index:200}.drawer-backdrop{z-index:190}.topbar{z-index:90}}
 @media (max-width:760px){.sidebar{width:min(72vw,260px)}}
+@media (max-width:760px){
+ #shortcutHint{display:none!important}
+ .search-row{flex-wrap:wrap}
+ #searchWrap{flex:1 1 100%;order:-1}
+ #searchWrap input{width:100%}
+ .search-row .pos-icon-btn{flex:1}
+}
