@@ -3,7 +3,7 @@ import { requireManager } from "../auth.js";
 import { S, can } from "../config.js";
 import { $, esc, fmtN, fmtP, parseMoney, toast, genModal } from "../util.js";
 import { renderCart } from "./cart.js";
-var KIND={percent:"خصم نسبة أو مبلغ",bxgy:"اشترِ X واحصل على Y مجانًا",qty_discount:"خصم عند تجاوز كمية",special_price:"سعر خاص لفترة",coupon:"كوبون برمز",free_gift:"هدية مجانية",happy_hour:"ساعة سعيدة",bundle:"سعر حزمة",amount:"مبلغ ثابت",qty_break:"سعر كمية"};
+var KIND={percent:"خصم نسبة أو مبلغ",bxgy:"اشترِ X واحصل على Y مجانًا",qty_discount:"خصم عند تجاوز كمية",special_price:"سعر خاص لفترة",coupon:"promo code برمز",free_gift:"هدية مجانية",happy_hour:"ساعة سعيدة",bundle:"سعر حزمة",amount:"مبلغ ثابت",qty_break:"سعر كمية"};
 var SCOPE={products:"منتجات محددة",categories:"قسم",invoice:"الفاتورة كاملة",all:"كل الأصناف",product:"صنف",category:"قسم"};
 var DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 var tab="list", period="month";
@@ -19,50 +19,50 @@ function valueText(p){
 function renderPromotions(){
  var root=$("promoRoot"); if(!root)return;
  var list=(function(){var g={},out=[];(S.promos||[]).forEach(function(p){if(p.kind!=="coupon"){out.push(p);return;}var k=p.name+"|"+valueText(p);if(!g[k]){g[k]=Object.assign({},p,{uses_count:0,max_uses:0,_count:0});out.push(g[k]);}g[k].uses_count+=(p.uses_count||0);g[k].max_uses+=(p.max_uses||0);g[k]._count++;});return out;})();
- var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الكوبونات</button><span style="flex:1"></span>'+(tab==="list"?'<button class="btn-green" id="promoNew">+ عرض جديد</button>':tab==="coupons"?'<button class="btn-green" id="cpOpenGen">+ توليد كوبون</button>':"")+'</div>';
+ var tabs='<div class="settings-nav"><button class="settings-nav-btn'+(tab==="list"?" active":"")+'" data-ptab="list">العروض</button><button class="settings-nav-btn'+(tab==="report"?" active":"")+'" data-ptab="report">تقرير العروض</button><button class="settings-nav-btn'+(tab==="coupons"?" active":"")+'" data-ptab="coupons">الpromo codes</button><span style="flex:1"></span>'+(tab==="list"?'<button class="btn-green" id="promoNew">+ عرض جديد</button>':tab==="coupons"?'<button class="btn-green" id="cpOpenGen">+ توليد promo code</button>':"")+'</div>';
  if(tab==="report"){root.innerHTML=tabs+'<div id="promoReport"></div>';bindTabs();renderReport();return;}
  if(tab==="coupons"){var coupons=(S.promos||[]).filter(function(x){return x.kind==="coupon";});
   var groups={};coupons.forEach(function(c){var k=c.name+"|"+valueText(c)+"|"+((c.targets||[])[0]||"");(groups[k]=groups[k]||[]).push(c);});
   root.innerHTML=tabs
-  +'<div class="card"><table class="tbl"><thead><tr><th>عرض الكوبون</th><th>معرف الكوبون</th><th>القيمة</th><th>الاستخدامات</th><th>من</th><th>إلى</th></tr></thead><tbody>'
+  +'<div class="card"><table class="tbl"><thead><tr><th>عرض promo code</th><th>معرف promo code</th><th>القيمة</th><th>الاستخدامات</th><th>من</th><th>إلى</th></tr></thead><tbody>'
   +(Object.keys(groups).length?Object.keys(groups).map(function(k){var g=groups[k];var used=g.reduce(function(a,c){return a+(c.uses_count||0);},0);var total=g.reduce(function(a,c){return a+(c.max_uses||0);},0);
-    return '<tr data-cpgroup="'+esc(k)+'" style="cursor:pointer"><td><b>'+esc(g[0].name)+'</b></td><td>'+esc((g[0].targets||[])[0]||"—")+'</td><td>'+esc(valueText(g[0]))+'</td><td>'+fmtN(used)+' / '+fmtN(total||g.length)+'</td><td>'+day(g[0].starts_at)+'</td><td>'+day(g[0].ends_at)+'</td></tr>';}).join(""):'<tr><td colspan="6" style="text-align:center">مفيش كوبونات لسه</td></tr>')
+    return '<tr data-cpgroup="'+esc(k)+'" style="cursor:pointer"><td><b>'+esc(g[0].name)+'</b></td><td>'+esc((g[0].targets||[])[0]||"—")+'</td><td>'+esc(valueText(g[0]))+'</td><td>'+fmtN(used)+' / '+fmtN(total||g.length)+'</td><td>'+day(g[0].starts_at)+'</td><td>'+day(g[0].ends_at)+'</td></tr>';}).join(""):'<tr><td colspan="6" style="text-align:center">مفيش promo codes لسه</td></tr>')
   +'</tbody></table></div>';
   bindTabs();
   root.querySelectorAll("[data-cpgroup]").forEach(function(r){r.onclick=function(){var g=groups[r.getAttribute("data-cpgroup")];
    genModal(g[0].name,'<div style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr><th>الرمز</th><th>الاستخدامات</th><th>الحالة</th><th>تاريخ الاستخدام</th><th>رقم الفاتورة</th><th></th></tr></thead><tbody>'
    +g.map(function(c){var st=c.active===false?"منتهي":((c.max_uses&&(c.uses_count||0)>=c.max_uses)?"مستخدم":"فعال");
-     return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+st+'</td><td>'+(c.used_at?day(c.used_at):"—")+'</td><td>'+esc(c.used_invoice||"—")+'</td><td><button class="btn-ghost btn-sm" data-cpdel="'+esc(c.id)+'" title="حذف الكوبون">×</button></td></tr>';}).join("")
+     return '<tr><td><b>'+esc(c.code||"")+'</b></td><td>'+fmtN(c.uses_count||0)+' / '+fmtN(c.max_uses||0)+'</td><td>'+st+'</td><td>'+(c.used_at?day(c.used_at):"—")+'</td><td>'+esc(c.used_invoice||"—")+'</td><td><button class="btn-ghost btn-sm" data-cpdel="'+esc(c.id)+'" title="حذف promo code">×</button></td></tr>';}).join("")
    +'</tbody></table></div>',
    [{label:"إغلاق",close:true},
     {label:"تعديل",cb:function(){openPromo(g[0]);return true;}},
     {label:(g[0].active===false?"فتح":"قفل"),cb:async function(){try{for(var i=0;i<g.length;i++){var c=Object.assign({},g[i],{active:g[0].active===false});await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:c});}await loadPromos();toast("اتحدثت الحالة");var btn=[...document.querySelectorAll("#genModal button")].filter(function(b){return b.textContent==="فتح"||b.textContent==="قفل";})[0];if(btn)btn.textContent=g[0].active===false?"قفل":"فتح";g.forEach(function(c){c.active=g[0].active===false;});return false;}catch(e){toast("مقدرناش: "+(e.message||e));return false;}}},
-    {label:"مسح الكل",cb:function(){genModal("تأكيد المسح","<p>مسح عرض الكوبون كله؟</p>",[{label:"إلغاء",close:true},{label:"مسح الكل",cls:"btn-green",cb:async function(){try{for(var i=0;i<g.length;i++)await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:g[i].id});await loadPromos();renderPromotions();toast("اتمسح");return true;}catch(e){toast("مقدرناش نمسح: "+(e.message||e));return false;}}}]);return false;}}]);
+    {label:"مسح الكل",cb:function(){genModal("تأكيد المسح","<p>مسح عرض promo code كله؟</p>",[{label:"إلغاء",close:true},{label:"مسح الكل",cls:"btn-green",cb:async function(){try{for(var i=0;i<g.length;i++)await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:g[i].id});await loadPromos();renderPromotions();toast("اتمسح");return true;}catch(e){toast("مقدرناش نمسح: "+(e.message||e));return false;}}}]);return false;}}]);
    var m=document.querySelector("#genModal .modal");if(m){m.style.maxWidth="min(980px,96vw)";m.style.width="min(980px,96vw)";}
-   document.querySelectorAll("[data-cpdel]").forEach(function(b){b.onclick=function(){genModal("تأكيد الحذف","<p>حذف الكوبون ده؟</p>",[{label:"إلغاء",close:true},{label:"حذف",cls:"btn-green",cb:async function(){try{await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:b.getAttribute("data-cpdel")});await loadPromos();renderPromotions();var row=b.closest("tr");if(row)row.remove();toast("اتحذف الكوبون");return true;}catch(e){toast("مقدرناش نحذف: "+(e.message||e));return false;}}}]);};});
+   document.querySelectorAll("[data-cpdel]").forEach(function(b){b.onclick=function(){genModal("تأكيد الحذف","<p>حذف promo code ده؟</p>",[{label:"إلغاء",close:true},{label:"حذف",cls:"btn-green",cb:async function(){try{await sbRpc("pos_promo_delete",{p_token:S.sbToken,p_id:b.getAttribute("data-cpdel")});await loadPromos();renderPromotions();var row=b.closest("tr");if(row)row.remove();toast("اتحذف promo code");return true;}catch(e){toast("مقدرناش نحذف: "+(e.message||e));return false;}}}]);};});
   };});
   $("cpOpenGen").onclick=function(){
    var body='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
-   +'<div><label>اسم عرض الكوبون</label><input id="cpName" value="كوبون" style="width:100%"></div>'
-   +'<div><label>معرف الكوبون</label><input id="cpGroup" placeholder="RAMADAN" style="width:100%"></div>'
-   +'<div><label>النوع</label><select id="cpMode" style="width:100%"><option value="multi">كوبونات متعددة برموز مختلفة</option><option value="fixed">كوبون ثابت برمز واحد</option></select></div>'
-   +'<div id="cpCountWrap"><label>عدد الكوبونات</label><input id="cpCount" type="number" value="10" style="width:100%"></div>'
-   +'<div id="cpCodeWrap" style="display:none"><label>رمز الكوبون الثابت</label><input id="cpCode" placeholder="RAMADAN10" style="width:100%"></div>'
+   +'<div><label>اسم عرض promo code</label><input id="cpName" value="promo code" style="width:100%"></div>'
+   +'<div><label>معرف promo code</label><input id="cpGroup" placeholder="RAMADAN" style="width:100%"></div>'
+   +'<div><label>النوع</label><select id="cpMode" style="width:100%"><option value="multi">promo codes متعددة برموز مختلفة</option><option value="fixed">promo code ثابت برمز واحد</option></select></div>'
+   +'<div id="cpCountWrap"><label>عدد الpromo codes</label><input id="cpCount" type="number" value="10" style="width:100%"></div>'
+   +'<div id="cpCodeWrap" style="display:none"><label>رمز promo code الثابت</label><input id="cpCode" placeholder="RAMADAN10" style="width:100%"></div>'
    +'<div><label>نوع القيمة</label><select id="cpType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ جنيه</option></select></div>'
    +'<div><label id="cpValueLabel">القيمة %</label><input id="cpValue" type="number" value="10" style="width:100%"></div>'
    +'<div><label>عدد مرات الاستخدام</label><input id="cpMax" type="number" value="1" style="width:100%"></div>'
    +'<div><label>من تاريخ</label><input id="cpStart" type="date" style="width:100%"></div>'
    +'<div><label>إلى تاريخ</label><input id="cpEnd" type="date" style="width:100%"></div></div>';
-   genModal("توليد كوبونات",body,[{label:"توليد",cls:"btn-green",cb:async function(){
+   genModal("توليد promo codes",body,[{label:"توليد",cls:"btn-green",cb:async function(){
      var fixed=$("cpMode").value==="fixed";
      var n=fixed?1:Math.max(1,Math.min(200,Number($("cpCount").value||1)));
      var vt=$("cpType").value,val=Number($("cpValue").value||0);
      try{var grpId=$("cpGroup").value.trim()||"CPG-"+Math.random().toString(36).slice(2,8).toUpperCase();for(var i=0;i<n;i++){var code=fixed?($("cpCode").value.trim()||"CP-"+Math.random().toString(36).slice(2,8).toUpperCase()):"CP-"+Math.random().toString(36).slice(2,8).toUpperCase();
-      var payload={name:$("cpName").value.trim()||"كوبون",kind:"coupon",scope:"invoice",targets:[grpId],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),
+      var payload={name:$("cpName").value.trim()||"promo code",kind:"coupon",scope:"invoice",targets:[grpId],code:code,priority:10,stackable:true,active:true,weekdays:[],min_invoice:0,max_uses:Number($("cpMax").value||1),
        starts_at:($("cpStart").value||new Date().toISOString().slice(0,10))+"T00:00:00",ends_at:($("cpEnd").value||"2099-12-31")+"T23:59:59"};
       if(vt==="percent")payload.value_bp=Math.round(val*100);else payload.value_amount=parseMoney(String(val));
       await sbRpc("pos_promo_save",{p_token:S.sbToken,p_payload:payload});}
-      await loadPromos();renderPromotions();toast("اتولدت الكوبونات");return true;}
+      await loadPromos();renderPromotions();toast("اتولدت الpromo codes");return true;}
      catch(e){toast("مقدرناش نولد: "+(e.message||e));return false;}
    }}]);
    $("cpMode").onchange=function(){var f=$("cpMode").value==="fixed";$("cpCountWrap").style.display=f?"none":"";$("cpCodeWrap").style.display=f?"":"none";};
@@ -103,7 +103,7 @@ function openPromo(p){
  +'<div><label>النطاق</label><select id="pmScope" style="width:100%">'+["products","categories","invoice","all"].map(function(k){return '<option value="'+k+'"'+(p.scope===k?" selected":"")+'>'+SCOPE[k]+'</option>';}).join("")+'</select></div>'
  +'<div><label>نوع القيمة</label><select id="pmValType" style="width:100%"><option value="percent">نسبة %</option><option value="amount">مبلغ</option></select></div>'
  +'<div><label id="pmValueLabel">القيمة</label><input id="pmValue" type="number" step="0.01" value="'+(p.value_bp?p.value_bp/100:(p.value_amount?p.value_amount/100:""))+'" style="width:100%"></div>'
- +'<div><label>معرف الكوبون</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
+ +'<div><label>معرف promo code</label><input id="pmCode" value="'+esc(p.code||"")+'" style="width:100%"></div>'
  +'<div><label>اشتر / كمية</label><input id="pmBuy" type="number" value="'+(p.buy_milli?p.buy_milli/1000:(p.min_qty_milli?p.min_qty_milli/1000:""))+'" style="width:100%"></div>'
  +'<div><label>خد مجانًا / سعر الحزمة</label><input id="pmFree" type="number" step="0.01" value="'+(p.free_milli?p.free_milli/1000:(p.bundle_price?p.bundle_price/100:""))+'" style="width:100%"></div>'
  +'<div><label>صنف الهدية</label><select id="pmGift" style="width:100%"><option value="">—</option>'+prods+'</select></div>'

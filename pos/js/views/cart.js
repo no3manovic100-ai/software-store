@@ -689,6 +689,7 @@ function openDiscountModal(){
     '<div class="disc-choices">'
     + (l ? '<button type="button" class="disc-choice" id="discOnLine">خصم على «'+esc(l.name)+'»</button>' : '')
     + '<button type="button" class="disc-choice" id="discOnInvoice">خصم على الفاتورة كاملة</button>'
+    + '<div style="display:flex;gap:6px;margin-top:8px"><input id="couponCode" placeholder="promo code" style="flex:1"><button type="button" class="btn-ghost btn-sm" id="couponApply">تطبيق</button></div>'
     + '</div>', []);
   var bl = $("discOnLine"), bi = $("discOnInvoice");
   if(bl) bl.addEventListener("click", function(){ openDiscCalc("line", i); });
