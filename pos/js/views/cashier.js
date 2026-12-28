@@ -360,14 +360,14 @@ async function openCamScan(){
   video.srcObject = _camStream;
   try{ await video.play(); }catch(e){ console.warn("[cashier:camScan:video-play]", e); }
   var detector;
-  try{ detector = new BarcodeDetector(); }
+  try{ detector = new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39"]}); }
   catch(e){ closeCamScan(); toast("مسح الباركود بالكاميرا مش مدعوم في المتصفح ده — اكتب الباركود يدوي."); return; }
   _camTimer = setInterval(async function(){
     if(!_camStream || !video || video.readyState < 2) return;
     try{
       var codes = await detector.detect(video);
       if(codes && codes.length && codes[0].rawValue){
-        var code = String(codes[0].rawValue).trim();
+        var code = String(codes[0].rawValue).replace(/[^0-9A-Za-z-]/g,"").trim(); if(!code) return;
         closeCamScan();
         var inp = $("searchInput");
         inp.value = code; inp.focus();
