@@ -2002,3 +2002,8 @@ body.nav-pinned #navToggle{display:none!important}
 }
 @media (max-width:760px){#topVersion,#topClock{display:none!important}}
 @media (max-width:760px){#userChip{display:none!important}}
+@media (max-width:760px){
+ .sidebar nav{gap:2px}
+ .sidebar .nav-btn{min-height:44px;padding:8px 12px}
+ .sidebar .nav-group{margin:8px 0 2px}
+}
