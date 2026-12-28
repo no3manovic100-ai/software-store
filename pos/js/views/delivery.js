@@ -561,6 +561,7 @@ function paintSettings(host){
     '<div class="on-row"><div class="on-f" style="max-width:180px"><label>من الساعة</label><input id="onFrom" type="time" value="' + esc((st.open_from || "").slice(0,5)) + '"></div>' +
       '<div class="on-f" style="max-width:180px"><label>لحد الساعة</label><input id="onTo" type="time" value="' + esc((st.open_to || "").slice(0,5)) + '"></div>' +
       '<div class="on-f"><span class="on-note">سيبهم فاضيين لو المحل شغال 24 ساعة.</span></div></div>' +
+    '<div class="on-row"><div class="on-f" style="max-width:220px"><label>إخفاء الصنف لما يبقى (قطعة)</label><input id="onHideQty" inputmode="numeric" value="5"></div><div class="on-f"><label>استثناءات أصناف</label><button type="button" class="on-btn ghost" id="onHideAdd">+ صنف برقم معين</button><div id="onHideList"></div></div></div>' +
     '<button class="on-btn" id="onSave">حفظ إعدادات المتجر</button></div>';
 
   html += '<div class="on-card"><h3>لينك المتجر للعملاء</h3>' +
@@ -663,6 +664,20 @@ function wireSettings(host){
     };
   });
 
+  var hideEx=[];try{hideEx=JSON.parse(localStorage.getItem("pos_hide_ex")||"[]");}catch(e){}
+  function paintHide(){var el=document.getElementById("onHideList");if(el)el.innerHTML=hideEx.map(function(x,i){return '<div>'+esc(x.name)+' — يختفي عند '+x.qty+' <button type="button" data-hide-del="'+i+'">×</button></div>';}).join("");
+    if(el)el.querySelectorAll("[data-hide-del]").forEach(function(b){b.onclick=function(){hideEx.splice(Number(b.getAttribute("data-hide-del")),1);localStorage.setItem("pos_hide_ex",JSON.stringify(hideEx));paintHide();};});}
+  paintHide();
+  var ha=document.getElementById("onHideAdd"); if(ha)ha.onclick=function(){
+    genModal("صنف برقم معين",'<input id="hideSearch" placeholder="ابحث بالاسم أو الباركود"><div id="hideHits"></div><label>يختفي لما يبقى (قطعة)</label><input id="hideQty" inputmode="numeric" value="5">',
+    [{label:"إضافة",cls:"btn-green",cb:function(){var sel=document.querySelector("[data-hide-pick].on");if(!sel){toast("اختار صنف");return false;}
+      hideEx.push({id:sel.getAttribute("data-hide-pick"),name:sel.getAttribute("data-hide-name"),qty:Number(document.getElementById("hideQty").value)||5});
+      localStorage.setItem("pos_hide_ex",JSON.stringify(hideEx));paintHide();return true;}}]);
+    var hs=document.getElementById("hideSearch");
+    hs.addEventListener("input",function(){var q=hs.value.trim();var hits=(S.products||[]).filter(function(p){return p.name.indexOf(q)>=0||String(p.barcode||"").indexOf(q)>=0;}).slice(0,8);
+      document.getElementById("hideHits").innerHTML=hits.map(function(p){return '<button type="button" data-hide-pick="'+esc(p.id)+'" data-hide-name="'+esc(p.name)+'">'+esc(p.name)+'</button>';}).join("");
+      document.querySelectorAll("[data-hide-pick]").forEach(function(b){b.onclick=function(){document.querySelectorAll("[data-hide-pick]").forEach(function(x){x.classList.remove("on");});b.classList.add("on");};});});
+  };
   var saveBtn = document.getElementById("onSave");
   if(saveBtn) saveBtn.onclick = function(){
     var payload = { settings:{
@@ -682,7 +697,7 @@ function wireSettings(host){
       slug: slugOf()
     }};
     requireManager("حفظ إعدادات المتجر — محتاج رقم سر المدير", function(){
-      sbRpc("pos_online_settings_save", { p_token:S.sbToken, p_payload:payload }).then(function(r){
+      sbRpc("pos_online_hide_save",{p_token:S.sbToken,p_hide:Number(document.getElementById("onHideQty").value)||5,p_items:hideEx}).catch(function(){}); sbRpc("pos_online_settings_save", { p_token:S.sbToken, p_payload:payload }).then(function(r){
         D.cfg = r || D.cfg;
         toast("اتحفظت إعدادات المتجر");
         renderOnlinePanel();

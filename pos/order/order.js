@@ -324,7 +324,9 @@
       html += '<div class="empty">السلة فاضية.</div>';
     } else {
       html += S.cart.map(function(l){
-        var p = prodOf(l.id); if(!p) return "";
+        var p = prodOf(l.id); if(!p) return '<div class="notice">تمت إزالة صنف من السلة لوصوله للحد الأدنى للطلب.</div>';
+        var avail=p.qty_milli!=null?p.qty_milli:null; var over=avail!=null&&l.milli>avail;
+        if(over){l.milli=Math.max(0,avail);saveCart();}
         var gross = Math.round(p.price * l.milli / 1000);
         var pd = promoDisc(p, l.milli, gross);
         return '<div class="crow"><div class="crow-top"><span class="t">' + esc(p.name) + '</span><b>' +
