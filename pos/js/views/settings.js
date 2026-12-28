@@ -28,7 +28,6 @@ function gateEdit(note, cb, onCancel){
 }
 
 var SETTINGS_SECTIONS = [
-  { id:"design",   label:"التصميم" },
   { id:"store",    label:"المحل والفاتورة" },
   { id:"pay",      label:"طرق الدفع" },
   { id:"machines", label:"الماكينات والميزان" },
@@ -89,26 +88,6 @@ function ensureSettingsLayout(){
   nav.querySelectorAll(".settings-nav-btn").forEach(function(b){
     b.addEventListener("click", function(){ showSettingsSection(b.getAttribute("data-setsec")); });
   });
-  var dcard = document.createElement("div");
-  dcard.className = "card"; dcard.id = "designPickerCard";
-  dcard.innerHTML = '<h3 style="margin-top:0">تصميم الشاشة</h3>'
-    + '<p class="hint-line">التصميم الأول هو الافتراضي، وتقدر تبدّل للتاني في أي وقت — التبديل بيتحفظ على الجهاز ده بس ومش بيأثر على البيانات.</p>'
-    + '<div class="design-picker" role="radiogroup" aria-label="اختيار التصميم">'
-    + [["1","التصميم الأول","الشكل الأصلي — الافتراضي"],["2","التصميم التاني","لوحة منتجات غامقة وفاتورة فاتحة"]].map(function(o){
-        return '<button type="button" class="design-opt" data-design="'+o[0]+'" role="radio"><b>'+o[1]+'</b><small>'+o[2]+'</small></button>';
-      }).join("")
-    + '</div>';
-  settingsHost("design").appendChild(dcard);
-  function paintDesignPicker(){
-    dcard.querySelectorAll(".design-opt").forEach(function(b){
-      var on = b.getAttribute("data-design") === posDesign();
-      b.classList.toggle("active", on); b.setAttribute("aria-checked", on ? "true" : "false");
-    });
-  }
-  dcard.querySelectorAll(".design-opt").forEach(function(b){
-    b.addEventListener("click", function(){ setPosDesign(b.getAttribute("data-design")); paintDesignPicker(); toast("اتبدل التصميم"); });
-  });
-  paintDesignPicker();
   var ncard=document.createElement("div"); ncard.className="card"; ncard.id="numberingCard";
   ncard.innerHTML='<h3 style="margin-top:0">الترقيم</h3><p class="hint-line">بادئة كل نوع ترقيم للمحل ده، والتسلسل واحد على السيرفر لكل الأجهزة. الشكل: البادئة-التاريخ-الرقم.</p>'
     +[["sale","فواتير المبيعات","INV"],["purchase","فواتير المشتريات","PUR"],["return","المرتجعات","RET"],["shift","الورديات","JZ"],["stock","حركات المخزون","SM"],["delivery","أوردرات الدليفري","DLV"]].map(function(o){
