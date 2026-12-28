@@ -1994,3 +1994,5 @@ body.nav-pinned #navToggle{display:none!important}
  .topbar h2{font-size:16px}
 }
 .cthumb{display:none!important}
+.cart-line{padding:6px 8px!important;min-height:0!important}
+.qty-ctrl button{min-width:32px!important;min-height:32px!important}
