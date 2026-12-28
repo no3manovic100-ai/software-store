@@ -1994,3 +1994,9 @@ body.view-pos-active .main>.topbar{margin:0 0 0}
 body.nav-pinned #navToggle{display:none!important}
 
 .price-label svg{height:2.6em!important}
+@media (max-width:760px){
+ .topbar{gap:6px}
+ .topbar .chip{font-size:11px;padding:4px 8px}
+ .search-row label{display:none}
+ .hint-line,.shortcuts-hint{display:none}
+}
