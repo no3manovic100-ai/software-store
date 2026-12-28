@@ -2016,3 +2016,10 @@ body.nav-pinned #navToggle{display:none!important}
  #searchWrap input{width:100%}
  .search-row .pos-icon-btn{flex:1}
 }
+@media (max-width:760px){
+ body{font-size:14px}
+ .btn,button,.chip,.nav-btn,.cart-tab{min-height:38px}
+ .pos-icon-btn{width:44px;height:44px}
+ .card{padding:10px}
+ .topbar h2{font-size:16px}
+}
