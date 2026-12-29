@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="'Cairo','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif">
+<rect width="1280" height="800" fill="#F3F4F6"/>
+<defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#991B1B"/></linearGradient></defs>
+<rect x="1044" y="0" width="236" height="800" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="1206" y="18" width="46" height="46" rx="12" fill="#991B1B" stroke="none" stroke-width="1"/><text x="1229" y="50" font-size="24" font-weight="900" fill="#fff" text-anchor="middle">ج</text>
+<text x="1196" y="40" font-size="18" font-weight="900" fill="#18181B" text-anchor="end">كاشير المطاعم</text><text x="1196" y="60" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">من منصة جاهز</text>
+<line x1="1044" y1="82" x2="1280" y2="82" stroke="#E4E6EB"/>
+<text x="1246" y="125" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">لوحة التحكم</text>
+<text x="1246" y="173" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الكاشير</text>
+<text x="1246" y="221" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطاولات</text>
+<text x="1246" y="269" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">خريطة الصالة</text>
+<text x="1246" y="317" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطلبات المفتوحة</text>
+<text x="1246" y="365" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">طلبات أونلاين</text>
+<circle cx="1082" cy="358" r="12" fill="#EA580C"/><text x="1082" y="363" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">3</text>
+<text x="1246" y="413" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المطبخ KDS</text>
+<text x="1246" y="461" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المنيو</text>
+<text x="1246" y="509" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المخزون</text>
+<text x="1246" y="557" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">العملاء</text>
+<text x="1246" y="605" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الدليفري</text>
+<text x="1246" y="653" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الورديات والخزنة</text>
+<rect x="1058" y="672" width="208" height="44" rx="12" fill="#FEE2E2" stroke="none" stroke-width="1"/>
+<rect x="1260" y="680" width="5" height="28" rx="2.5" fill="#991B1B" stroke="none" stroke-width="1"/>
+<text x="1246" y="701" font-size="16" font-weight="800" fill="#7F1D1D" text-anchor="end">التقارير</text>
+<text x="1246" y="749" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الإعدادات</text>
+<rect x="1058" y="736" width="208" height="48" rx="12" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+<text x="1246" y="758" font-size="14" font-weight="800" fill="#C2410C" text-anchor="end">الوردية مفتوحة</text><text x="1246" y="776" font-size="11.5" font-weight="600" fill="#52525B" text-anchor="end">أحمد الكاشير · الفرع الرئيسي</text>
+<rect x="0" y="0" width="1044" height="64" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="1020" y="40" font-size="21" font-weight="900" fill="#18181B" text-anchor="end">التقارير</text>
+<text x="1020" y="58" font-size="12" font-weight="600" fill="#52525B" text-anchor="end">مبيعات وأرباح وقنوات بيع — يوم بيوم</text>
+<rect x="24" y="12" width="190" height="40" rx="12" fill="#F9FAFB" stroke="#E4E6EB" stroke-width="1"/><text x="198" y="38" font-size="14" font-weight="600" fill="#52525B" text-anchor="end">بحث سريع…</text>
+<rect x="172.8" y="20" width="67.19999999999999" height="28" rx="14" fill="#DCFCE7" stroke="none" stroke-width="1"/><text x="206.4" y="40" font-size="13" font-weight="800" fill="#15803D" text-anchor="middle">متصل ✓</text>
+<rect x="774" y="84" width="246" height="116" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="992" y="100" width="6" height="84" rx="3" fill="#15803D" stroke="none" stroke-width="1"/>
+<text x="980" y="120" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">مبيعات اليوم</text><text x="980" y="156" font-size="25" font-weight="900" fill="#18181B" text-anchor="end">18,450 ج.م</text><text x="980" y="182" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">+12% عن امبارح</text>
+<rect x="522" y="84" width="246" height="116" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="740" y="100" width="6" height="84" rx="3" fill="#1D4ED8" stroke="none" stroke-width="1"/>
+<text x="728" y="120" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">عدد الطلبات</text><text x="728" y="156" font-size="25" font-weight="900" fill="#18181B" text-anchor="end">164</text><text x="728" y="182" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">متوسط الفاتورة 112 ج.م</text>
+<rect x="270" y="84" width="246" height="116" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="488" y="100" width="6" height="84" rx="3" fill="#EA580C" stroke="none" stroke-width="1"/>
+<text x="476" y="120" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">صافي الربح التقديري</text><text x="476" y="156" font-size="25" font-weight="900" fill="#18181B" text-anchor="end">5,230 ج.م</text><text x="476" y="182" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">هامش 28%</text>
+<rect x="18" y="84" width="246" height="116" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="236" y="100" width="6" height="84" rx="3" fill="#991B1B" stroke="none" stroke-width="1"/>
+<text x="224" y="120" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">أعلى ساعة مبيعًا</text><text x="224" y="156" font-size="25" font-weight="900" fill="#18181B" text-anchor="end">8 – 9 مساءً</text><text x="224" y="182" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">31 طلب</text>
+<rect x="420" y="224" width="600" height="330" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="262" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">مبيعات آخر 7 أيام</text><rect x="624.6" y="242" width="75.39999999999999" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="662.3" y="262" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">بالجنيه</text>
+<rect x="916" y="324" width="48" height="146" rx="8" fill="url(#g)"/>
+<text x="940" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">السبت</text>
+<text x="940" y="312" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">14k</text>
+<rect x="842" y="349" width="48" height="121" rx="8" fill="url(#g)"/>
+<text x="866" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الأحد</text>
+<text x="866" y="337" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">11k</text>
+<rect x="768" y="363" width="48" height="107" rx="8" fill="url(#g)"/>
+<text x="792" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الاتنين</text>
+<text x="792" y="351" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">10k</text>
+<rect x="694" y="346" width="48" height="124" rx="8" fill="url(#g)"/>
+<text x="718" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الثلاثاء</text>
+<text x="718" y="334" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">12k</text>
+<rect x="620" y="327" width="48" height="143" rx="8" fill="url(#g)"/>
+<text x="644" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الأربعاء</text>
+<text x="644" y="315" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">13k</text>
+<rect x="546" y="289" width="48" height="181" rx="8" fill="url(#g)"/>
+<text x="570" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الخميس</text>
+<text x="570" y="277" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">17k</text>
+<rect x="472" y="280" width="48" height="190" rx="8" fill="url(#g)"/>
+<text x="496" y="494" font-size="12.5" font-weight="700" fill="#52525B" text-anchor="middle">الجمعة</text>
+<text x="496" y="268" font-size="12" font-weight="800" fill="#7F1D1D" text-anchor="middle">18k</text>
+<rect x="24" y="224" width="372" height="330" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="372" y="262" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">المبيعات حسب القناة</text>
+<text x="372" y="306" font-size="15" font-weight="700" fill="#18181B" text-anchor="end">الصالة</text><text x="48" y="306" font-size="15" font-weight="900" fill="#991B1B" text-anchor="start">62%</text>
+<rect x="48" y="318" width="324" height="16" rx="8" fill="#F1F2F5" stroke="none" stroke-width="1"/>
+<rect x="172" y="318" width="200" height="16" rx="8" fill="#991B1B"/>
+<text x="372" y="378" font-size="15" font-weight="700" fill="#18181B" text-anchor="end">أونلاين ودليفري</text><text x="48" y="378" font-size="15" font-weight="900" fill="#EA580C" text-anchor="start">26%</text>
+<rect x="48" y="390" width="324" height="16" rx="8" fill="#F1F2F5" stroke="none" stroke-width="1"/>
+<rect x="288" y="390" width="84" height="16" rx="8" fill="#EA580C"/>
+<text x="372" y="450" font-size="15" font-weight="700" fill="#18181B" text-anchor="end">تيك أواي</text><text x="48" y="450" font-size="15" font-weight="900" fill="#D97706" text-anchor="start">12%</text>
+<rect x="48" y="462" width="324" height="16" rx="8" fill="#F1F2F5" stroke="none" stroke-width="1"/>
+<rect x="334" y="462" width="38" height="16" rx="8" fill="#D97706"/>
+<text x="372" y="528" font-size="13.5" font-weight="700" fill="#52525B" text-anchor="end">طرق الدفع: كاش 58% · بطاقة 27% · انستاباي 15%</text>
+<rect x="24" y="578" width="996" height="198" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="616" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">الأصناف الأكثر مبيعًا النهاردة</text>
+<circle cx="972" cy="646" r="14" fill="#FEE2E2"/><text x="972" y="652" font-size="13" font-weight="900" fill="#7F1D1D" text-anchor="middle">1</text>
+<text x="946" y="652" font-size="15" font-weight="800" fill="#18181B" text-anchor="end">برجر سفرة كلاسيك</text><text x="560" y="652" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">86 طلب</text><text x="48" y="652" font-size="15" font-weight="800" fill="#18181B" text-anchor="start">10,320 ج.م</text>
+<circle cx="972" cy="672" r="14" fill="#FEE2E2"/><text x="972" y="678" font-size="13" font-weight="900" fill="#7F1D1D" text-anchor="middle">2</text>
+<text x="946" y="678" font-size="15" font-weight="800" fill="#18181B" text-anchor="end">بيتزا مارجريتا</text><text x="560" y="678" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">54 طلب</text><text x="48" y="678" font-size="15" font-weight="800" fill="#18181B" text-anchor="start">9,720 ج.م</text>
+<circle cx="972" cy="698" r="14" fill="#FEE2E2"/><text x="972" y="704" font-size="13" font-weight="900" fill="#7F1D1D" text-anchor="middle">3</text>
+<text x="946" y="704" font-size="15" font-weight="800" fill="#18181B" text-anchor="end">بطاطس محمرة</text><text x="560" y="704" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">112 طلب</text><text x="48" y="704" font-size="15" font-weight="800" fill="#18181B" text-anchor="start">5,040 ج.م</text>
+<circle cx="972" cy="724" r="14" fill="#F1F2F5"/><text x="972" y="730" font-size="13" font-weight="900" fill="#52525B" text-anchor="middle">4</text>
+<text x="946" y="730" font-size="15" font-weight="800" fill="#18181B" text-anchor="end">فراخ مشوية نصف</text><text x="560" y="730" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">41 طلب</text><text x="48" y="730" font-size="15" font-weight="800" fill="#18181B" text-anchor="start">7,790 ج.م</text>
+<circle cx="972" cy="750" r="14" fill="#F1F2F5"/><text x="972" y="756" font-size="13" font-weight="900" fill="#52525B" text-anchor="middle">5</text>
+<text x="946" y="756" font-size="15" font-weight="800" fill="#18181B" text-anchor="end">برتقال طبيعي</text><text x="560" y="756" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">97 طلب</text><text x="48" y="756" font-size="15" font-weight="800" fill="#18181B" text-anchor="start">3,395 ج.م</text>
+</svg>

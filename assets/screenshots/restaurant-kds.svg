@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="'Cairo','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif">
+<rect width="1280" height="800" fill="#F3F4F6"/>
+<rect x="1044" y="0" width="236" height="800" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="1206" y="18" width="46" height="46" rx="12" fill="#991B1B" stroke="none" stroke-width="1"/><text x="1229" y="50" font-size="24" font-weight="900" fill="#fff" text-anchor="middle">ج</text>
+<text x="1196" y="40" font-size="18" font-weight="900" fill="#18181B" text-anchor="end">كاشير المطاعم</text><text x="1196" y="60" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">من منصة جاهز</text>
+<line x1="1044" y1="82" x2="1280" y2="82" stroke="#E4E6EB"/>
+<text x="1246" y="125" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">لوحة التحكم</text>
+<text x="1246" y="173" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الكاشير</text>
+<text x="1246" y="221" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطاولات</text>
+<text x="1246" y="269" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">خريطة الصالة</text>
+<text x="1246" y="317" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطلبات المفتوحة</text>
+<text x="1246" y="365" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">طلبات أونلاين</text>
+<circle cx="1082" cy="358" r="12" fill="#EA580C"/><text x="1082" y="363" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">3</text>
+<rect x="1058" y="384" width="208" height="44" rx="12" fill="#FEE2E2" stroke="none" stroke-width="1"/>
+<rect x="1260" y="392" width="5" height="28" rx="2.5" fill="#991B1B" stroke="none" stroke-width="1"/>
+<text x="1246" y="413" font-size="16" font-weight="800" fill="#7F1D1D" text-anchor="end">المطبخ KDS</text>
+<text x="1246" y="461" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المنيو</text>
+<text x="1246" y="509" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المخزون</text>
+<text x="1246" y="557" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">العملاء</text>
+<text x="1246" y="605" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الدليفري</text>
+<text x="1246" y="653" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الورديات والخزنة</text>
+<text x="1246" y="701" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">التقارير</text>
+<text x="1246" y="749" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الإعدادات</text>
+<rect x="1058" y="736" width="208" height="48" rx="12" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+<text x="1246" y="758" font-size="14" font-weight="800" fill="#C2410C" text-anchor="end">الوردية مفتوحة</text><text x="1246" y="776" font-size="11.5" font-weight="600" fill="#52525B" text-anchor="end">أحمد الكاشير · الفرع الرئيسي</text>
+<rect x="0" y="0" width="1044" height="64" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="1020" y="40" font-size="21" font-weight="900" fill="#18181B" text-anchor="end">المطبخ KDS</text>
+<text x="1020" y="58" font-size="12" font-weight="600" fill="#52525B" text-anchor="end">أقسام تحضير ومؤقتات لكل طلب — اللي يتأخر بيتلون</text>
+<rect x="24" y="12" width="190" height="40" rx="12" fill="#F9FAFB" stroke="#E4E6EB" stroke-width="1"/><text x="198" y="38" font-size="14" font-weight="600" fill="#52525B" text-anchor="end">بحث سريع…</text>
+<rect x="172.8" y="20" width="67.19999999999999" height="28" rx="14" fill="#DCFCE7" stroke="none" stroke-width="1"/><text x="206.4" y="40" font-size="13" font-weight="800" fill="#15803D" text-anchor="middle">متصل ✓</text>
+<rect x="950" y="84" width="70" height="44" rx="22" fill="#991B1B" stroke="#991B1B" stroke-width="1"/>
+<text x="985.0" y="112" font-size="15" font-weight="800" fill="#fff" text-anchor="middle">الكل</text>
+<rect x="860" y="84" width="80" height="44" rx="22" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="900.0" y="112" font-size="15" font-weight="800" fill="#52525B" text-anchor="middle">الفرن</text>
+<rect x="740" y="84" width="110" height="44" rx="22" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="795.0" y="112" font-size="15" font-weight="800" fill="#52525B" text-anchor="middle">المشويات</text>
+<rect x="650" y="84" width="80" height="44" rx="22" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="690.0" y="112" font-size="15" font-weight="800" fill="#52525B" text-anchor="middle">القلي</text>
+<rect x="550" y="84" width="90" height="44" rx="22" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="595.0" y="112" font-size="15" font-weight="800" fill="#52525B" text-anchor="middle">البارد</text>
+<rect x="101.60000000000002" y="92" width="198.39999999999998" height="28" rx="14" fill="#FFEDD5" stroke="none" stroke-width="1"/><text x="200.8" y="112" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">متوسط التحضير 14 دقيقة</text>
+<rect x="696" y="146" width="324" height="630" rx="14" fill="#FAFAFB" stroke="#E4E6EB" stroke-width="1"/>
+<circle cx="992" cy="176" r="8" fill="#1D4ED8"/>
+<text x="976" y="183" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">جديد</text><rect x="759.8" y="163" width="26.2" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="772.9" y="183" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">2</text>
+<rect x="710" y="206" width="296" height="186" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="990" y="240" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1046</text>
+<rect x="757.0" y="220" width="59.0" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="786.5" y="240" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">02:10</text>
+<text x="990" y="266" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">طاولة 3</text>
+<text x="990" y="298" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  بيتزا سي فود ×1</text><rect x="747.0" y="278" width="59.0" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="776.5" y="298" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">الفرن</text>
+<text x="990" y="332" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  سلطة سيزر ×2</text><rect x="738.8" y="312" width="67.19999999999999" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="772.4" y="332" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">البارد</text>
+<rect x="726" y="334" width="264" height="44" rx="12" fill="#1D4ED8" stroke="none" stroke-width="1"/><text x="858.0" y="362.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">ابدأ التحضير</text>
+<rect x="710" y="408" width="296" height="186" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="990" y="442" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1047</text>
+<rect x="757.0" y="422" width="59.0" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="786.5" y="442" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">00:45</text>
+<text x="990" y="468" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">أونلاين — دليفري</text>
+<text x="990" y="500" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  برجر دبل تشيز ×2</text><rect x="722.4" y="480" width="83.6" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="764.2" y="500" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">المشويات</text>
+<text x="990" y="534" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  بطاطس محمرة ×2</text><rect x="747.0" y="514" width="59.0" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="776.5" y="534" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">القلي</text>
+<rect x="726" y="536" width="264" height="44" rx="12" fill="#1D4ED8" stroke="none" stroke-width="1"/><text x="858.0" y="564.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">ابدأ التحضير</text>
+<rect x="364" y="146" width="324" height="630" rx="14" fill="#FAFAFB" stroke="#E4E6EB" stroke-width="1"/>
+<circle cx="660" cy="176" r="8" fill="#D97706"/>
+<text x="644" y="183" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">بيتحضر</text><rect x="427.8" y="163" width="26.2" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="440.9" y="183" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">2</text>
+<rect x="378" y="206" width="296" height="220" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="658" y="240" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1042</text>
+<rect x="425.0" y="220" width="59.0" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="454.5" y="240" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">12:30</text>
+<text x="658" y="266" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">طاولة 5</text>
+<text x="658" y="298" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  برجر سفرة كلاسيك ×2</text><rect x="390.4" y="278" width="83.6" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="432.2" y="298" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">المشويات</text>
+<text x="658" y="332" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  بيتزا مارجريتا ×1</text><rect x="415.0" y="312" width="59.0" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="444.5" y="332" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">الفرن</text>
+<text x="658" y="366" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  بطاطس محمرة ×2</text><rect x="415.0" y="346" width="59.0" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="444.5" y="366" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">القلي</text>
+<rect x="394" y="368" width="264" height="44" rx="12" fill="#D97706" stroke="none" stroke-width="1"/><text x="526.0" y="396.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">خلص — جاهز</text>
+<rect x="378" y="442" width="296" height="186" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="658" y="476" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1043</text>
+<rect x="425.0" y="456" width="59.0" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="454.5" y="476" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">08:15</text>
+<text x="658" y="502" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">تيك أواي</text>
+<text x="658" y="534" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  كفتة مشوية ×1</text><rect x="390.4" y="514" width="83.6" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="432.2" y="534" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">المشويات</text>
+<text x="658" y="568" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  فراخ مشوية نصف ×1</text><rect x="390.4" y="548" width="83.6" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="432.2" y="568" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">المشويات</text>
+<rect x="394" y="570" width="264" height="44" rx="12" fill="#D97706" stroke="none" stroke-width="1"/><text x="526.0" y="598.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">خلص — جاهز</text>
+<rect x="32" y="146" width="324" height="630" rx="14" fill="#FAFAFB" stroke="#E4E6EB" stroke-width="1"/>
+<circle cx="328" cy="176" r="8" fill="#15803D"/>
+<text x="312" y="183" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">جاهز للتقديم</text><rect x="95.8" y="163" width="26.2" height="28" rx="14" fill="#F1F2F5" stroke="none" stroke-width="1"/><text x="108.9" y="183" font-size="13" font-weight="800" fill="#52525B" text-anchor="middle">2</text>
+<rect x="46" y="206" width="296" height="186" rx="12" fill="#fff" stroke="#991B1B" stroke-width="2"/>
+<text x="326" y="240" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1039</text>
+<rect x="93.0" y="220" width="59.0" height="28" rx="14" fill="#FEE2E2" stroke="none" stroke-width="1"/><text x="122.5" y="240" font-size="13" font-weight="800" fill="#991B1B" text-anchor="middle">18:02</text>
+<text x="326" y="266" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">طاولة 8</text>
+<text x="326" y="298" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  فراخ مشوية نصف ×2</text><rect x="58.400000000000006" y="278" width="83.6" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="100.2" y="298" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">المشويات</text>
+<text x="326" y="332" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  أم علي ×2</text><rect x="74.80000000000001" y="312" width="67.19999999999999" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="108.4" y="332" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">البارد</text>
+<rect x="62" y="334" width="264" height="44" rx="12" fill="#15803D" stroke="none" stroke-width="1"/><text x="194.0" y="362.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">تم التقديم ✓</text>
+<rect x="46" y="408" width="296" height="152" rx="12" fill="#fff" stroke="#991B1B" stroke-width="2"/>
+<text x="326" y="442" font-size="16" font-weight="900" fill="#18181B" text-anchor="end">طلب #1040</text>
+<rect x="93.0" y="422" width="59.0" height="28" rx="14" fill="#FEE2E2" stroke="none" stroke-width="1"/><text x="122.5" y="442" font-size="13" font-weight="800" fill="#991B1B" text-anchor="middle">15:40</text>
+<text x="326" y="468" font-size="13" font-weight="700" fill="#52525B" text-anchor="end">أونلاين — استلام</text>
+<text x="326" y="500" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">☐  بيتزا مارجريتا ×2</text><rect x="83.0" y="480" width="59.0" height="28" rx="14" fill="#FFF7ED" stroke="none" stroke-width="1"/><text x="112.5" y="500" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">الفرن</text>
+<rect x="62" y="502" width="264" height="44" rx="12" fill="#15803D" stroke="none" stroke-width="1"/><text x="194.0" y="530.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">تم التقديم ✓</text>
+</svg>

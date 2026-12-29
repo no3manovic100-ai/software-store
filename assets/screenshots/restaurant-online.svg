@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="'Cairo','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif">
+<rect width="1280" height="800" fill="#F3F4F6"/>
+<rect x="1044" y="0" width="236" height="800" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="1206" y="18" width="46" height="46" rx="12" fill="#991B1B" stroke="none" stroke-width="1"/><text x="1229" y="50" font-size="24" font-weight="900" fill="#fff" text-anchor="middle">ج</text>
+<text x="1196" y="40" font-size="18" font-weight="900" fill="#18181B" text-anchor="end">كاشير المطاعم</text><text x="1196" y="60" font-size="12.5" font-weight="600" fill="#52525B" text-anchor="end">من منصة جاهز</text>
+<line x1="1044" y1="82" x2="1280" y2="82" stroke="#E4E6EB"/>
+<text x="1246" y="125" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">لوحة التحكم</text>
+<text x="1246" y="173" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الكاشير</text>
+<text x="1246" y="221" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطاولات</text>
+<text x="1246" y="269" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">خريطة الصالة</text>
+<text x="1246" y="317" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الطلبات المفتوحة</text>
+<rect x="1058" y="336" width="208" height="44" rx="12" fill="#FEE2E2" stroke="none" stroke-width="1"/>
+<rect x="1260" y="344" width="5" height="28" rx="2.5" fill="#991B1B" stroke="none" stroke-width="1"/>
+<text x="1246" y="365" font-size="16" font-weight="800" fill="#7F1D1D" text-anchor="end">طلبات أونلاين</text>
+<circle cx="1082" cy="358" r="12" fill="#EA580C"/><text x="1082" y="363" font-size="12" font-weight="900" fill="#fff" text-anchor="middle">3</text>
+<text x="1246" y="413" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المطبخ KDS</text>
+<text x="1246" y="461" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المنيو</text>
+<text x="1246" y="509" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">المخزون</text>
+<text x="1246" y="557" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">العملاء</text>
+<text x="1246" y="605" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الدليفري</text>
+<text x="1246" y="653" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الورديات والخزنة</text>
+<text x="1246" y="701" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">التقارير</text>
+<text x="1246" y="749" font-size="16" font-weight="700" fill="#52525B" text-anchor="end">الإعدادات</text>
+<rect x="1058" y="736" width="208" height="48" rx="12" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+<text x="1246" y="758" font-size="14" font-weight="800" fill="#C2410C" text-anchor="end">الوردية مفتوحة</text><text x="1246" y="776" font-size="11.5" font-weight="600" fill="#52525B" text-anchor="end">أحمد الكاشير · الفرع الرئيسي</text>
+<rect x="0" y="0" width="1044" height="64" rx="0" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="1020" y="40" font-size="21" font-weight="900" fill="#18181B" text-anchor="end">طلبات أونلاين</text>
+<text x="1020" y="58" font-size="12" font-weight="600" fill="#52525B" text-anchor="end">طلبات صفحة العميل — قبول وتتبع وتوصيل من مكان واحد</text>
+<rect x="24" y="12" width="190" height="40" rx="12" fill="#F9FAFB" stroke="#E4E6EB" stroke-width="1"/><text x="198" y="38" font-size="14" font-weight="600" fill="#52525B" text-anchor="end">بحث سريع…</text>
+<rect x="172.8" y="20" width="67.19999999999999" height="28" rx="14" fill="#DCFCE7" stroke="none" stroke-width="1"/><text x="206.4" y="40" font-size="13" font-weight="800" fill="#15803D" text-anchor="middle">متصل ✓</text>
+<rect x="774" y="84" width="246" height="104" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="992" y="100" width="6" height="72" rx="3" fill="#EA580C" stroke="none" stroke-width="1"/>
+<text x="980" y="122" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">طلبات جديدة</text><text x="980" y="162" font-size="27" font-weight="900" fill="#18181B" text-anchor="end">3</text>
+<rect x="522" y="84" width="246" height="104" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="740" y="100" width="6" height="72" rx="3" fill="#D97706" stroke="none" stroke-width="1"/>
+<text x="728" y="122" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">بيتحضر دلوقتي</text><text x="728" y="162" font-size="27" font-weight="900" fill="#18181B" text-anchor="end">5</text>
+<rect x="270" y="84" width="246" height="104" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="488" y="100" width="6" height="72" rx="3" fill="#1D4ED8" stroke="none" stroke-width="1"/>
+<text x="476" y="122" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">في الطريق</text><text x="476" y="162" font-size="27" font-weight="900" fill="#18181B" text-anchor="end">4</text>
+<rect x="18" y="84" width="246" height="104" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<rect x="236" y="100" width="6" height="72" rx="3" fill="#15803D" stroke="none" stroke-width="1"/>
+<text x="224" y="122" font-size="14" font-weight="700" fill="#52525B" text-anchor="end">مبيعات أونلاين اليوم</text><text x="224" y="162" font-size="27" font-weight="900" fill="#18181B" text-anchor="end">4,860 ج.م</text>
+<rect x="24" y="212" width="996" height="128" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="252" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">طلب #1047 — أحمد محمود</text>
+<rect x="459.0" y="232" width="141.0" height="28" rx="14" fill="#FEF3C7" stroke="none" stroke-width="1"/><text x="529.5" y="252" font-size="13" font-weight="800" fill="#D97706" text-anchor="middle">بانتظار التأكيد</text>
+<text x="996" y="280" font-size="13.5" font-weight="600" fill="#52525B" text-anchor="end">التجمع الخامس · من 5 دقائق · كاش عند الاستلام</text>
+<text x="996" y="310" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">برجر دبل تشيز ×2 · بطاطس محمرة ×2 · ليمون بالنعناع</text>
+<text x="48" y="264" font-size="21" font-weight="900" fill="#991B1B" text-anchor="start">485 ج.م</text>
+<rect x="48" y="280" width="120" height="44" rx="12" fill="#15803D" stroke="none" stroke-width="1"/><text x="108.0" y="308.0" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">قبول الطلب</text><rect x="180" y="280" width="100" height="44" rx="12" fill="#fff" stroke="#FEE2E2" stroke-width="1"/><text x="230.0" y="308.0" font-size="16" font-weight="800" fill="#991B1B" text-anchor="middle">رفض</text>
+<rect x="24" y="356" width="996" height="128" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="396" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">طلب #1045 — سارة علي</text>
+<rect x="532.8" y="376" width="67.19999999999999" height="28" rx="14" fill="#FFEDD5" stroke="none" stroke-width="1"/><text x="566.4" y="396" font-size="13" font-weight="800" fill="#C2410C" text-anchor="middle">بيتحضر</text>
+<text x="996" y="424" font-size="13.5" font-weight="600" fill="#52525B" text-anchor="end">الرحاب · من 18 دقيقة · انستاباي — مدفوع</text>
+<text x="996" y="454" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">بيتزا سي فود ×1 · سلطة سيزر ×1 · أم علي ×2</text>
+<text x="48" y="408" font-size="21" font-weight="900" fill="#991B1B" text-anchor="start">560 ج.م</text>
+<rect x="48" y="424" width="160" height="44" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/><text x="128.0" y="452.0" font-size="16" font-weight="800" fill="#18181B" text-anchor="middle">تتبع الطلب</text>
+<rect x="24" y="500" width="996" height="128" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="540" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">طلب #1041 — كريم سامي</text>
+<rect x="508.2" y="520" width="91.8" height="28" rx="14" fill="#DBEAFE" stroke="none" stroke-width="1"/><text x="554.1" y="540" font-size="13" font-weight="800" fill="#1D4ED8" text-anchor="middle">في الطريق</text>
+<text x="996" y="568" font-size="13.5" font-weight="600" fill="#52525B" text-anchor="end">مدينة نصر · من 32 دقيقة · كاش عند الاستلام</text>
+<text x="996" y="598" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">كفتة مشوية ×2 · فراخ مشوية نصف ×1 · برتقال طبيعي ×2</text>
+<text x="48" y="552" font-size="21" font-weight="900" fill="#991B1B" text-anchor="start">720 ج.م</text>
+<rect x="48" y="568" width="160" height="44" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/><text x="128.0" y="596.0" font-size="16" font-weight="800" fill="#18181B" text-anchor="middle">تتبع الطلب</text>
+<rect x="24" y="644" width="996" height="128" rx="14" fill="#fff" stroke="#E4E6EB" stroke-width="1"/>
+<text x="996" y="684" font-size="17" font-weight="900" fill="#18181B" text-anchor="end">طلب #1038 — منى خالد</text>
+<rect x="475.4" y="664" width="124.6" height="28" rx="14" fill="#DCFCE7" stroke="none" stroke-width="1"/><text x="537.7" y="684" font-size="13" font-weight="800" fill="#15803D" text-anchor="middle">جاهز للاستلام</text>
+<text x="996" y="712" font-size="13.5" font-weight="600" fill="#52525B" text-anchor="end">استلام من الفرع · من 47 دقيقة · بطاقة — مدفوع</text>
+<text x="996" y="742" font-size="14.5" font-weight="700" fill="#18181B" text-anchor="end">بيتزا مارجريتا ×2 · تشيز كيك ×1</text>
+<text x="48" y="696" font-size="21" font-weight="900" fill="#991B1B" text-anchor="start">435 ج.م</text>
+<rect x="48" y="712" width="160" height="44" rx="12" fill="#fff" stroke="#E4E6EB" stroke-width="1"/><text x="128.0" y="740.0" font-size="16" font-weight="800" fill="#18181B" text-anchor="middle">تتبع الطلب</text>
+</svg>
