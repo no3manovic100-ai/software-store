@@ -63,6 +63,28 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .opt .pr{color:var(--red);font-weight:900;font-size:13.5px}
 .opt.on{border-color:var(--red);background:#FEF2F2;box-shadow:inset 0 0 0 1px var(--red)}
 .line .sub{color:var(--muted);font-size:13px;font-weight:600;line-height:1.7}
+.item{position:relative}
+.item h3{padding-inline-end:36px}
+.fav-btn{position:absolute;top:8px;inset-inline-end:8px;width:44px;height:44px;border:none;background:none;font-size:23px;cursor:pointer;color:#D4D4D8;line-height:1}
+.fav-btn.on{color:#DC2626}
+.sec-title{font-size:19px;font-weight:900;margin:18px 0 10px}
+.offer-banner{background:linear-gradient(135deg,#EA580C,#C2410C);color:#fff;border-radius:16px;padding:15px 17px;margin-bottom:11px;box-shadow:0 4px 14px rgba(194,65,12,.25)}
+.offer-banner b{font-size:17px}
+.offer-banner p{opacity:.92;font-weight:600;font-size:13.5px;line-height:1.7}
+.combo-card{border:1.5px solid #FDBA74;background:#FFFBEB}
+.box{border:1.5px dashed #FDBA74;background:#FFFBEB;border-radius:14px;padding:14px;margin-top:14px}
+.box.red{border-color:#FCA5A5;background:#FEF2F2}
+.box p{font-weight:700;color:var(--muted);line-height:1.8;font-size:14px;margin:5px 0}
+.row-flex{display:flex;gap:8px;align-items:stretch;margin-top:9px}
+.row-flex input{flex:1;min-width:0}
+.mini-btn{min-height:52px;padding:9px 17px;border:none;border-radius:12px;background:var(--orange);color:#fff;font-weight:800;font-family:inherit;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.mini-btn.ghost{background:#F1F2F5;color:var(--ink)}
+.mini-btn:disabled{opacity:.45}
+.msg-ok{color:var(--green);font-weight:800}
+.msg-err{color:var(--red);font-weight:800}
+.stars{display:flex;justify-content:center;gap:4px;margin:8px 0}
+.stars button{width:52px;height:52px;border:none;background:none;font-size:36px;cursor:pointer;color:#D4D4D8;line-height:1;padding:0}
+.stars button.on{color:#F59E0B}
 @media(max-width:640px){.wrap{padding:12px}.items{gap:9px}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
 </style>
 </head>
@@ -79,6 +101,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
     <button id="tab-track">📦 تتبع طلبي</button>
   </div>
   <div id="view-menu">
+    <div id="offers-box"></div>
+    <div id="fav-box"></div>
+    <div id="combos-box"></div>
     <div class="cats" id="cats"></div>
     <div class="items" id="items"></div>
   </div>
@@ -103,7 +128,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 <div id="sheet-root"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/config.js?v=2026-12-29.10"></script>
+<script src="../js/config.js?v=2026-12-29.11"></script>
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
@@ -174,6 +199,16 @@ DEMO.itemModifierGroups=[
   {item_id:_I(6),group_id:_sid(401)},{item_id:_I(6),group_id:_sid(402)},
   {item_id:_I(3),group_id:_sid(401)},{item_id:_I(4),group_id:_sid(401)},
   {item_id:_I(8),group_id:_sid(403)},{item_id:_I(1),group_id:_sid(402)}];
+DEMO.coupons=[
+  {id:_sid(1001),tenant_id:DEMO.tenant.id,code:'WELCOME10',discount_type:'percent',value:10,min_order:200,is_active:true,max_uses:100,used_count:1},
+  {id:_sid(1002),tenant_id:DEMO.tenant.id,code:'SAVE50',discount_type:'fixed',value:50,min_order:400,is_active:true,max_uses:0,used_count:0},
+  {id:_sid(1003),tenant_id:DEMO.tenant.id,code:'FREEDEL',discount_type:'free_delivery',value:0,min_order:300,is_active:true,max_uses:50,used_count:0}];
+DEMO.customers=[
+  {id:_sid(801),tenant_id:DEMO.tenant.id,name:'أحمد محمود',phone:'01098765432',loyalty_points:340},
+  {id:_sid(802),tenant_id:DEMO.tenant.id,name:'سارة علي',phone:'01155556666',loyalty_points:120},
+  {id:_sid(803),tenant_id:DEMO.tenant.id,name:'شركة النور',phone:'01277778888',loyalty_points:980},
+  {id:_sid(804),tenant_id:DEMO.tenant.id,name:'منى حسن',phone:'01533334444',loyalty_points:45}];
+DEMO.offers=[]; DEMO.offerItems=[]; DEMO.combos=[]; DEMO.comboItems=[]; DEMO.couponRedemptions=[];
 let DATA = null, MODE='demo', cart=[], activeCat='all';
 const TABLE_LABEL = new URLSearchParams(location.search).get('table') || '';
 let APP_SET = {};
@@ -193,8 +228,10 @@ async function loadData(){
   if(hasKey()){
     try{
       const tolerant=path=>sb(path).catch(()=>[]);
-      const [appSettings,tables] = await Promise.all([
-        tolerant('app_settings?select=*'), tolerant('dining_tables?select=*')]);
+      const [appSettings,tables,offers,offerItems,combos,comboItems] = await Promise.all([
+        tolerant('app_settings?select=*'), tolerant('dining_tables?select=*'),
+        tolerant('offers?select=*'), tolerant('offer_items?select=*'),
+        tolerant('combos?select=*'), tolerant('combo_items?select=*')]);
       (appSettings||[]).forEach(r=>APP_SET[r.key]=r.value);
       const [tenants,branches,categories,items,zones,settings,variants,modGroups,modifiers,itemModGroups] = await Promise.all([
         sb('tenants?select=*&limit=1'), sb('branches?select=*&limit=1'),
@@ -205,7 +242,9 @@ async function loadData(){
       if(tenants.length && items.length){
         DATA={tenant:tenants[0],branch:branches[0]||{},categories:categories,items:items,
           zones:zones,settings:settings[0]||DEMO.settings,variants:variants||[],tables:tables||[],
-          modifierGroups:modGroups||[],modifiers:modifiers||[],itemModifierGroups:itemModGroups||[]};
+          modifierGroups:modGroups||[],modifiers:modifiers||[],itemModifierGroups:itemModGroups||[],
+          offers:offers||[],offerItems:offerItems||[],combos:combos||[],comboItems:comboItems||[],
+          coupons:[],customers:[],couponRedemptions:[]};
         MODE='live'; return;
       }
       throw new Error('empty');
@@ -218,9 +257,177 @@ async function loadData(){
     DATA={tenant:db.tenants[0],branch:db.branches[0],categories:db.categories,items:db.menu_items,
       zones:db.delivery_zones,settings:(db.settings||[])[0]||DEMO.settings,tables:db.dining_tables||[],
       variants:db.item_variants||[],modifierGroups:db.modifier_groups||[],
-      modifiers:db.modifiers||[],itemModifierGroups:db.item_modifier_groups||[]};
+      modifiers:db.modifiers||[],itemModifierGroups:db.item_modifier_groups||[],
+      offers:db.offers||[],offerItems:db.offer_items||[],combos:db.combos||[],comboItems:db.combo_items||[],
+      coupons:db.coupons||[],customers:db.customers||[],couponRedemptions:db.coupon_redemptions||[]};
   } else DATA=DEMO;
 }
+
+/* ---------- كوبونات / ولاء / عروض / كومبو / مفضلة / تقييم ---------- */
+const FAV_KEY='restaurant_order_favorites_v1', REVIEWS_KEY='restaurant_order_reviews_v1',
+      LOCAL_LOYALTY_KEY='restaurant_order_loyalty_v1';
+let appliedCoupon=null; /* {row,code} */
+let loyaltyState={phone:'',customer:null,checked:false,redeemPoints:0,msg:''};
+const sbHeaders=prefer=>Object.assign({'apikey':CFG.supabaseAnonKey,
+  'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json'},prefer?{'Prefer':prefer}:{});
+async function sbInsert(table,row){
+  try{ await sb(table,{method:'POST',headers:sbHeaders('return=minimal'),body:JSON.stringify(row)}); return true; }
+  catch(e){ return false; }
+}
+async function sbPatch(table,id,patch){
+  try{ await sb(table+'?id=eq.'+encodeURIComponent(id),
+    {method:'PATCH',headers:sbHeaders('return=minimal'),body:JSON.stringify(patch)}); return true; }
+  catch(e){ return false; }
+}
+const localJSON=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } };
+const saveLocalJSON=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let favIds=localJSON(FAV_KEY,[]);
+if(!Array.isArray(favIds)) favIds=[];
+const isFav=id=>favIds.includes(id);
+function toggleFav(id){
+  favIds=isFav(id)?favIds.filter(x=>x!==id):favIds.concat([id]);
+  saveLocalJSON(FAV_KEY,favIds);
+}
+const loyaltyPointValue=()=>{ const raw=appSet('loyalty_point_value',null);
+  return raw==null?0.1:Math.max(0,num(raw)); };
+const loyaltyEarnDivisor=()=>{ const raw=appSet('loyalty_earn_divisor',null);
+  const v=raw==null?10:num(raw); return v>0?v:10; };
+const localLoyaltyMap=()=>{ const m=localJSON(LOCAL_LOYALTY_KEY,{}); return (m&&typeof m==='object')?m:{}; };
+function saveLocalLoyalty(phone,name,points){
+  const m=localLoyaltyMap();
+  m[phone]={name:name||(m[phone]&&m[phone].name)||'',points:Math.max(0,Math.floor(num(points))),updated_at:new Date().toISOString()};
+  saveLocalJSON(LOCAL_LOYALTY_KEY,m);
+}
+/* خصم percent/fixed على المجموع الفرعي، وfree_delivery بقيمة رسوم التوصيل */
+function discountCalc(type,value,sub,fee){
+  let amount=0;
+  if(type==='percent') amount=Math.min(sub,r2(sub*num(value)/100));
+  else if(type==='fixed') amount=Math.min(sub,num(value));
+  else if(type==='free_delivery') amount=num(fee);
+  amount=r2(Math.max(0,amount));
+  return {amount:amount,itemPart:type==='free_delivery'?0:amount};
+}
+const couponDiscount=(c,sub,fee)=>discountCalc(c.discount_type,c.value,sub,fee);
+function windowActive(row){
+  if(!row||row.is_active===false) return false;
+  const now=Date.now();
+  const st=row.starts_at||row.start_at, en=row.ends_at||row.end_at;
+  if(st&&new Date(st).getTime()>now) return false;
+  if(en&&new Date(en).getTime()<now) return false;
+  if(row.start_time||row.end_time){
+    const d=new Date(), cur=d.getHours()*60+d.getMinutes();
+    const toMin=t=>{ const p=String(t).split(':'); return num(p[0])*60+num(p[1]); };
+    const a=row.start_time?toMin(row.start_time):0, b=row.end_time?toMin(row.end_time):24*60;
+    if(a<=b){ if(cur<a||cur>b) return false; }
+    else if(cur<a&&cur>b) return false; /* نافذة عابرة لمنتصف الليل */
+  }
+  if(row.days_of_week!=null&&row.days_of_week!==''){
+    let days=row.days_of_week;
+    if(typeof days==='string'){ try{ days=JSON.parse(days); }catch(e){ days=days.split(','); } }
+    if(Array.isArray(days)&&days.length){
+      const day=new Date().getDay();
+      if(!days.map(x=>num(x)).includes(day)&&!(day===0&&days.map(x=>num(x)).includes(7))) return false;
+    }
+  }
+  return true;
+}
+const offerName=o=>o.title||o.name||'عرض';
+const offerType=o=>o.discount_type||o.type||'percent';
+const offerValue=o=>num(o.value!=null?o.value:(o.discount_value!=null?o.discount_value:o.amount));
+const activeOffers=()=>(DATA.offers||[]).filter(windowActive);
+function offerDiscountText(o){
+  const t=offerType(o);
+  return t==='percent'?'خصم '+num(offerValue(o))+'%'
+    :t==='free_delivery'?'توصيل مجاني':'خصم '+money(offerValue(o));
+}
+/* أبسط صح: أفضل عرض واحد شروطه متحققة يتطبق تلقائيًا (من غير تجميع عروض) */
+function bestOffer(sub,fee){
+  let best=null;
+  activeOffers().forEach(o=>{
+    if(sub<num(o.min_order)) return;
+    const req=(DATA.offerItems||[]).filter(x=>x.offer_id===o.id);
+    if(req.length){
+      const ok=req.every(r=>cartLines().some(l=>l.item.id===r.item_id&&l.qty>=Math.max(1,num(r.qty)||1)));
+      if(!ok) return;
+    }
+    const d=discountCalc(offerType(o),offerValue(o),sub,fee);
+    if(d.amount>0&&(!best||d.amount>best.discount))
+      best={row:o,name:offerName(o),discount:d.amount,itemPart:d.itemPart};
+  });
+  return best;
+}
+const comboName=c=>c.name||c.title||'كومبو';
+const validStation=st=>['grill','oven','fryer','cold','drinks'].includes(st)?st:'grill';
+const activeCombos=()=>(DATA.combos||[]).filter(c=>windowActive(c)&&num(c.price)>0);
+function comboComponents(c){
+  const parts=(DATA.comboItems||[]).filter(x=>x.combo_id===c.id).map(x=>{
+    const it=(DATA.items||[]).find(i=>i.id===x.item_id);
+    const nm=x.item_name||(it?it.name:'');
+    return nm?((num(x.qty)>1?num(x.qty)+' × ':'')+nm):'';
+  }).filter(Boolean);
+  return parts.length?parts.join(' + '):(c.description||'');
+}
+async function validateCoupon(rawCode,sub,fee,phone){
+  const code=String(rawCode||'').trim().toUpperCase();
+  if(!code) return {ok:false,msg:'اكتب كود الخصم الأول'};
+  let row=null, redemptions=null;
+  if(MODE==='live'){
+    try{
+      let rows=await sb('coupons?select=*&tenant_id=eq.'+encodeURIComponent(DATA.tenant.id)+
+        '&code=eq.'+encodeURIComponent(code)+'&limit=1');
+      if(!rows||!rows.length)
+        rows=await sb('coupons?select=*&tenant_id=eq.'+encodeURIComponent(DATA.tenant.id)+
+          '&code=ilike.'+encodeURIComponent(code.replace(/[%_]/g,''))+'&limit=1');
+      row=rows&&rows.length?rows[0]:null;
+    }catch(e){ return {ok:false,msg:'الكوبونات مش متاحة دلوقتي — كمّل طلبك من غير كوبون أو جرب تاني'}; }
+  } else {
+    row=(DATA.coupons||[]).find(c=>String(c.code).toUpperCase()===code)||null;
+    redemptions=(DATA.couponRedemptions||[]).filter(r=>row&&r.coupon_id===row.id);
+  }
+  if(!row) return {ok:false,msg:'الكود ده مش صحيح'};
+  if(row.is_active===false) return {ok:false,msg:'الكوبون ده مش شغال دلوقتي'};
+  const now=Date.now();
+  if(row.starts_at&&new Date(row.starts_at).getTime()>now) return {ok:false,msg:'الكوبون ده لسه ما بدأش'};
+  if(row.ends_at&&new Date(row.ends_at).getTime()<now) return {ok:false,msg:'الكوبون ده انتهى'};
+  if(sub<num(row.min_order))
+    return {ok:false,msg:'الكوبون ده لطلبات من '+money(row.min_order)+' — طلبك دلوقتي '+money(sub)};
+  if(num(row.max_uses)>0||num(row.max_per_customer)>0){
+    if(MODE==='live'&&redemptions===null){
+      try{ redemptions=await sb('coupon_redemptions?select=id,customer_phone&coupon_id=eq.'+
+        encodeURIComponent(row.id))||[]; }catch(e){ redemptions=[]; }
+    }
+    const used=Math.max(num(row.used_count),(redemptions||[]).length);
+    if(num(row.max_uses)>0&&used>=num(row.max_uses))
+      return {ok:false,msg:'الكوبون ده وصل لحد الاستخدام الأقصى'};
+    if(num(row.max_per_customer)>0&&phone){
+      const mine=(redemptions||[]).filter(r=>String(r.customer_phone)===String(phone)).length;
+      if(mine>=num(row.max_per_customer)) return {ok:false,msg:'استخدمت الكوبون ده قبل كده بالحد الأقصى ليك'};
+    }
+  }
+  const d=couponDiscount(row,sub,fee);
+  if(d.amount<=0)
+    return {ok:false,msg:row.discount_type==='free_delivery'
+      ?'الكوبون ده خصم توصيل وطلبك من غير رسوم توصيل':'الكوبون ده مش هيديك خصم على الطلب ده'};
+  return {ok:true,row:row,code:row.code,discount:d.amount};
+}
+async function lookupCustomer(phone){
+  if(MODE==='live'){
+    try{
+      const rows=await sb('customers?select=*&tenant_id=eq.'+encodeURIComponent(DATA.tenant.id)+'&phone=eq.'+encodeURIComponent(phone)+'&limit=1');
+      if(rows&&rows.length)
+        return {id:rows[0].id,name:rows[0].name,phone:phone,points:num(rows[0].loyalty_points),source:'live'};
+    }catch(e){ /* نكمل محلي */ }
+  }
+  const db=cachedDB();
+  const inCache=db&&Array.isArray(db.customers)?db.customers.find(c=>String(c.phone)===String(phone)):null;
+  if(inCache) return {id:inCache.id,name:inCache.name,phone:phone,points:num(inCache.loyalty_points),source:'cache'};
+  const local=localLoyaltyMap()[phone];
+  if(local) return {id:null,name:local.name,phone:phone,points:num(local.points),source:'local'};
+  const demo=(DATA.customers||[]).find(c=>String(c.phone)===String(phone));
+  if(demo) return {id:demo.id,name:demo.name,phone:phone,points:num(demo.loyalty_points),source:'demo'};
+  return null;
+}
+
 const variantsOf=item=>(DATA.variants||[]).filter(v=>v.item_id===item.id);
 const groupsOf=item=>(DATA.itemModifierGroups||[]).filter(g=>g.item_id===item.id)
   .map(g=>(DATA.modifierGroups||[]).find(x=>x.id===g.group_id)).filter(Boolean);
@@ -284,36 +491,85 @@ function openOptions(item){
   };
   draw();
 }
-function renderMenu(){
-  $('#rest-name').textContent = DATA.tenant.name||'مطعم سفرة';
-  document.title='اطلب أونلاين — '+(DATA.tenant.name||'');
-  if(MODE==='demo') $('#demo-bar').innerHTML='<div class="demo-bar">وضع تجريبي — البيانات محلية لحين ربط السيرفر</div>';
-  const banners=[];
-  if(TABLE_LABEL) banners.push('🪑 أنت على طاولة '+esc(TABLE_LABEL)+' — اطلب وهنوصّل لطاولتك');
-  if(onlinePaused()) banners.push('⏸️ استقبال الطلبات موقوف مؤقتًا — جرب كمان شوية أو كلمنا واتساب');
-  else if(busyMode()) banners.push('🔥 المطعم مشغول دلوقتي — التحضير حوالي '+prepMinutes()+' دقيقة');
-  else if(!TABLE_LABEL) banners.push('⏱️ وقت التحضير حوالي '+prepMinutes()+' دقيقة');
-  $('#demo-bar').innerHTML += banners.map(b=>'<div class="demo-bar">'+b+'</div>').join('');
-  const cats=DATA.categories.slice().sort((a,b)=>num(a.sort_order)-num(b.sort_order));
-  $('#cats').innerHTML='<button class="chip'+(activeCat==='all'?' on':'')+'" data-cat="all">الكل</button>'+
-    cats.map(c=>'<button class="chip'+(activeCat===c.id?' on':'')+'" data-cat="'+c.id+'">'+esc(c.name)+'</button>').join('');
-  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ activeCat=b.dataset.cat; renderMenu(); });
-  const items=DATA.items.filter(i=>activeCat==='all'||i.category_id===activeCat)
-    .sort((a,b)=>num(a.sort_order)-num(b.sort_order));
-  $('#items').innerHTML=items.map(i=>{
-    const vars=variantsOf(i), q=plainQty(i.id);
-    const fromPrice=vars.length?Math.min.apply(null,vars.map(v=>num(v.price))):num(i.price);
-    return '<div class="item"><h3>'+esc(i.name)+'</h3><p>'+esc(i.description||'')+'</p>' +
+function itemCard(i){
+  const vars=variantsOf(i), q=plainQty(i.id);
+  const fromPrice=vars.length?Math.min.apply(null,vars.map(v=>num(v.price))):num(i.price);
+  return '<div class="item"><button class="fav-btn'+(isFav(i.id)?' on':'')+'" data-fav="'+i.id+'" ' +
+    'aria-label="المفضلة" title="المفضلة">'+(isFav(i.id)?'❤️':'🤍')+'</button>' +
+    '<h3>'+esc(i.name)+'</h3><p>'+esc(i.description||'')+'</p>' +
     '<div class="foot"><span class="price">'+(vars.length?'يبدأ من ':'')+money(fromPrice)+'</span>' +
     (i.is_available===false?'<span style="color:var(--red);font-weight:800">خلص النهاردة</span>'
       : hasOptions(i)?'<button class="add" data-opt="'+i.id+'">اختر +</button>'
       : q===0?'<button class="add" data-add="'+i.id+'">ضيف +</button>'
       :'<span class="qty"><button data-dec="'+i.id+'">−</button><span>'+q+'</span><button data-add="'+i.id+'">+</button></span>') +
     '</div></div>';
-  }).join('') || '<p style="color:var(--muted);font-weight:700">المنيو فاضي دلوقتي</p>';
-  document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>openOptions(DATA.items.find(x=>x.id===b.dataset.opt)));
-  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const i=DATA.items.find(x=>x.id===b.dataset.add); addLine(i,'',[],num(i.price),1,''); renderMenu(); renderCartBar(); });
-  document.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{ const l=cart.find(x=>x.item.id===b.dataset.dec&&!x.variant_name&&!x.mods.length); if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); } renderMenu(); renderCartBar(); });
+}
+function comboCard(c){
+  const q=plainQty('combo:'+c.id), comp=comboComponents(c);
+  return '<div class="item combo-card"><h3>🎁 '+esc(comboName(c))+'</h3>' +
+    '<p>'+esc(comp||c.description||'')+'</p>' +
+    '<div class="foot"><span class="price">'+money(c.price)+'</span>' +
+    (q===0?'<button class="add" data-combo-add="'+c.id+'">ضيف الكومبو +</button>'
+      :'<span class="qty"><button data-combo-dec="'+c.id+'">−</button><span>'+q+'</span>' +
+       '<button data-combo-add="'+c.id+'">+</button></span>') +
+    '</div></div>';
+}
+function renderMenu(){
+  $('#rest-name').textContent = DATA.tenant.name||'مطعم سفرة';
+  document.title='اطلب أونلاين — '+(DATA.tenant.name||'');
+  $('#demo-bar').innerHTML=MODE==='demo'?'<div class="demo-bar">وضع تجريبي — البيانات محلية لحين ربط السيرفر</div>':'';
+  const banners=[];
+  if(TABLE_LABEL) banners.push('🪑 أنت على طاولة '+esc(TABLE_LABEL)+' — اطلب وهنوصّل لطاولتك');
+  if(onlinePaused()) banners.push('⏸️ استقبال الطلبات موقوف مؤقتًا — جرب كمان شوية أو كلمنا واتساب');
+  else if(busyMode()) banners.push('🔥 المطعم مشغول دلوقتي — التحضير حوالي '+prepMinutes()+' دقيقة');
+  else if(!TABLE_LABEL) banners.push('⏱️ وقت التحضير حوالي '+prepMinutes()+' دقيقة');
+  $('#demo-bar').innerHTML += banners.map(b=>'<div class="demo-bar">'+b+'</div>').join('');
+  /* العروض الشغالة */
+  const offs=activeOffers();
+  $('#offers-box').innerHTML=offs.map(o=>
+    '<div class="offer-banner"><b>🎉 '+esc(offerName(o))+' — '+esc(offerDiscountText(o))+'</b>' +
+    ((o.description||num(o.min_order)>0)?'<p>'+esc(o.description||'')+
+      (num(o.min_order)>0?' · على طلبات من '+money(o.min_order):'')+
+      ' · الخصم بيتطبق تلقائيًا في السلة</p>':'<p>الخصم بيتطبق تلقائيًا في السلة</p>') +
+    '</div>').join('');
+  /* المفضلة المحلية */
+  const favItems=DATA.items.filter(i=>isFav(i.id));
+  $('#fav-box').innerHTML=favItems.length
+    ? '<h2 class="sec-title">❤️ المفضلة</h2><div class="items">'+favItems.map(itemCard).join('')+'</div>'
+    : '';
+  /* الكومبو */
+  const combos=activeCombos();
+  $('#combos-box').innerHTML=combos.length
+    ? '<h2 class="sec-title">🎁 الكومبو</h2><div class="items">'+combos.map(comboCard).join('')+'</div>'
+    : '';
+  const cats=DATA.categories.slice().sort((a,b)=>num(a.sort_order)-num(b.sort_order));
+  $('#cats').innerHTML='<button class="chip'+(activeCat==='all'?' on':'')+'" data-cat="all">الكل</button>'+
+    cats.map(c=>'<button class="chip'+(activeCat===c.id?' on':'')+'" data-cat="'+c.id+'">'+esc(c.name)+'</button>').join('');
+  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ activeCat=b.dataset.cat; renderMenu(); });
+  const items=DATA.items.filter(i=>activeCat==='all'||i.category_id===activeCat)
+    .sort((a,b)=>num(a.sort_order)-num(b.sort_order));
+  $('#items').innerHTML=items.map(itemCard).join('')
+    || '<p style="color:var(--muted);font-weight:700">المنيو فاضي دلوقتي</p>';
+  const root=$('#view-menu');
+  root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+    toggleFav(b.dataset.fav); renderMenu();
+    toast(isFav(b.dataset.fav)?'اتضاف للمفضلة ❤️':'اتشال من المفضلة');
+  });
+  root.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>openOptions(DATA.items.find(x=>x.id===b.dataset.opt)));
+  root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const i=DATA.items.find(x=>x.id===b.dataset.add); addLine(i,'',[],num(i.price),1,''); renderMenu(); renderCartBar(); });
+  root.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{ const l=cart.find(x=>x.item.id===b.dataset.dec&&!x.variant_name&&!x.mods.length); if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); } renderMenu(); renderCartBar(); });
+  root.querySelectorAll('[data-combo-add]').forEach(b=>b.onclick=()=>{
+    const c=activeCombos().find(x=>x.id===b.dataset.comboAdd); if(!c) return;
+    addLine({id:'combo:'+c.id,combo_id:c.id,is_combo:true,name:comboName(c),
+      description:comboComponents(c),price:num(c.price),station:validStation(c.station)},
+      '',[],num(c.price),1,comboComponents(c));
+    renderMenu(); renderCartBar(); toast('اتضاف الكومبو للسلة 🎁');
+  });
+  root.querySelectorAll('[data-combo-dec]').forEach(b=>b.onclick=()=>{
+    const l=cart.find(x=>x.item.id==='combo:'+b.dataset.comboDec&&!x.variant_name&&!x.mods.length);
+    if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); }
+    renderMenu(); renderCartBar();
+  });
 }
 const cartLines=()=>cart.slice();
 const cartSubtotal=()=>r2(cartLines().reduce((s,l)=>s+l.qty*num(l.unit_price),0));
@@ -327,13 +583,45 @@ function openCheckout(){
   if(!cartLines().length) return;
   const zones=DATA.zones.filter(z=>z.is_active!==false);
   let zoneId=zones.length?zones[0].id:'', payMethod='cash';
+  let couponMsg='', couponInputVal=appliedCoupon?appliedCoupon.code:'';
   const draw=()=>{
     const lines=cartLines();
     const zone=zones.find(z=>z.id===zoneId);
     const sub=cartSubtotal();
-    const service=TABLE_LABEL?r2(sub*num(DATA.settings.service_rate||12)/100):0;
-    const tax=r2((sub+service)*num(DATA.settings.tax_rate||14)/100);
-    const fee=TABLE_LABEL?0:(zone?num(zone.fee):0), total=r2(sub+service+tax+fee);
+    const fee=TABLE_LABEL?0:(zone?num(zone.fee):0);
+    /* كوبون + أفضل عرض + نقاط — كل خصم سطر واضح */
+    let couponDisc={amount:0,itemPart:0}, couponWarn='';
+    if(appliedCoupon){
+      if(sub<num(appliedCoupon.row.min_order))
+        couponWarn='الكوبون محتاج طلب من '+money(appliedCoupon.row.min_order)+' عشان يشتغل';
+      else if(!windowActive(appliedCoupon.row)) couponWarn='الكوبون ده مش شغال دلوقتي';
+      else couponDisc=couponDiscount(appliedCoupon.row,sub,fee);
+    }
+    let offer=bestOffer(sub,fee);
+    if(offer&&offer.itemPart>Math.max(0,sub-couponDisc.itemPart)){
+      const cap=Math.max(0,sub-couponDisc.itemPart);
+      offer=Object.assign({},offer,{discount:r2(offer.discount-offer.itemPart+cap),itemPart:cap});
+      if(offer.discount<=0) offer=null;
+    }
+    if(offer&&appliedCoupon&&appliedCoupon.row.discount_type==='free_delivery'&&offerType(offer.row)==='free_delivery'){
+      offer=Object.assign({},offer,{discount:r2(offer.discount-Math.min(fee,couponDisc.amount))});
+      if(offer.discount<=0) offer=null;
+    }
+    const offerDisc=offer?offer.discount:0, offerItemPart=offer?offer.itemPart:0;
+    const itemDiscount=Math.min(sub,r2(couponDisc.itemPart+offerItemPart));
+    const service=TABLE_LABEL?r2((sub-itemDiscount)*num(DATA.settings.service_rate||12)/100):0;
+    const tax=r2((sub-itemDiscount+service)*num(DATA.settings.tax_rate||14)/100);
+    const baseTotal=r2(sub-couponDisc.amount-offerDisc+service+tax+fee);
+    const pv=loyaltyPointValue();
+    const balance=loyaltyState.customer?Math.max(0,Math.floor(num(loyaltyState.customer.points))):0;
+    const maxRedeemPts=(loyaltyState.customer&&pv>0)
+      ? Math.max(0,Math.min(balance,Math.floor(Math.max(0,baseTotal)/pv))) : 0;
+    const redeemPoints=Math.min(Math.max(0,Math.floor(num(loyaltyState.redeemPoints))),maxRedeemPts);
+    const loyaltyDisc=r2(redeemPoints*pv);
+    const total=Math.max(0,r2(baseTotal-loyaltyDisc));
+    const totalDiscount=r2(couponDisc.amount+offerDisc+loyaltyDisc);
+    const earnPoints=Math.floor(total/loyaltyEarnDivisor());
+    const loy=loyaltyState;
     $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet">' +
       '<h2>🛒 سلتك وإتمام الطلب</h2>' +
       lines.map((l,idx)=>'<div class="line"><span><b>'+esc(l.item.name)+(l.variant_name?' ('+esc(l.variant_name)+')':'')+'</b>' +
@@ -344,6 +632,25 @@ function openCheckout(){
         '<span class="qty"><button data-ldec="'+idx+'">−</button><span>'+l.qty+'</span><button data-linc="'+idx+'">+</button></span></span></div>').join('') +
       '<label>اسمك *</label><input id="co-name" placeholder="الاسم بالكامل">' +
       '<label>رقم الموبايل *</label><input id="co-phone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" inputmode="tel">' +
+      '<div class="box"><b>⭐ نقاط الولاء</b>' +
+        (loy.checked&&loy.customer
+          ? '<p>أهلًا '+esc(loy.customer.name||'')+' · نقاطك <b>'+balance+' نقطة</b> = '+money(balance*pv)+
+            ' (النقطة بـ '+money(pv)+')</p>' +
+            (balance>0&&pv>0
+              ? '<div class="row-flex"><input id="loy-redeem" type="number" min="0" step="1" inputmode="numeric" ' +
+                'placeholder="عدد النقاط" value="'+(loy.redeemPoints||'')+'">' +
+                '<button class="mini-btn" id="loy-apply">استبدل</button>' +
+                '<button class="mini-btn ghost" id="loy-all">الكل ('+maxRedeemPts+')</button></div>' +
+                (redeemPoints>0?'<p class="msg-ok">هيتخصم '+redeemPoints+' نقطة = '+money(loyaltyDisc)+' من إجمالي طلبك ' +
+                  '<button class="mini-btn ghost" id="loy-clear" style="min-height:40px;padding:4px 12px">إلغاء الاستبدال</button></p>':'') +
+                (num(loy.redeemPoints)>maxRedeemPts?'<p class="msg-err">أقصى استبدال للطلب ده '+maxRedeemPts+' نقطة (رصيدك وقيمة الطلب)</p>':'')
+              : '<p>لسه ما عندكش نقاط كفاية للاستبدال — هتكسب نقاط من الطلب ده.</p>')
+          : loy.checked
+            ? '<p>رقمك لسه مش مسجل عندنا — هيتعملك حساب تلقائيًا مع الطلب وهتكسب نقاط عليه.</p>'
+            : '<p>دوس «شوف نقاطي» بعد ما تكتب موبايلك عشان تعرف رصيدك وتستبدل نقاطك خصم على الطلب.</p>') +
+        '<div class="row-flex"><button class="mini-btn" id="loy-check">شوف نقاطي</button></div>' +
+        (loy.msg?'<p class="'+(loy.customer?'msg-ok':'msg-err')+'">'+esc(loy.msg)+'</p>':'') +
+      '</div>' +
       (TABLE_LABEL?'<p style="font-weight:900;margin-top:12px">🪑 طلب على طاولة '+esc(TABLE_LABEL)+' — من غير رسوم توصيل</p>'
         :'<label>منطقة التوصيل *</label><select id="co-zone">' +
         zones.map(z=>'<option value="'+z.id+'"'+(z.id===zoneId?' selected':'')+'>'+esc(z.name)+' — رسوم '+money(z.fee)+' · حد أدنى '+money(z.min_order)+' · حوالي '+num(z.eta_minutes)+' دقيقة</option>').join('')+'</select>' +
@@ -356,11 +663,26 @@ function openCheckout(){
         '<button data-pay="wallet" class="'+(payMethod==='wallet'?'on':'')+'">👛 محفظة</button></div>' +
       (payMethod==='instapay'?'<p style="margin-top:10px;font-weight:700">حوّل على انستاباي: <b dir="ltr">'+esc(DATA.settings.instapay||'—')+'</b> وهنأكد الطلب بعد وصول التحويل</p>':'') +
       (payMethod==='wallet'?'<p style="margin-top:10px;font-weight:700">حوّل على المحفظة: <b dir="ltr">'+esc(DATA.settings.wallet_number||'—')+'</b></p>':'') +
+      '<div class="box red"><b>🏷️ كود خصم</b>' +
+        (appliedCoupon&&couponDisc.amount>0
+          ? '<p class="msg-ok">الكوبون <b dir="ltr">'+esc(appliedCoupon.code)+'</b> شغال — خصم '+money(couponDisc.amount)+'</p>'
+          : appliedCoupon?'<p class="msg-err">'+esc(couponWarn||'الكوبون مش مطبق على الطلب ده')+'</p>'
+          : '<p>عندك كود خصم؟ اكتبه ودوس تطبيق.</p>') +
+        '<div class="row-flex"><input id="co-coupon" placeholder="مثال: WELCOME10" dir="ltr" style="text-align:right" value="'+esc(couponInputVal)+'">' +
+        '<button class="mini-btn" id="coupon-apply">تطبيق</button>' +
+        (appliedCoupon?'<button class="mini-btn ghost" id="coupon-remove">إزالة</button>':'') + '</div>' +
+        (couponMsg?'<p class="msg-err">'+esc(couponMsg)+'</p>':'') +
+      '</div>' +
       '<div style="margin-top:16px"><div class="tot"><span>المجموع الفرعي</span><span>'+money(sub)+'</span></div>' +
+      (couponDisc.amount>0?'<div class="tot" style="color:var(--green)"><span>خصم كوبون <b dir="ltr">'+esc(appliedCoupon.code)+'</b></span><span>− '+money(couponDisc.amount)+'</span></div>':'') +
+      (offerDisc>0?'<div class="tot" style="color:var(--green)"><span>خصم عرض: '+esc(offer.name)+'</span><span>− '+money(offerDisc)+'</span></div>':'') +
       (service?'<div class="tot"><span>خدمة '+num(DATA.settings.service_rate||12)+'%</span><span>'+money(service)+'</span></div>':'') +
       '<div class="tot"><span>ضريبة '+num(DATA.settings.tax_rate||14)+'%</span><span>'+money(tax)+'</span></div>' +
       (TABLE_LABEL?'':'<div class="tot"><span>رسوم توصيل</span><span>'+money(fee)+'</span></div>') +
-      '<div class="tot grand"><span>الإجمالي</span><span>'+money(total)+'</span></div></div>' +
+      (loyaltyDisc>0?'<div class="tot" style="color:var(--green)"><span>خصم نقاط ولاء ('+redeemPoints+' نقطة)</span><span>− '+money(loyaltyDisc)+'</span></div>':'') +
+      '<div class="tot grand"><span>الإجمالي</span><span>'+money(total)+'</span></div>' +
+      (earnPoints>0?'<div class="tot"><span>⭐ هتكسب من الطلب ده</span><span>'+earnPoints+' نقطة</span></div>':'') +
+      '</div>' +
       '<button class="big-btn" id="co-confirm" style="width:100%;margin-top:16px">تأكيد الطلب ✅</button>' +
       '<button class="big-btn" id="co-close" style="width:100%;margin-top:10px;background:#F1F2F5;color:var(--ink)">رجوع للمنيو</button>' +
       '</div></div>';
@@ -371,28 +693,93 @@ function openCheckout(){
       el.addEventListener('input',()=>keep[id]=el.value);
       if(window._coKeep && window._coKeep[id]) el.value=window._coKeep[id];
     });
-    window._coKeep=keep;
+    window._coKeep=Object.assign({},window._coKeep||{},keep);
+    ['co-name','co-phone','co-address','co-landmark','co-notes'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.addEventListener('input',()=>{ window._coKeep[id]=el.value; });
+    });
+    const couponEl=$('#co-coupon');
+    couponEl.addEventListener('input',()=>couponInputVal=couponEl.value);
     document.querySelectorAll('[data-linc]').forEach(b=>b.onclick=()=>{ cart[+b.dataset.linc].qty++; renderCartBar(); draw(); });
     document.querySelectorAll('[data-ldec]').forEach(b=>b.onclick=()=>{ const l=cart[+b.dataset.ldec]; l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); renderMenu(); renderCartBar(); if(!cart.length){ $('#sheet-root').innerHTML=''; return; } draw(); });
     const zoneEl=$('#co-zone'); if(zoneEl) zoneEl.onchange=e=>{ zoneId=e.target.value; draw(); };
     document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{ payMethod=b.dataset.pay; draw(); });
     $('#co-close').onclick=()=>{ $('#sheet-root').innerHTML=''; };
     $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb') $('#sheet-root').innerHTML=''; });
+    const phoneNow=()=>($('#co-phone').value||'').replace(/\s/g,'');
+    $('#loy-check').onclick=async()=>{
+      const phone=phoneNow();
+      if(!/^01[0-9]{9}$/.test(phone)){ toast('اكتب رقم موبايل مصري صح الأول (11 رقم بيبدأ بـ 01)'); return; }
+      const btn=$('#loy-check'); btn.disabled=true; btn.textContent='بندور على حسابك…';
+      const cust=await lookupCustomer(phone);
+      loyaltyState={phone:phone,customer:cust,checked:true,
+        redeemPoints:(loyaltyState.phone===phone?loyaltyState.redeemPoints:0),
+        msg:cust?'':'لسه مش مسجل — حسابك هيتعمل تلقائيًا مع الطلب'};
+      draw();
+    };
+    const loyApply=$('#loy-apply');
+    if(loyApply) loyApply.onclick=()=>{
+      let pts=Math.floor(num($('#loy-redeem').value));
+      if(pts<0) pts=0;
+      loyaltyState.redeemPoints=pts;
+      if(pts>maxRedeemPts) toast('أقصى استبدال للطلب ده '+maxRedeemPts+' نقطة');
+      draw();
+    };
+    const loyAll=$('#loy-all');
+    if(loyAll) loyAll.onclick=()=>{ loyaltyState.redeemPoints=maxRedeemPts; draw(); };
+    const loyClear=$('#loy-clear');
+    if(loyClear) loyClear.onclick=()=>{ loyaltyState.redeemPoints=0; draw(); };
+    $('#coupon-apply').onclick=async()=>{
+      const btn=$('#coupon-apply'); btn.disabled=true; btn.textContent='بنتأكد…';
+      const res=await validateCoupon(couponInputVal,sub,fee,phoneNow());
+      if(res.ok){ appliedCoupon={row:res.row,code:res.code}; couponInputVal=res.code; couponMsg='';
+        toast('اتطبق خصم '+money(res.discount)+' 🎉'); }
+      else { couponMsg=res.msg; }
+      draw();
+    };
+    const couponRemove=$('#coupon-remove');
+    if(couponRemove) couponRemove.onclick=()=>{ appliedCoupon=null; couponInputVal=''; couponMsg=''; draw(); };
     $('#co-confirm').onclick=async()=>{
-      const name=$('#co-name').value.trim(), phone=$('#co-phone').value.trim(),
+      const name=$('#co-name').value.trim(), phone=phoneNow(),
         address=TABLE_LABEL?'':$('#co-address').value.trim(),
         landmark=TABLE_LABEL?'':$('#co-landmark').value.trim(),
         notes=$('#co-notes').value.trim();
       if(!name){ toast('اكتب اسمك'); return; }
-      if(!/^01[0-9]{9}$/.test(phone.replace(/\s/g,''))){ toast('اكتب رقم موبايل مصري صح (11 رقم بيبدأ بـ 01)'); return; }
+      if(!/^01[0-9]{9}$/.test(phone)){ toast('اكتب رقم موبايل مصري صح (11 رقم بيبدأ بـ 01)'); return; }
       if(!TABLE_LABEL && !address){ toast('اكتب العنوان بالتفصيل'); return; }
       if(!TABLE_LABEL && zone && sub<num(zone.min_order)){ toast('الحد الأدنى للتوصيل في '+zone.name+' هو '+money(zone.min_order)); return; }
       if(DATA.settings.online_enabled===false){ toast('الطلبات الأونلاين موقوفة دلوقتي — كلمنا واتساب'); return; }
       if(onlinePaused()){ toast('استقبال الطلبات موقوف مؤقتًا — جرب كمان شوية'); return; }
       $('#co-confirm').disabled=true; $('#co-confirm').textContent='بنبعت الطلب…';
+      /* إعادة تحقق أخيرة من الكوبون والنقاط قبل الإرسال */
+      if(appliedCoupon){
+        const res=await validateCoupon(appliedCoupon.code,sub,fee,phone);
+        if(!res.ok){ couponMsg=res.msg; toast(res.msg); draw(); return; }
+        appliedCoupon={row:res.row,code:res.code};
+      }
+      if(redeemPoints>0){
+        if(loyaltyState.phone!==phone){
+          loyaltyState={phone:phone,customer:null,checked:false,redeemPoints:0,msg:''};
+          toast('رقم الموبايل اتغير — دوس «شوف نقاطي» تاني'); draw(); return;
+        }
+        const fresh=await lookupCustomer(phone);
+        if(!fresh||num(fresh.points)<redeemPoints){
+          loyaltyState.customer=fresh; loyaltyState.checked=true;
+          loyaltyState.redeemPoints=fresh?Math.floor(num(fresh.points)):0;
+          toast('رصيد نقاطك اتغير — راجع الإجمالي ودوس تأكيد تاني'); draw(); return;
+        }
+        loyaltyState.customer=fresh;
+      }
       const order=await placeOrder({name:name,phone:phone,address:address,landmark:landmark,
-        notes:notes,zone:TABLE_LABEL?null:zone,payMethod:payMethod,sub:sub,service:service,tax:tax,fee:fee,total:total,lines:cartLines()});
-      cart=[]; window._coKeep=null; renderMenu(); renderCartBar();
+        notes:notes,zone:TABLE_LABEL?null:zone,payMethod:payMethod,sub:sub,service:service,tax:tax,fee:fee,total:total,
+        discount:totalDiscount,lines:cartLines(),
+        coupon:appliedCoupon&&couponDisc.amount>0?{row:appliedCoupon.row,code:appliedCoupon.code,discount:couponDisc.amount}:null,
+        offer:offer&&offerDisc>0?{row:offer.row,name:offer.name,discount:offerDisc}:null,
+        loyalty:{customer:loyaltyState.phone===phone?loyaltyState.customer:null,
+          redeemPoints:redeemPoints,redeemValue:loyaltyDisc,earnPoints:earnPoints}});
+      cart=[]; window._coKeep=null; appliedCoupon=null;
+      loyaltyState={phone:'',customer:null,checked:false,redeemPoints:0,msg:''};
+      renderMenu(); renderCartBar();
       showConfirmation(order);
     };
   };
@@ -411,52 +798,184 @@ async function claimOrderNumber(orderId){
   }
   return 1012;
 }
+async function ensureCustomerLive(d,priorBalance){
+  try{
+    const rows=await sb('customers?select=*&tenant_id=eq.'+encodeURIComponent(DATA.tenant.id)+'&phone=eq.'+encodeURIComponent(d.phone)+'&limit=1');
+    if(rows&&rows.length)
+      return {id:rows[0].id,name:rows[0].name,pointsBefore:num(rows[0].loyalty_points),created:false,source:'live'};
+    const row={id:uid(),tenant_id:DATA.tenant.id,name:d.name,phone:d.phone,
+      loyalty_points:Math.max(0,Math.floor(num(priorBalance))),credit_balance:0,credit_limit:0,
+      notes:'اتعمل تلقائيًا من طلب أونلاين',is_active:true};
+    if(await sbInsert('customers',row))
+      return {id:row.id,name:d.name,pointsBefore:row.loyalty_points,created:true,source:'live'};
+  }catch(e){ /* نكمل محلي من غير ما نكسر الطلب */ }
+  return null;
+}
 async function placeOrder(d){
   const db=cachedDB();
   const tbl=TABLE_LABEL?(DATA.tables||[]).find(t=>String(t.label)===String(TABLE_LABEL)):null;
+  const loy=d.loyalty||{customer:null,redeemPoints:0,redeemValue:0,earnPoints:0};
+  const priorCustomer=loy.customer||null;
+  const priorBalance=priorCustomer&&(priorCustomer.source==='local'||priorCustomer.source==='demo')
+    ? num(priorCustomer.points) : 0;
+  /* حسم العميل والنقاط قبل بناء الطلب عشان الإجمالي يبقى نهائي */
+  let customerInfo=null;
+  if(MODE==='live') customerInfo=await ensureCustomerLive(d,priorBalance);
+  if(!customerInfo){
+    if(db&&Array.isArray(db.customers)){
+      const found=db.customers.find(c=>String(c.phone)===String(d.phone));
+      if(found) customerInfo={id:found.id,name:found.name,pointsBefore:num(found.loyalty_points),source:'cache',ref:found};
+      else{
+        const row={id:uid(),tenant_id:DATA.tenant.id,name:d.name,phone:d.phone,
+          loyalty_points:Math.max(0,Math.floor(priorBalance)),credit_balance:0,credit_limit:0,
+          notes:'اتعمل تلقائيًا من طلب أونلاين',is_active:true};
+        customerInfo={id:row.id,name:d.name,pointsBefore:row.loyalty_points,source:'cache',ref:row,pendingCreate:true};
+      }
+    } else {
+      const local=localLoyaltyMap()[d.phone];
+      customerInfo={id:priorCustomer?priorCustomer.id:null,name:d.name,source:'local',
+        pointsBefore:local?num(local.points):(priorCustomer?num(priorCustomer.points):0)};
+    }
+  }
+  let redeemPoints=Math.max(0,Math.floor(num(loy.redeemPoints)));
+  let redeemValue=r2(num(loy.redeemValue));
+  let total=r2(d.total), discount=r2(num(d.discount));
+  if(redeemPoints>Math.floor(num(customerInfo.pointsBefore))){
+    redeemPoints=Math.max(0,Math.floor(num(customerInfo.pointsBefore)));
+    const newValue=r2(redeemPoints*loyaltyPointValue());
+    total=r2(total+(redeemValue-newValue));
+    discount=r2(discount-(redeemValue-newValue));
+    redeemValue=newValue;
+  }
+  const earnPoints=Math.floor(Math.max(0,total)/loyaltyEarnDivisor());
+  const balanceAfter=Math.max(0,Math.floor(num(customerInfo.pointsBefore))-redeemPoints+earnPoints);
+  const notesExtra=
+    (d.coupon?' | كوبون: '+d.coupon.code+' (-'+money(d.coupon.discount)+')':'')+
+    (d.offer?' | عرض: '+d.offer.name+' (-'+money(d.offer.discount)+')':'')+
+    (redeemPoints>0?' | نقاط مستبدلة: '+redeemPoints+' (-'+money(redeemValue)+')':'')+
+    (earnPoints>0?' | نقاط مكتسبة: '+earnPoints:'');
   const order={id:uid(),tenant_id:DATA.tenant.id,branch_id:DATA.branch.id,order_number:null,
     channel:TABLE_LABEL?'qr':'online',order_type:TABLE_LABEL?'dine_in':'delivery',status:'new',
-    table_id:tbl?tbl.id:null,customer_id:null,
+    table_id:tbl?tbl.id:null,customer_id:customerInfo.source==='live'?customerInfo.id:null,
     customer_name:d.name,customer_phone:d.phone,driver_id:null,zone_id:d.zone?d.zone.id:null,
-    subtotal:d.sub,discount:0,service_charge:d.service||0,tax:d.tax,delivery_fee:d.fee,total:d.total,paid:0,
+    coupon_code:d.coupon?d.coupon.code:null,
+    subtotal:d.sub,discount:discount,service_charge:d.service||0,tax:d.tax,delivery_fee:d.fee,total:total,paid:0,
     notes:(TABLE_LABEL?'طلب QR على طاولة '+TABLE_LABEL:'العنوان: '+d.address+(d.landmark?' — '+d.landmark:''))+(d.notes?' | '+d.notes:'')+
-      ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod]),
+      ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod])+notesExtra,
     created_at:new Date().toISOString()};
-  const items=d.lines.map(l=>({id:uid(),order_id:order.id,item_id:l.item.id,item_name:l.item.name,
+  const items=d.lines.map(l=>({id:uid(),order_id:order.id,
+    item_id:l.item.is_combo?null:l.item.id,item_name:l.item.name,
     variant_name:l.variant_name||'',qty:l.qty,unit_price:num(l.unit_price),line_total:r2(l.qty*num(l.unit_price)),
-    station:l.item.station||'grill',status:'pending',notes:l.notes||''}));
+    station:validStation(l.item.station),status:'pending',notes:l.notes||''}));
   const itemMods=[];
   d.lines.forEach((l,i)=>(l.mods||[]).forEach(m=>itemMods.push({id:uid(),order_item_id:items[i].id,name:m.name,price:num(m.price),qty:1})));
   order._lines=d.lines.map(l=>({name:l.item.name,variant_name:l.variant_name||'',mods:l.mods||[],qty:l.qty,unit_price:num(l.unit_price)}));
+  order._meta={couponCode:d.coupon?d.coupon.code:'',couponDiscount:d.coupon?d.coupon.discount:0,
+    offerName:d.offer?d.offer.name:'',offerDiscount:d.offer?d.offer.discount:0,
+    redeemPoints:redeemPoints,redeemValue:redeemValue,earnPoints:earnPoints,balanceAfter:balanceAfter};
+  const applyLocalEffects=(skipCoupon)=>{
+    /* كوبون + ولاء محليًا (كاش الكاشير لو موجود + خريطة نقاط محلية دايمًا) */
+    if(db){
+      if(d.coupon&&!skipCoupon){
+        if(!Array.isArray(db.coupon_redemptions)) db.coupon_redemptions=[];
+        db.coupon_redemptions.push({id:uid(),tenant_id:DATA.tenant.id,coupon_id:d.coupon.row.id,
+          order_id:order.id,customer_phone:d.phone,discount_amount:d.coupon.discount,created_at:new Date().toISOString()});
+        const c=(db.coupons||[]).find(x=>x.id===d.coupon.row.id);
+        if(c) c.used_count=num(c.used_count)+1;
+      }
+      if(customerInfo.ref){
+        if(customerInfo.pendingCreate){
+          if(!Array.isArray(db.customers)) db.customers=[];
+          db.customers.push(customerInfo.ref);
+        }
+        customerInfo.ref.loyalty_points=balanceAfter;
+        if(!customerInfo.ref.name) customerInfo.ref.name=d.name;
+        order.customer_id=customerInfo.ref.id;
+      }
+      if(!Array.isArray(db.loyalty_ledger)) db.loyalty_ledger=[];
+      if(redeemPoints>0) db.loyalty_ledger.push({id:uid(),tenant_id:DATA.tenant.id,
+        customer_id:order.customer_id,order_id:order.id,points:-redeemPoints,type:'redeem',
+        note:'استبدال نقاط في طلب #'+order.order_number,created_at:new Date().toISOString()});
+      if(earnPoints>0) db.loyalty_ledger.push({id:uid(),tenant_id:DATA.tenant.id,
+        customer_id:order.customer_id,order_id:order.id,points:earnPoints,type:'earn',
+        note:'نقاط طلب #'+order.order_number,created_at:new Date().toISOString()});
+    }
+    saveLocalLoyalty(d.phone,d.name,balanceAfter);
+  };
   if(MODE==='live'){
     try{
       /* الرقم من السيرفر (sequence) — ما بنحسبهوش محليًا عشان ما يتكررش مع الكاشير */
-      const payload=Object.assign({},order); delete payload.order_number;
-      let rows;
-      try{
-        rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
-      }catch(e1){
-        /* قبل تنفيذ SQL: قناة qr مش في قيد الجدول — نعيدها online */
-        if(payload.channel!=='qr') throw e1;
-        payload.channel='online'; order.channel='online';
-        rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+      const base={};
+      Object.keys(order).forEach(k=>{ if(k[0]!=='_'&&k!=='order_number') base[k]=order[k]; });
+      /* محاولات متوافقة: coupon_code / قناة qr ممكن ما يكونوش في سكيمة السيرفر لسه */
+      const variants=[base,
+        Object.assign({},base,{coupon_code:undefined}),
+        Object.assign({},base,{channel:'online'}),
+        Object.assign({},base,{channel:'online',coupon_code:undefined})];
+      let rows=null,lastErr=null;
+      for(const v of variants){
+        const payload={};
+        Object.keys(v).forEach(k=>{ if(v[k]!==undefined) payload[k]=v[k]; });
+        try{
+          rows=await sb('orders',{method:'POST',headers:sbHeaders('return=representation'),body:JSON.stringify(payload)});
+          order.channel=payload.channel; lastErr=null; break;
+        }catch(e){ lastErr=e; }
       }
+      if(lastErr) throw lastErr;
       order.order_number=(rows&&rows[0]&&num(rows[0].order_number))||await claimOrderNumber(order.id);
-      await sb('order_items',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(items)});
+      await sb('order_items',{method:'POST',headers:sbHeaders('return=minimal'),body:JSON.stringify(items)});
       if(itemMods.length)
-        await sb('order_item_modifiers',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(itemMods)});
+        await sb('order_item_modifiers',{method:'POST',headers:sbHeaders('return=minimal'),body:JSON.stringify(itemMods)});
+      /* آثار جانبية اختيارية — فشلها ما يكسرش الطلب */
+      if(d.coupon){
+        await sbInsert('coupon_redemptions',{id:uid(),tenant_id:DATA.tenant.id,coupon_id:d.coupon.row.id,
+          order_id:order.id,customer_phone:d.phone,discount_amount:d.coupon.discount,
+          created_at:new Date().toISOString()});
+        await sbPatch('coupons',d.coupon.row.id,{used_count:num(d.coupon.row.used_count)+1});
+      }
+      if(customerInfo.source==='live'&&customerInfo.id){
+        await sbPatch('customers',customerInfo.id,{loyalty_points:balanceAfter});
+        if(customerInfo.created&&num(customerInfo.pointsBefore)>0)
+          await sbInsert('loyalty_ledger',{id:uid(),tenant_id:DATA.tenant.id,customer_id:customerInfo.id,
+            order_id:order.id,points:Math.floor(num(customerInfo.pointsBefore)),type:'adjust',
+            note:'رصيد نقاط سابق',created_at:new Date().toISOString()});
+        if(redeemPoints>0)
+          await sbInsert('loyalty_ledger',{id:uid(),tenant_id:DATA.tenant.id,customer_id:customerInfo.id,
+            order_id:order.id,points:-redeemPoints,type:'redeem',
+            note:'استبدال نقاط في طلب #'+order.order_number,created_at:new Date().toISOString()});
+        if(earnPoints>0)
+          await sbInsert('loyalty_ledger',{id:uid(),tenant_id:DATA.tenant.id,customer_id:customerInfo.id,
+            order_id:order.id,points:earnPoints,type:'earn',
+            note:'نقاط طلب #'+order.order_number,created_at:new Date().toISOString()});
+        saveLocalLoyalty(d.phone,d.name,balanceAfter);
+      } else applyLocalEffects(true);
       return order;
     }catch(e){ toast('تعذر الإرسال للسيرفر — اتحفظ الطلب محليًا'); }
   }
   if(db && db.orders && db.orders.length){
     order.order_number=db.orders.reduce((m,x)=>Math.max(m,num(x.order_number)),1000)+1;
+    if(!customerInfo.ref&&db.customers){
+      /* العميل اتعمل على السيرفر بس الطلب وقع محلي — اربطه في الكاش */
+      const found=db.customers.find(c=>String(c.phone)===String(d.phone));
+      if(found){ customerInfo.ref=found; }
+      else{
+        customerInfo.ref={id:customerInfo.id||uid(),tenant_id:DATA.tenant.id,name:d.name,phone:d.phone,
+          loyalty_points:balanceAfter,credit_balance:0,credit_limit:0,notes:'',is_active:true};
+        customerInfo.pendingCreate=true;
+      }
+    }
+    applyLocalEffects();
     db.orders.push(order); items.forEach(i=>db.order_items.push(i));
     if(db.order_item_modifiers) itemMods.forEach(m=>db.order_item_modifiers.push(m));
     try{ localStorage.setItem(CACHE_KEY,JSON.stringify(db)); }catch(e){}
   } else {
     const pending=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');
     order.order_number=1012+pending.length;
-    pending.push({order:order,items:items,modifiers:itemMods});
+    applyLocalEffects();
+    pending.push({order:order,items:items,modifiers:itemMods,
+      coupon:d.coupon?{code:d.coupon.code,discount:d.coupon.discount}:null,
+      offer:d.offer?{name:d.offer.name,discount:d.offer.discount}:null,
+      loyalty:{redeemPoints:redeemPoints,earnPoints:earnPoints,balanceAfter:balanceAfter}});
     try{ localStorage.setItem(PENDING_KEY,JSON.stringify(pending)); }catch(e){}
   }
   return order;
@@ -474,20 +993,51 @@ function statusHTML(order){
     '<p style="text-align:center;font-weight:800">حالة طلبك دلوقتي: '+(STEPS[idx]?STEPS[idx][1]:order.status)+'</p>';
 }
 function showConfirmation(order){
+  const meta=order._meta||{};
+  let reviewRating=0;
   $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet" style="text-align:center">' +
     '<div style="font-size:56px">🎉</div><h2>طلبك وصلنا يا '+esc(order.customer_name.split(' ')[0])+'!</h2>' +
     '<p style="font-weight:700;color:var(--muted)">رقم طلبك</p>' +
     '<div style="font-size:42px;font-weight:900;color:var(--red)">#'+esc(order.order_number)+'</div>' +
     '<p style="font-weight:700">الإجمالي: '+money(order.total)+'</p>' +
+    (meta.couponDiscount>0?'<p style="font-weight:800;color:var(--green)">🏷️ خصم كوبون '+esc(meta.couponCode)+': − '+money(meta.couponDiscount)+'</p>':'') +
+    (meta.offerDiscount>0?'<p style="font-weight:800;color:var(--green)">🎉 خصم عرض '+esc(meta.offerName)+': − '+money(meta.offerDiscount)+'</p>':'') +
+    (meta.redeemPoints>0?'<p style="font-weight:800;color:var(--green)">⭐ استبدلت '+meta.redeemPoints+' نقطة: − '+money(meta.redeemValue)+'</p>':'') +
+    (meta.earnPoints>0?'<p style="font-weight:800">⭐ كسبت '+meta.earnPoints+' نقطة — رصيدك دلوقتي '+meta.balanceAfter+' نقطة</p>':'') +
     (order._lines&&order._lines.length?'<div style="text-align:right;margin-top:12px">'+order._lines.map(l=>
       '<div class="line"><span><b>'+l.qty+' × '+esc(l.name)+(l.variant_name?' ('+esc(l.variant_name)+')':'')+'</b>' +
       (l.mods&&l.mods.length?'<br><span class="sub">+ '+l.mods.map(m=>esc(m.name)).join(' · ')+'</span>':'') +
       '</span><b>'+money(l.qty*num(l.unit_price))+'</b></div>').join('')+'</div>':'') +
     statusHTML(order) +
+    '<div class="box" id="review-box" style="text-align:center"><b>⭐ قيّم تجربتك معانا</b>' +
+      '<div class="stars" id="review-stars">' +
+      [1,2,3,4,5].map(n=>'<button data-star="'+n+'" aria-label="'+n+' نجوم">★</button>').join('') + '</div>' +
+      '<textarea id="review-comment" rows="2" placeholder="تعليقك (اختياري) — إيه عجبك أو إيه نصلحه؟"></textarea>' +
+      '<button class="mini-btn" id="review-send" style="width:100%;margin-top:10px">ابعت التقييم</button></div>' +
     '<p style="color:var(--muted);font-weight:600;margin-top:10px">احتفظ برقم الطلب عشان تتابع حالته من تبويب «تتبع طلبي»</p>' +
     (DATA.settings.whatsapp?'<a class="big-btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:16px;background:#15803D" target="_blank" rel="noopener" href="https://wa.me/2'+esc(String(DATA.settings.whatsapp).replace(/\D/g,''))+'?text='+encodeURIComponent('أهلًا، أنا طلبت أونلاين وطلبى رقم #'+order.order_number)+'">كلمنا واتساب</a>':'') +
     '<button class="big-btn" id="cf-ok" style="width:100%;margin-top:10px">تمام، شكرًا</button>' +
     '</div></div>';
+  const paintStars=()=>document.querySelectorAll('[data-star]').forEach(b=>
+    b.classList.toggle('on',num(b.dataset.star)<=reviewRating));
+  document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{ reviewRating=num(b.dataset.star); paintStars(); });
+  $('#review-send').onclick=async()=>{
+    if(!reviewRating){ toast('اختار عدد النجوم الأول ⭐'); return; }
+    const btn=$('#review-send'); btn.disabled=true; btn.textContent='بنبعت تقييمك…';
+    const review={id:uid(),tenant_id:DATA.tenant.id,branch_id:DATA.branch.id,
+      customer_id:order.customer_id||null,order_id:order.id,
+      customer_name:order.customer_name,customer_phone:order.customer_phone,
+      rating:reviewRating,comment:($('#review-comment').value||'').trim(),
+      status:'pending',created_at:new Date().toISOString()};
+    let saved=false;
+    if(MODE==='live') saved=await sbInsert('customer_reviews',review);
+    if(!saved){
+      const all=localJSON(REVIEWS_KEY,[]);
+      all.push(review); saveLocalJSON(REVIEWS_KEY,all);
+    }
+    $('#review-box').innerHTML='<b>شكرًا على تقييمك '+('⭐'.repeat(reviewRating))+'</b>' +
+      '<p>رأيك وصلنا وبيساعدنا نطوّر خدمتنا 🙏</p>';
+  };
   $('#cf-ok').onclick=()=>{ $('#sheet-root').innerHTML=''; switchTab('track'); $('#track-num').value=order.order_number; trackOrder(); };
 }
 async function findOrder(n){
