@@ -229,3 +229,69 @@ table.data tr.low td{background:#FEF2F2}
 .floor-table.dirty{border-color:#A1A1AA;background:#F4F4F5}
 .floor-table.reserved{border-color:#F59E0B;background:#FFFBEB}
 @media(max-width:640px){.floor-table{width:82px;min-height:72px}.floor-table .ft-lbl{font-size:19px}}
+
+/* Responsive audit v2026-12-29.6 — يظبط على أي مقاس */
+html,body{overflow-x:clip}
+img,svg,video{max-width:100%}
+.main,.content,.card,.pos-menu,.cart,.tbl-wrap{min-width:0;max-width:100%}
+.card,.order-card,.kds-ticket,.table-card{overflow-wrap:anywhere}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.tables-grid{grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr))}
+.orders-grid{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.kds-grid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.opt-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.toolbar .grow{min-width:min(200px,100%)}
+.btn,.chip{max-width:100%}
+.topbar{min-height:64px;height:auto;padding-top:6px;padding-bottom:6px}
+.topbar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .badge{white-space:nowrap}
+.floor-table{max-width:24.5%}
+.floor-table .ft-ord{overflow-wrap:anywhere;text-align:center}
+@media(max-width:1100px){
+  .sidebar{position:fixed;inset-inline-start:0;top:0;width:min(280px,86vw);transform:translateX(105%);transition:.25s;box-shadow:0 0 50px rgba(0,0,0,.25)}
+  [dir=rtl] .sidebar{transform:translateX(105%)}
+  .sidebar.open{transform:none!important}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:39}
+  .burger{display:block;flex-shrink:0}
+  .content{padding:16px}
+  .pos-wrap{grid-template-columns:minmax(0,1fr) 340px;gap:12px}
+}
+@media(max-width:860px){
+  .content{padding:14px}
+  .pos-wrap{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  .pos-menu{min-height:0}
+  .items{max-height:58vh}
+  .cart{min-height:0}
+  .cart-lines{max-height:46vh}
+}
+@media(max-width:640px){
+  body{font-size:14.5px}
+  h1{font-size:21px} h2{font-size:17px}
+  .content{padding:10px}
+  .card{padding:14px}
+  .topbar{padding-inline:10px;gap:8px}
+  .topbar .badge:last-child{display:none}
+  .pos-tools{padding:10px}
+  .seg button{min-height:48px;padding:4px 2px;font-size:14px}
+  .cats{padding:10px}
+  .items{grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));gap:9px;padding:10px;max-height:54vh}
+  .item-card{padding:11px}
+  .item-card .nm{font-size:14px}
+  .item-card .pr{font-size:15.5px}
+  .cart-head,.cart-foot{padding:12px}
+  .cart-lines{padding:8px 12px}
+  .btn{padding:10px 14px}
+  .bar-row{grid-template-columns:82px minmax(0,1fr) 62px;gap:7px;font-size:12.5px}
+  .floor-canvas{height:min(68vh,560px);min-height:480px}
+  .modal{padding:18px 14px}
+  .toast{max-width:calc(100vw - 32px)}
+}
+@media(max-width:380px){
+  .items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topbar .badge{font-size:11px;padding:3px 8px}
+  .seg button{font-size:13px}
+  .floor-table{width:76px;min-height:68px;padding:6px 3px}
+  .floor-table .ft-lbl{font-size:17px}
+  .floor-table .ft-st{font-size:11px}
+}

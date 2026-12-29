@@ -11,7 +11,7 @@
 <style>
 :root{--red:#991B1B;--red-d:#7F1D1D;--orange:#EA580C;--bg:#F3F4F6;--ink:#18181B;--muted:#52525B;--line:#E4E6EB;--green:#15803D}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:104px}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:104px;overflow-x:clip}
 header{background:linear-gradient(140deg,var(--red-d),var(--red) 60%,#C2410C);color:#fff;padding:26px 18px 20px;text-align:center}
 header .logo{width:62px;height:62px;border-radius:17px;background:#fff;color:var(--red);font-size:33px;font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 header h1{font-size:25px;font-weight:900} header p{opacity:.88;font-weight:600;font-size:14px}
@@ -20,8 +20,8 @@ header h1{font-size:25px;font-weight:900} header p{opacity:.88;font-weight:600;f
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
 .chip{min-height:48px;padding:9px 18px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:800;font-family:inherit;font-size:15px;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--red);color:#fff;border-color:var(--red)}
-.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
-.item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:12px}
+.item{min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .item h3{font-size:16.5px;font-weight:800;line-height:1.5}
 .item p{color:var(--muted);font-size:13px;line-height:1.7;margin:5px 0 10px}
 .item .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -58,6 +58,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .seg{display:flex;background:#F1F2F5;border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;min-height:54px;border:none;border-radius:11px;background:none;font-weight:800;font-family:inherit;font-size:15px;color:var(--muted);cursor:pointer}
 .seg button.on{background:var(--red);color:#fff}
+@media(max-width:640px){.wrap{padding:12px}.items{gap:9px}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
 </style>
 </head>
 <body>

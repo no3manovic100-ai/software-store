@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.5';
+const VERSION = CFG.version || 'v2026-12-29.6';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';
@@ -557,7 +557,7 @@ function vDashboard(el){
     kpi('💳','المحصل اليوم',money(paidSum),'كل طرق الدفع') +
     kpi('🪑','طاولات مشغولة',DB.dining_tables.filter(t=>['occupied','bill_requested'].includes(t.status)).length+' / '+DB.dining_tables.length,'في الصالة دلوقتي') +
   '</div>' +
-  '<div class="grid mt" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">' +
+  '<div class="grid mt" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start">' +
     '<div class="card"><h3 class="mb">🏆 أكثر أصناف مبيعًا النهاردة</h3>' +
       (top.length?top.map(t=>'<div class="bar-row"><span>'+esc(t[0])+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(t[1]/maxQ*100)+'%"></div></div><span>'+t[1]+' طلب</span></div>').join(''):'<div class="empty">لسه مافيش مبيعات النهاردة</div>') +
     '</div>' +
@@ -1176,9 +1176,10 @@ function vFloor(el){
       if(rtl) xPct=100-xPct-(btn.offsetWidth/drag.w)*100;
       const yPct=((e.clientY-drag.top-drag.dy)/drag.h)*100;
       if(Math.abs(xPct-num(t.pos_x))>0.4||Math.abs(yPct-num(t.pos_y))>0.4) moved=true;
-      btn.style.insetInlineStart=Math.max(0,Math.min(88,xPct))+'%';
-      btn.style.top=Math.max(0,Math.min(84,yPct))+'%';
-      drag.x=xPct; drag.y=yPct;
+      const maxX=Math.max(0,100-(btn.offsetWidth/drag.w)*100), maxY=Math.max(0,100-(btn.offsetHeight/drag.h)*100);
+      drag.x=Math.max(0,Math.min(maxX,xPct)); drag.y=Math.max(0,Math.min(maxY,yPct));
+      btn.style.insetInlineStart=drag.x+'%';
+      btn.style.top=drag.y+'%';
     });
     btn.addEventListener('pointerup',()=>{
       if(drag && moved){ saveTablePos(t,drag.x,drag.y); toast('اتحفظ مكان ترابيزة '+t.label); }
@@ -1565,7 +1566,7 @@ function vInventory(el){
 function vSuppliers(el){
   el.innerHTML =
   '<div class="spread mb"><h3>الموردين</h3><button class="btn btn-primary" id="sup-add">+ مورد جديد</button></div>' +
-  '<div class="grid mb" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">' +
+  '<div class="grid mb" style="grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))">' +
   DB.suppliers.map(s=>'<div class="card"><div class="spread"><b>'+esc(s.name)+'</b><span class="badge '+(num(s.balance)>0?'amber':'green')+'">'+(num(s.balance)>0?'ليه '+money(s.balance):'خالص')+'</span></div>' +
     '<div class="small muted" style="margin:7px 0">📞 <span dir="ltr">'+esc(s.phone||'—')+'</span></div>' +
     '<div class="row"><button class="btn btn-sm" data-sup-edit="'+s.id+'">تعديل</button>' +
@@ -1660,7 +1661,7 @@ function vCustomers(el){
   el.innerHTML =
   '<div class="toolbar"><div class="grow"><input id="cust-search" placeholder="🔍 دور بالموبايل أو الاسم…" value="'+esc(custSearch)+'"></div>' +
   '<button class="btn btn-primary" id="cust-add">+ عميل جديد</button></div>' +
-  '<div class="grid" id="cust-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start"></div>';
+  '<div class="grid" id="cust-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));align-items:start"></div>';
   const draw=()=>{
     let list=DB.customers.filter(c=>!custSearch||c.name.includes(custSearch)||(c.phone||'').includes(custSearch));
     $('#cust-grid').innerHTML=list.length?list.map(c=>{
@@ -1732,7 +1733,7 @@ function vDelivery(el){
       (driver?'<span class="badge blue">الطيار: '+esc(driver.name)+'</span>':'') +
       (d&&num(d.cash_to_collect)>0?'<span class="badge amber">يحصل كاش: '+money(d.cash_to_collect)+'</span>':''));
   }).join('')+'</div>':'<div class="card empty mb">مافيش طلبات دليفري جارية</div>') +
-  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start">' +
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));align-items:start">' +
     '<div><div class="spread mb"><h3>الطيارين</h3><button class="btn btn-sm btn-primary" id="drv-add">+ طيار</button></div>' +
     DB.drivers.map(d=>{
       const mine=DB.deliveries.filter(x=>x.driver_id===d.id&&x.status!=='delivered');
@@ -1816,7 +1817,7 @@ function vReservations(el){
   const res=DB.reservations.slice().sort((a,b)=>new Date(a.reserved_at)-new Date(b.reserved_at));
   const wait=DB.waitlist_entries.filter(w=>w.status==='waiting').sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
   el.innerHTML =
-  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start">' +
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start">' +
   '<div><div class="spread mb"><h3>📅 الحجوزات</h3><button class="btn btn-sm btn-primary" id="res-add">+ حجز جديد</button></div>' +
   (res.length?res.map(r=>'<div class="card mb"><div class="spread"><b>'+esc(r.customer_name)+'</b>' +
     '<span class="badge '+(r.status==='confirmed'?'green':r.status==='pending'?'amber':r.status==='seated'?'blue':'gray')+'">'+esc(L.res[r.status]||r.status)+'</span></div>' +
@@ -2023,7 +2024,7 @@ function vReports(el){
     '<div class="card kpi"><div class="l">متوسط الفاتورة</div><div class="v money">'+money(orders.length?total/orders.length:0)+'</div><div class="small muted">ملغي: '+cancelled.length+' طلب</div></div>' +
     '<div class="card kpi"><div class="l">المصروفات</div><div class="v money">'+money(expenses)+'</div><div class="small muted">صافي تقريبي: '+money(collected-expenses)+'</div></div>' +
   '</div>' +
-  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start">' +
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start">' +
     '<div class="card"><h3 class="mb">تفصيل المبيعات</h3>' +
       '<div class="tot-row"><span>قبل الخصم</span><span class="money">'+money(gross)+'</span></div>' +
       '<div class="tot-row"><span>خصومات</span><span class="money">− '+money(discounts)+'</span></div>' +
@@ -2088,7 +2089,7 @@ function vUsers(el){
 function vSettings(el){
   const st=settings();
   el.innerHTML =
-  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start">' +
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));align-items:start">' +
   '<div class="card"><h3 class="mb">💵 الضريبة والخدمة</h3>' +
     '<div class="field"><label>نسبة الضريبة %</label><input id="set-tax" type="number" step="0.1" min="0" value="'+num(st.tax_rate)+'"></div>' +
     '<div class="field"><label>نسبة الخدمة % (صالة بس)</label><input id="set-service" type="number" step="0.1" min="0" value="'+num(st.service_rate)+'"></div>' +
