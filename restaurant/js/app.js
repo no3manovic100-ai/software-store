@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.4';
+const VERSION = CFG.version || 'v2026-12-29.5';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';

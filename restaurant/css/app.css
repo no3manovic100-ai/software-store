@@ -89,12 +89,12 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 .seg button{flex:1;min-height:52px;border-radius:11px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--red);color:#fff;box-shadow:var(--shadow)}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid var(--line);scrollbar-width:thin}
-.items{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;align-content:start;align-items:start}
-.item-card{border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:start;background:#fff;height:auto;min-height:104px;display:flex;flex-direction:column;gap:5px;transition:.15s;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;align-self:start;width:100%}
+.items{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));grid-auto-rows:max-content;gap:12px;align-content:start;align-items:start}
+.item-card{border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:start;background:#fff;height:max-content;min-height:0;display:flex;flex-direction:column;gap:5px;transition:.15s;overflow:visible;overflow-wrap:anywhere;word-break:break-word;align-self:start;width:100%}
 .item-card:hover{border-color:var(--orange);box-shadow:var(--shadow)}
 .item-card .nm{font-weight:800;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
 .item-card .small{overflow-wrap:anywhere;line-height:1.5}
-.item-card .pr{margin-top:auto;color:var(--red);font-weight:900;font-size:17px}
+.item-card .pr{margin-top:4px;color:var(--red);font-weight:900;font-size:17px}
 .item-card.out{opacity:.45;pointer-events:none}
 .cart{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .cart-head{padding:14px;border-bottom:1px solid var(--line)}
