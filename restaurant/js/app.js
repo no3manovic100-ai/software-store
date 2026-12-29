@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.2';
+const VERSION = CFG.version || 'v2026-12-29.3';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';
@@ -433,7 +433,7 @@ function renderLogin(errMsg, keep){
     '<form id="li-form" autocomplete="on">' +
     '<div class="field"><label>كود المطعم</label><input id="li-code" name="organization" value="'+esc(keep.code||'demo')+'" autocomplete="organization"></div>' +
     '<div class="field"><label>اسم المستخدم</label><input id="li-user" name="username" value="'+esc(keep.user||'admin')+'" autocomplete="username" dir="ltr" style="text-align:right"></div>' +
-    '<div class="field"><label>كلمة السر</label><input id="li-pass" name="password" type="password" value="'+esc(keep.pass||'')+'" placeholder="••••" autocomplete="current-password" dir="ltr" style="text-align:right"></div>' +
+    '<div class="field"><label>كلمة السر</label><input id="li-pass" name="password" type="password" value="'+esc(keep.pass||'1234')+'" placeholder="••••" autocomplete="current-password" dir="ltr" style="text-align:right"></div>' +
     '<button class="btn btn-primary btn-block" id="li-go" type="submit" style="min-height:58px;font-size:17px">دخول</button>' +
     '</form>' +
     '<div class="login-hint mt">بيانات تجريبية — كود المطعم: <b>demo</b><br>' +
