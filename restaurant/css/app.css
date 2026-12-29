@@ -67,8 +67,12 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;z-index:30}
 .content{padding:20px;flex:1}
-.demo-bar{background:#FFEDD5;color:#7C2D12;font-weight:800;text-align:center;padding:8px 14px;font-size:13.5px}
-.live-bar{background:#DCFCE7;color:#166534;font-weight:800;text-align:center;padding:8px 14px;font-size:13.5px}
+.cloud-ic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#F1F2F5;flex-shrink:0}
+.cloud-ic svg{width:23px;height:23px}
+.cloud-ic.online{color:#16A34A;background:#DCFCE7}
+.cloud-ic.offline{color:#DC2626;background:#FEE2E2}
+.cloud-ic.local{color:#9CA3AF;background:#F3F4F6}
+.top-clock{font-variant-numeric:tabular-nums;font-weight:900}
 .burger{display:none;width:52px;height:52px;font-size:24px;border-radius:12px}
 .scrim{display:none}
 
@@ -84,11 +88,12 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 /* POS */
 .pos-wrap{display:grid;grid-template-columns:1fr 392px;gap:16px;height:calc(100vh - 64px - 40px);min-height:560px}
 .pos-menu{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-.pos-tools{padding:14px;border-bottom:1px solid var(--line)}
+.pos-tools{padding:14px;border-bottom:1px solid var(--line);flex:0 0 auto}
 .seg{display:flex;background:#F1F2F5;border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;min-height:52px;border-radius:11px;font-weight:800;color:var(--muted)}
 .seg button.on{background:var(--red);color:#fff;box-shadow:var(--shadow)}
-.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.cats{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:12px 14px;border-bottom:1px solid var(--line);scrollbar-width:thin;flex:0 0 auto;align-items:center;min-height:70px}
+.cats .chip{flex:0 0 auto}
 .items{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));grid-auto-rows:max-content;gap:12px;align-content:start;align-items:start}
 .item-card{border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:start;background:#fff;height:max-content;min-height:0;display:flex;flex-direction:column;gap:5px;transition:.15s;overflow:visible;overflow-wrap:anywhere;word-break:break-word;align-self:start;width:100%}
 .item-card:hover{border-color:var(--orange);box-shadow:var(--shadow)}
@@ -98,12 +103,14 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 .item-card.out{opacity:.45;pointer-events:none}
 .cart{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .cart-head{padding:14px;border-bottom:1px solid var(--line)}
-.cart-lines{flex:1;overflow-y:auto;padding:10px 14px}
+.cart-lines{flex:1 1 auto;min-height:200px;overflow-y:auto;padding:10px 14px}
 .cart-line{padding:11px 0;border-bottom:1px dashed var(--line)}
 .qty{display:inline-flex;align-items:center;gap:2px;background:#F1F2F5;border-radius:10px}
 .qty button{width:42px;height:42px;font-size:19px;font-weight:900;border-radius:10px}
 .qty span{min-width:30px;text-align:center;font-weight:900}
-.cart-foot{padding:14px;border-top:1px solid var(--line);background:#FAFAFB}
+.cart-foot{padding:14px;border-top:1px solid var(--line);background:#FAFAFB;flex:0 0 auto}
+.cart-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.cart-actions .btn{min-height:50px;padding:8px 10px;font-size:14px}
 .tot-row{display:flex;justify-content:space-between;padding:3px 0;font-weight:700;color:var(--muted)}
 .tot-row.grand{font-size:20px;color:var(--ink);font-weight:900;border-top:1.5px solid var(--line);margin-top:7px;padding-top:9px}
 .tot-row.grand .money{color:var(--red)}
@@ -175,8 +182,9 @@ table.data tr.low td{background:#FEF2F2}
 .toast{background:#18181B;color:#fff;font-weight:800;padding:14px 22px;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.3);animation:up .25s ease;max-width:560px;text-align:center}
 .toast.err-t{background:var(--red)}
 
-/* Receipt / print */
+/* Receipt / print — حراري، طول الورقة على قد المحتوى بالظبط */
 #print-area{display:none}
+#print-area.measuring{display:block;position:absolute;top:0;inset-inline-start:-10000px;visibility:hidden}
 .receipt{width:76mm;margin:0 auto;font-family:'Cairo',sans-serif;color:#000;font-size:13px;line-height:1.65;padding:2mm}
 .receipt h2{text-align:center;font-size:19px}
 .receipt .c{text-align:center}
@@ -184,8 +192,10 @@ table.data tr.low td{background:#FEF2F2}
 .receipt .r{display:flex;justify-content:space-between;gap:8px}
 .receipt .big{font-size:16px;font-weight:900}
 @media print{
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
   body>*{display:none!important}
-  #print-area{display:block!important}
+  #print-area{display:block!important;position:static!important;visibility:visible!important;margin:0!important}
+  .receipt{margin:0 auto!important}
 }
 
 /* Responsive */
@@ -246,7 +256,7 @@ img,svg,video{max-width:100%}
 .topbar{min-height:64px;height:auto;padding-top:6px;padding-bottom:6px}
 .topbar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .badge{white-space:nowrap}
-.floor-table{max-width:24.5%}
+.floor-table{max-width:23%}
 .floor-table .ft-ord{overflow-wrap:anywhere;text-align:center}
 @media(max-width:1100px){
   .sidebar{position:fixed;inset-inline-start:0;top:0;width:min(280px,86vw);transform:translateX(105%);transition:.25s;box-shadow:0 0 50px rgba(0,0,0,.25)}
@@ -271,7 +281,7 @@ img,svg,video{max-width:100%}
   .content{padding:10px}
   .card{padding:14px}
   .topbar{padding-inline:10px;gap:8px}
-  .topbar .badge:last-child{display:none}
+  .topbar .date-part{display:none}
   .pos-tools{padding:10px}
   .seg button{min-height:48px;padding:4px 2px;font-size:14px}
   .cats{padding:10px}
