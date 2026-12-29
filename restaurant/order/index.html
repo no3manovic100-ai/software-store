@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 <div id="sheet-root"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/config.js?v=2026-12-29.9"></script>
+<script src="../js/config.js?v=2026-12-29.10"></script>
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
@@ -175,6 +175,12 @@ DEMO.itemModifierGroups=[
   {item_id:_I(3),group_id:_sid(401)},{item_id:_I(4),group_id:_sid(401)},
   {item_id:_I(8),group_id:_sid(403)},{item_id:_I(1),group_id:_sid(402)}];
 let DATA = null, MODE='demo', cart=[], activeCat='all';
+const TABLE_LABEL = new URLSearchParams(location.search).get('table') || '';
+let APP_SET = {};
+const appSet=(k,d)=>APP_SET[k]!=null&&APP_SET[k]!==''?APP_SET[k]:d;
+const onlinePaused=()=>{ const u=appSet('online_paused_until',''); return u&&new Date(u).getTime()>Date.now(); };
+const busyMode=()=>appSet('busy_mode','0')==='1';
+const prepMinutes=()=>num(appSet('prep_minutes','25'))+(busyMode()?num(appSet('busy_extra_minutes','20')):0);
 const hasKey = () => CFG.supabaseAnonKey && CFG.supabaseAnonKey!=='__ANON_KEY__' && CFG.supabaseUrl;
 async function sb(path, opts){
   const res = await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path, Object.assign({headers:{
@@ -186,6 +192,10 @@ function cachedDB(){ try{ return JSON.parse(localStorage.getItem(CACHE_KEY)||'nu
 async function loadData(){
   if(hasKey()){
     try{
+      const tolerant=path=>sb(path).catch(()=>[]);
+      const [appSettings,tables] = await Promise.all([
+        tolerant('app_settings?select=*'), tolerant('dining_tables?select=*')]);
+      (appSettings||[]).forEach(r=>APP_SET[r.key]=r.value);
       const [tenants,branches,categories,items,zones,settings,variants,modGroups,modifiers,itemModGroups] = await Promise.all([
         sb('tenants?select=*&limit=1'), sb('branches?select=*&limit=1'),
         sb('categories?select=*&order=sort_order'), sb('menu_items?select=*&order=sort_order'),
@@ -194,7 +204,7 @@ async function loadData(){
         sb('modifiers?select=*'), sb('item_modifier_groups?select=*')]);
       if(tenants.length && items.length){
         DATA={tenant:tenants[0],branch:branches[0]||{},categories:categories,items:items,
-          zones:zones,settings:settings[0]||DEMO.settings,variants:variants||[],
+          zones:zones,settings:settings[0]||DEMO.settings,variants:variants||[],tables:tables||[],
           modifierGroups:modGroups||[],modifiers:modifiers||[],itemModifierGroups:itemModGroups||[]};
         MODE='live'; return;
       }
@@ -204,8 +214,9 @@ async function loadData(){
   MODE='demo';
   const db=cachedDB();
   if(db && db.menu_items && db.menu_items.length){
+    (db.app_settings||[]).forEach(r=>APP_SET[r.key]=r.value);
     DATA={tenant:db.tenants[0],branch:db.branches[0],categories:db.categories,items:db.menu_items,
-      zones:db.delivery_zones,settings:(db.settings||[])[0]||DEMO.settings,
+      zones:db.delivery_zones,settings:(db.settings||[])[0]||DEMO.settings,tables:db.dining_tables||[],
       variants:db.item_variants||[],modifierGroups:db.modifier_groups||[],
       modifiers:db.modifiers||[],itemModifierGroups:db.item_modifier_groups||[]};
   } else DATA=DEMO;
@@ -277,6 +288,12 @@ function renderMenu(){
   $('#rest-name').textContent = DATA.tenant.name||'مطعم سفرة';
   document.title='اطلب أونلاين — '+(DATA.tenant.name||'');
   if(MODE==='demo') $('#demo-bar').innerHTML='<div class="demo-bar">وضع تجريبي — البيانات محلية لحين ربط السيرفر</div>';
+  const banners=[];
+  if(TABLE_LABEL) banners.push('🪑 أنت على طاولة '+esc(TABLE_LABEL)+' — اطلب وهنوصّل لطاولتك');
+  if(onlinePaused()) banners.push('⏸️ استقبال الطلبات موقوف مؤقتًا — جرب كمان شوية أو كلمنا واتساب');
+  else if(busyMode()) banners.push('🔥 المطعم مشغول دلوقتي — التحضير حوالي '+prepMinutes()+' دقيقة');
+  else if(!TABLE_LABEL) banners.push('⏱️ وقت التحضير حوالي '+prepMinutes()+' دقيقة');
+  $('#demo-bar').innerHTML += banners.map(b=>'<div class="demo-bar">'+b+'</div>').join('');
   const cats=DATA.categories.slice().sort((a,b)=>num(a.sort_order)-num(b.sort_order));
   $('#cats').innerHTML='<button class="chip'+(activeCat==='all'?' on':'')+'" data-cat="all">الكل</button>'+
     cats.map(c=>'<button class="chip'+(activeCat===c.id?' on':'')+'" data-cat="'+c.id+'">'+esc(c.name)+'</button>').join('');
@@ -313,8 +330,10 @@ function openCheckout(){
   const draw=()=>{
     const lines=cartLines();
     const zone=zones.find(z=>z.id===zoneId);
-    const sub=cartSubtotal(), tax=r2(sub*num(DATA.settings.tax_rate||14)/100);
-    const fee=zone?num(zone.fee):0, total=r2(sub+tax+fee);
+    const sub=cartSubtotal();
+    const service=TABLE_LABEL?r2(sub*num(DATA.settings.service_rate||12)/100):0;
+    const tax=r2((sub+service)*num(DATA.settings.tax_rate||14)/100);
+    const fee=TABLE_LABEL?0:(zone?num(zone.fee):0), total=r2(sub+service+tax+fee);
     $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet">' +
       '<h2>🛒 سلتك وإتمام الطلب</h2>' +
       lines.map((l,idx)=>'<div class="line"><span><b>'+esc(l.item.name)+(l.variant_name?' ('+esc(l.variant_name)+')':'')+'</b>' +
@@ -325,10 +344,11 @@ function openCheckout(){
         '<span class="qty"><button data-ldec="'+idx+'">−</button><span>'+l.qty+'</span><button data-linc="'+idx+'">+</button></span></span></div>').join('') +
       '<label>اسمك *</label><input id="co-name" placeholder="الاسم بالكامل">' +
       '<label>رقم الموبايل *</label><input id="co-phone" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right" inputmode="tel">' +
-      '<label>منطقة التوصيل *</label><select id="co-zone">' +
+      (TABLE_LABEL?'<p style="font-weight:900;margin-top:12px">🪑 طلب على طاولة '+esc(TABLE_LABEL)+' — من غير رسوم توصيل</p>'
+        :'<label>منطقة التوصيل *</label><select id="co-zone">' +
         zones.map(z=>'<option value="'+z.id+'"'+(z.id===zoneId?' selected':'')+'>'+esc(z.name)+' — رسوم '+money(z.fee)+' · حد أدنى '+money(z.min_order)+' · حوالي '+num(z.eta_minutes)+' دقيقة</option>').join('')+'</select>' +
-      '<label>العنوان بالتفصيل *</label><textarea id="co-address" rows="2" placeholder="الشارع، العمارة، الدور، الشقة"></textarea>' +
-      '<label>علامة مميزة (اختياري)</label><input id="co-landmark" placeholder="مثال: جنب صيدلية العزبي">' +
+        '<label>العنوان بالتفصيل *</label><textarea id="co-address" rows="2" placeholder="الشارع، العمارة، الدور، الشقة"></textarea>' +
+        '<label>علامة مميزة (اختياري)</label><input id="co-landmark" placeholder="مثال: جنب صيدلية العزبي">') +
       '<label>ملاحظات على الطلب</label><input id="co-notes" placeholder="مثال: بدون بصل / حار زيادة">' +
       '<label>طريقة الدفع</label><div class="seg" id="co-pay">' +
         '<button data-pay="cash" class="'+(payMethod==='cash'?'on':'')+'">💵 عند الاستلام</button>' +
@@ -337,8 +357,9 @@ function openCheckout(){
       (payMethod==='instapay'?'<p style="margin-top:10px;font-weight:700">حوّل على انستاباي: <b dir="ltr">'+esc(DATA.settings.instapay||'—')+'</b> وهنأكد الطلب بعد وصول التحويل</p>':'') +
       (payMethod==='wallet'?'<p style="margin-top:10px;font-weight:700">حوّل على المحفظة: <b dir="ltr">'+esc(DATA.settings.wallet_number||'—')+'</b></p>':'') +
       '<div style="margin-top:16px"><div class="tot"><span>المجموع الفرعي</span><span>'+money(sub)+'</span></div>' +
+      (service?'<div class="tot"><span>خدمة '+num(DATA.settings.service_rate||12)+'%</span><span>'+money(service)+'</span></div>':'') +
       '<div class="tot"><span>ضريبة '+num(DATA.settings.tax_rate||14)+'%</span><span>'+money(tax)+'</span></div>' +
-      '<div class="tot"><span>رسوم توصيل</span><span>'+money(fee)+'</span></div>' +
+      (TABLE_LABEL?'':'<div class="tot"><span>رسوم توصيل</span><span>'+money(fee)+'</span></div>') +
       '<div class="tot grand"><span>الإجمالي</span><span>'+money(total)+'</span></div></div>' +
       '<button class="big-btn" id="co-confirm" style="width:100%;margin-top:16px">تأكيد الطلب ✅</button>' +
       '<button class="big-btn" id="co-close" style="width:100%;margin-top:10px;background:#F1F2F5;color:var(--ink)">رجوع للمنيو</button>' +
@@ -346,28 +367,31 @@ function openCheckout(){
     const keep={};
     ['co-name','co-phone','co-address','co-landmark','co-notes'].forEach(id=>{
       const el=document.getElementById(id);
+      if(!el) return;
       el.addEventListener('input',()=>keep[id]=el.value);
       if(window._coKeep && window._coKeep[id]) el.value=window._coKeep[id];
     });
     window._coKeep=keep;
     document.querySelectorAll('[data-linc]').forEach(b=>b.onclick=()=>{ cart[+b.dataset.linc].qty++; renderCartBar(); draw(); });
     document.querySelectorAll('[data-ldec]').forEach(b=>b.onclick=()=>{ const l=cart[+b.dataset.ldec]; l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); renderMenu(); renderCartBar(); if(!cart.length){ $('#sheet-root').innerHTML=''; return; } draw(); });
-    $('#co-zone').onchange=e=>{ zoneId=e.target.value; draw(); };
+    const zoneEl=$('#co-zone'); if(zoneEl) zoneEl.onchange=e=>{ zoneId=e.target.value; draw(); };
     document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{ payMethod=b.dataset.pay; draw(); });
     $('#co-close').onclick=()=>{ $('#sheet-root').innerHTML=''; };
     $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb') $('#sheet-root').innerHTML=''; });
     $('#co-confirm').onclick=async()=>{
       const name=$('#co-name').value.trim(), phone=$('#co-phone').value.trim(),
-        address=$('#co-address').value.trim(), landmark=$('#co-landmark').value.trim(),
+        address=TABLE_LABEL?'':$('#co-address').value.trim(),
+        landmark=TABLE_LABEL?'':$('#co-landmark').value.trim(),
         notes=$('#co-notes').value.trim();
       if(!name){ toast('اكتب اسمك'); return; }
       if(!/^01[0-9]{9}$/.test(phone.replace(/\s/g,''))){ toast('اكتب رقم موبايل مصري صح (11 رقم بيبدأ بـ 01)'); return; }
-      if(!address){ toast('اكتب العنوان بالتفصيل'); return; }
-      if(zone && sub<num(zone.min_order)){ toast('الحد الأدنى للتوصيل في '+zone.name+' هو '+money(zone.min_order)); return; }
+      if(!TABLE_LABEL && !address){ toast('اكتب العنوان بالتفصيل'); return; }
+      if(!TABLE_LABEL && zone && sub<num(zone.min_order)){ toast('الحد الأدنى للتوصيل في '+zone.name+' هو '+money(zone.min_order)); return; }
       if(DATA.settings.online_enabled===false){ toast('الطلبات الأونلاين موقوفة دلوقتي — كلمنا واتساب'); return; }
+      if(onlinePaused()){ toast('استقبال الطلبات موقوف مؤقتًا — جرب كمان شوية'); return; }
       $('#co-confirm').disabled=true; $('#co-confirm').textContent='بنبعت الطلب…';
       const order=await placeOrder({name:name,phone:phone,address:address,landmark:landmark,
-        notes:notes,zone:zone,payMethod:payMethod,sub:sub,tax:tax,fee:fee,total:total,lines:cartLines()});
+        notes:notes,zone:TABLE_LABEL?null:zone,payMethod:payMethod,sub:sub,service:service,tax:tax,fee:fee,total:total,lines:cartLines()});
       cart=[]; window._coKeep=null; renderMenu(); renderCartBar();
       showConfirmation(order);
     };
@@ -389,11 +413,13 @@ async function claimOrderNumber(orderId){
 }
 async function placeOrder(d){
   const db=cachedDB();
+  const tbl=TABLE_LABEL?(DATA.tables||[]).find(t=>String(t.label)===String(TABLE_LABEL)):null;
   const order={id:uid(),tenant_id:DATA.tenant.id,branch_id:DATA.branch.id,order_number:null,
-    channel:'online',order_type:'delivery',status:'new',table_id:null,customer_id:null,
+    channel:TABLE_LABEL?'qr':'online',order_type:TABLE_LABEL?'dine_in':'delivery',status:'new',
+    table_id:tbl?tbl.id:null,customer_id:null,
     customer_name:d.name,customer_phone:d.phone,driver_id:null,zone_id:d.zone?d.zone.id:null,
-    subtotal:d.sub,discount:0,service_charge:0,tax:d.tax,delivery_fee:d.fee,total:d.total,paid:0,
-    notes:'العنوان: '+d.address+(d.landmark?' — '+d.landmark:'')+(d.notes?' | '+d.notes:'')+
+    subtotal:d.sub,discount:0,service_charge:d.service||0,tax:d.tax,delivery_fee:d.fee,total:d.total,paid:0,
+    notes:(TABLE_LABEL?'طلب QR على طاولة '+TABLE_LABEL:'العنوان: '+d.address+(d.landmark?' — '+d.landmark:''))+(d.notes?' | '+d.notes:'')+
       ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod]),
     created_at:new Date().toISOString()};
   const items=d.lines.map(l=>({id:uid(),order_id:order.id,item_id:l.item.id,item_name:l.item.name,
@@ -406,7 +432,15 @@ async function placeOrder(d){
     try{
       /* الرقم من السيرفر (sequence) — ما بنحسبهوش محليًا عشان ما يتكررش مع الكاشير */
       const payload=Object.assign({},order); delete payload.order_number;
-      const rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+      let rows;
+      try{
+        rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+      }catch(e1){
+        /* قبل تنفيذ SQL: قناة qr مش في قيد الجدول — نعيدها online */
+        if(payload.channel!=='qr') throw e1;
+        payload.channel='online'; order.channel='online';
+        rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+      }
       order.order_number=(rows&&rows[0]&&num(rows[0].order_number))||await claimOrderNumber(order.id);
       await sb('order_items',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(items)});
       if(itemMods.length)

@@ -1,8 +1,14 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.9';
-const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
+const VERSION = CFG.version || 'v2026-12-29.10';
+const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs',
+  /* جداول دفعة v2026-12-29.10 — اختيارية: السيستم يشتغل محليًا لو SQL لسه ما اتنفذش */
+  'order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger',
+  'loyalty_ledger','stock_counts','stock_count_items','coupon_redemptions','app_settings'];
+const OPTIONAL_TABLES = ['order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger','loyalty_ledger','stock_counts','stock_count_items','coupon_redemptions','app_settings'];
+const SERVER_MISSING = new Set(); /* جداول لسه مش موجودة على السيرفر — حفظها محلي بس */
+let EXT_SQL = false; /* أعمدة/قيود migration phase2 موجودة؟ (كوبونات + دفع هدية/ولاء) */
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';
 const LICENSE_KEY = 'restaurant_license_v1';
@@ -74,8 +80,8 @@ const L = {
   status:{new:'جديد',accepted:'تم القبول',preparing:'بيتحضر',ready:'جاهز',out_for_delivery:'خرج للتوصيل',delivered:'تم التوصيل',completed:'مكتمل',cancelled:'ملغي'},
   statusCls:{new:'orange',accepted:'blue',preparing:'amber',ready:'green',out_for_delivery:'blue',delivered:'green',completed:'gray',cancelled:'red'},
   type:{dine_in:'صالة',takeaway:'تيك أواي',delivery:'دليفري'},
-  channel:{pos:'كاشير',online:'أونلاين',phone:'تليفون',whatsapp:'واتساب'},
-  pay:{cash:'كاش',instapay:'انستاباي',wallet:'محفظة',credit:'آجل'}, /* الدفع بالكارت مستبعد بقرار محمد */
+  channel:{pos:'كاشير',online:'أونلاين',phone:'تليفون',whatsapp:'واتساب',talabat:'طلبات',elmenus:'المنيوز',qr:'QR طاولة'},
+  pay:{cash:'كاش',instapay:'انستاباي',wallet:'محفظة',credit:'آجل',gift_card:'بطاقة هدية',loyalty:'نقاط ولاء'}, /* الدفع بالكارت مستبعد بقرار محمد */
   role:{admin:'مدير',cashier:'كاشير',waiter:'ويتر',kitchen:'مطبخ',driver:'طيار'},
   table:{free:'فاضية',occupied:'مشغولة',bill_requested:'طلبت الحساب',dirty:'محتاجة تنظيف',reserved:'محجوزة'}, /* نفس قيم check في dining_tables بالسكيما */
   res:{pending:'بانتظار التأكيد',confirmed:'مؤكد',seated:'قعدوا',no_show:'ما جوش',cancelled:'ملغي'},
@@ -86,7 +92,9 @@ const L = {
 };
 
 const PAY_METHODS = ['cash','instapay','wallet','credit'];
-const payLabel = m => PAY_METHODS.includes(m) ? L.pay[m] : 'طريقة دفع أخرى';
+const payLabel = m => L.pay[m] || 'طريقة دفع أخرى';
+const payLabelOf = p => (p && String(p.reference||'').startsWith('gift:')) ? 'بطاقة هدية'
+  : (p && String(p.reference||'').startsWith('loyalty:')) ? 'نقاط ولاء' : payLabel(p && p.method);
 
 /* ---------- بيانات تجريبية (نفس بيانات seed) ---------- */
 function seedDB(){
@@ -204,8 +212,9 @@ function seedDB(){
     {id:sid(993),po_id:sid(982),ingredient_id:sid(905),qty:30,unit_cost:12}
   ];
   db.coupons=[
-    {id:sid(1001),tenant_id:T,code:'WELCOME10',discount_type:'percent',value:10,min_order:200,is_active:true},
-    {id:sid(1002),tenant_id:T,code:'SAVE50',discount_type:'fixed',value:50,min_order:400,is_active:true}
+    {id:sid(1001),tenant_id:T,code:'WELCOME10',discount_type:'percent',value:10,min_order:200,is_active:true,max_uses:100,used_count:1},
+    {id:sid(1002),tenant_id:T,code:'SAVE50',discount_type:'fixed',value:50,min_order:400,is_active:true,max_uses:0,used_count:0},
+    {id:sid(1003),tenant_id:T,code:'FREEDEL',discount_type:'free_delivery',value:0,min_order:300,is_active:true,max_uses:50,used_count:0}
   ];
   db.settings=[{id:sid(1011),tenant_id:T,branch_id:B,tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'01000064045',instapay:'sofra@instapay',wallet_number:'01000064045',printer_width:80}];
   db.shifts=[{id:sid(1021),branch_id:B,user_id:sid(12),opening_float:500,expected_cash:0,counted_cash:0,status:'open',opened_at:mins(300),closed_at:null}];
@@ -271,6 +280,42 @@ function seedDB(){
     {id:sid(7002),branch_id:B,ingredient_id:sid(905),type:'waste',qty:-3,reason:'طماطم باظت',created_at:mins(200)}
   ];
   db.audit_logs=[{id:sid(8001),tenant_id:T,user_id:sid(11),action:'login',details:'تسجيل دخول المدير',created_at:mins(300)}];
+  /* ---- دفعة v2026-12-29.10 تجريبي ---- */
+  db.order_channels=[
+    {id:sid(1101),tenant_id:T,branch_id:B,code:'talabat',name:'طلبات Talabat',commission_rate:20,is_active:true,sort_order:1},
+    {id:sid(1102),tenant_id:T,branch_id:B,code:'elmenus',name:'المنيوز elmenus',commission_rate:15,is_active:true,sort_order:2},
+    {id:sid(1103),tenant_id:T,branch_id:B,code:'whatsapp',name:'واتساب مباشر',commission_rate:0,is_active:true,sort_order:3}];
+  const o9=db.orders.find(o=>o.id===sid(2009));
+  db.order_channel_links=o9?[{id:sid(1111),order_id:o9.id,channel_id:sid(1101),aggregator_ref:'TLB-88412',
+    commission_rate:20,commission_amount:r2(o9.total*0.2),created_at:mins(9)}]:[];
+  db.held_orders=[{id:sid(1121),tenant_id:T,branch_id:B,label:'عميل التليفون — هيأكد بعد 10 دقايق',user_id:sid(12),created_at:mins(12),
+    cart:{lines:[{item_id:I(6),item_name:items[6][0],variant_name:'',qty:2,unit_price:165,station:'grill',notes:'',mods:[]}],
+      type:'delivery',table_id:'',customer_id:'',customer_name:'حسام',customer_phone:'01055554444',zone_id:sid(701),
+      discount:0,coupon:'',notes:'',editing_order_id:null,channel:'phone',channel_id:'',aggregator_ref:''}}];
+  db.gift_cards=[
+    {id:sid(1131),tenant_id:T,code:'GIFT500',initial_balance:500,balance:500,status:'active',customer_name:'بطاقة تجريبية',customer_phone:'',created_at:mins(60*24)},
+    {id:sid(1132),tenant_id:T,code:'GIFT200',initial_balance:200,balance:140,status:'active',customer_name:'سارة علي',customer_phone:'01155556666',created_at:mins(60*30)}];
+  db.gift_card_ledger=[
+    {id:sid(1141),gift_card_id:sid(1131),order_id:null,type:'issue',amount:500,balance_after:500,note:'إصدار بطاقة',created_at:mins(60*24)},
+    {id:sid(1142),gift_card_id:sid(1132),order_id:sid(2004),type:'redeem',amount:-60,balance_after:140,note:'استخدام في طلب',created_at:mins(150)}];
+  db.loyalty_ledger=[
+    {id:sid(1151),tenant_id:T,customer_id:sid(801),order_id:sid(2002),points:42,type:'earn',note:'نقاط طلب #1002',created_at:mins(240)},
+    {id:sid(1152),tenant_id:T,customer_id:sid(803),order_id:null,points:980,type:'adjust',note:'رصيد افتتاحي',created_at:mins(60*24)}];
+  db.refunds=[{id:sid(1161),tenant_id:T,branch_id:B,order_id:sid(2003),amount:50,method:'wallet',
+    reason:'صنف وصل بارد — تعويض جزئي',user_id:sid(12),approved_by:sid(11),shift_id:sid(1021),created_at:mins(180)}];
+  db.stock_counts=[{id:sid(1171),branch_id:B,status:'completed',note:'جرد صباحي',user_id:sid(11),
+    completed_at:mins(60*5),created_at:mins(60*5)}];
+  db.stock_count_items=[
+    {id:sid(1181),count_id:sid(1171),ingredient_id:sid(902),system_qty:9,counted_qty:7,variance:-2,unit_cost:320},
+    {id:sid(1182),count_id:sid(1171),ingredient_id:sid(905),system_qty:7,counted_qty:4,variance:-3,unit_cost:22}];
+  db.coupon_redemptions=[{id:sid(1191),tenant_id:T,coupon_id:sid(1001),order_id:sid(2002),
+    customer_phone:'01098765432',discount_amount:30,created_at:mins(240)}];
+  db.app_settings=[
+    {id:sid(1201),tenant_id:T,branch_id:B,key:'busy_mode',value:'0'},
+    {id:sid(1202),tenant_id:T,branch_id:B,key:'busy_extra_minutes',value:'20'},
+    {id:sid(1203),tenant_id:T,branch_id:B,key:'prep_minutes',value:'25'},
+    {id:sid(1204),tenant_id:T,branch_id:B,key:'loyalty_earn_divisor',value:'10'},
+    {id:sid(1205),tenant_id:T,branch_id:B,key:'loyalty_point_value',value:'0.1'}];
   return db;
 }
 
@@ -309,21 +354,55 @@ async function loadData(){
   if(hasKey()){
     try{
       const db = {}; TABLES.forEach(t=>db[t]=[]);
+      SERVER_MISSING.clear();
       for(const t of TABLES){
-        db[t] = await sbFetch(t + '?select=*&limit=1000', {headers:sbHeaders()}) || [];
+        try{ db[t] = await sbFetch(t + '?select=*&limit=1000', {headers:sbHeaders()}) || []; }
+        catch(e){
+          if(!OPTIONAL_TABLES.includes(t)) throw e;
+          SERVER_MISSING.add(t); db[t]=[]; /* جدول جديد لسه ما اتعملش — نكمل محلي */
+        }
       }
       if(db.tenants.length && db.app_users.length){
-        DB = db; MODE = 'live'; connState = navigator.onLine===false ? 'offline' : 'online'; cacheDB(); return;
+        DB = db; MODE = 'live'; connState = navigator.onLine===false ? 'offline' : 'online';
+        /* بيانات اتعملت محليًا قبل تنفيذ SQL: نرجعها من الكاش، ولو الجدول بقى موجود وفاضي نرفعها */
+        try{
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if(cached){
+            OPTIONAL_TABLES.forEach(t=>{
+              const rows = Array.isArray(cached[t]) ? cached[t] : [];
+              if(!rows.length) return;
+              if(SERVER_MISSING.has(t)){ DB[t]=rows; return; }
+              if(!DB[t].length){
+                const tid = DB.tenants[0] && DB.tenants[0].id;
+                const ok = rows.every(r=>!r.tenant_id || r.tenant_id===tid);
+                if(ok){ DB[t]=rows; rows.forEach(r=>queueSync(()=>sbFetch(t,{method:'POST',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(cleanRow(r))}))); }
+              }
+            });
+          }
+        }catch(e){}
+        /* كشف أعمدة migration phase2 */
+        try{
+          if(DB.coupons.length && 'max_uses' in DB.coupons[0]) EXT_SQL = true;
+          else { await sbFetch('coupons?select=max_uses&limit=1', {headers:sbHeaders()}); EXT_SQL = true; }
+        }catch(e){ EXT_SQL = false; }
+        cacheDB(); return;
       }
       throw new Error('empty');
     }catch(e){ connState = 'offline'; /* السيرفر مضبوط بس ما وصلناش — نكمل محلي والسحابة حمرا */ }
   }
   MODE = 'demo';
   if(!hasKey()) connState = 'local';
+  EXT_SQL = true; /* محلي: كل الحقول متاحة */
   try{
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     DB = (cached && cached.tenants && cached.orders) ? cached : seedDB();
   }catch(e){ DB = seedDB(); }
+  /* كاش قديم من قبل v2026-12-29.10: نكمل الجداول الجديدة ببياناتها التجريبية */
+  TABLES.forEach(t=>{ if(!Array.isArray(DB[t])) DB[t]=[]; });
+  if(MODE==='demo' && !DB.order_channels.length && !DB.gift_cards.length){
+    const fresh = seedDB();
+    OPTIONAL_TABLES.forEach(t=>{ if(!DB[t].length) DB[t]=fresh[t]||[]; });
+  }
   /* طلبات أونلاين اتعملت من صفحة العميل قبل ما الكاشير يفتح أول مرة */
   try{
     const pending = JSON.parse(localStorage.getItem('restaurant_online_pending_v1') || '[]');
@@ -357,7 +436,9 @@ async function syncQueue(){
 }
 const cleanRow = row => { const o={}; Object.keys(row).forEach(k=>{ if(k!=='code' || row[k]!==undefined) o[k]=row[k]; }); return o; };
 function dbInsert(table, row){
+  if(!Array.isArray(DB[table])) DB[table]=[];
   DB[table].push(row); persist();
+  if(SERVER_MISSING.has(table)) return row;
   queueSync(()=>sbFetch(table,{method:'POST',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(cleanRow(row))}));
   return row;
 }
@@ -365,11 +446,13 @@ function dbUpdate(table, id, patch){
   const row = DB[table].find(r=>r.id===id);
   if(row) Object.assign(row, patch);
   persist();
+  if(SERVER_MISSING.has(table)) return row;
   queueSync(()=>sbFetch(table+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(patch)}));
   return row;
 }
 function dbDelete(table, id){
-  DB[table] = DB[table].filter(r=>r.id!==id); persist();
+  DB[table] = (DB[table]||[]).filter(r=>r.id!==id); persist();
+  if(SERVER_MISSING.has(table)) return;
   queueSync(()=>sbFetch(table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:sbHeaders({'Prefer':'return=minimal'})}));
 }
 function audit(action, details){
@@ -381,7 +464,50 @@ function audit(action, details){
 const tenant = () => DB.tenants.find(t=>session && t.id===session.tenant_id) || DB.tenants[0] || {};
 const branch = () => DB.branches.find(b=>b.tenant_id===tenant().id) || DB.branches[0] || {};
 const settings = () => DB.settings.find(s=>s.tenant_id===tenant().id) || {tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'',instapay:'',wallet_number:'',printer_width:80};
-const byId = (t,id) => DB[t].find(r=>r.id===id);
+const byId = (t,id) => (DB[t]||[]).find(r=>r.id===id);
+/* إعدادات إضافية مفتاح/قيمة (app_settings) */
+const appSetting = (key, def) => { const r=(DB.app_settings||[]).find(x=>x.key===key && x.tenant_id===tenant().id);
+  return r && r.value!=null && r.value!=='' ? r.value : def; };
+function setAppSetting(key, value){
+  const r=(DB.app_settings||[]).find(x=>x.key===key && x.tenant_id===tenant().id);
+  if(r) dbUpdate('app_settings', r.id, {value:String(value)});
+  else dbInsert('app_settings', {id:uid(), tenant_id:tenant().id, branch_id:branch().id, key:key, value:String(value)});
+}
+const onlinePaused = () => { const u=appSetting('online_paused_until',''); return u && new Date(u).getTime()>Date.now(); };
+const busyMode = () => appSetting('busy_mode','0')==='1';
+const loyaltyDivisor = () => Math.max(1, num(appSetting('loyalty_earn_divisor','10'))||10);
+const loyaltyPointValue = () => Math.max(0, num(appSetting('loyalty_point_value','0.1')));
+const isBlacklisted = phone => !!phone && appSetting('blacklist:'+String(phone).trim(),'0')==='1';
+/* قنوات الطلبات والعمولة */
+const channelLinkOf = oid => (DB.order_channel_links||[]).find(l=>l.order_id===oid);
+const channelOf = o => { const l=channelLinkOf(o.id); return l ? byId('order_channels', l.channel_id) : null; };
+const channelLabelOf = o => { const c=channelOf(o); return c ? c.name : (L.channel[o.channel]||o.channel); };
+const commissionOf = o => { const l=channelLinkOf(o.id); return l ? num(l.commission_amount) : 0; };
+const refundsOf = oid => (DB.refunds||[]).filter(r=>r.order_id===oid);
+const refundedTotal = oid => r2(refundsOf(oid).reduce((s,r)=>s+num(r.amount),0));
+/* اعتماد مدير بـ PIN لعمليات حساسة (إلغاء مدفوع / استرجاع / خصم كبير) */
+function requireManager(actionLabel, cb){
+  if(!session || session.role==='admin'){ cb(session?session.user_id:null); return; }
+  openModal('🔐 اعتماد مدير', '<p class="mb" style="font-weight:700;line-height:1.9">العملية دي ('+esc(actionLabel)+') محتاجة PIN المدير.</p>' +
+    '<label>PIN المدير</label><input id="mgr-pin" type="password" inputmode="numeric" dir="ltr" placeholder="••••">' +
+    '<button class="btn btn-primary btn-block mt" id="mgr-go" style="min-height:56px">اعتماد وتنفيذ</button>');
+  $('#mgr-go').onclick=()=>{
+    const pin=$('#mgr-pin').value.trim();
+    const mgr=DB.app_users.find(u=>u.role==='admin' && u.is_active!==false && String(u.pin||'')===pin && pin!=='');
+    if(!mgr){ toast('PIN المدير غلط', true); return; }
+    closeModal(); cb(mgr.id);
+  };
+}
+/* تصدير CSV (Excel بيفتحه بالعربي صح مع BOM) */
+function downloadCSV(filename, rows){
+  const cell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv='\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast('اتنزل ملف '+filename+' ⬇️');
+}
 const itemName = id => (byId('menu_items',id)||{}).name || 'صنف';
 const tableLabel = id => { const t=byId('dining_tables',id); if(!t) return ''; const l=String(t.label||''); return l.startsWith('طاولة') ? l : 'طاولة '+l; };
 const orderLines = oid => DB.order_items.filter(l=>l.order_id===oid);
@@ -423,7 +549,8 @@ async function insertOrderOnServer(order){
   return order;
 }
 const statusBadge = s => '<span class="badge '+(L.statusCls[s]||'gray')+'">'+esc(L.status[s]||s)+'</span>';
-const typeBadge = o => '<span class="badge '+(o.order_type==='delivery'?'blue':o.order_type==='dine_in'?'orange':'gray')+'">'+esc(L.type[o.order_type]||o.order_type)+'</span> <span class="badge gray">'+esc(L.channel[o.channel]||o.channel)+'</span>';
+const typeBadge = o => '<span class="badge '+(o.order_type==='delivery'?'blue':o.order_type==='dine_in'?'orange':'gray')+'">'+esc(L.type[o.order_type]||o.order_type)+'</span> <span class="badge gray">'+esc(channelLabelOf(o))+'</span>' +
+  (commissionOf(o)?' <span class="badge amber">عمولة '+money(commissionOf(o))+'</span>':'');
 
 /* ---------- مودال وفورمات ---------- */
 function openModal(title, bodyHTML, opts){
@@ -542,10 +669,12 @@ const NAV = [
   ['inventory','📦','المخزون',['admin','kitchen']],
   ['suppliers','🚚','الموردين والمشتريات',['admin']],
   ['customers','👥','العملاء',['admin','cashier']],
+  ['marketing','🎁','التسويق والولاء',['admin','cashier']],
   ['delivery','🛵','الدليفري',['admin','cashier','driver']],
   ['reservations','📅','الحجوزات والانتظار',['admin','cashier','waiter']],
   ['shifts','💰','الورديات والخزنة',['admin','cashier']],
   ['reports','📈','التقارير',['admin']],
+  ['audit','🕵️','سجل التدقيق',['admin']],
   ['users','🔐','المستخدمين والصلاحيات',['admin']],
   ['settings','⚙️','الإعدادات',['admin']]
 ];
@@ -590,7 +719,7 @@ function render(){
   };
   const views={dashboard:vDashboard,pos:vPOS,tables:vTables,floor:vFloor,orders:vOrders,online:vOnline,kds:vKDS,menu:vMenu,
     inventory:vInventory,suppliers:vSuppliers,customers:vCustomers,delivery:vDelivery,reservations:vReservations,
-    shifts:vShifts,reports:vReports,users:vUsers,settings:vSettings};
+    shifts:vShifts,reports:vReports,users:vUsers,settings:vSettings,marketing:vMarketing,audit:vAudit};
   (views[route]||vDashboard)($('#content'));
 }
 
@@ -606,7 +735,7 @@ function vDashboard(el){
   const top = Object.entries(itemQty).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const maxQ = top.length?top[0][1]:1;
   const low = DB.ingredients.filter(g=>num(g.stock_qty)<=num(g.low_threshold));
-  const byChannel={}; todays.forEach(o=>byChannel[o.channel]=(byChannel[o.channel]||0)+num(o.total));
+  const byChannel={}; todays.forEach(o=>{ const k=channelLabelOf(o); byChannel[k]=(byChannel[k]||0)+num(o.total); });
   const maxCh = Math.max(1,...Object.values(byChannel));
   const kpi=(ic,l,v,sub)=>'<div class="card kpi"><div class="row spread"><span class="l">'+l+'</span><span class="ic">'+ic+'</span></div><div class="v">'+v+'</div><div class="small muted">'+sub+'</div></div>';
   el.innerHTML =
@@ -622,7 +751,7 @@ function vDashboard(el){
       (top.length?top.map(t=>'<div class="bar-row"><span>'+esc(t[0])+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(t[1]/maxQ*100)+'%"></div></div><span>'+t[1]+' طلب</span></div>').join(''):'<div class="empty">لسه مافيش مبيعات النهاردة</div>') +
     '</div>' +
     '<div class="card"><h3 class="mb">📡 المبيعات حسب القناة</h3>' +
-      Object.entries(byChannel).map(([c,v])=>'<div class="bar-row"><span>'+esc(L.channel[c]||c)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(v/maxCh*100)+'%"></div></div><span class="money">'+money(v)+'</span></div>').join('') +
+      Object.entries(byChannel).map(([c,v])=>'<div class="bar-row"><span>'+esc(c)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(v/maxCh*100)+'%"></div></div><span class="money">'+money(v)+'</span></div>').join('') +
       '<div class="row mt"><button class="btn btn-orange" id="d-pos">🧾 طلب جديد</button><button class="btn" id="d-online">🌐 طلبات أونلاين'+(newOnlineCount()?' ('+newOnlineCount()+')':'')+'</button></div>' +
     '</div>' +
     '<div class="card"><h3 class="mb">⚠️ تنبيهات مخزون منخفض</h3>' +
@@ -637,9 +766,9 @@ function vDashboard(el){
 
 /* ---------- الكاشير POS ---------- */
 let cart = {lines:[], type:'dine_in', table_id:'', customer_id:'', customer_name:'', customer_phone:'',
-  zone_id:'', discount:0, coupon:'', notes:'', editing_order_id:null, channel:'pos'};
+  zone_id:'', discount:0, coupon:'', notes:'', editing_order_id:null, channel:'pos', channel_id:'', aggregator_ref:''};
 let posCat = 'all', posSearch = '';
-function resetCart(){ cart={lines:[],type:'dine_in',table_id:'',customer_id:'',customer_name:'',customer_phone:'',zone_id:'',discount:0,coupon:'',notes:'',editing_order_id:null,channel:'pos'}; }
+function resetCart(){ cart={lines:[],type:'dine_in',table_id:'',customer_id:'',customer_name:'',customer_phone:'',zone_id:'',discount:0,coupon:'',notes:'',editing_order_id:null,channel:'pos',channel_id:'',aggregator_ref:''}; }
 function cartTotals(){
   const zone = byId('delivery_zones', cart.zone_id);
   return calcTotals(cart.lines, cart.type, cart.discount, zone?zone.fee:0);
@@ -654,6 +783,7 @@ function vPOS(el){
           [['dine_in','🪑 صالة'],['takeaway','🥡 تيك أواي'],['delivery','🛵 دليفري']].map(t=>
             '<button data-type="'+t[0]+'" class="'+(cart.type===t[0]?'on':'')+'">'+t[1]+'</button>').join('') +
         '</div>' +
+        '<div class="row mt" id="pos-channel-row"></div>' +
         '<div class="row mt" id="pos-context"></div>' +
         '<input id="pos-search" class="mt" placeholder="🔍 دور على صنف بالاسم…" value="'+esc(posSearch)+'">' +
       '</div>' +
@@ -675,7 +805,57 @@ function vPOS(el){
   $$('#pos-cats .chip').forEach(b=>b.onclick=()=>{ posCat=b.dataset.cat; $$('#pos-cats .chip').forEach(x=>x.classList.toggle('on',x===b)); renderPOSItems(); });
   $('#pos-search').oninput = e=>{ posSearch=e.target.value; renderPOSItems(); };
   $('#cart-clear').onclick = ()=>{ if(cart.lines.length) confirmBox('تفرغ السلة وتلغي الطلب الحالي؟', ()=>{ resetCart(); render(); }); };
-  renderPOSContext(); renderCartTablePick(); renderPOSItems(); renderCart();
+  renderPOSChannel(); renderPOSContext(); renderCartTablePick(); renderPOSItems(); renderCart();
+}
+function renderPOSChannel(){
+  const box=$('#pos-channel-row'); if(!box) return;
+  const chans=(DB.order_channels||[]).filter(c=>c.is_active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order));
+  const held=(DB.held_orders||[]).length;
+  box.innerHTML='<select id="pos-channel" style="flex:1;min-width:170px;min-height:48px">' +
+    '<option value="pos"'+(cart.channel==='pos'&&!cart.channel_id?' selected':'')+'>🧾 كاشير (المحل)</option>' +
+    '<option value="phone"'+(cart.channel==='phone'&&!cart.channel_id?' selected':'')+'>📞 تليفون</option>' +
+    '<option value="whatsapp"'+(cart.channel==='whatsapp'&&!cart.channel_id?' selected':'')+'>💬 واتساب</option>' +
+    chans.map(c=>'<option value="ch:'+c.id+'"'+(cart.channel_id===c.id?' selected':'')+'>📡 '+esc(c.name)+(num(c.commission_rate)?' · عمولة '+num(c.commission_rate)+'%':'')+'</option>').join('') +
+    '</select>' +
+    (cart.channel_id?'<input id="pos-agg-ref" placeholder="رقم الطلب عندهم" value="'+esc(cart.aggregator_ref||'')+'" style="flex:1;min-width:140px;min-height:48px">':'') +
+    '<button class="btn" id="pos-held" style="min-height:48px">⏸️ المعلّقة'+(held?' ('+held+')':'')+'</button>';
+  $('#pos-channel').onchange=e=>{
+    const v=e.target.value;
+    if(v.startsWith('ch:')){ cart.channel_id=v.slice(3); cart.channel='online'; if(cart.type==='dine_in') cart.type='delivery'; }
+    else { cart.channel_id=''; cart.channel=v; }
+    render();
+  };
+  const ref=$('#pos-agg-ref'); if(ref) ref.oninput=e=>{ cart.aggregator_ref=e.target.value; };
+  $('#pos-held').onclick=openHeldOrders;
+}
+function holdCart(){
+  if(!cart.lines.length){ toast('السلة فاضية — مافيش حاجة تتعّلق',true); return; }
+  formModal('⏸️ تعليق الطلب',[{k:'label',label:'اسم/وصف الطلب المعلّق',value:cart.customer_name||'',placeholder:'مثال: عميل التليفون — هيأكد كمان شوية',full:true}],
+    v=>{
+      dbInsert('held_orders',{id:uid(),tenant_id:tenant().id,branch_id:branch().id,label:v.label||'طلب معلّق',
+        cart:JSON.parse(JSON.stringify(cart)),user_id:session.user_id,created_at:nowISO()});
+      audit('hold','تعليق طلب: '+(v.label||''));
+      resetCart(); toast('اتعلّق الطلب ⏸️ هتلاقيه في «المعلّقة»'); render();
+    },'تعليق');
+}
+function openHeldOrders(){
+  const held=(DB.held_orders||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  openModal('⏸️ الطلبات المعلّقة ('+held.length+')',
+    held.length?held.map(h=>{
+      const c=h.cart||{}; const tot=(c.lines||[]).reduce((s,l)=>s+l.qty*l.unit_price,0);
+      return '<div class="spread" style="padding:11px 0;border-bottom:1px dashed var(--line)"><span><b>'+esc(h.label||'طلب معلّق')+'</b>' +
+        '<br><span class="small muted">'+(c.lines||[]).length+' صنف · '+money(tot)+' · من '+minsAgo(h.created_at)+' دقيقة</span></span>' +
+        '<span class="row"><button class="btn btn-sm btn-green" data-held-open="'+h.id+'">استدعاء</button>' +
+        '<button class="btn btn-sm btn-ghost" data-held-del="'+h.id+'" style="color:var(--red)">حذف</button></span></div>';
+    }).join(''):'<div class="empty">مافيش طلبات معلّقة</div>',{focus:false});
+  $$('#modal-body [data-held-open]').forEach(b=>b.onclick=()=>{
+    const h=byId('held_orders',b.dataset.heldOpen); if(!h) return;
+    cart=Object.assign({lines:[],type:'takeaway',table_id:'',customer_id:'',customer_name:'',customer_phone:'',
+      zone_id:'',discount:0,coupon:'',notes:'',editing_order_id:null,channel:'pos',channel_id:'',aggregator_ref:''},h.cart);
+    dbDelete('held_orders',h.id);
+    closeModal(); route='pos'; render(); toast('رجع الطلب المعلّق للسلة ✅');
+  });
+  $$('#modal-body [data-held-del]').forEach(b=>b.onclick=()=>{ dbDelete('held_orders',b.dataset.heldDel); openHeldOrders(); });
 }
 function renderPOSContext(){
   const box=$('#pos-context'); if(!box) return;
@@ -694,6 +874,7 @@ function renderPOSContext(){
       cart.customer_phone=e.target.value;
       const c=DB.customers.find(x=>x.phone===e.target.value.trim());
       if(c){ cart.customer_id=c.id; cart.customer_name=c.name; $('#ctx-name').value=c.name; toast('عميل معروف: '+c.name+' · نقاطه '+num(c.loyalty_points)); }
+      if(isBlacklisted(e.target.value.trim())) toast('⛔ الرقم ده في قائمة الحظر — راجع المدير قبل ما تكمل',true);
     };
     $('#ctx-name').oninput=e=>{ cart.customer_name=e.target.value; };
     $('#ctx-zone').onchange=e=>{ cart.zone_id=e.target.value; renderCart(); };
@@ -709,8 +890,8 @@ function loadOrderIntoCart(o){
     qty:num(l.qty),unit_price:num(l.unit_price),station:l.station,notes:l.notes||'',
     mods:lineMods(l.id).map(m=>({name:m.name,price:num(m.price)}))})),
     type:o.order_type,table_id:o.table_id||'',customer_id:o.customer_id||'',customer_name:o.customer_name||'',
-    customer_phone:o.customer_phone||'',zone_id:o.zone_id||'',discount:num(o.discount),coupon:'',notes:o.notes||'',
-    editing_order_id:o.id,channel:o.channel};
+    customer_phone:o.customer_phone||'',zone_id:o.zone_id||'',discount:num(o.discount),coupon:o.coupon_code||'',notes:o.notes||'',
+    editing_order_id:o.id,channel:o.channel,channel_id:(channelLinkOf(o.id)||{}).channel_id||'',aggregator_ref:(channelLinkOf(o.id)||{}).aggregator_ref||''};
 }
 function renderCartTablePick(){
   const box=$('#cart-table-pick'); if(!box) return;
@@ -847,6 +1028,7 @@ function renderCart(){
     '<div class="cart-actions">' +
       '<button class="btn" id="cart-discount">🏷️ خصم'+(t.discount?' ('+money(t.discount)+')':'')+'</button>' +
       '<button class="btn" id="cart-note">📝 ملاحظة على الطلب</button>' +
+      '<button class="btn" id="cart-hold">⏸️ تعليق الطلب</button>' +
       '<button class="btn" id="cart-print">🖨️ طباعة الفاتورة</button>' +
       '<button class="btn" id="cart-cancel" style="color:var(--red)">🗑️ إلغاء / تفريغ</button>' +
     '</div>';
@@ -862,14 +1044,21 @@ function renderCart(){
       const code=$('#coupon-in').value.trim().toUpperCase();
       const c=DB.coupons.find(x=>x.code===code && x.is_active!==false);
       if(!c){ toast('الكود مش صحيح أو مش شغال',true); return; }
+      const now=Date.now();
+      if(c.starts_at && new Date(c.starts_at).getTime()>now){ toast('الكوبون لسه ما بدأش',true); return; }
+      if(c.ends_at && new Date(c.ends_at).getTime()<now){ toast('الكوبون ده انتهى',true); return; }
+      const used=(DB.coupon_redemptions||[]).filter(r=>r.coupon_id===c.id).length;
+      if(num(c.max_uses)>0 && Math.max(used,num(c.used_count))>=num(c.max_uses)){ toast('الكوبون وصل لحد الاستخدام الأقصى',true); return; }
       if(t.subtotal<num(c.min_order)){ toast('الكوبون ده لطلبات من '+money(c.min_order),true); return; }
       cart.coupon=code;
-      cart.discount = c.discount_type==='percent' ? r2(t.subtotal*num(c.value)/100) : num(c.value);
+      cart.discount = c.discount_type==='percent' ? r2(t.subtotal*num(c.value)/100)
+        : c.discount_type==='free_delivery' ? t.delivery_fee : num(c.value);
       closeModal(); toast('اتطبق خصم '+money(cart.discount)); renderCart();
     };
     const dc=$('#disc-clear');
     if(dc) dc.onclick=()=>{ cart.discount=0; cart.coupon=''; closeModal(); renderCart(); };
   };
+  $('#cart-hold').onclick=holdCart;
   $('#cart-note').onclick=()=>{
     openModal('ملاحظة على الطلب',
       '<label>الملاحظة</label><textarea id="cart-note-in" placeholder="مثال: العميل مستعجل / بدون بصل في الطلب كله">'+esc(cart.notes)+'</textarea>' +
@@ -899,6 +1088,7 @@ async function submitCart(status){
     const zone=byId('delivery_zones',cart.zone_id), t0=cartTotals();
     if(t0.subtotal<num(zone.min_order)){ toast('الحد الأدنى للتوصيل في '+zone.name+' هو '+money(zone.min_order),true); return null; }
     if(!cart.customer_phone){ toast('اكتب موبايل العميل',true); return null; }
+    if(isBlacklisted(cart.customer_phone) && session.role!=='admin'){ toast('⛔ العميل ده محظور — المدير بس يقدر يكمل الطلب',true); return null; }
   }
   const t=cartTotals();
   let order;
@@ -906,13 +1096,16 @@ async function submitCart(status){
     order=byId('orders',cart.editing_order_id);
     orderLines(order.id).forEach(l=>{ lineMods(l.id).forEach(m=>dbDelete('order_item_modifiers',m.id)); dbDelete('order_items',l.id); });
     dbUpdate('orders',order.id,{order_type:cart.type,table_id:cart.table_id||null,zone_id:cart.zone_id||null,
+      customer_id:cart.customer_id||null,channel:cart.channel||'pos',coupon_code:cart.coupon||null,
       customer_name:cart.customer_name,customer_phone:cart.customer_phone,subtotal:t.subtotal,discount:t.discount,
       service_charge:t.service_charge,tax:t.tax,delivery_fee:t.delivery_fee,total:t.total,status:status,notes:cart.notes||''});
   } else {
     order={id:uid(),tenant_id:tenant().id,branch_id:branch().id,order_number:null,
       channel:cart.channel||'pos',order_type:cart.type,status:status,table_id:cart.table_id||null,
       customer_id:cart.customer_id||null,customer_name:cart.customer_name||'',customer_phone:cart.customer_phone||'',
-      driver_id:null,zone_id:cart.zone_id||null,subtotal:t.subtotal,discount:t.discount,service_charge:t.service_charge,
+      driver_id:null,zone_id:cart.zone_id||null,coupon_code:cart.coupon||null,
+      cashier_id:session.role==='waiter'?null:session.user_id,waiter_id:session.role==='waiter'?session.user_id:null,
+      subtotal:t.subtotal,discount:t.discount,service_charge:t.service_charge,
       tax:t.tax,delivery_fee:t.delivery_fee,total:t.total,paid:0,notes:cart.notes||'',created_at:nowISO()};
     DB.orders.push(order); persist();
     if(MODE==='live'){
@@ -934,9 +1127,33 @@ async function submitCart(status){
     deductStock(l);
   });
   if(cart.type==='dine_in' && cart.table_id) dbUpdate('dining_tables',cart.table_id,{status:'occupied'});
-  if(cart.customer_id){
+  /* قناة خارجية + عمولة */
+  const oldLink=channelLinkOf(order.id);
+  if(cart.channel_id){
+    const ch=byId('order_channels',cart.channel_id);
+    const link={channel_id:cart.channel_id,aggregator_ref:cart.aggregator_ref||'',
+      commission_rate:ch?num(ch.commission_rate):0,commission_amount:r2(t.total*(ch?num(ch.commission_rate):0)/100)};
+    if(oldLink) dbUpdate('order_channel_links',oldLink.id,link);
+    else dbInsert('order_channel_links',Object.assign({id:uid(),order_id:order.id,created_at:nowISO()},link));
+  } else if(oldLink) dbDelete('order_channel_links',oldLink.id);
+  const isNewOrder=!cart.editing_order_id;
+  if(isNewOrder && cart.coupon){
+    const c=DB.coupons.find(x=>x.code===cart.coupon);
+    if(c){
+      dbInsert('coupon_redemptions',{id:uid(),tenant_id:tenant().id,coupon_id:c.id,order_id:order.id,
+        customer_phone:cart.customer_phone||'',discount_amount:t.discount,created_at:nowISO()});
+      if(EXT_SQL) dbUpdate('coupons',c.id,{used_count:num(c.used_count)+1});
+      else c.used_count=num(c.used_count)+1;
+    }
+  }
+  if(isNewOrder && cart.customer_id){
     const c=byId('customers',cart.customer_id);
-    if(c) dbUpdate('customers',c.id,{loyalty_points:num(c.loyalty_points)+Math.floor(t.total/10)});
+    const pts=Math.floor(t.total/loyaltyDivisor());
+    if(c && pts>0){
+      dbUpdate('customers',c.id,{loyalty_points:num(c.loyalty_points)+pts});
+      dbInsert('loyalty_ledger',{id:uid(),tenant_id:tenant().id,customer_id:c.id,order_id:order.id,
+        points:pts,type:'earn',note:'نقاط طلب #'+order.order_number,user_id:session.user_id,created_at:nowISO()});
+    }
   }
   audit('order','طلب #'+order.order_number+' — '+money(t.total));
   return order;
@@ -967,13 +1184,21 @@ function openPayment(orderId, onDone){
       '<div class="tot-row"><span>الإجمالي</span><span class="money">'+money(order.total)+'</span></div>' +
       '<div class="tot-row"><span>المدفوع قبل كده</span><span class="money">'+money(order.paid)+'</span></div>' +
       '<div class="tot-row grand"><span>المتبقي</span><span class="money">'+money(rem)+'</span></div>' +
-      (splits.length?'<div class="mt">'+splits.map((p,i)=>'<div class="spread" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span>'+esc(payLabel(p.method))+'</span><span class="row"><b class="money">'+money(p.amount)+'</b><button class="btn btn-sm btn-ghost" data-rmsplit="'+i+'" style="color:var(--red)">✕</button></span></div>').join('')+'</div>':'') +
+      (splits.length?'<div class="mt">'+splits.map((p,i)=>'<div class="spread" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span>'+esc(payLabel(p.method))+(p.gift_code?' ('+esc(p.gift_code)+')':'')+(p.points?' ('+p.points+' نقطة)':'')+'</span><span class="row"><b class="money">'+money(p.amount)+'</b><button class="btn btn-sm btn-ghost" data-rmsplit="'+i+'" style="color:var(--red)">✕</button></span></div>').join('')+'</div>':'') +
       '<label class="mt">طريقة الدفع</label><div class="pay-methods mb">' +
         PAY_METHODS.map(k=>'<button class="opt'+(method===k?' on':'')+'" data-method="'+k+'" style="text-align:center">'+({cash:'💵',instapay:'📱',wallet:'👛',credit:'📒'}[k])+' '+L.pay[k]+'</button>').join('') +
       '</div>' +
       (method==='instapay'?'<p class="small muted mb">انستاباي: <b dir="ltr">'+esc(settings().instapay||'—')+'</b> — اتأكد من التحويل قبل التأكيد</p>':'') +
       (method==='wallet'?'<p class="small muted mb">رقم المحفظة: <b dir="ltr">'+esc(settings().wallet_number||'—')+'</b></p>':'') +
       (method==='credit'&&!order.customer_id?'<p class="small mb" style="color:var(--red)">الآجل محتاج عميل مسجل على الطلب</p>':'') +
+      '<div class="card" style="background:#FFFBEB;margin-top:12px"><b>🎁 بطاقة هدية / ⭐ نقاط ولاء</b>' +
+      '<div class="row mt"><input id="pay-gift" placeholder="كود بطاقة الهدية" dir="ltr" style="flex:1;min-width:150px">' +
+      '<button class="btn" id="pay-gift-go">استخدام البطاقة</button></div>' +
+      (order.customer_id && byId('customers',order.customer_id)
+        ? '<div class="row mt"><span class="small bold">نقاط العميل: '+num(byId('customers',order.customer_id).loyalty_points)+' نقطة = '+money(num(byId('customers',order.customer_id).loyalty_points)*loyaltyPointValue())+'</span>' +
+          '<button class="btn btn-sm btn-orange" id="pay-loyalty-go">استبدال النقاط</button></div>'
+        : '<p class="small muted mt">استبدال النقاط محتاج عميل مسجل على الطلب</p>') +
+      '</div>' +
       '<div class="form-grid"><div><label>المبلغ</label><input id="pay-amount" type="number" min="0" step="0.01" value="'+Math.max(left,0)+'"></div>' +
       '<div><label>المستلم من العميل (كاش)</label><input id="pay-recv" type="number" min="0" step="0.01" value="'+esc(received)+'" placeholder="0"></div></div>' +
       '<div class="quick-cash mt">'+[50,100,200,500].map(v=>'<button class="chip" data-quick="'+v+'">'+v+'</button>').join('')+
@@ -997,6 +1222,24 @@ function openPayment(orderId, onDone){
       if(amt<=0){ toast('اكتب مبلغ صح',true); return; }
       splits.push({method:method,amount:amt}); received=''; draw();
     };
+    $('#pay-gift-go').onclick=()=>{
+      const code=$('#pay-gift').value.trim().toUpperCase();
+      const g=(DB.gift_cards||[]).find(x=>x.code===code);
+      if(!g){ toast('بطاقة الهدية مش موجودة',true); return; }
+      if(g.status!=='active' || num(g.balance)<=0){ toast('البطاقة دي مش شغالة أو رصيدها خلص',true); return; }
+      if(splits.some(x=>x.gift_code===code)){ toast('البطاقة دي اتضافت خلاص',true); return; }
+      const amt=r2(Math.min(num(g.balance), Math.max(left,0)));
+      if(amt<=0){ toast('مافيش مبلغ متبقي للدفع',true); return; }
+      splits.push({method:'gift_card',amount:amt,gift_code:code,gift_id:g.id}); draw();
+    };
+    const loyBtn=$('#pay-loyalty-go');
+    if(loyBtn) loyBtn.onclick=()=>{
+      const c=byId('customers',order.customer_id);
+      const maxPts=Math.min(num(c.loyalty_points), Math.floor(Math.max(left,0)/Math.max(loyaltyPointValue(),0.01)));
+      if(maxPts<=0){ toast('النقاط مش كفاية أو مافيش متبقي',true); return; }
+      if(splits.some(x=>x.method==='loyalty')){ toast('النقاط اتضافت خلاص',true); return; }
+      splits.push({method:'loyalty',amount:r2(maxPts*loyaltyPointValue()),points:maxPts}); draw();
+    };
     $('#pay-print').onclick=()=>printReceipt(order);
     $('#pay-confirm').onclick=()=>{
       const amt=r2(num($('#pay-amount').value));
@@ -1015,8 +1258,30 @@ function openPayment(orderId, onDone){
         if(c) dbUpdate('customers',c.id,{credit_balance:r2(num(c.credit_balance)+creditAmt)});
       }
       const shift=openShift();
-      all.forEach(p=>dbInsert('payments',{id:uid(),order_id:order.id,shift_id:shift?shift.id:null,
-        method:p.method,amount:p.amount,created_at:nowISO()}));
+      all.forEach(p=>{
+        if(p.method==='gift_card' && p.gift_id){
+          const g=byId('gift_cards',p.gift_id);
+          if(g){
+            const nb=r2(num(g.balance)-p.amount);
+            dbUpdate('gift_cards',g.id,{balance:nb,status:nb<=0?'used':'active'});
+            dbInsert('gift_card_ledger',{id:uid(),gift_card_id:g.id,order_id:order.id,type:'redeem',
+              amount:-p.amount,balance_after:nb,note:'دفع طلب #'+order.order_number,user_id:session.user_id,created_at:nowISO()});
+          }
+        }
+        if(p.method==='loyalty' && order.customer_id){
+          const c=byId('customers',order.customer_id);
+          if(c){
+            dbUpdate('customers',c.id,{loyalty_points:Math.max(0,num(c.loyalty_points)-num(p.points))});
+            dbInsert('loyalty_ledger',{id:uid(),tenant_id:tenant().id,customer_id:c.id,order_id:order.id,
+              points:-num(p.points),type:'redeem',note:'استبدال في طلب #'+order.order_number,user_id:session.user_id,created_at:nowISO()});
+          }
+        }
+        /* قبل تنفيذ SQL: طريقة الدفع الجديدة مش في قيد الجدول — تتسجل آجل بمرجع واضح */
+        const method=(p.method==='gift_card'||p.method==='loyalty') && !EXT_SQL ? 'credit' : p.method;
+        const reference=p.method==='gift_card'?'gift:'+(p.gift_code||''):p.method==='loyalty'?'loyalty:'+(p.points||''):'';
+        dbInsert('payments',{id:uid(),order_id:order.id,shift_id:shift?shift.id:null,
+          method:method,amount:p.amount,reference:reference||null,user_id:session.user_id,created_at:nowISO()});
+      });
       const newPaid=r2(num(order.paid)+sum);
       const patch={paid:newPaid};
       if(newPaid>=num(order.total)-0.01 && !['cancelled'].includes(order.status)){
@@ -1147,19 +1412,64 @@ function orderCardHTML(o, actionsHTML){
     '<div class="spread mt"><span class="muted bold">الإجمالي</span><span class="bold money" style="color:var(--red);font-size:18px">'+money(o.total)+'</span></div>' +
     (num(o.paid)>0?'<div class="spread"><span class="muted">المدفوع</span><span class="money">'+money(o.paid)+'</span></div>':'') +
     (num(o.paid)<num(o.total)?'<div class="spread"><span class="muted">المتبقي</span><span class="money bold">'+money(num(o.total)-num(o.paid))+'</span></div>':'') +
+    (refundedTotal(o.id)?'<div class="spread"><span class="muted">مسترجع</span><span class="money bold" style="color:var(--red)">− '+money(refundedTotal(o.id))+'</span></div>':'') +
     '<div class="row mt">'+actionsHTML+'</div></div>';
+}
+const CANCEL_REASONS=['العميل لغى','غلطة إدخال','الصنف خلص','تأخير في التحضير','مشكلة توصيل','أخرى'];
+function cancelOrderFlow(o){
+  if(!o) return;
+  formModal('إلغاء طلب #'+o.order_number,[
+    {k:'reason',label:'سبب الإلغاء',type:'select',options:CANCEL_REASONS.map(r=>({v:r,l:r}))},
+    {k:'note',label:'تفاصيل إضافية',full:true}
+  ],v=>{
+    const doCancel=approvedBy=>{
+      dbUpdate('orders',o.id,{status:'cancelled',notes:((o.notes||'')+' | إلغاء: '+v.reason+(v.note?' — '+v.note:'')).trim()});
+      if(o.table_id) dbUpdate('dining_tables',o.table_id,{status:'free'});
+      audit('cancel','إلغاء طلب #'+o.order_number+' — '+v.reason+(v.note?' — '+v.note:'')+(approvedBy&&approvedBy!==session.user_id?' (اعتماد مدير)':''));
+      toast('اتلغى طلب #'+o.order_number); render();
+    };
+    if(num(o.paid)>0) requireManager('إلغاء طلب مدفوع جزئيًا أو كليًا', doCancel);
+    else doCancel(session.user_id);
+  },'تأكيد الإلغاء');
+}
+function refundOrderFlow(o){
+  if(!o) return;
+  const refundable=r2(num(o.paid)-refundedTotal(o.id));
+  if(refundable<=0){ toast('مافيش مبلغ قابل للاسترجاع في الطلب ده',true); return; }
+  formModal('↩️ استرجاع من طلب #'+o.order_number,[
+    {k:'amount',label:'مبلغ الاسترجاع (أقصى '+money(refundable)+')',type:'number',step:'0.01',value:refundable,required:true},
+    {k:'method',label:'طريقة الاسترجاع',type:'select',options:[{v:'cash',l:'كاش'},{v:'instapay',l:'انستاباي'},{v:'wallet',l:'محفظة'}]},
+    {k:'reason',label:'سبب الاسترجاع',type:'select',options:CANCEL_REASONS.concat(['صنف وصل غلط','جودة مش عاجبة العميل']).map(r=>({v:r,l:r}))},
+    {k:'note',label:'تفاصيل',full:true}
+  ],v=>{
+    if(v.amount<=0 || v.amount>refundable+0.01){ toast('المبلغ لازم يكون لحد '+money(refundable),true); return false; }
+    requireManager('استرجاع '+money(v.amount), approvedBy=>{
+      const shift=openShift();
+      dbInsert('refunds',{id:uid(),tenant_id:tenant().id,branch_id:branch().id,order_id:o.id,amount:v.amount,
+        method:v.method,reason:v.reason+(v.note?' — '+v.note:''),user_id:session.user_id,approved_by:approvedBy,
+        shift_id:shift?shift.id:null,created_at:nowISO()});
+      if(v.method==='cash' && shift) dbInsert('cash_movements',{id:uid(),shift_id:shift.id,type:'out',
+        amount:v.amount,reason:'استرجاع طلب #'+o.order_number,user_id:session.user_id,created_at:nowISO()});
+      audit('refund','استرجاع '+money(v.amount)+' من طلب #'+o.order_number+' — '+v.reason);
+      toast('اتسجل استرجاع '+money(v.amount)+' ↩️'); render();
+    });
+  },'تنفيذ الاسترجاع');
 }
 function wireOrderActions(el){
   $$('[data-advance]',el).forEach(b=>b.onclick=()=>advanceOrder(byId('orders',b.dataset.advance)));
   $$('[data-pay]',el).forEach(b=>b.onclick=()=>openPayment(b.dataset.pay));
   $$('[data-print]',el).forEach(b=>b.onclick=()=>printReceipt(byId('orders',b.dataset.print)));
-  $$('[data-cancel]',el).forEach(b=>b.onclick=()=>{
-    const o=byId('orders',b.dataset.cancel);
-    confirmBox('تلغي طلب #'+o.order_number+'؟', ()=>{
-      dbUpdate('orders',o.id,{status:'cancelled'});
-      if(o.table_id) dbUpdate('dining_tables',o.table_id,{status:'free'});
-      audit('cancel','إلغاء طلب #'+o.order_number); render();
-    },'أيوه، إلغاء الطلب');
+  $$('[data-cancel]',el).forEach(b=>b.onclick=()=>cancelOrderFlow(byId('orders',b.dataset.cancel)));
+  $$('[data-refund]',el).forEach(b=>b.onclick=()=>refundOrderFlow(byId('orders',b.dataset.refund)));
+  $$('[data-repeat]',el).forEach(b=>b.onclick=()=>{
+    const o=byId('orders',b.dataset.repeat); if(!o) return;
+    cart={lines:orderLines(o.id).map(l=>({item_id:l.item_id,item_name:l.item_name,variant_name:l.variant_name||'',
+      qty:num(l.qty),unit_price:num(l.unit_price),station:l.station,notes:l.notes||'',
+      mods:lineMods(l.id).map(m=>({name:m.name,price:num(m.price)}))})),
+      type:o.order_type==='dine_in'?'takeaway':o.order_type,table_id:'',customer_id:o.customer_id||'',
+      customer_name:o.customer_name||'',customer_phone:o.customer_phone||'',zone_id:o.zone_id||'',
+      discount:0,coupon:'',notes:'',editing_order_id:null,channel:'pos',channel_id:'',aggregator_ref:''};
+    route='pos'; render(); toast('اتكرر طلب #'+o.order_number+' في السلة — راجع وابعت');
   });
   $$('[data-edit-order]',el).forEach(b=>b.onclick=()=>{
     const o=byId('orders',b.dataset.editOrder);
@@ -1168,7 +1478,7 @@ function wireOrderActions(el){
       mods:lineMods(l.id).map(m=>({name:m.name,price:num(m.price)}))})),
       type:o.order_type,table_id:o.table_id||'',customer_id:o.customer_id||'',customer_name:o.customer_name||'',
       customer_phone:o.customer_phone||'',zone_id:o.zone_id||'',discount:num(o.discount),coupon:'',notes:o.notes||'',
-      editing_order_id:o.id,channel:o.channel};
+      editing_order_id:o.id,channel:o.channel,channel_id:(channelLinkOf(o.id)||{}).channel_id||'',aggregator_ref:(channelLinkOf(o.id)||{}).aggregator_ref||''};
     route='pos'; render();
   });
 }
@@ -1201,6 +1511,7 @@ function vTables(el){
       '<div class="grid" style="gap:10px">' +
       (o?'<button class="btn btn-orange" id="tb-edit">✏️ فتح الطلب وتعديله</button><button class="btn btn-green" id="tb-pay">💵 دفع الحساب</button>'
          :'<button class="btn btn-primary" id="tb-open">🧾 فتح طلب جديد على الطاولة</button>') +
+      '<button class="btn" id="tb-qr">📱 QR الطاولة (طلب من الموبايل)</button>' +
       '<label class="mt">تغيير حالة الطاولة</label><div class="opt-grid">' +
         Object.entries(L.table).map(([k,v])=>'<button class="opt'+(t.status===k?' on':'')+'" data-tstatus="'+k+'" style="text-align:center">'+v+'</button>').join('') +
       '</div></div>', {focus:false});
@@ -1214,6 +1525,23 @@ function vTables(el){
     if(editBtn) editBtn.onclick=()=>{ closeModal(); const tmp=document.createElement('div'); tmp.innerHTML='<button data-edit-order="'+o.id+'"></button>'; wireOrderActions(tmp); tmp.firstChild.click(); };
     const payBtn=$('#tb-pay');
     if(payBtn) payBtn.onclick=()=>{ closeModal(); openPayment(o.id); };
+    $('#tb-qr').onclick=()=>{
+      const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'order/?table='+encodeURIComponent(t.label);
+      openModal('📱 QR '+tableLabel(t.id),
+        '<div style="text-align:center"><img alt="QR الطاولة" width="240" height="240" ' +
+        'src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&data='+encodeURIComponent(link)+'">' +
+        '<p class="small muted mt">العميل يمسح الكود ويطلب من الطاولة على طول — الطلب بييجي على '+esc(tableLabel(t.id))+'</p>' +
+        '<p dir="ltr" class="small" style="word-break:break-all">'+esc(link)+'</p>' +
+        '<button class="btn btn-primary btn-block mt" id="qr-print">🖨️ طباعة QR للطاولة</button></div>',{focus:false});
+      $('#qr-print').onclick=()=>{
+        const st=settings(), width=num(st.printer_width)||80;
+        printThermal('<div class="receipt" style="width:'+(width-4)+'mm;text-align:center">' +
+          '<h2>'+esc(tenant().name||'المطعم')+'</h2><div class="big">'+esc(tableLabel(t.id))+'</div>' +
+          '<div>امسح واطلب من موبايلك 📱</div>' +
+          '<img width="200" height="200" src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(link)+'">' +
+          '<div class="small" dir="ltr">'+esc(link)+'</div></div>');
+      };
+    };
     $$('#modal-body [data-tstatus]').forEach(x=>x.onclick=()=>{
       dbUpdate('dining_tables',t.id,{status:x.dataset.tstatus});
       closeModal(); toast(tableLabel(t.id)+' بقت: '+L.table[x.dataset.tstatus]); render();
@@ -1401,6 +1729,8 @@ function vOrders(el){
         (num(o.paid)<num(o.total)&&o.status!=='cancelled'?'<button class="btn btn-sm btn-green" data-pay="'+o.id+'">💵 دفع</button>':'') +
         (!['completed','cancelled'].includes(o.status)?'<button class="btn btn-sm" data-edit-order="'+o.id+'">✏️ تعديل</button>':'') +
         '<button class="btn btn-sm" data-print="'+o.id+'">🖨️ فاتورة</button>' +
+        '<button class="btn btn-sm" data-repeat="'+o.id+'">🔁 تكرار</button>' +
+        (num(o.paid)-refundedTotal(o.id)>0.01?'<button class="btn btn-sm" data-refund="'+o.id+'" style="color:var(--red)">↩️ استرجاع</button>':'') +
         (!['completed','cancelled'].includes(o.status)?'<button class="btn btn-sm btn-ghost" data-cancel="'+o.id+'" style="color:var(--red)">إلغاء</button>':''));
     }).join('') : '<div class="card empty" style="grid-column:1/-1">مافيش طلبات هنا</div>';
     wireOrderActions($('#ord-grid'));
@@ -1416,9 +1746,12 @@ function vOnline(el){
   const st=settings();
   const orders=DB.orders.filter(o=>o.channel!=='pos').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   el.innerHTML =
-  '<div class="card mb spread"><div><h3>🌐 الطلبات الأونلاين '+(st.online_enabled?'<span class="badge green">شغال</span>':'<span class="badge red">موقوف</span>')+'</h3>' +
+  '<div class="card mb spread"><div><h3>🌐 الطلبات الأونلاين '+(st.online_enabled===false?'<span class="badge red">موقوف</span>':onlinePaused()?'<span class="badge amber">إيقاف مؤقت لحد '+timeOf(appSetting('online_paused_until',''))+'</span>':busyMode()?'<span class="badge amber">وضع مشغول 🔥 +'+num(appSetting('busy_extra_minutes','20'))+' دقيقة</span>':'<span class="badge green">شغال</span>')+'</h3>' +
   '<p class="small muted">صفحة طلب العميل: <b dir="ltr">order/</b> — الطلبات الجديدة بتيجي هنا للقبول أو الرفض</p></div>' +
-  '<a class="btn btn-orange" href="order/" target="_blank" rel="noopener" style="text-decoration:none">فتح صفحة العميل ↗</a></div>' +
+  '<span class="row"><a class="btn btn-orange" href="order/" target="_blank" rel="noopener" style="text-decoration:none">فتح صفحة العميل ↗</a>' +
+  (onlinePaused()?'<button class="btn btn-green" id="on-resume">▶️ استئناف الاستقبال</button>'
+    :'<button class="btn" id="on-pause">⏸️ إيقاف مؤقت 30 دقيقة</button>') +
+  '<button class="btn '+(busyMode()?'btn-green':'')+'" id="on-busy">'+(busyMode()?'إلغاء وضع مشغول':'🔥 وضع مشغول')+'</button></span></div>' +
   (orders.length?'<div class="grid orders-grid">'+orders.map(o=>{
     const nextLabel={accepted:'👨‍🍳 بدء التحضير',preparing:'🔔 جاهز',ready:o.order_type==='delivery'?'🛵 خرج للتوصيل':'✅ إكمال',out_for_delivery:'📦 تم التوصيل'}[o.status];
     return orderCardHTML(o,
@@ -1429,6 +1762,13 @@ function vOnline(el){
       (o.customer_phone?'<a class="btn btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/2'+esc(o.customer_phone.replace(/\D/g,''))+'?text='+encodeURIComponent('أهلًا '+o.customer_name+'، طلبك #'+o.order_number+' حالته دلوقتي: '+(L.status[o.status]||o.status))+'">واتساب العميل</a>':''));
   }).join('')+'</div>':'<div class="card empty">لسه مافيش طلبات أونلاين</div>');
   wireOrderActions(el);
+  const pauseBtn=$('#on-pause'), resumeBtn=$('#on-resume'), busyBtn=$('#on-busy');
+  if(pauseBtn) pauseBtn.onclick=()=>{ setAppSetting('online_paused_until',new Date(Date.now()+30*60000).toISOString());
+    audit('settings','إيقاف مؤقت للطلبات الأونلاين 30 دقيقة'); toast('اتوقف استقبال الأونلاين 30 دقيقة ⏸️'); render(); };
+  if(resumeBtn) resumeBtn.onclick=()=>{ setAppSetting('online_paused_until','');
+    audit('settings','استئناف الطلبات الأونلاين'); toast('رجع استقبال الأونلاين ▶️'); render(); };
+  if(busyBtn) busyBtn.onclick=()=>{ setAppSetting('busy_mode',busyMode()?'0':'1');
+    audit('settings',busyMode()?'تفعيل وضع مشغول':'إلغاء وضع مشغول'); render(); };
 }
 
 /* ---------- المطبخ KDS ---------- */
@@ -1439,9 +1779,19 @@ function vKDS(el){
   el.innerHTML =
   '<div class="tabs"><button class="chip'+(kdsStation==='all'?' on':'')+'" data-st="all">كل المحطات</button>' +
   stations.map(s=>'<button class="chip'+(kdsStation===s?' on':'')+'" data-st="'+esc(s)+'">'+esc(stationName(s))+'</button>').join('')+'</div>' +
+  '<div class="card mb" id="kds-allday"></div>' +
   '<div class="grid kds-grid" id="kds-grid"></div>';
   const draw=()=>{
     const grid=$('#kds-grid'); if(!grid){ clearInterval(kdsTimer); return; }
+    const allday={};
+    DB.orders.filter(o=>['accepted','preparing','new'].includes(o.status)).forEach(o=>
+      orderLines(o.id).filter(l=>l.status!=='ready'&&(kdsStation==='all'||l.station===kdsStation))
+        .forEach(l=>{ const k=l.item_name+(l.variant_name?' ('+l.variant_name+')':''); allday[k]=(allday[k]||0)+num(l.qty); }));
+    const ad=$('#kds-allday');
+    if(ad) ad.innerHTML='<b>📊 عدّادات المطبخ (المطلوب تحضيره دلوقتي):</b> ' +
+      (Object.keys(allday).length?Object.entries(allday).sort((a,b)=>b[1]-a[1])
+        .map(([k,v])=>'<span class="badge amber" style="margin:3px">'+esc(k)+' × '+v+'</span>').join('')
+        :'<span class="muted">مافيش حاجة مستنية 🎉</span>');
     const orders=DB.orders.filter(o=>['accepted','preparing','new'].includes(o.status))
       .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))
       .filter(o=>kdsStation==='all'||orderLines(o.id).some(l=>l.station===kdsStation));
@@ -1671,7 +2021,8 @@ function vInventory(el){
   const totalValue=DB.ingredients.reduce((s,g)=>s+num(g.stock_qty)*num(g.cost_per_unit),0);
   el.innerHTML =
   '<div class="toolbar"><div class="grow"><h3>قيمة المخزون الحالية: <span class="money" style="color:var(--red)">'+money(totalValue)+'</span></h3></div>' +
-  '<button class="btn btn-primary" id="ing-add">+ مكون جديد</button></div>' +
+  '<span class="row"><button class="btn btn-orange" id="stock-count">📋 جرد مخزون</button>' +
+  '<button class="btn btn-primary" id="ing-add">+ مكون جديد</button></span></div>' +
   '<div class="tbl-wrap"><table class="data"><thead><tr><th>المكون</th><th>الكمية</th><th>حد التنبيه</th><th>تكلفة الوحدة</th><th>القيمة</th><th>إجراءات</th></tr></thead><tbody>' +
   DB.ingredients.map(g=>{
     const low=num(g.stock_qty)<=num(g.low_threshold);
@@ -1682,6 +2033,14 @@ function vInventory(el){
     '<button class="btn btn-sm" data-ing-edit="'+g.id+'">تعديل</button>' +
     '<button class="btn btn-sm btn-ghost" data-ing-del="'+g.id+'" style="color:var(--red)">حذف</button></div></td></tr>';
   }).join('') + '</tbody></table></div>' +
+  ((DB.stock_counts||[]).length?'<h3 class="mt mb">آخر عمليات الجرد</h3><div class="card mb">' +
+    (DB.stock_counts||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5).map(sc=>{
+      const rows=(DB.stock_count_items||[]).filter(i=>i.count_id===sc.id);
+      const varVal=rows.reduce((s,i)=>s+num(i.variance)*num(i.unit_cost),0);
+      return '<div class="spread" style="padding:9px 0;border-bottom:1px dashed var(--line)"><span><b>جرد '+dateOf(sc.created_at)+' '+timeOf(sc.created_at)+'</b> ' +
+        '<span class="small muted">'+esc(sc.note||'')+' · '+rows.length+' مكون</span></span>' +
+        '<b class="money" style="color:'+(varVal<0?'var(--red)':'var(--green)')+'">فرق '+money(varVal)+'</b></div>';
+    }).join('') + '</div>':'') +
   '<h3 class="mt mb">آخر حركات المخزون</h3><div class="card">' +
   (DB.stock_movements.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,15).map(m=>{
     const g=byId('ingredients',m.ingredient_id);
@@ -1699,6 +2058,36 @@ function vInventory(el){
     else dbInsert('ingredients',Object.assign({id:uid(),tenant_id:tenant().id},v));
     render();
   });
+  $('#stock-count').onclick=()=>{
+    const ings=DB.ingredients.filter(g=>g.is_active!==false);
+    openModal('📋 جرد مخزون — اكتب الكمية الفعلية',
+      '<p class="small muted mb">الكمية اللي في السيستم مكتوبة، عدّل الفعلي بس. الفروق هتتسجل حركات مخزون وتتعدل الكميات.</p>' +
+      ings.map(g=>'<div class="spread" style="padding:8px 0;border-bottom:1px dashed var(--line)">' +
+        '<span><b>'+esc(g.name)+'</b> <span class="small muted">في السيستم: '+num(g.stock_qty)+' '+esc(g.unit)+'</span></span>' +
+        '<input data-count="'+g.id+'" type="number" step="0.001" min="0" value="'+num(g.stock_qty)+'" style="width:130px;min-height:48px"></div>').join('') +
+      '<label class="mt">ملاحظة الجرد</label><input id="count-note" placeholder="مثال: جرد آخر اليوم">' +
+      '<button class="btn btn-primary btn-block mt" id="count-save" style="min-height:56px">اعتماد الجرد وتعديل الكميات</button>',
+      {focus:false,wide:true});
+    $('#count-save').onclick=()=>{
+      const sc=dbInsert('stock_counts',{id:uid(),branch_id:branch().id,status:'completed',
+        note:$('#count-note').value.trim(),user_id:session.user_id,completed_at:nowISO(),created_at:nowISO()});
+      let changed=0, varVal=0;
+      ings.forEach(g=>{
+        const counted=num(($('#modal-body [data-count="'+g.id+'"]')||{}).value);
+        const variance=r2(counted-num(g.stock_qty));
+        dbInsert('stock_count_items',{id:uid(),count_id:sc.id,ingredient_id:g.id,system_qty:num(g.stock_qty),
+          counted_qty:counted,variance:variance,unit_cost:num(g.cost_per_unit),created_at:nowISO()});
+        if(variance!==0){
+          changed++; varVal+=variance*num(g.cost_per_unit);
+          dbUpdate('ingredients',g.id,{stock_qty:counted});
+          dbInsert('stock_movements',{id:uid(),branch_id:branch().id,ingredient_id:g.id,type:'adjustment',
+            qty:variance,reason:'جرد مخزون'+(sc.note?' — '+sc.note:''),created_at:nowISO()});
+        }
+      });
+      audit('stock_count','جرد مخزون: '+changed+' مكون فيه فرق بقيمة '+money(varVal));
+      closeModal(); toast('اتعتمد الجرد 📋 فروق في '+changed+' مكون'); render();
+    };
+  };
   $('#ing-add').onclick=()=>ingForm(null);
   $$('[data-ing-edit]',el).forEach(b=>b.onclick=()=>ingForm(byId('ingredients',b.dataset.ingEdit)));
   $$('[data-ing-del]',el).forEach(b=>b.onclick=()=>{
@@ -1834,11 +2223,23 @@ function vCustomers(el){
       (c.notes?'<div class="small mt">📝 '+esc(c.notes)+'</div>':'') +
       (addrs.length?'<div class="small mt">'+addrs.map(a=>{ const z=byId('delivery_zones',a.zone_id);
         return '<div style="padding:6px 0;border-top:1px dashed var(--line)">🏠 <b>'+esc(a.label)+'</b> — '+esc(a.address)+(z?' ('+esc(z.name)+')':'')+(a.landmark?' · '+esc(a.landmark):'')+'</div>'; }).join('')+'</div>':'') +
+      (isBlacklisted(c.phone)?'<div class="mt"><span class="badge red">⛔ محظور</span></div>':'') +
       '<div class="row mt"><button class="btn btn-sm" data-cust-edit="'+c.id+'">تعديل</button>' +
+      (orders.length?'<button class="btn btn-sm" data-repeat="'+orders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0].id+'">🔁 تكرار آخر طلب</button>':'') +
+      '<button class="btn btn-sm btn-ghost" data-cust-block="'+c.id+'" style="color:var(--red)">'+(isBlacklisted(c.phone)?'رفع الحظر':'⛔ حظر')+'</button>' +
       '<button class="btn btn-sm" data-cust-addr="'+c.id+'">+ عنوان</button>' +
       (num(c.credit_balance)>0?'<button class="btn btn-sm btn-green" data-cust-pay="'+c.id+'">سداد آجل</button>':'') +
       '<button class="btn btn-sm btn-ghost" data-cust-del="'+c.id+'" style="color:var(--red)">حذف</button></div></div>';
     }).join(''):'<div class="card empty" style="grid-column:1/-1">مافيش عملاء مطابقين</div>';
+    wireOrderActions(el);
+    $$('[data-cust-block]',el).forEach(b=>b.onclick=()=>{
+      const c=byId('customers',b.dataset.custBlock);
+      const nowBlocked=isBlacklisted(c.phone);
+      confirmBox(nowBlocked?'ترفع الحظر عن '+c.name+'؟':'تحظر '+c.name+' ('+c.phone+')؟ طلبات الدليفري بتاعته هتتوقف لغير المدير.',()=>{
+        setAppSetting('blacklist:'+String(c.phone).trim(),nowBlocked?'0':'1');
+        audit('customer',(nowBlocked?'رفع حظر ':'حظر ')+c.name); render();
+      });
+    });
     $$('[data-cust-edit]',el).forEach(b=>b.onclick=()=>custForm(byId('customers',b.dataset.custEdit)));
     $$('[data-cust-del]',el).forEach(b=>b.onclick=()=>{
       const c=byId('customers',b.dataset.custDel);
@@ -1878,6 +2279,7 @@ function vCustomers(el){
 
 /* ---------- الدليفري ---------- */
 function vDelivery(el){
+  if(session.role==='driver'){ vDriverMobile(el); return; }
   const deliveryOrders=DB.orders.filter(o=>o.order_type==='delivery'&&!['completed','cancelled','delivered'].includes(o.status))
     .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
   el.innerHTML =
@@ -1971,6 +2373,61 @@ function vDelivery(el){
   $('#zone-add').onclick=()=>zoneForm(null);
   $$('[data-zone-edit]',el).forEach(b=>b.onclick=()=>zoneForm(byId('delivery_zones',b.dataset.zoneEdit)));
   $$('[data-zone-on]',el).forEach(sw=>sw.onchange=()=>{ dbUpdate('delivery_zones',sw.dataset.zoneOn,{is_active:sw.checked}); render(); });
+}
+
+/* شاشة الطيار على الموبايل: طلباتي، اتصال، واتساب، تحصيل، تسليم */
+function vDriverMobile(el){
+  const savedId=localStorage.getItem('restaurant_driver_id')||'';
+  const me=byId('drivers',savedId);
+  const myOrders=me?DB.orders.filter(o=>o.order_type==='delivery'&&o.driver_id===me.id&&
+    !['completed','cancelled','delivered'].includes(o.status))
+    .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)):[];
+  el.innerHTML =
+  '<div class="card mb"><h3 class="mb">🛵 أنا الطيار</h3>' +
+  '<select id="drv-me" style="min-height:56px"><option value="">— اختار اسمك —</option>' +
+  DB.drivers.filter(d=>d.is_active!==false).map(d=>'<option value="'+d.id+'"'+(me&&me.id===d.id?' selected':'')+'>'+esc(d.name)+'</option>').join('') +
+  '</select></div>' +
+  (me?(myOrders.length?myOrders.map(o=>{
+    const d=DB.deliveries.find(x=>x.order_id===o.id);
+    const zone=byId('delivery_zones',o.zone_id);
+    const collect=r2(num(o.total)-num(o.paid));
+    const phone=String(o.customer_phone||'').replace(/\D/g,'');
+    return '<div class="card mb"><div class="spread"><b style="font-size:19px">طلب #'+esc(o.order_number)+'</b>'+statusBadge(o.status)+'</div>' +
+      '<div style="margin:10px 0;line-height:2"><b>👤 '+esc(o.customer_name||'عميل')+'</b>' +
+      (zone?'<br>📍 '+esc(zone.name):'') +
+      (o.notes?'<br><span class="small">'+esc(o.notes)+'</span>':'') +
+      '<br>'+orderLines(o.id).map(l=>num(l.qty)+' × '+esc(l.item_name)).join(' · ') + '</div>' +
+      '<div class="spread mb"><span class="bold">تحصيل كاش</span><b class="money" style="font-size:20px;color:var(--red)">'+money(collect)+'</b></div>' +
+      '<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' +
+      (phone?'<a class="btn" style="text-decoration:none;min-height:56px" href="tel:+2'+esc(phone)+'">📞 اتصال</a>' +
+        '<a class="btn btn-green" style="text-decoration:none;min-height:56px" target="_blank" rel="noopener" href="https://wa.me/2'+esc(phone)+'?text='+encodeURIComponent('أهلًا '+o.customer_name+'، أنا طيار مطعم '+(tenant().name||'')+' وجايلك بطلب #'+o.order_number)+'">واتساب</a>':'') +
+      (o.status!=='out_for_delivery'?'<button class="btn btn-orange" data-drv-out="'+o.id+'" style="min-height:56px;grid-column:1/-1">🛵 استلمت وخرجت للتوصيل</button>'
+        :'<button class="btn btn-green" data-drv-done="'+o.id+'" style="min-height:60px;grid-column:1/-1">📦 تم التوصيل'+(collect>0?' وتحصيل '+money(collect):'')+'</button>') +
+      '</div></div>';
+  }).join(''):'<div class="card empty">مافيش طلبات متعينة ليك دلوقتي 🎉</div>')
+  :'<div class="card empty">اختار اسمك عشان تشوف طلباتك</div>');
+  $('#drv-me').onchange=e=>{ localStorage.setItem('restaurant_driver_id',e.target.value); render(); };
+  $$('[data-drv-out]',el).forEach(b=>b.onclick=()=>advanceOrder(byId('orders',b.dataset.drvOut)));
+  $$('[data-drv-done]',el).forEach(b=>b.onclick=()=>{
+    const o=byId('orders',b.dataset.drvDone);
+    const collect=r2(num(o.total)-num(o.paid));
+    const finish=()=>{
+      const d=DB.deliveries.find(x=>x.order_id===o.id);
+      if(d) dbUpdate('deliveries',d.id,{status:'delivered',delivered_at:nowISO(),
+        cash_to_collect:collect,cash_collected:collect});
+      dbUpdate('orders',o.id,{status:'delivered'});
+      audit('delivery','الطيار سلّم طلب #'+o.order_number+(collect>0?' وحصّل '+money(collect):''));
+      toast('اتسلم طلب #'+o.order_number+' 📦'); render();
+    };
+    if(collect>0){
+      /* تسجيل التحصيل كدفعة كاش عشان الحسابات تقفل */
+      const shift=openShift();
+      dbInsert('payments',{id:uid(),order_id:o.id,shift_id:shift?shift.id:null,method:'cash',
+        amount:collect,user_id:session.user_id,created_at:nowISO()});
+      dbUpdate('orders',o.id,{paid:r2(num(o.paid)+collect)});
+    }
+    finish();
+  });
 }
 
 /* ---------- الحجوزات وقائمة الانتظار ---------- */
@@ -2145,12 +2602,27 @@ function printShiftReport(shift, kind){
 }
 
 /* ---------- التقارير ---------- */
-let reportRange='today';
+let reportRange='today', reportFrom='', reportTo='';
 function vReports(el){
-  const inRange=iso=>reportRange==='all'||isToday(iso);
+  const dayMs=86400000;
+  const inRange=iso=>{
+    if(!iso) return false;
+    const t=new Date(iso).getTime(), now=new Date();
+    if(reportRange==='all') return true;
+    if(reportRange==='today') return isToday(iso);
+    if(reportRange==='7') return t>=now.getTime()-7*dayMs;
+    if(reportRange==='30') return t>=now.getTime()-30*dayMs;
+    if(reportRange==='custom'){
+      const from=reportFrom?new Date(reportFrom+'T00:00:00').getTime():0;
+      const to=reportTo?new Date(reportTo+'T23:59:59').getTime():Infinity;
+      return t>=from&&t<=to;
+    }
+    return true;
+  };
   const orders=DB.orders.filter(o=>inRange(o.created_at)&&o.status!=='cancelled');
   const cancelled=DB.orders.filter(o=>inRange(o.created_at)&&o.status==='cancelled');
   const pays=DB.payments.filter(p=>inRange(p.created_at));
+  const refunds=(DB.refunds||[]).filter(r=>inRange(r.created_at));
   const gross=orders.reduce((s,o)=>s+num(o.subtotal),0);
   const discounts=orders.reduce((s,o)=>s+num(o.discount),0);
   const service=orders.reduce((s,o)=>s+num(o.service_charge),0);
@@ -2158,11 +2630,24 @@ function vReports(el){
   const deliveryFees=orders.reduce((s,o)=>s+num(o.delivery_fee),0);
   const total=orders.reduce((s,o)=>s+num(o.total),0);
   const collected=pays.reduce((s,p)=>s+num(p.amount),0);
-  const expenses=DB.expenses.filter(e=>inRange(e.created_at)).reduce((s,e)=>s+num(e.amount),0);
+  const refunded=refunds.reduce((s,r)=>s+num(r.amount),0);
+  const commission=orders.reduce((s,o)=>s+commissionOf(o),0);
+  const expensesList=DB.expenses.filter(e=>inRange(e.created_at)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const expenses=expensesList.reduce((s,e)=>s+num(e.amount),0);
   const groupSum=(rows,key,val)=>{ const m={}; rows.forEach(r=>{ const k=key(r); m[k]=(m[k]||0)+val(r); }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
-  const byChannel=groupSum(orders,o=>L.channel[o.channel]||o.channel,o=>num(o.total));
   const byType=groupSum(orders,o=>L.type[o.order_type]||o.order_type,o=>num(o.total));
-  const byPay=groupSum(pays,p=>payLabel(p.method),p=>num(p.amount));
+  const byPay=groupSum(pays,p=>payLabelOf(p),p=>num(p.amount));
+  /* قنوات مع عمولة وصافي */
+  const chanAgg={};
+  orders.forEach(o=>{ const k=channelLabelOf(o);
+    if(!chanAgg[k]) chanAgg[k]={n:0,total:0,comm:0};
+    chanAgg[k].n++; chanAgg[k].total+=num(o.total); chanAgg[k].comm+=commissionOf(o); });
+  const chanRows=Object.entries(chanAgg).sort((a,b)=>b[1].total-a[1].total);
+  /* بالساعة */
+  const hours=Array.from({length:24},()=>({n:0,total:0}));
+  orders.forEach(o=>{ const h=new Date(o.created_at).getHours(); hours[h].n++; hours[h].total+=num(o.total); });
+  const maxHour=Math.max(1,...hours.map(h=>h.total));
+  /* أصناف */
   const itemAgg={};
   DB.order_items.forEach(l=>{ const o=byId('orders',l.order_id);
     if(o&&inRange(o.created_at)&&o.status!=='cancelled'){
@@ -2170,34 +2655,117 @@ function vReports(el){
       itemAgg[l.item_name].qty+=num(l.qty); itemAgg[l.item_name].rev+=num(l.line_total);
     }});
   const items=Object.entries(itemAgg).sort((a,b)=>b[1].rev-a[1].rev);
+  /* موظفين: مبيعات الكاشير من الطلبات، والمحصل من الدفعات */
+  const staffAgg={};
+  const staffRow=id=>{ const k=id||'—'; if(!staffAgg[k]) staffAgg[k]={orders:0,sales:0,collected:0}; return staffAgg[k]; };
+  orders.forEach(o=>{ const r=staffRow(o.cashier_id||o.waiter_id); r.orders++; r.sales+=num(o.total); });
+  pays.forEach(p=>{ staffRow(p.user_id).collected+=num(p.amount); });
+  const staffRows=Object.entries(staffAgg).sort((a,b)=>b[1].sales-a[1].sales);
+  const discounted=orders.filter(o=>num(o.discount)>0).sort((a,b)=>num(b.discount)-num(a.discount)).slice(0,10);
   const table=(title,rows,fmt)=>'<div class="card"><h3 class="mb">'+title+'</h3>'+
     (rows.length?rows.map(r=>'<div class="tot-row"><span>'+esc(r[0])+'</span><span class="money bold">'+fmt(r[1])+'</span></div>').join(''):'<p class="muted">مافيش بيانات</p>')+'</div>';
+  const rangeBtn=(k,l)=>'<button class="chip'+(reportRange===k?' on':'')+'" data-rr="'+k+'">'+l+'</button>';
   el.innerHTML =
-  '<div class="tabs"><button class="chip'+(reportRange==='today'?' on':'')+'" data-rr="today">النهاردة</button>' +
-  '<button class="chip'+(reportRange==='all'?' on':'')+'" data-rr="all">كل الفترة</button></div>' +
+  '<div class="tabs">'+rangeBtn('today','النهاردة')+rangeBtn('7','آخر 7 أيام')+rangeBtn('30','آخر 30 يوم')+
+    rangeBtn('all','كل الفترة')+rangeBtn('custom','فترة مخصصة')+'</div>' +
+  (reportRange==='custom'?'<div class="row mb"><label>من <input type="date" id="rr-from" value="'+esc(reportFrom)+'"></label>' +
+    '<label>إلى <input type="date" id="rr-to" value="'+esc(reportTo)+'"></label>' +
+    '<button class="btn btn-primary" id="rr-go">عرض</button></div>':'') +
+  '<div class="row mb"><button class="btn" id="csv-orders">⬇️ الطلبات CSV</button>' +
+    '<button class="btn" id="csv-items">⬇️ الأصناف CSV</button>' +
+    '<button class="btn" id="csv-pays">⬇️ الدفعات CSV</button>' +
+    '<button class="btn" id="csv-customers">⬇️ العملاء CSV</button></div>' +
   '<div class="grid kpis mb">' +
-    '<div class="card kpi"><div class="l">إجمالي المبيعات</div><div class="v money">'+money(total)+'</div><div class="small muted">'+orders.length+' طلب</div></div>' +
-    '<div class="card kpi"><div class="l">المحصل فعليًا</div><div class="v money">'+money(collected)+'</div><div class="small muted">متبقي على طلبات: '+money(total-collected)+'</div></div>' +
-    '<div class="card kpi"><div class="l">متوسط الفاتورة</div><div class="v money">'+money(orders.length?total/orders.length:0)+'</div><div class="small muted">ملغي: '+cancelled.length+' طلب</div></div>' +
-    '<div class="card kpi"><div class="l">المصروفات</div><div class="v money">'+money(expenses)+'</div><div class="small muted">صافي تقريبي: '+money(collected-expenses)+'</div></div>' +
+    '<div class="card kpi"><div class="l">إجمالي المبيعات</div><div class="v money">'+money(total)+'</div><div class="small muted">'+orders.length+' طلب · ملغي '+cancelled.length+'</div></div>' +
+    '<div class="card kpi"><div class="l">المحصل فعليًا</div><div class="v money">'+money(collected)+'</div><div class="small muted">استرجاع: '+money(refunded)+' · صافي محصل '+money(collected-refunded)+'</div></div>' +
+    '<div class="card kpi"><div class="l">متوسط الفاتورة</div><div class="v money">'+money(orders.length?total/orders.length:0)+'</div><div class="small muted">عمولات قنوات: '+money(commission)+'</div></div>' +
+    '<div class="card kpi"><div class="l">صافي تقريبي</div><div class="v money">'+money(collected-refunded-expenses-commission)+'</div><div class="small muted">محصل − استرجاع − مصروفات '+money(expenses)+' − عمولات</div></div>' +
   '</div>' +
   '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start">' +
-    '<div class="card"><h3 class="mb">تفصيل المبيعات</h3>' +
+    '<div class="card"><h3 class="mb">تفصيل المبيعات والضريبة والخدمة</h3>' +
       '<div class="tot-row"><span>قبل الخصم</span><span class="money">'+money(gross)+'</span></div>' +
       '<div class="tot-row"><span>خصومات</span><span class="money">− '+money(discounts)+'</span></div>' +
       '<div class="tot-row"><span>خدمة</span><span class="money">'+money(service)+'</span></div>' +
       '<div class="tot-row"><span>ضريبة</span><span class="money">'+money(tax)+'</span></div>' +
       '<div class="tot-row"><span>رسوم توصيل</span><span class="money">'+money(deliveryFees)+'</span></div>' +
-      '<div class="tot-row grand"><span>الإجمالي</span><span class="money">'+money(total)+'</span></div></div>' +
-    table('حسب القناة',byChannel,money) +
+      '<div class="tot-row grand"><span>الإجمالي</span><span class="money">'+money(total)+'</span></div>' +
+      '<p class="small muted mt">ملخص الضريبة والخدمة للمحاسب — من غير فاتورة إلكترونية.</p></div>' +
+    '<div class="card"><h3 class="mb">حسب القناة (صافي بعد العمولة)</h3>' +
+      (chanRows.length?chanRows.map(([k,v])=>'<div class="tot-row"><span>'+esc(k)+' <span class="small muted">('+v.n+' طلب)</span></span>' +
+        '<span class="money bold">'+money(v.total)+(v.comm?'<br><span class="small" style="color:var(--red)">عمولة − '+money(v.comm)+' · صافي '+money(v.total-v.comm)+'</span>':'')+'</span></div>').join('')
+        :'<p class="muted">مافيش بيانات</p>') + '</div>' +
     table('حسب نوع الطلب',byType,money) +
     table('حسب طريقة الدفع',byPay,money) +
+    '<div class="card"><h3 class="mb">المبيعات بالساعة</h3>' +
+      hours.map((h,i)=>h.total?'<div class="bar-row"><span dir="ltr">'+String(i).padStart(2,'0')+':00</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:'+Math.round(h.total/maxHour*100)+'%"></div></div>' +
+        '<span class="money">'+money(h.total)+' <span class="small muted">('+h.n+')</span></span></div>':'').join('') +
+      (orders.length?'':'<p class="muted">مافيش مبيعات في الفترة دي</p>') + '</div>' +
+    '<div class="card"><h3 class="mb">حسب الموظف</h3>' +
+      (staffRows.length?staffRows.map(([id,v])=>{ const u=byId('app_users',id);
+        return '<div class="tot-row"><span>'+esc(u?u.full_name:'غير مسجل')+' <span class="small muted">('+v.orders+' طلب)</span></span>' +
+        '<span class="money bold">'+money(v.sales)+'<br><span class="small muted">محصل '+money(v.collected)+'</span></span></div>'; }).join('')
+        :'<p class="muted">مافيش بيانات</p>') + '</div>' +
   '</div>' +
+  '<div class="grid mt" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start">' +
+    '<div class="card"><h3 class="mb">🏷️ أكبر الخصومات</h3>' +
+      (discounted.length?discounted.map(o=>'<div class="tot-row"><span>#'+esc(o.order_number)+(o.coupon_code?' · <b dir="ltr">'+esc(o.coupon_code)+'</b>':'')+'</span>' +
+        '<span class="money bold" style="color:var(--green)">− '+money(o.discount)+'</span></div>').join(''):'<p class="muted">مافيش خصومات</p>') + '</div>' +
+    '<div class="card"><h3 class="mb">🚫 الإلغاءات ('+cancelled.length+')</h3>' +
+      (cancelled.length?cancelled.slice(0,10).map(o=>'<div class="tot-row"><span>#'+esc(o.order_number)+' · '+money(o.total)+
+        '<br><span class="small muted">'+esc((o.notes||'').split('| إلغاء:')[1]||'بدون سبب مسجل')+'</span></span>' +
+        '<span class="small muted">'+dateOf(o.created_at)+' '+timeOf(o.created_at)+'</span></div>').join(''):'<p class="muted">مافيش إلغاءات 🎉</p>') + '</div>' +
+    '<div class="card"><h3 class="mb">↩️ الاسترجاعات ('+refunds.length+')</h3>' +
+      (refunds.length?refunds.slice(0,10).map(r=>{ const o=byId('orders',r.order_id);
+        return '<div class="tot-row"><span>طلب #'+esc(o?o.order_number:'—')+'<br><span class="small muted">'+esc(r.reason||'')+'</span></span>' +
+        '<span class="money bold" style="color:var(--red)">− '+money(r.amount)+'</span></div>'; }).join(''):'<p class="muted">مافيش استرجاعات</p>') + '</div>' +
+  '</div>' +
+  '<div class="card mt"><div class="spread mb"><h3>💸 المصروفات ('+money(expenses)+')</h3>' +
+    '<button class="btn btn-sm btn-primary" id="exp-add">+ مصروف</button></div>' +
+    (expensesList.length?expensesList.slice(0,20).map(e=>'<div class="spread" style="padding:8px 0;border-bottom:1px dashed var(--line)">' +
+      '<span><b>'+esc(e.category||'مصروف')+'</b> <span class="small muted">'+esc(e.note||'')+' · '+dateOf(e.created_at)+'</span></span>' +
+      '<span class="row"><b class="money">'+money(e.amount)+'</b>' +
+      '<button class="btn btn-sm btn-ghost" data-exp-del="'+e.id+'" style="color:var(--red)">حذف</button></span></div>').join('')
+      :'<p class="muted">مافيش مصروفات في الفترة دي</p>') + '</div>' +
   '<h3 class="mt mb">مبيعات الأصناف</h3><div class="tbl-wrap"><table class="data"><thead><tr><th>الصنف</th><th>الكمية</th><th>الإيراد</th></tr></thead><tbody>' +
   (items.length?items.map(([name,v])=>'<tr><td><b>'+esc(name)+'</b></td><td>'+v.qty+'</td><td class="money bold">'+money(v.rev)+'</td></tr>').join('')
     :'<tr><td colspan="3" class="empty">مافيش مبيعات في الفترة دي</td></tr>') +
   '</tbody></table></div>';
   $$('[data-rr]',el).forEach(b=>b.onclick=()=>{ reportRange=b.dataset.rr; render(); });
+  const rrGo=$('#rr-go');
+  if(rrGo) rrGo.onclick=()=>{ reportFrom=$('#rr-from').value; reportTo=$('#rr-to').value; render(); };
+  $('#csv-orders').onclick=()=>downloadCSV('orders.csv',
+    [['رقم الطلب','التاريخ','القناة','النوع','الحالة','العميل','الموبايل','قبل الخصم','خصم','خدمة','ضريبة','توصيل','الإجمالي','المدفوع','عمولة']].concat(
+      orders.concat(cancelled).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(o=>
+        [o.order_number,o.created_at,channelLabelOf(o),L.type[o.order_type]||o.order_type,L.status[o.status]||o.status,
+         o.customer_name||'',o.customer_phone||'',o.subtotal,o.discount,o.service_charge,o.tax,o.delivery_fee,o.total,o.paid,commissionOf(o)])));
+  $('#csv-items').onclick=()=>downloadCSV('items-sales.csv',
+    [['الصنف','الكمية','الإيراد']].concat(items.map(([n,v])=>[n,v.qty,v.rev])));
+  $('#csv-pays').onclick=()=>downloadCSV('payments.csv',
+    [['التاريخ','رقم الطلب','طريقة الدفع','المبلغ','المرجع']].concat(pays.map(p=>{
+      const o=byId('orders',p.order_id);
+      return [p.created_at,o?o.order_number:'',payLabelOf(p),p.amount,p.reference||''];
+    })));
+  $('#csv-customers').onclick=()=>downloadCSV('customers.csv',
+    [['الاسم','الموبايل','نقاط الولاء','رصيد الآجل','حد الآجل','ملاحظات']].concat(
+      DB.customers.map(c=>[c.name,c.phone||'',num(c.loyalty_points),num(c.credit_balance),num(c.credit_limit),c.notes||''])));
+  $('#exp-add').onclick=()=>formModal('💸 مصروف جديد',[
+    {k:'category',label:'التصنيف',required:true,placeholder:'غاز / مستلزمات / صيانة / تسويق'},
+    {k:'amount',label:'المبلغ (ج.م)',type:'number',step:'0.01',required:true},
+    {k:'note',label:'ملاحظة',full:true}
+  ],v=>{
+    if(v.amount<=0){ toast('اكتب مبلغ صح',true); return false; }
+    const shift=openShift();
+    dbInsert('expenses',{id:uid(),branch_id:branch().id,category:v.category,amount:v.amount,note:v.note,
+      shift_id:shift?shift.id:null,user_id:session.user_id,created_at:nowISO()});
+    audit('expense','مصروف '+v.category+' '+money(v.amount)); render();
+  });
+  $$('[data-exp-del]',el).forEach(b=>b.onclick=()=>{
+    const e=byId('expenses',b.dataset.expDel);
+    confirmBox('تحذف مصروف «'+(e.category||'')+'» '+money(e.amount)+'؟',()=>{
+      dbDelete('expenses',e.id); audit('expense','حذف مصروف '+(e.category||'')+' '+money(e.amount)); render();
+    });
+  });
 }
 
 /* ---------- المستخدمين ---------- */
@@ -2260,7 +2828,16 @@ function vSettings(el){
     '<div class="field mt"><label>رقم واتساب المطعم</label><input id="set-wa" value="'+esc(st.whatsapp||'')+'" dir="ltr"></div>' +
     '<div class="field"><label>حساب انستاباي</label><input id="set-instapay" value="'+esc(st.instapay||'')+'" dir="ltr" placeholder="name@instapay"></div>' +
     '<div class="field"><label>رقم المحفظة (فودافون كاش وغيرها)</label><input id="set-wallet" value="'+esc(st.wallet_number||'')+'" dir="ltr"></div>' +
-    '<button class="btn btn-primary btn-block" id="set-save2">حفظ</button></div>' +
+    '<button class="btn btn-primary btn-block" id="set-save2">حفظ</button>' +
+    '<div class="set-row mt"><div><b>🔥 وضع مشغول</b><div class="small muted">بيزود وقت التحضير المعلن للعميل أونلاين</div></div>' +
+    '<span class="switch"><input type="checkbox" id="set-busy"'+(busyMode()?' checked':'')+'><span class="tr"></span></span></div>' +
+    '<div class="form-grid"><div><label>وقت التحضير الأساسي (دقيقة)</label><input id="set-prep" type="number" min="0" value="'+num(appSetting('prep_minutes','25'))+'"></div>' +
+    '<div><label>دقائق إضافية وقت الزحمة</label><input id="set-busy-extra" type="number" min="0" value="'+num(appSetting('busy_extra_minutes','20'))+'"></div></div>' +
+    (onlinePaused()?'<p class="small mt" style="color:var(--red);font-weight:800">⏸️ الأونلاين موقوف مؤقتًا لحد '+timeOf(appSetting('online_paused_until',''))+'</p>' +
+      '<button class="btn btn-green btn-block mt" id="set-resume">▶️ استئناف الاستقبال دلوقتي</button>'
+      :'<div class="row mt"><button class="btn" id="set-pause30" style="flex:1">⏸️ إيقاف 30 دقيقة</button>' +
+      '<button class="btn" id="set-pause60" style="flex:1">⏸️ إيقاف ساعة</button></div>') +
+    '<button class="btn btn-primary btn-block mt" id="set-save3">حفظ إعدادات المتجر الأونلاين</button></div>' +
   '<div class="card"><h3 class="mb">🏷️ أكواد الخصم</h3>' +
     (DB.coupons.length?DB.coupons.map(c=>'<div class="spread" style="padding:9px 0;border-bottom:1px dashed var(--line)"><span><b dir="ltr">'+esc(c.code)+'</b> <span class="muted small">'+(c.discount_type==='percent'?'خصم '+num(c.value)+'%':'خصم '+money(c.value))+' · من '+money(c.min_order)+'</span></span>' +
       '<span class="row"><span class="switch"><input type="checkbox" data-coupon-on="'+c.id+'"'+(c.is_active!==false?' checked':'')+'><span class="tr"></span></span>' +
@@ -2283,6 +2860,18 @@ function vSettings(el){
     service_rate:num($('#set-service').value),printer_width:num($('#set-printer').value)});
   $('#set-save2').onclick=()=>saveSettings({online_enabled:$('#set-online').checked,
     whatsapp:$('#set-wa').value.trim(),instapay:$('#set-instapay').value.trim(),wallet_number:$('#set-wallet').value.trim()});
+  $('#set-save3').onclick=()=>{
+    setAppSetting('busy_mode',$('#set-busy').checked?'1':'0');
+    setAppSetting('prep_minutes',num($('#set-prep').value)||25);
+    setAppSetting('busy_extra_minutes',num($('#set-busy-extra').value)||0);
+    audit('settings','تعديل إعدادات المتجر الأونلاين'); toast('اتحفظت إعدادات المتجر 🌐'); render();
+  };
+  const pauseFor=mins=>()=>{ setAppSetting('online_paused_until',new Date(Date.now()+mins*60000).toISOString());
+    audit('settings','إيقاف مؤقت للأونلاين '+mins+' دقيقة'); toast('اتوقف الأونلاين '+mins+' دقيقة ⏸️'); render(); };
+  const p30=$('#set-pause30'), p60=$('#set-pause60'), res=$('#set-resume');
+  if(p30) p30.onclick=pauseFor(30);
+  if(p60) p60.onclick=pauseFor(60);
+  if(res) res.onclick=()=>{ setAppSetting('online_paused_until',''); toast('رجع استقبال الأونلاين ▶️'); render(); };
   $('#coupon-add').onclick=()=>formModal('كود خصم جديد',[
     {k:'code',label:'الكود',required:true,ltr:true,placeholder:'RAMADAN20'},
     {k:'discount_type',label:'نوع الخصم',type:'select',options:[{v:'percent',l:'نسبة %'},{v:'fixed',l:'مبلغ ثابت (ج.م)'}]},
@@ -2296,6 +2885,197 @@ function vSettings(el){
   if(resetBtn) resetBtn.onclick=()=>confirmBox('هتمسح كل البيانات التجريبية المحلية وتبدأ من الصفر. متأكد؟',()=>{
     localStorage.removeItem(CACHE_KEY); DB=seedDB(); cacheDB(); resetCart(); render(); toast('رجعنا للبيانات التجريبية الأصلية');
   });
+}
+
+/* ---------- التسويق والولاء: قنوات، كوبونات، بطاقات هدايا، نقاط ---------- */
+function vMarketing(el){
+  const isAdmin=session.role==='admin';
+  const chans=(DB.order_channels||[]).slice().sort((a,b)=>num(a.sort_order)-num(b.sort_order));
+  const gifts=(DB.gift_cards||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  const ledger=(DB.loyalty_ledger||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,15);
+  const couponUsed=c=>Math.max((DB.coupon_redemptions||[]).filter(r=>r.coupon_id===c.id).length,num(c.used_count));
+  el.innerHTML =
+  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start">' +
+  '<div class="card"><div class="spread mb"><h3>📡 قنوات الطلبات والعمولة</h3>' +
+    (isAdmin?'<button class="btn btn-sm btn-primary" id="ch-add">+ قناة</button>':'')+'</div>' +
+    (chans.length?chans.map(c=>{
+      const links=(DB.order_channel_links||[]).filter(l=>l.channel_id===c.id);
+      const comm=links.reduce((s,l)=>s+num(l.commission_amount),0);
+      return '<div class="spread" style="padding:10px 0;border-bottom:1px dashed var(--line)"><span><b>'+esc(c.name)+'</b> ' +
+        '<span class="badge '+(c.is_active!==false?'green':'gray')+'">'+(c.is_active!==false?'شغالة':'موقوفة')+'</span>' +
+        '<br><span class="small muted">عمولة '+num(c.commission_rate)+'% · '+links.length+' طلب · عمولات '+money(comm)+'</span></span>' +
+        (isAdmin?'<span class="row"><button class="btn btn-sm" data-ch-edit="'+c.id+'">تعديل</button>' +
+        '<button class="btn btn-sm btn-ghost" data-ch-del="'+c.id+'" style="color:var(--red)">حذف</button></span>':'')+'</div>';
+    }).join(''):'<p class="muted mb">مافيش قنوات خارجية لسه — ضيف طلبات والمنيوز عشان تتابع عمولتهم</p>') +
+    (isAdmin&&!chans.length?'<button class="btn btn-block mt" id="ch-seed">إضافة القنوات الجاهزة (طلبات 20% · المنيوز 15% · واتساب 0%)</button>':'') +
+    '<p class="small muted mt">طلب القناة بيتدخل يدوي من الكاشير: اختار القناة فوق، والعمولة بتتحسب وتظهر في التقارير صافي بعد العمولة.</p></div>' +
+
+  '<div class="card"><div class="spread mb"><h3>🏷️ أكواد الخصم</h3>' +
+    (isAdmin?'<button class="btn btn-sm btn-primary" id="cp-add">+ كود</button>':'')+'</div>' +
+    (DB.coupons.length?DB.coupons.map(c=>'<div class="spread" style="padding:10px 0;border-bottom:1px dashed var(--line)"><span>' +
+      '<b dir="ltr">'+esc(c.code)+'</b> <span class="badge '+(c.is_active!==false?'green':'gray')+'">'+(c.is_active!==false?'شغال':'موقوف')+'</span>' +
+      '<br><span class="small muted">'+(c.discount_type==='percent'?'خصم '+num(c.value)+'%':c.discount_type==='free_delivery'?'توصيل مجاني':'خصم '+money(c.value)) +
+      ' · من '+money(c.min_order)+' · اتستخدم '+couponUsed(c)+(num(c.max_uses)?' / '+num(c.max_uses):'')+
+      (c.ends_at?' · لحد '+dateOf(c.ends_at):'')+'</span></span>' +
+      (isAdmin?'<span class="row"><button class="btn btn-sm" data-cp-edit="'+c.id+'">تعديل</button>' +
+      '<button class="btn btn-sm btn-ghost" data-cp-del="'+c.id+'" style="color:var(--red)">حذف</button></span>':'')+'</div>').join('')
+      :'<p class="muted">مافيش أكواد خصم</p>') + '</div>' +
+
+  '<div class="card"><div class="spread mb"><h3>🎁 بطاقات الهدايا</h3>' +
+    '<button class="btn btn-sm btn-primary" id="gift-add">+ بيع بطاقة</button></div>' +
+    (gifts.length?gifts.map(g=>'<div class="spread" style="padding:10px 0;border-bottom:1px dashed var(--line)"><span>' +
+      '<b dir="ltr">'+esc(g.code)+'</b> <span class="badge '+(g.status==='active'?'green':g.status==='used'?'gray':'red')+'">'+
+      ({active:'شغالة',used:'خلصت',disabled:'موقوفة'}[g.status]||g.status)+'</span>' +
+      '<br><span class="small muted">'+esc(g.customer_name||'')+' · أصلها '+money(g.initial_balance)+'</span></span>' +
+      '<span class="row"><b class="money">'+money(g.balance)+'</b>' +
+      (isAdmin&&g.status==='active'?'<button class="btn btn-sm btn-ghost" data-gift-off="'+g.id+'" style="color:var(--red)">إيقاف</button>':'') +
+      '</span></div>').join(''):'<p class="muted">مافيش بطاقات هدايا</p>') +
+    '<p class="small muted mt">العميل يدفع بالبطاقة من شاشة الدفع بإدخال الكود، والرصيد بيقل تلقائيًا.</p></div>' +
+
+  '<div class="card"><h3 class="mb">⭐ نقاط الولاء</h3>' +
+    '<div class="tot-row"><span>الكسب</span><b>نقطة لكل '+loyaltyDivisor()+' ج.م من قيمة الطلب</b></div>' +
+    '<div class="tot-row"><span>قيمة النقطة عند الاستبدال</span><b class="money">'+money(loyaltyPointValue())+'</b></div>' +
+    (isAdmin?'<div class="form-grid mt"><div><label>جنيه لكل نقطة كسب</label><input id="loy-div" type="number" min="1" step="1" value="'+loyaltyDivisor()+'"></div>' +
+      '<div><label>قيمة النقطة (ج.م)</label><input id="loy-val" type="number" min="0" step="0.01" value="'+loyaltyPointValue()+'"></div></div>' +
+      '<button class="btn btn-primary btn-block mt" id="loy-save">حفظ إعدادات الولاء</button>' +
+      '<button class="btn btn-block mt" id="loy-adjust">تعديل نقاط عميل يدويًا</button>':'') +
+    '<h4 class="mt mb">آخر حركات النقاط</h4>' +
+    (ledger.length?ledger.map(l=>{ const c=byId('customers',l.customer_id);
+      return '<div class="spread" style="padding:7px 0;border-bottom:1px dashed var(--line)"><span><b>'+esc(c?c.name:'عميل')+'</b> ' +
+      '<span class="small muted">'+esc(l.note||'')+'</span></span><b style="color:'+(num(l.points)<0?'var(--red)':'var(--green)')+'">' +
+      (num(l.points)>0?'+':'')+num(l.points)+' نقطة</b></div>'; }).join(''):'<p class="muted">مافيش حركات نقاط لسه</p>') +
+  '</div></div>';
+
+  const chForm=c=>formModal(c?'تعديل قناة':'قناة طلبات جديدة',[
+    {k:'name',label:'اسم القناة',value:c?c.name:'',required:true,placeholder:'مثال: طلبات Talabat'},
+    {k:'code',label:'كود القناة (إنجليزي)',value:c?c.code:'',required:true,ltr:true,placeholder:'talabat'},
+    {k:'commission_rate',label:'نسبة العمولة %',type:'number',step:'0.1',value:c?c.commission_rate:15},
+    {k:'is_active',label:'شغالة',type:'switch',value:c?c.is_active!==false:true}
+  ],v=>{
+    v.code=v.code.trim().toLowerCase();
+    const dup=(DB.order_channels||[]).find(x=>x.code===v.code&&(!c||x.id!==c.id));
+    if(dup){ toast('الكود ده مستخدم في قناة تانية',true); return false; }
+    if(c) dbUpdate('order_channels',c.id,v);
+    else dbInsert('order_channels',Object.assign({id:uid(),tenant_id:tenant().id,branch_id:branch().id,sort_order:chans.length+1,created_at:nowISO()},v));
+    audit('channel',(c?'تعديل':'إضافة')+' قناة '+v.name); render();
+  });
+  const chAdd=$('#ch-add'); if(chAdd) chAdd.onclick=()=>chForm(null);
+  $$('[data-ch-edit]',el).forEach(b=>b.onclick=()=>chForm(byId('order_channels',b.dataset.chEdit)));
+  $$('[data-ch-del]',el).forEach(b=>b.onclick=()=>{
+    const c=byId('order_channels',b.dataset.chDel);
+    confirmBox('تحذف قناة «'+c.name+'»؟ طلباتها القديمة هتفضل موجودة.',()=>{ dbDelete('order_channels',c.id); render(); });
+  });
+  const chSeed=$('#ch-seed');
+  if(chSeed) chSeed.onclick=()=>{
+    [['talabat','طلبات Talabat',20],['elmenus','المنيوز elmenus',15],['whatsapp','واتساب مباشر',0]].forEach((x,i)=>
+      dbInsert('order_channels',{id:uid(),tenant_id:tenant().id,branch_id:branch().id,code:x[0],name:x[1],
+        commission_rate:x[2],is_active:true,sort_order:i+1,created_at:nowISO()}));
+    toast('اتضافت القنوات الجاهزة 📡'); render();
+  };
+  const cpForm=c=>formModal(c?'تعديل كود خصم':'كود خصم جديد',[
+    {k:'code',label:'الكود',value:c?c.code:'',required:true,ltr:true,placeholder:'RAMADAN20'},
+    {k:'discount_type',label:'نوع الخصم',type:'select',value:c?c.discount_type:'percent',
+      options:[{v:'percent',l:'نسبة %'},{v:'fixed',l:'مبلغ ثابت (ج.م)'},{v:'free_delivery',l:'توصيل مجاني'}]},
+    {k:'value',label:'قيمة الخصم',type:'number',step:'0.01',value:c?c.value:10},
+    {k:'min_order',label:'الحد الأدنى للطلب (ج.م)',type:'number',step:'0.01',value:c?c.min_order:0},
+    {k:'max_uses',label:'أقصى عدد استخدام (0 = بدون حد)',type:'number',value:c?num(c.max_uses):0},
+    {k:'ends_at',label:'ينتهي في (اختياري)',type:'date',value:c&&c.ends_at?String(c.ends_at).slice(0,10):''},
+    {k:'is_active',label:'شغال',type:'switch',value:c?c.is_active!==false:true}
+  ],v=>{
+    v.code=v.code.trim().toUpperCase();
+    v.ends_at=v.ends_at?new Date(v.ends_at+'T23:59:59').toISOString():null;
+    if(!EXT_SQL && MODE==='live'){ delete v.max_uses; } /* العمود لسه مش على السيرفر */
+    const dup=DB.coupons.find(x=>x.code===v.code&&(!c||x.id!==c.id));
+    if(dup){ toast('الكود ده موجود قبل كده',true); return false; }
+    if(c) dbUpdate('coupons',c.id,v);
+    else dbInsert('coupons',Object.assign({id:uid(),tenant_id:tenant().id,created_at:nowISO()},v));
+    audit('coupon',(c?'تعديل':'إضافة')+' كوبون '+v.code); render();
+  });
+  const cpAdd=$('#cp-add'); if(cpAdd) cpAdd.onclick=()=>cpForm(null);
+  $$('[data-cp-edit]',el).forEach(b=>b.onclick=()=>cpForm(byId('coupons',b.dataset.cpEdit)));
+  $$('[data-cp-del]',el).forEach(b=>b.onclick=()=>{
+    const c=byId('coupons',b.dataset.cpDel);
+    confirmBox('تحذف كود الخصم '+c.code+'؟',()=>{ dbDelete('coupons',c.id); render(); });
+  });
+  $('#gift-add').onclick=()=>formModal('🎁 بيع بطاقة هدية',[
+    {k:'code',label:'كود البطاقة (سيبه فاضي وهنولّده)',ltr:true,placeholder:'GIFT-XXXX'},
+    {k:'amount',label:'قيمة البطاقة (ج.م)',type:'number',step:'0.01',value:200,required:true},
+    {k:'customer_name',label:'اسم المشتري (اختياري)'},
+    {k:'customer_phone',label:'موبايل المشتري (اختياري)',ltr:true}
+  ],v=>{
+    if(v.amount<=0){ toast('اكتب قيمة صح',true); return false; }
+    const code=(v.code||'GIFT-'+Math.random().toString(36).slice(2,8)).trim().toUpperCase();
+    if((DB.gift_cards||[]).some(g=>g.code===code)){ toast('الكود ده مستخدم قبل كده',true); return false; }
+    const g=dbInsert('gift_cards',{id:uid(),tenant_id:tenant().id,code:code,initial_balance:v.amount,balance:v.amount,
+      status:'active',customer_name:v.customer_name||'',customer_phone:v.customer_phone||'',created_at:nowISO()});
+    dbInsert('gift_card_ledger',{id:uid(),gift_card_id:g.id,order_id:null,type:'issue',amount:v.amount,
+      balance_after:v.amount,note:'بيع بطاقة',user_id:session.user_id,created_at:nowISO()});
+    const shift=openShift();
+    if(shift) dbInsert('cash_movements',{id:uid(),shift_id:shift.id,type:'in',amount:v.amount,
+      reason:'بيع بطاقة هدية '+code,user_id:session.user_id,created_at:nowISO()});
+    audit('gift_card','بيع بطاقة هدية '+code+' بقيمة '+money(v.amount));
+    toast('اتعملت البطاقة '+code+' بقيمة '+money(v.amount)+' 🎁'); render();
+  },'إصدار البطاقة');
+  $$('[data-gift-off]',el).forEach(b=>b.onclick=()=>{
+    const g=byId('gift_cards',b.dataset.giftOff);
+    confirmBox('توقف بطاقة '+g.code+'؟ رصيدها '+money(g.balance)+' مش هيتستخدم.',()=>{
+      dbUpdate('gift_cards',g.id,{status:'disabled'}); audit('gift_card','إيقاف بطاقة '+g.code); render();
+    });
+  });
+  const loySave=$('#loy-save');
+  if(loySave) loySave.onclick=()=>{
+    setAppSetting('loyalty_earn_divisor',Math.max(1,num($('#loy-div').value)||10));
+    setAppSetting('loyalty_point_value',Math.max(0,num($('#loy-val').value)));
+    audit('settings','تعديل إعدادات الولاء'); toast('اتحفظت إعدادات الولاء ⭐'); render();
+  };
+  const loyAdj=$('#loy-adjust');
+  if(loyAdj) loyAdj.onclick=()=>formModal('تعديل نقاط عميل',[
+    {k:'customer_id',label:'العميل',type:'select',options:optsOf(DB.customers,c=>c.name+' — '+num(c.loyalty_points)+' نقطة')},
+    {k:'points',label:'النقاط (بالسالب للخصم)',type:'number',required:true},
+    {k:'note',label:'السبب',full:true,placeholder:'مثال: تعويض عن تأخير'}
+  ],v=>{
+    const c=byId('customers',v.customer_id); if(!c) return false;
+    dbUpdate('customers',c.id,{loyalty_points:Math.max(0,num(c.loyalty_points)+v.points)});
+    dbInsert('loyalty_ledger',{id:uid(),tenant_id:tenant().id,customer_id:c.id,order_id:null,points:v.points,
+      type:'adjust',note:v.note||'تعديل يدوي',user_id:session.user_id,created_at:nowISO()});
+    audit('loyalty','تعديل نقاط '+c.name+' بمقدار '+v.points); render();
+  });
+}
+
+/* ---------- سجل التدقيق ---------- */
+let auditSearch='', auditAction='all';
+function vAudit(el){
+  const actions=[...new Set((DB.audit_logs||[]).map(a=>a.action).filter(Boolean))];
+  const ACTION_L={login:'دخول',order:'طلب',payment:'دفع',cancel:'إلغاء',refund:'استرجاع',hold:'تعليق',
+    settings:'إعدادات',coupon:'كوبون',channel:'قناة',gift_card:'بطاقة هدية',loyalty:'ولاء',stock_count:'جرد',expense:'مصروف'};
+  el.innerHTML =
+  '<div class="toolbar"><div class="grow"><input id="aud-search" placeholder="🔍 دور في تفاصيل السجل…" value="'+esc(auditSearch)+'"></div>' +
+  '<select id="aud-action" style="min-height:48px"><option value="all">كل العمليات</option>' +
+  actions.map(a=>'<option value="'+esc(a)+'"'+(auditAction===a?' selected':'')+'>'+esc(ACTION_L[a]||a)+'</option>').join('')+'</select>' +
+  '<button class="btn" id="aud-csv">⬇️ تصدير CSV</button></div>' +
+  '<div class="tbl-wrap"><table class="data"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead>' +
+  '<tbody id="aud-body"></tbody></table></div>';
+  const rows=()=>(DB.audit_logs||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))
+    .filter(a=>auditAction==='all'||a.action===auditAction)
+    .filter(a=>!auditSearch||(a.details||'').includes(auditSearch));
+  const draw=()=>{
+    const list=rows().slice(0,200);
+    $('#aud-body').innerHTML=list.length?list.map(a=>{
+      const u=byId('app_users',a.user_id);
+      return '<tr><td class="small">'+dateOf(a.created_at)+' '+timeOf(a.created_at)+'</td>' +
+        '<td><b>'+esc(u?u.full_name:'—')+'</b></td>' +
+        '<td><span class="badge gray">'+esc(ACTION_L[a.action]||a.action)+'</span></td>' +
+        '<td>'+esc(a.details||'')+'</td></tr>';
+    }).join(''):'<tr><td colspan="4" class="empty">مافيش سجلات مطابقة</td></tr>';
+  };
+  $('#aud-search').oninput=e=>{ auditSearch=e.target.value.trim(); draw(); };
+  $('#aud-action').onchange=e=>{ auditAction=e.target.value; draw(); };
+  $('#aud-csv').onclick=()=>downloadCSV('audit-log.csv',
+    [['الوقت','المستخدم','العملية','التفاصيل']].concat(rows().map(a=>{
+      const u=byId('app_users',a.user_id);
+      return [a.created_at,u?u.full_name:'',ACTION_L[a.action]||a.action,a.details||''];
+    })));
+  draw();
 }
 
 /* ---------- بداية التشغيل ---------- */
