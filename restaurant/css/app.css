@@ -113,8 +113,7 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 .table-card .lbl{font-size:21px;font-weight:900}
 .table-card.free{border-color:#86EFAC;background:#F0FDF4}
 .table-card.occupied{border-color:#FCA5A5;background:#FEF2F2}
-.table-card.ordered{border-color:#FDBA74;background:#FFF7ED}
-.table-card.bill{border-color:#93C5FD;background:#EFF6FF}
+.table-card.bill_requested{border-color:#93C5FD;background:#EFF6FF}
 .table-card.dirty{border-color:#D4D4D8;background:#F4F4F5}
 .table-card.reserved{border-color:#FDE68A;background:#FFFBEB}
 

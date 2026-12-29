@@ -101,7 +101,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
-const CACHE_KEY = 'restaurant_db_v2026_12_29_1';
+const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const PENDING_KEY = 'restaurant_online_pending_v1';
 const $ = s => document.querySelector(s);
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -135,9 +135,9 @@ const DEMO = {
     ['بطاطس محمرة','بطاطس ذهبية مع بهارات',55,3,'fryer'],
     ['سلطة سيزر بالفراخ','خس روماني وفراخ مشوية وبارميزان',110,3,'cold'],
     ['حمص بالطحينة','حمص مهروس بزيت الزيتون مع عيش محمص',60,3,'cold'],
-    ['عصير برتقال فريش','برتقال طبيعي 100%',65,4,'bar'],
-    ['ليمون بالنعناع','ليمون فريش مع نعناع',55,4,'bar'],
-    ['كوكاكولا كانز','330 مل',25,4,'bar'],
+    ['عصير برتقال فريش','برتقال طبيعي 100%',65,4,'drinks'],
+    ['ليمون بالنعناع','ليمون فريش مع نعناع',55,4,'drinks'],
+    ['كوكاكولا كانز','330 مل',25,4,'drinks'],
     ['أم علي','أم علي بالمكسرات والقشطة',85,5,'cold'],
     ['تشيز كيك فراولة','تشيز كيك بصوص الفراولة',95,5,'cold'],
     ['كنافة نابلسية','كنافة بالجبنة والقطر',90,5,'oven']
@@ -266,21 +266,22 @@ function openCheckout(){
   };
   draw();
 }
+async function claimOrderNumber(orderId){
+  /* لو sequence السيرفر لسه ما اتفعلتش: نطالب برقم فاضي ونتأكد إنه مش مستخدم */
+  for(let tries=0; tries<20; tries++){
+    const last=await sb('orders?select=order_number&order=order_number.desc&limit=1');
+    let n=Math.max(last&&last.length?num(last[0].order_number):1000,1011)+1;
+    const clash=await sb('orders?select=id&order_number=eq.'+n);
+    if(clash&&clash.some(r=>r.id!==orderId)) continue;
+    await sb('orders?id=eq.'+encodeURIComponent(orderId),{method:'PATCH',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({order_number:n})});
+    const check=await sb('orders?select=id,created_at&order_number=eq.'+n+'&order=created_at.asc');
+    if(!check||check.length<2||check[0].id===orderId) return n;
+  }
+  return 1012;
+}
 async function placeOrder(d){
   const db=cachedDB();
-  let orderNumber=1012;
-  if(MODE==='live'){
-    try{
-      const last=await sb('orders?select=order_number&order=order_number.desc&limit=1');
-      if(last.length) orderNumber=num(last[0].order_number)+1;
-    }catch(e){}
-  } else if(db && db.orders && db.orders.length){
-    orderNumber=db.orders.reduce((m,o)=>Math.max(m,num(o.order_number)),1000)+1;
-  } else {
-    const pending=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');
-    orderNumber=1012+pending.length;
-  }
-  const order={id:uid(),tenant_id:DATA.tenant.id,branch_id:DATA.branch.id,order_number:orderNumber,
+  const order={id:uid(),tenant_id:DATA.tenant.id,branch_id:DATA.branch.id,order_number:null,
     channel:'online',order_type:'delivery',status:'new',table_id:null,customer_id:null,
     customer_name:d.name,customer_phone:d.phone,driver_id:null,zone_id:d.zone?d.zone.id:null,
     subtotal:d.sub,discount:0,service_charge:0,tax:d.tax,delivery_fee:d.fee,total:d.total,paid:0,
@@ -292,16 +293,21 @@ async function placeOrder(d){
     station:l.item.station||'grill',status:'pending',notes:''}));
   if(MODE==='live'){
     try{
-      await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(order)});
+      /* الرقم من السيرفر (sequence) — ما بنحسبهوش محليًا عشان ما يتكررش مع الكاشير */
+      const payload=Object.assign({},order); delete payload.order_number;
+      const rows=await sb('orders',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+      order.order_number=(rows&&rows[0]&&num(rows[0].order_number))||await claimOrderNumber(order.id);
       await sb('order_items',{method:'POST',headers:{'apikey':CFG.supabaseAnonKey,'Authorization':'Bearer '+CFG.supabaseAnonKey,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(items)});
       return order;
     }catch(e){ toast('تعذر الإرسال للسيرفر — اتحفظ الطلب محليًا'); }
   }
-  if(db && db.orders){
+  if(db && db.orders && db.orders.length){
+    order.order_number=db.orders.reduce((m,x)=>Math.max(m,num(x.order_number)),1000)+1;
     db.orders.push(order); items.forEach(i=>db.order_items.push(i));
     try{ localStorage.setItem(CACHE_KEY,JSON.stringify(db)); }catch(e){}
   } else {
     const pending=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');
+    order.order_number=1012+pending.length;
     pending.push({order:order,items:items});
     try{ localStorage.setItem(PENDING_KEY,JSON.stringify(pending)); }catch(e){}
   }
