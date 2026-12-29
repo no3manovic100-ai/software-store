@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.3';
+const VERSION = CFG.version || 'v2026-12-29.4';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';
@@ -473,6 +473,7 @@ const NAV = [
   ['dashboard','📊','لوحة التحكم',['admin','cashier']],
   ['pos','🧾','الكاشير',['admin','cashier','waiter']],
   ['tables','🪑','الطاولات',['admin','cashier','waiter']],
+  ['floor','🗺️','خريطة الصالة',['admin','cashier','waiter']],
   ['orders','📋','الطلبات المفتوحة',['admin','cashier','waiter']],
   ['online','🌐','طلبات أونلاين',['admin','cashier']],
   ['kds','👨‍🍳','المطبخ KDS',['admin','kitchen','cashier']],
@@ -527,7 +528,7 @@ function render(){
       document.body.appendChild(sc);
     } else { const sc=$('#scrim'); if(sc) sc.remove(); }
   };
-  const views={dashboard:vDashboard,pos:vPOS,tables:vTables,orders:vOrders,online:vOnline,kds:vKDS,menu:vMenu,
+  const views={dashboard:vDashboard,pos:vPOS,tables:vTables,floor:vFloor,orders:vOrders,online:vOnline,kds:vKDS,menu:vMenu,
     inventory:vInventory,suppliers:vSuppliers,customers:vCustomers,delivery:vDelivery,reservations:vReservations,
     shifts:vShifts,reports:vReports,users:vUsers,settings:vSettings};
   (views[route]||vDashboard)($('#content'));
@@ -603,26 +604,26 @@ function vPOS(el){
       '<div class="items" id="pos-items"></div>' +
     '</section>' +
     '<aside class="cart">' +
+      '<div class="cart-table-pick" id="cart-table-pick"></div>' +
       '<div class="cart-head spread"><h3>🛒 الطلب الحالي'+(cart.editing_order_id?' <span class="badge orange">تعديل طلب</span>':'')+'</h3>' +
       '<button class="btn btn-sm btn-ghost" id="cart-clear">تفريغ</button></div>' +
       '<div class="cart-lines" id="cart-lines"></div>' +
       '<div class="cart-foot" id="cart-foot"></div>' +
     '</aside>' +
   '</div>';
-  $$('#pos-type button').forEach(b=>b.onclick=()=>{ cart.type=b.dataset.type; renderPOSContext(); renderCart(); $$('#pos-type button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $$('#pos-type button').forEach(b=>b.onclick=()=>{ cart.type=b.dataset.type; renderPOSContext(); renderCartTablePick(); renderCart(); $$('#pos-type button').forEach(x=>x.classList.toggle('on',x===b)); });
   $$('#pos-cats .chip').forEach(b=>b.onclick=()=>{ posCat=b.dataset.cat; $$('#pos-cats .chip').forEach(x=>x.classList.toggle('on',x===b)); renderPOSItems(); });
   $('#pos-search').oninput = e=>{ posSearch=e.target.value; renderPOSItems(); };
   $('#cart-clear').onclick = ()=>{ if(cart.lines.length) confirmBox('تفرغ السلة وتلغي الطلب الحالي؟', ()=>{ resetCart(); render(); }); };
-  renderPOSContext(); renderPOSItems(); renderCart();
+  renderPOSContext(); renderCartTablePick(); renderPOSItems(); renderCart();
 }
 function renderPOSContext(){
   const box=$('#pos-context'); if(!box) return;
   if(cart.type==='dine_in'){
-    const tables=DB.dining_tables.filter(t=>t.branch_id===branch().id);
-    box.innerHTML='<select id="ctx-table" style="flex:1"><option value="">— اختار الطاولة —</option>'+
-      tables.map(t=>'<option value="'+t.id+'"'+(cart.table_id===t.id?' selected':'')+'>طاولة '+esc(t.label)+' · '+esc(L.table[t.status]||t.status)+'</option>').join('')+'</select>';
-    $('#ctx-table').onchange=e=>{ cart.table_id=e.target.value; };
+    box.innerHTML='';
+    box.style.display='none';
   } else if(cart.type==='delivery'){
+    box.style.display='';
     const zones=DB.delivery_zones.filter(z=>z.is_active!==false);
     box.innerHTML=
       '<input id="ctx-phone" placeholder="موبايل العميل" value="'+esc(cart.customer_phone)+'" style="flex:1;min-width:150px" dir="ltr">' +
@@ -637,9 +638,43 @@ function renderPOSContext(){
     $('#ctx-name').oninput=e=>{ cart.customer_name=e.target.value; };
     $('#ctx-zone').onchange=e=>{ cart.zone_id=e.target.value; renderCart(); };
   } else {
+    box.style.display='';
     box.innerHTML='<input id="ctx-name" placeholder="اسم العميل (اختياري)" value="'+esc(cart.customer_name)+'" style="flex:1">';
     $('#ctx-name').oninput=e=>{ cart.customer_name=e.target.value; };
   }
+}
+
+function loadOrderIntoCart(o){
+  cart={lines:orderLines(o.id).map(l=>({item_id:l.item_id,item_name:l.item_name,variant_name:l.variant_name||'',
+    qty:num(l.qty),unit_price:num(l.unit_price),station:l.station,notes:l.notes||'',
+    mods:lineMods(l.id).map(m=>({name:m.name,price:num(m.price)}))})),
+    type:o.order_type,table_id:o.table_id||'',customer_id:o.customer_id||'',customer_name:o.customer_name||'',
+    customer_phone:o.customer_phone||'',zone_id:o.zone_id||'',discount:num(o.discount),coupon:'',notes:o.notes||'',
+    editing_order_id:o.id,channel:o.channel};
+}
+function renderCartTablePick(){
+  const box=$('#cart-table-pick'); if(!box) return;
+  if(cart.type!=='dine_in'){ box.innerHTML=''; box.style.display='none'; return; }
+  box.style.display='';
+  const tables=DB.dining_tables.filter(t=>t.branch_id===branch().id)
+    .slice().sort((a,b)=>(num(a.sort_order)-num(b.sort_order))||String(a.label).localeCompare(String(b.label),'ar',{numeric:true}));
+  box.innerHTML='<label class="ctp-label">🪑 الطاولة</label><select id="ctx-table" class="ctp-select"><option value="">— اختار الطاولة —</option>'+
+    tables.map(t=>{
+      const o=DB.orders.find(x=>x.table_id===t.id && !['completed','cancelled'].includes(x.status));
+      return '<option value="'+t.id+'"'+(cart.table_id===t.id?' selected':'')+'>طاولة '+esc(t.label)+' · '+esc(L.table[t.status]||t.status)+(o?' · طلب #'+esc(o.order_number)+' · '+money(o.total):'')+'</option>';
+    }).join('')+'</select>';
+  $('#ctx-table').onchange=e=>{
+    const tid=e.target.value;
+    if(!tid){ cart.table_id=''; cart.editing_order_id=null; cart.lines=[]; renderCart(); return; }
+    const o=DB.orders.find(x=>x.table_id===tid && !['completed','cancelled'].includes(x.status));
+    if(o){ loadOrderIntoCart(o); toast('فاتورة '+tableLabel(tid)+' — طلب #'+o.order_number); }
+    else{
+      const keepType=cart.type;
+      resetCart(); cart.type=keepType; cart.table_id=tid;
+      dbUpdate('dining_tables',tid,{status:'occupied'});
+    }
+    renderCartTablePick(); renderCart();
+  };
 }
 function renderPOSItems(){
   const box=$('#pos-items'); if(!box) return;
@@ -1053,6 +1088,136 @@ function vTables(el){
   ],v=>{ dbInsert('dining_tables',{id:uid(),branch_id:branch().id,area_id:v.area_id,label:v.label,capacity:v.capacity,status:'free'}); render(); });
   $('#add-area').onclick=()=>formModal('منطقة جديدة',[{k:'name',label:'اسم المنطقة',required:true,placeholder:'مثال: التراس الخارجي'}],
     v=>{ dbInsert('dining_areas',{id:uid(),branch_id:branch().id,name:v.name}); render(); });
+}
+
+
+/* ---------- خريطة الصالة التفاعلية ---------- */
+let floorEdit=false, floorArea='';
+const POS_LOCAL_KEY='restaurant_table_pos_v1';
+let tablePosServerOk=null;
+function localTablePos(){
+  try{ return JSON.parse(localStorage.getItem(POS_LOCAL_KEY)||'{}'); }catch(e){ return {}; }
+}
+function tablePos(t, idx){
+  const lp=localTablePos()[t.id];
+  if(lp && isFinite(lp.x) && isFinite(lp.y)) return lp;
+  if(t.pos_x!=null && t.pos_y!=null && isFinite(num(t.pos_x)) && isFinite(num(t.pos_y)) && (num(t.pos_x)||num(t.pos_y)))
+    return {x:num(t.pos_x), y:num(t.pos_y)};
+  const col=idx%4, row=Math.floor(idx/4);
+  return {x:4+col*24, y:6+row*30};
+}
+function saveTablePos(t,x,y){
+  x=Math.max(0,Math.min(88,x)); y=Math.max(0,Math.min(84,y));
+  t.pos_x=x; t.pos_y=y;
+  const lp=localTablePos(); lp[t.id]={x:x,y:y};
+  try{ localStorage.setItem(POS_LOCAL_KEY, JSON.stringify(lp)); }catch(e){}
+  cacheDB();
+  if(MODE==='live' && tablePosServerOk!==false){
+    sbFetch('dining_tables?id=eq.'+encodeURIComponent(t.id),
+      {method:'PATCH',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({pos_x:x,pos_y:y})})
+      .then(()=>{ tablePosServerOk=true; })
+      .catch(()=>{ tablePosServerOk=false; /* الأعمدة لسه مش موجودة — الإحداثيات محفوظة محليًا لحد تنفيذ الـ migration */ });
+  }
+}
+function vFloor(el){
+  const areas=DB.dining_areas.filter(a=>a.branch_id===branch().id);
+  if(!floorArea || !areas.some(a=>a.id===floorArea)) floorArea=areas.length?areas[0].id:'';
+  const openOrderFor=tid=>DB.orders.find(o=>o.table_id===tid && !['completed','cancelled'].includes(o.status));
+  const tables=DB.dining_tables.filter(t=>t.branch_id===branch().id && (!floorArea || t.area_id===floorArea));
+  el.innerHTML=
+  '<div class="row mb">' +
+    areas.map(a=>'<button class="chip'+(floorArea===a.id?' on':'')+'" data-area="'+a.id+'">'+esc(a.name)+'</button>').join('') +
+    '<span style="flex:1"></span>' +
+    Object.entries(L.table).map(([k,v])=>'<span class="badge '+(k==='free'?'green':k==='occupied'?'red':k==='bill_requested'?'blue':k==='reserved'?'amber':'gray')+'">'+v+'</span>').join('') +
+  '</div>' +
+  '<div class="row mb">' +
+    '<button class="btn btn-sm '+(floorEdit?'btn-primary':'')+'" id="floor-edit">'+(floorEdit?'✅ خلصت التعديل':'✏️ تعديل أماكن الترابيزات')+'</button>' +
+    (floorEdit?'<button class="btn btn-sm" id="floor-add">+ ترابيزة جديدة</button><span class="small muted">اسحب الترابيزة لمكانها الحقيقي في الصالة، ودوس عليها عشان تحذفها أو تعدلها</span>'
+              :'<span class="small muted">دوس على الترابيزة من مكانها في الرسم عشان تفتح طلبها أو تبدأ طلب جديد</span>') +
+  '</div>' +
+  '<div class="floor-canvas'+(floorEdit?' editing':'')+'" id="floor-canvas">' +
+    '<div class="floor-door">🚪 المدخل</div><div class="floor-kitchen">👨‍🍳 المطبخ</div>' +
+    tables.map((t,i)=>{
+      const p=tablePos(t,i), o=openOrderFor(t.id);
+      return '<button class="floor-table '+esc(t.status)+'" data-ftable="'+t.id+'" style="inset-inline-start:'+p.x+'%;top:'+p.y+'%">' +
+        '<span class="ft-lbl">'+esc(t.label)+'</span>' +
+        '<span class="ft-cap">👥 '+num(t.capacity)+'</span>' +
+        '<span class="ft-st">'+esc(L.table[t.status]||t.status)+'</span>' +
+        (o?'<span class="ft-ord">#'+esc(o.order_number)+' · '+money(o.total)+'</span>':'') +
+      '</button>';
+    }).join('') +
+    (tables.length?'':'<div class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">مافيش ترابيزات في المنطقة دي — دوس تعديل وضيف ترابيزة</div>') +
+  '</div>';
+  $$('[data-area]',el).forEach(b=>b.onclick=()=>{ floorArea=b.dataset.area; render(); });
+  $('#floor-edit').onclick=()=>{ floorEdit=!floorEdit; render(); };
+  const addBtn=$('#floor-add');
+  if(addBtn) addBtn.onclick=()=>formModal('ترابيزة جديدة',[
+    {k:'label',label:'رقم/اسم الترابيزة',required:true},
+    {k:'capacity',label:'تسع كام فرد؟',type:'number',value:4}
+  ],v=>{
+    const t=dbInsert('dining_tables',{id:uid(),branch_id:branch().id,area_id:floorArea||null,label:v.label,capacity:v.capacity,status:'free',sort_order:DB.dining_tables.length});
+    saveTablePos(t, 42, 40);
+    toast('اتضافت ترابيزة '+v.label+' — اسحبها لمكانها'); render();
+  });
+  const canvas=$('#floor-canvas');
+  $$('[data-ftable]',el).forEach(btn=>{
+    const t=byId('dining_tables',btn.dataset.ftable);
+    let drag=null, moved=false;
+    btn.addEventListener('pointerdown',e=>{
+      if(!floorEdit) return;
+      const r=canvas.getBoundingClientRect(), br=btn.getBoundingClientRect();
+      drag={dx:e.clientX-br.left, dy:e.clientY-br.top, w:r.width, h:r.height, left:r.left, top:r.top};
+      moved=false; btn.setPointerCapture(e.pointerId); btn.classList.add('dragging');
+    });
+    btn.addEventListener('pointermove',e=>{
+      if(!drag) return;
+      const rtl=document.documentElement.dir==='rtl';
+      let xPct=((e.clientX-drag.left-drag.dx)/drag.w)*100;
+      if(rtl) xPct=100-xPct-(btn.offsetWidth/drag.w)*100;
+      const yPct=((e.clientY-drag.top-drag.dy)/drag.h)*100;
+      if(Math.abs(xPct-num(t.pos_x))>0.4||Math.abs(yPct-num(t.pos_y))>0.4) moved=true;
+      btn.style.insetInlineStart=Math.max(0,Math.min(88,xPct))+'%';
+      btn.style.top=Math.max(0,Math.min(84,yPct))+'%';
+      drag.x=xPct; drag.y=yPct;
+    });
+    btn.addEventListener('pointerup',()=>{
+      if(drag && moved){ saveTablePos(t,drag.x,drag.y); toast('اتحفظ مكان ترابيزة '+t.label); }
+      drag=null; btn.classList.remove('dragging');
+      btn.dataset.justDragged=moved?'1':'';
+      setTimeout(()=>{ btn.dataset.justDragged=''; },50);
+    });
+    btn.onclick=()=>{
+      if(btn.dataset.justDragged) return;
+      const o=openOrderFor(t.id);
+      if(floorEdit){
+        openModal('ترابيزة '+esc(t.label),
+          '<p class="muted mb">الحالة: '+esc(L.table[t.status]||t.status)+' · تسع '+num(t.capacity)+' أفراد'+(o?' · عليها طلب مفتوح #'+esc(o.order_number):'')+'</p>' +
+          '<div class="grid" style="gap:10px">' +
+          '<button class="btn" id="ft-rename">✏️ تعديل الرقم والسعة</button>' +
+          '<button class="btn btn-ghost" id="ft-del" style="color:var(--red)">🗑️ حذف الترابيزة</button></div>',{focus:false});
+        $('#ft-rename').onclick=()=>{ closeModal(); formModal('تعديل ترابيزة',[
+          {k:'label',label:'رقم/اسم الترابيزة',required:true,value:t.label},
+          {k:'capacity',label:'تسع كام فرد؟',type:'number',value:t.capacity}
+        ],v=>{ dbUpdate('dining_tables',t.id,{label:v.label,capacity:v.capacity}); render(); }); };
+        $('#ft-del').onclick=()=>{
+          if(o){ toast('مش هينفع تحذف ترابيزة عليها طلب مفتوح #'+o.order_number,true); return; }
+          closeModal();
+          confirmBox('تحذف ترابيزة '+t.label+' من خريطة الصالة؟',()=>{
+            const lp=localTablePos(); delete lp[t.id];
+            try{ localStorage.setItem(POS_LOCAL_KEY,JSON.stringify(lp)); }catch(e){}
+            dbDelete('dining_tables',t.id); toast('اتحذفت ترابيزة '+t.label); render();
+          },'أيوه، احذفها');
+        };
+        return;
+      }
+      if(o){ loadOrderIntoCart(o); route='pos'; render(); toast('فاتورة '+tableLabel(t.id)+' — طلب #'+o.order_number); }
+      else{
+        resetCart(); cart.type='dine_in'; cart.table_id=t.id;
+        dbUpdate('dining_tables',t.id,{status:'occupied'});
+        route='pos'; render();
+      }
+    };
+  });
 }
 
 /* ---------- الطلبات ---------- */
