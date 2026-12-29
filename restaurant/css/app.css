@@ -305,3 +305,37 @@ img,svg,video{max-width:100%}
   .floor-table .ft-lbl{font-size:17px}
   .floor-table .ft-st{font-size:11px}
 }
+
+/* v2026-12-29.8 — أزرار الفاتورة ظاهرة دايمًا على الشاشات القصيرة */
+.pos-wrap{min-height:0}
+.cart-lines{min-height:0}
+.cart-head,.cart-table-pick,.cart-foot{flex:0 0 auto}
+@media(max-height:860px){
+  .content{padding-top:12px;padding-bottom:12px}
+  .pos-wrap{height:calc(100vh - 64px - 24px)}
+  .cart-table-pick{padding:8px 12px}
+  .cart-table-pick .ctp-label{margin-bottom:4px}
+  .cart-table-pick .ctp-select{min-height:42px}
+  .cart-head{padding:9px 12px}
+  .cart-lines{padding:6px 12px}
+  .cart-line{padding:8px 0}
+  .cart-foot{padding:10px 12px}
+  .tot-row{padding:1.5px 0;font-size:14px}
+  .tot-row.grand{font-size:18px;margin-top:5px;padding-top:6px}
+  .cart-actions{gap:7px;margin-top:8px}
+  .cart-actions .btn{min-height:44px;padding:6px 8px}
+  .cart-foot .btn{min-height:46px}
+  .seg button{min-height:46px}
+  .cats{min-height:60px;padding:9px 12px}
+}
+@media(max-height:680px){
+  .cart-lines{min-height:44px}
+  .cart-actions .btn{min-height:42px;font-size:13.5px}
+  .cart-foot .btn{min-height:44px}
+  .tot-row{font-size:13.5px}
+}
+@media(max-height:560px) and (min-width:861px){
+  .pos-wrap{height:auto}
+  .cart-lines{max-height:34vh}
+  .items{max-height:52vh}
+}
