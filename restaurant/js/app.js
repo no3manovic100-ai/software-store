@@ -1,10 +1,53 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.8';
+const VERSION = CFG.version || 'v2026-12-29.9';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs'];
 const CACHE_KEY = 'restaurant_db_v2026_12_29_2';
 const SESSION_KEY = 'restaurant_session_v1';
+const LICENSE_KEY = 'restaurant_license_v1';
+/* ترخيص منصة «جاهز» — نفس نمط كاشير السوبر ماركت/الملابس:
+   الهوية = المنتج restaurant + كود المطعم، وغير المسجل (unknown) يكمل شغل عادي */
+const JAHIZ_URL = 'https://usvjempuolhcfqokssby.supabase.co';
+const JAHIZ_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmplbXB1b2xoY2Zxb2tzc2J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MDAyOTIsImV4cCI6MjExMjA3NjI5Mn0.Qmhjcq_ePOehHr3XWpSpPDEqeESnb0MARSaCPv_R4aQ';
+let licenseState = null;
+function showLicenseExpired(lic){
+  const ends = lic && lic.ends_at ? String(lic.ends_at).slice(0,10) : '';
+  $('#app').innerHTML =
+  '<div class="login-wrap"><div class="login-card" style="text-align:center">' +
+    '<div style="font-size:54px">⏰</div>' +
+    '<h1 style="margin:8px 0">انتهى الاشتراك</h1>' +
+    '<p class="muted">اشتراك المطعم '+(lic&&lic.status==='suspended'?'موقوف':'انتهى')+(ends?' — تاريخ الانتهاء: <b>'+esc(ends)+'</b>':'')+'</p>' +
+    '<p style="margin-top:12px">لتجديد الاشتراك تواصل معنا على<br><b dir="ltr" style="font-size:20px">01000064045</b></p>' +
+    '<button class="btn btn-primary btn-block mt" style="min-height:56px" onclick="location.reload()">إعادة المحاولة بعد التجديد</button>' +
+    '<button class="btn btn-block btn-sm mt" id="lic-logout">تسجيل خروج</button>' +
+  '</div></div>';
+  const b=$('#lic-logout'); if(b) b.onclick=()=>{ session=null; localStorage.removeItem(SESSION_KEY); renderLogin(); };
+}
+const licenseBlocks = lic => !!lic && lic.status!=='unknown' && !lic.active;
+async function checkPlatformLicense(){
+  const t = tenant(); const code = t && t.code;
+  if(!code) return;
+  /* الحالة المحفوظة محليًا تشتغل أوفلاين */
+  try{
+    const saved = JSON.parse(localStorage.getItem(LICENSE_KEY)||'null');
+    if(saved && saved.code===code && saved.lic){
+      licenseState = saved.lic;
+      if(licenseBlocks(saved.lic)){ showLicenseExpired(saved.lic); return; }
+    }
+  }catch(e){}
+  if(!navigator.onLine) return;
+  try{
+    const r = await fetch(JAHIZ_URL+'/rest/v1/rpc/platform_license_status',{method:'POST',
+      headers:{apikey:JAHIZ_ANON,Authorization:'Bearer '+JAHIZ_ANON,'Content-Type':'application/json'},
+      body:JSON.stringify({p_system_slug:'restaurant',p_tenant_ref:code})});
+    if(!r.ok) return;
+    const lic = await r.json();
+    licenseState = lic;
+    try{ localStorage.setItem(LICENSE_KEY, JSON.stringify({code:code,lic:lic,checked_at:nowISO()})); }catch(e){}
+    if(licenseBlocks(lic)) showLicenseExpired(lic);
+  }catch(e){ /* أوفلاين: نكمل بالحالة المحفوظة */ }
+}
 
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
@@ -474,6 +517,7 @@ function renderLogin(errMsg, keep){
     route = homeForRole(u.role);
     render();
     toast('أهلًا يا '+u.full_name);
+    checkPlatformLicense();
   };
   $('#li-form').addEventListener('submit', go);
 }
@@ -2266,4 +2310,5 @@ function vSettings(el){
   }
   if(session) route=homeForRole(session.role);
   render();
+  if(session) checkPlatformLicense();
 })();
