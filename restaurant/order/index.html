@@ -114,6 +114,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .branch-actions a{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:900;font-size:14.5px;text-decoration:none}
 .branch-actions .call{background:#F1F2F5;color:var(--ink)}
 .branch-actions .wa{background:#16A34A;color:#fff}
+.offers-pop-back{position:fixed;inset:0;background:rgba(24,24,27,.62);z-index:150;display:flex;align-items:center;justify-content:center;padding:18px}
+.offers-pop{position:relative;width:100%;max-width:460px;background:linear-gradient(150deg,var(--red-d),var(--red) 55%,#C2410C);color:#fff;border-radius:24px;padding:34px 54px 26px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:up .25s ease}
+.offers-pop .pop-x{position:absolute;top:10px;inset-inline-end:10px;width:48px;height:48px;border:none;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:22px;font-weight:900;cursor:pointer;font-family:inherit}
+.offers-pop .pop-tag{font-weight:900;opacity:.9;font-size:14px}
+.offers-pop h2{font-size:27px;font-weight:900;line-height:1.5;margin:8px 0 4px}
+.offers-pop .pop-disc{font-size:34px;font-weight:900;color:#FDE68A;line-height:1.4}
+.offers-pop p{font-weight:700;opacity:.94;line-height:1.9;margin-top:8px}
+.offers-pop .pop-arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:none;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-size:26px;font-weight:900;cursor:pointer;font-family:inherit}
+.offers-pop .pop-arrow:active{transform:translateY(-50%) scale(.95)}
+.offers-pop .pop-prev{inset-inline-start:8px}.offers-pop .pop-next{inset-inline-end:8px}
+.offers-pop .pop-dots{display:flex;gap:7px;justify-content:center;margin-top:18px}
+.offers-pop .pop-dots span{width:10px;height:10px;border-radius:99px;background:rgba(255,255,255,.35)}
+.offers-pop .pop-dots span.on{background:#fff;width:26px}
+.offers-pop .pop-count{font-weight:800;opacity:.85;font-size:13px;margin-top:10px}
+.offers-pop .pop-go{margin-top:16px;width:100%;min-height:56px;border:none;border-radius:14px;background:#fff;color:var(--red);font-weight:900;font-size:16.5px;font-family:inherit;cursor:pointer}
 @media(max-width:640px){.wrap{padding:12px}.items{gap:9px}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
 </style>
 </head>
@@ -160,9 +175,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
   </div>
 </div>
 <div id="sheet-root"></div>
+<div id="offers-pop-root"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/config.js?v=2026-12-31.5"></script>
+<script src="../js/config.js?v=2026-12-31.6"></script>
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
@@ -1394,10 +1410,52 @@ if('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('controllerchange',guardedReload);
   });
 }
+/* نافذة العروض أول ما الصفحة تفتح — تقليب يمين وشمال بالأسهم وX تقفلها.
+   لو مافيش عروض شغالة ما بتظهرش خالص. */
+function showOffersPopup(){
+  const offs=activeOffers();
+  if(!offs.length) return;
+  let idx=0;
+  const root=$('#offers-pop-root');
+  const draw=()=>{
+    const o=offs[idx];
+    root.innerHTML='<div class="offers-pop-back" id="offers-pop-back"><div class="offers-pop" role="dialog" aria-label="عروض المطعم">' +
+      '<button class="pop-x" id="offers-pop-x" aria-label="إغلاق">✕</button>' +
+      (offs.length>1?'<button class="pop-arrow pop-prev" id="offers-pop-prev" aria-label="العرض اللي قبله">›</button>' +
+      '<button class="pop-arrow pop-next" id="offers-pop-next" aria-label="العرض اللي بعده">‹</button>':'') +
+      '<div class="pop-tag">🎉 عروض '+esc(DATA.tenant.name||'المطعم')+'</div>' +
+      '<h2>'+esc(offerName(o))+'</h2>' +
+      '<div class="pop-disc">'+esc(offerDiscountText(o))+'</div>' +
+      '<p>'+esc(o.description||'')+(num(o.min_order)>0?' · على طلبات من '+money(o.min_order):'')+
+      '<br>الخصم بيتطبق تلقائيًا في السلة</p>' +
+      (offs.length>1?'<div class="pop-dots">'+offs.map((x,i)=>'<span class="'+(i===idx?'on':'')+'"></span>').join('')+'</div>' +
+      '<div class="pop-count">عرض '+(idx+1)+' من '+offs.length+' — قلّب بالأسهم يمين وشمال</div>':'') +
+      '<button class="pop-go" id="offers-pop-go">يلا نطلب 🍽️</button>' +
+      '</div></div>';
+    const close=()=>{ root.innerHTML=''; };
+    $('#offers-pop-x').onclick=close;
+    $('#offers-pop-go').onclick=close;
+    $('#offers-pop-back').addEventListener('click',e=>{ if(e.target.id==='offers-pop-back') close(); });
+    const prev=$('#offers-pop-prev'), next=$('#offers-pop-next');
+    if(prev) prev.onclick=()=>{ idx=(idx-1+offs.length)%offs.length; draw(); };
+    if(next) next.onclick=()=>{ idx=(idx+1)%offs.length; draw(); };
+    let startX=null;
+    const pop=root.querySelector('.offers-pop');
+    pop.addEventListener('touchstart',e=>{ startX=e.touches[0].clientX; },{passive:true});
+    pop.addEventListener('touchend',e=>{
+      if(startX==null||offs.length<2) return;
+      const dx=e.changedTouches[0].clientX-startX; startX=null;
+      if(Math.abs(dx)<40) return;
+      idx=dx>0?(idx-1+offs.length)%offs.length:(idx+1)%offs.length; draw();
+    },{passive:true});
+  };
+  draw();
+}
 (async function(){
   $('#items').innerHTML='<p style="font-weight:700;color:var(--muted)">بنجهز المنيو…</p>';
   await loadData();
   renderMenu(); renderCartBar();
+  showOffersPopup();
 })();
 </script>
 </body>

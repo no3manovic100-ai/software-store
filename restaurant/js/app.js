@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-31.5';
+const VERSION = CFG.version || 'v2026-12-31.6';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs',
   /* جداول دفعة v2026-12-29.10 — اختيارية: السيستم يشتغل محليًا لو SQL لسه ما اتنفذش */
   'order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger',
@@ -14,7 +14,7 @@ const TABLES = ['tenants','branches','app_users','categories','menu_items','item
   'order_status_history','discounts_applied','customer_credit_ledger','driver_settlements','notifications',
   /* جداول دفعة v2026-12-31.4 phase5 — اختيارية لحد تنفيذ SQL */
   'supplier_invoices','supplier_payments','supplier_payment_methods','customer_payment_methods',
-  /* جداول دفعة v2026-12-31.5 phase6 — عدادات الترقيم على السيرفر */
+  /* جداول دفعة v2026-12-31.6 phase6 — عدادات الترقيم على السيرفر */
   'numbering_counters'];
 const OPTIONAL_TABLES = ['order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger','loyalty_ledger','stock_counts','stock_count_items','coupon_redemptions','app_settings',
   'offers','offer_items','combos','combo_items','bill_splits','table_transfers','customer_reviews',
@@ -1018,7 +1018,7 @@ function offerDiscount(lines,type,deliveryFee){
 const comboContents=c=>(DB.combo_items||[]).filter(x=>x.combo_id===c.id)
   .map(x=>num(x.qty)+' × '+itemName(x.item_id)+(x.variant_name?' ('+x.variant_name+')':'')).join(' + ');
 const nextOrderNumber = () => DB.orders.reduce((m,o)=>Math.max(m,num(o.order_number)),Math.max(1,num(appSetting('order_start','1001'))||1001)-1)+1;
-/* ---------- الترقيم المنفصل لكل نوع (v2026-12-31.5) ----------
+/* ---------- الترقيم المنفصل لكل نوع (v2026-12-31.6) ----------
    عداد مستقل: صالة/تيك أواي/استلام/دليفري/فاتورة مبيعات/فاتورة مشتريات/مرتجع/وردية.
    الرقم بييجي من السيرفر (RPC next_doc_number على جدول numbering_counters)
    عشان الكاشير والأونلاين ما يكرروش، والبادئة والبداية من تاب الترقيم. */
@@ -4018,6 +4018,8 @@ function vSettings(el){
     '<div><label>عرض ورق الطابعة</label><select id="set-printer">' +
       '<option value="80"'+(num(st.printer_width)===80?' selected':'')+'>80 مم (الأشهر)</option>' +
       '<option value="58"'+(num(st.printer_width)===58?' selected':'')+'>58 مم</option></select></div>' +
+    '<div><label>🎨 لون هوية صفحة الطلب أون لاين</label><input id="set-brand-color" type="color" value="'+esc(appSetting('brand_color','#991B1B'))+'" style="min-height:54px;padding:6px"></div>' +
+    '<div><label>رابط لوجو المطعم (لصفحة الطلب)</label><input id="set-logo-url" value="'+esc(appSetting('logo_url',''))+'" dir="ltr" placeholder="https://..."></div>' +
     '<div class="full"><label>رسالة الشكر في آخر الفاتورة</label><input id="set-thanks" value="'+esc(appSetting('receipt_thanks','شكرًا لزيارتكم ❤️'))+'"></div>' +
     '</div>' +
     '<h4 class="mt mb">👁️ إظهار عناصر الفاتورة</h4>' +
@@ -4206,6 +4208,8 @@ function vSettings(el){
       printer_width:num($('#set-printer').value)});
     setAppSetting('tax_inclusive',$('#set-tax-type').value==='inclusive'?'1':'0');
     setAppSetting('receipt_thanks',$('#set-thanks').value.trim()||'شكرًا لزيارتكم ❤️');
+    setAppSetting('brand_color',$('#set-brand-color').value||'#991B1B');
+    setAppSetting('logo_url',$('#set-logo-url').value.trim());
     $$('[data-receipt-eye]',el).forEach(sw=>setAppSetting('receipt_'+sw.dataset.receiptEye,sw.checked?'1':'0'));
     audit('settings','تعديل بيانات المحل والفاتورة'); toast('اتحفظت بيانات المحل والفاتورة ✅'); render();
   };
