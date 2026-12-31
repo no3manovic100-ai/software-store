@@ -136,6 +136,38 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 @media(max-width:760px){.items{grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}.cat-cards{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}}
 @media(max-width:640px){.wrap{padding:12px}.items{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
 @media(max-width:400px){.items{grid-template-columns:minmax(0,1fr)}}
+
+/* v2026-12-31.8 — كارت قابل للدوس + شكل لاب زي البراندات */
+.items{align-items:start}
+.item{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.item:hover{transform:translateY(-3px) scale(1.015);border-color:var(--orange);box-shadow:0 10px 26px rgba(16,24,40,.13)}
+.item:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.plus-btn{width:44px;height:44px;flex:none;border:none;border-radius:12px;background:var(--orange);color:#fff;font-size:24px;font-weight:900;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center}
+.plus-btn:active{transform:scale(.94)}
+.plus-btn:hover{background:#C2410C}
+.item .foot{min-height:44px}
+#cart-side{display:none}
+@media(min-width:1024px){
+ body{padding-bottom:0}
+ header{position:sticky;top:0;z-index:60;text-align:right;padding:12px clamp(18px,2.5vw,36px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+ header .logo{width:56px;height:56px;border-radius:16px;font-size:28px;margin:0;flex:none}
+ header h1{font-size:24px}
+ header p{margin:0;font-size:13px;max-width:420px}
+ .hero-meta{margin:0;margin-inline-start:auto}
+ .hero-actions{margin:0}
+ .hero-btn{min-height:46px;padding:9px 18px;font-size:14.5px}
+ .layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+ #cart-side{display:block;position:sticky;top:96px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 26px rgba(16,24,40,.08)}
+ #cart-side h2{font-size:18px;font-weight:900;margin-bottom:8px}
+ #cart-side .empty{color:var(--muted);font-weight:700;line-height:1.9;text-align:center;padding:22px 6px}
+ .cart-bar{display:none!important}
+ .cat-cards{display:flex;overflow-x:auto;gap:8px;padding:10px 2px;position:sticky;top:82px;z-index:40;background:var(--bg);scrollbar-width:thin}
+ .cat-card{flex:none;border-radius:999px;padding:9px 18px;display:flex;align-items:center;gap:8px}
+ .cat-card b{font-size:14.5px;display:inline}
+ .cat-card p{display:none}
+ .items{grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr))}
+ .sheet{max-width:560px}
+}
 </style>
 </head>
 <body>
@@ -153,6 +185,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
     <button id="tab-track">📦 تتبع طلبي</button>
   </div>
   <div id="view-menu">
+   <div class="layout"><div class="layout-main">
     <div id="offers-box"></div>
     <input id="menu-search" placeholder="🔍 دور على صنف بالاسم…" style="margin-bottom:12px" autocomplete="off">
     <div id="fav-box"></div>
@@ -161,6 +194,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
     <div class="cat-cards" id="cat-cards"></div>
     <div id="items"></div>
     <div id="branches-box"></div>
+   </div><aside id="cart-side"></aside></div>
   </div>
   <div id="view-track" style="display:none">
     <div class="card">
@@ -184,7 +218,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 <div id="offers-pop-root"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/config.js?v=2026-12-31.7"></script>
+<script src="../js/config.js?v=2026-12-31.8"></script>
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
@@ -649,26 +683,52 @@ function openOptions(item){
 }
 function itemCard(i){
   const vars=variantsOf(i), q=plainQty(i.id);
-  return '<div class="item"><button class="fav-btn'+(isFav(i.id)?' on':'')+'" data-fav="'+i.id+'" ' +
+  const price=vars.length?Math.min.apply(null,vars.map(v=>num(v.price))):num(i.price);
+  return '<div class="item" data-card="'+i.id+'" tabindex="0" role="button" aria-label="'+esc(i.name)+'">' +
+    '<button class="fav-btn'+(isFav(i.id)?' on':'')+'" data-fav="'+i.id+'" ' +
     'aria-label="المفضلة" title="المفضلة">'+(isFav(i.id)?'❤️':'🤍')+'</button>' +
     '<h3>'+esc(i.name)+'</h3>'+(i.description?'<p>'+esc(i.description)+'</p>':'') +
     (vars.length?'<div class="vars">'+vars.map(v=>'<span class="var-chip">'+esc(v.name)+' <b>'+money(v.price)+'</b></span>').join('')+'</div>':'') +
-    '<div class="foot">'+(vars.length?'<span></span>':'<span class="price">'+money(i.price)+'</span>') +
+    '<div class="foot"><span class="price">'+(vars.length?'يبدأ من ':'')+money(price)+'</span>' +
     (i.is_available===false?'<span style="color:var(--red);font-weight:800">خلص النهاردة</span>'
-      : hasOptions(i)?'<button class="add" data-opt="'+i.id+'">اختر +</button>'
-      : q===0?'<button class="add" data-add="'+i.id+'">ضيف +</button>'
-      :'<span class="qty"><button data-dec="'+i.id+'">−</button><span>'+q+'</span><button data-add="'+i.id+'">+</button></span>') +
+      : (!hasOptions(i)&&q>0)
+        ? '<span class="qty"><button data-dec="'+i.id+'" aria-label="نقص">−</button><span>'+q+'</span><button data-add="'+i.id+'" aria-label="زود">+</button></span>'
+        : '<button class="plus-btn" '+(hasOptions(i)?'data-opt="'+i.id+'"':'data-add="'+i.id+'"')+' aria-label="ضيف '+esc(i.name)+'">+</button>') +
     '</div></div>';
 }
 function comboCard(c){
   const q=plainQty('combo:'+c.id), comp=comboComponents(c);
-  return '<div class="item combo-card"><h3>🎁 '+esc(comboName(c))+'</h3>' +
+  return '<div class="item combo-card" data-combo-card="'+c.id+'" tabindex="0" role="button" aria-label="'+esc(comboName(c))+'">' +
+    '<h3>🎁 '+esc(comboName(c))+'</h3>' +
     '<p>'+esc(comp||c.description||'')+'</p>' +
     '<div class="foot"><span class="price">'+money(c.price)+'</span>' +
-    (q===0?'<button class="add" data-combo-add="'+c.id+'">ضيف الكومبو +</button>'
-      :'<span class="qty"><button data-combo-dec="'+c.id+'">−</button><span>'+q+'</span>' +
-       '<button data-combo-add="'+c.id+'">+</button></span>') +
+    (q===0?'<button class="plus-btn" data-combo-add="'+c.id+'" aria-label="ضيف الكومبو">+</button>'
+      :'<span class="qty"><button data-combo-dec="'+c.id+'" aria-label="نقص">−</button><span>'+q+'</span>' +
+       '<button data-combo-add="'+c.id+'" aria-label="زود">+</button></span>') +
     '</div></div>';
+}
+function openCombo(c){
+  let qty=1;
+  const draw=()=>{
+    $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet">' +
+      '<h2>🎁 '+esc(comboName(c))+'</h2>' +
+      '<p style="color:var(--muted);font-weight:600;margin-bottom:6px">'+esc(comboComponents(c)||c.description||'')+'</p>' +
+      '<div class="line" style="border:none"><b>الكمية</b><span class="qty"><button id="cb-minus">−</button><span>'+qty+'</span><button id="cb-plus">+</button></span></div>' +
+      '<button class="big-btn" id="cb-add" style="width:100%;margin-top:8px">ضيف للسلة · '+money(num(c.price)*qty)+'</button>' +
+      '<button class="big-btn" id="cb-close" style="width:100%;margin-top:10px;background:#F1F2F5;color:var(--ink)">رجوع</button>' +
+      '</div></div>';
+    $('#cb-minus').onclick=()=>{ qty=Math.max(1,qty-1); draw(); };
+    $('#cb-plus').onclick=()=>{ qty++; draw(); };
+    $('#cb-close').onclick=()=>{ $('#sheet-root').innerHTML=''; };
+    $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb') $('#sheet-root').innerHTML=''; });
+    $('#cb-add').onclick=()=>{
+      addLine({id:'combo:'+c.id,combo_id:c.id,is_combo:true,name:comboName(c),
+        description:comboComponents(c),price:num(c.price),station:validStation(c.station)},
+        '',[],num(c.price),qty,comboComponents(c));
+      $('#sheet-root').innerHTML=''; renderMenu(); renderCartBar(); toast('اتضاف الكومبو للسلة 🎁');
+    };
+  };
+  draw();
 }
 function renderHero(){
   const name=DATA.tenant.name||'مطعم سفرة';
@@ -790,24 +850,35 @@ function renderMenu(){
   renderBranches();
   $('#branches-box').style.display=q?'none':'';
   const root=$('#view-menu');
-  root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     toggleFav(b.dataset.fav); renderMenu();
     toast(isFav(b.dataset.fav)?'اتضاف للمفضلة ❤️':'اتشال من المفضلة');
   });
-  root.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>openOptions(DATA.items.find(x=>x.id===b.dataset.opt)));
-  root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const i=DATA.items.find(x=>x.id===b.dataset.add); addLine(i,'',[],num(i.price),1,''); renderMenu(); renderCartBar(); });
-  root.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{ const l=cart.find(x=>x.item.id===b.dataset.dec&&!x.variant_name&&!x.mods.length); if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); } renderMenu(); renderCartBar(); });
-  root.querySelectorAll('[data-combo-add]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-opt]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openOptions(DATA.items.find(x=>x.id===b.dataset.opt)); });
+  root.querySelectorAll('[data-add]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const i=DATA.items.find(x=>x.id===b.dataset.add); addLine(i,'',[],num(i.price),1,''); renderMenu(); renderCartBar(); });
+  root.querySelectorAll('[data-dec]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const l=cart.find(x=>x.item.id===b.dataset.dec&&!x.variant_name&&!x.mods.length); if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); } renderMenu(); renderCartBar(); });
+  root.querySelectorAll('[data-combo-add]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=activeCombos().find(x=>x.id===b.dataset.comboAdd); if(!c) return;
     addLine({id:'combo:'+c.id,combo_id:c.id,is_combo:true,name:comboName(c),
       description:comboComponents(c),price:num(c.price),station:validStation(c.station)},
       '',[],num(c.price),1,comboComponents(c));
     renderMenu(); renderCartBar(); toast('اتضاف الكومبو للسلة 🎁');
   });
-  root.querySelectorAll('[data-combo-dec]').forEach(b=>b.onclick=()=>{
+  root.querySelectorAll('[data-combo-dec]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const l=cart.find(x=>x.item.id==='combo:'+b.dataset.comboDec&&!x.variant_name&&!x.mods.length);
     if(l){ l.qty--; if(l.qty<1) cart=cart.filter(x=>x!==l); }
     renderMenu(); renderCartBar();
+  });
+  root.querySelectorAll('[data-card]').forEach(el=>{
+    const open=()=>{ const i=DATA.items.find(x=>x.id===el.dataset.card);
+      if(i&&i.is_available!==false) openOptions(i); };
+    el.onclick=open;
+    el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } };
+  });
+  root.querySelectorAll('[data-combo-card]').forEach(el=>{
+    const open=()=>{ const c=activeCombos().find(x=>x.id===el.dataset.comboCard); if(c) openCombo(c); };
+    el.onclick=open;
+    el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } };
   });
 }
 const cartLines=()=>cart.slice();
@@ -817,6 +888,19 @@ function renderCartBar(){
   $('#cart-bar').style.display=count?'block':'none';
   $('#cart-total').textContent=money(cartSubtotal());
   $('#cart-count').textContent=count+' صنف في السلة (قبل رسوم التوصيل والضريبة)';
+  const side=$('#cart-side');
+  if(side){
+    side.innerHTML='<h2>🛒 سلتك</h2>'+(!lines.length
+      ? '<div class="empty">السلة فاضية<br>دوس على أي صنف عشان تضيفه</div>'
+      : lines.map(l=>'<div class="line"><div><b>'+esc(l.item.name)+'</b>'+
+          ((l.variant_name||l.mods.length)?'<div class="sub">'+esc([l.variant_name].concat(l.mods.map(m=>m.name)).filter(Boolean).join(' · '))+'</div>':'')+
+          '<div class="sub">'+l.qty+' × '+money(l.unit_price)+'</div></div>'+
+          '<b>'+money(l.qty*num(l.unit_price))+'</b></div>').join('')+
+        '<div class="tot grand"><span>الإجمالي</span><span>'+money(cartSubtotal())+'</span></div>'+
+        '<p style="color:var(--muted);font-size:12.5px;font-weight:700;margin:6px 0 12px">قبل رسوم التوصيل والضريبة والخصومات</p>'+
+        '<button class="big-btn" id="side-checkout" style="width:100%">إتمام الطلب ←</button>');
+    const sc=$('#side-checkout'); if(sc) sc.onclick=()=>openCheckout();
+  }
 }
 function openCheckout(){
   if(!cartLines().length) return;
