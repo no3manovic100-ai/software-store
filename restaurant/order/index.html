@@ -168,6 +168,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
  .items{grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr))}
  .sheet{max-width:560px}
 }
+
+/* v2026-12-31.10 — تابات أقسام + شريط سلة + دفع بالتحويل */
+.cat-cards{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:6px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-cards::-webkit-scrollbar{display:none}
+.cat-card{flex:none;border-radius:999px;padding:11px 20px;display:flex;align-items:center;min-height:48px}
+.cat-card b{font-size:15px;display:inline;white-space:nowrap}
+.cat-card .cnt,.cat-card p{display:none}
+.cat-card.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:none}
+.cart-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.cart-bar .in{gap:12px;padding-inline:0}
+.cart-bar .cb-info{flex:none;min-width:0}
+.cart-bar #cart-total{font-size:19px;font-weight:900;white-space:nowrap}
+.cart-bar #cart-count{color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap}
+.cart-bar .big-btn{flex:1;min-height:60px;font-size:17px;white-space:nowrap}
+.pay-box{margin-top:10px;padding:14px;border:1.5px dashed var(--orange);border-radius:14px;background:#FFF7ED;text-align:right}
+.pay-box b{font-size:15.5px}
+.pay-box p{font-weight:700;line-height:1.9;margin-top:4px}
+.pay-addr{font-size:18px;font-weight:900;direction:ltr;text-align:right;word-break:break-all}
+@media(min-width:1024px){.cat-cards{position:sticky;top:82px;z-index:40;background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -209,8 +228,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 </div>
 <div class="cart-bar" id="cart-bar" style="display:none">
   <div class="in">
-    <div><div style="font-weight:900;font-size:18px" id="cart-total">0 ج.م</div>
-    <div style="color:var(--muted);font-size:13px;font-weight:700" id="cart-count"></div></div>
+    <div class="cb-info"><div id="cart-total">0 ج.م</div>
+    <div id="cart-count"></div></div>
     <button class="big-btn" id="open-checkout">إتمام الطلب ←</button>
   </div>
 </div>
@@ -236,7 +255,7 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='bl
 const DEMO = {
   tenant:{id:'00000000-0000-4000-8000-000000000001',code:'demo',name:'مطعم سفرة'},
   branch:{id:'00000000-0000-4000-8000-000000000002',name:'الفرع الرئيسي',address:'شارع التسعين، التجمع الخامس، القاهرة',phone:'01000064045',whatsapp:'01000064045'},
-  settings:{tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'01000064045',instapay:'sofra@instapay',wallet_number:'01000064045'},
+  settings:{tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'01000064045',instapay:'sofra@instapay',wallet_number:'01000064045',instapay_enabled:true,wallet_enabled:true},
   categories:[['مشويات','على الفحم بتتبيلة سفرة الخاصة'],['بيتزا','عجينة طازة من الفرن'],['برجر وساندويتش','لحم بقري وصوصات خاصة'],['مقبلات وسلطات','بداية خفيفة قبل الأكل'],['مشروبات','عصاير فريش ومشروبات غازية'],['حلويات','ختامها حلو']].map((c,i)=>({id:'cat'+i,name:c[0],description:c[1],sort_order:i+1})),
   zones:[
     {id:'00000000-0000-4000-8000-000000000701',name:'التجمع الخامس',fee:25,min_order:100,eta_minutes:40,is_active:true},
@@ -635,51 +654,55 @@ function openOptions(item){
   const priceOf=()=>{ let p=selVariant?num(selVariant.price):num(item.price);
     groups.forEach(g=>(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name)).forEach(m=>p+=num(m.price)));
     return r2(p); };
-  const draw=()=>{
-    $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet">' +
-      '<h2>'+esc(item.name)+'</h2>' +
-      (item.description?'<p style="color:var(--muted);font-weight:600;margin-bottom:6px">'+esc(item.description)+'</p>':'') +
-      (variants.length?'<label>الحجم</label><div class="opt-grid">'+variants.map(v=>
-        '<button class="opt'+(selVariant&&selVariant.id===v.id?' on':'')+'" data-v="'+v.id+'">'+esc(v.name)+'<br><span class="pr">'+money(v.price)+'</span></button>').join('')+'</div>':'') +
-      groups.map(g=>{ const mods=(DATA.modifiers||[]).filter(m=>m.group_id===g.id);
-        return '<label>'+esc(g.name)+(g.is_required?' (لازم تختار)':'')+(num(g.max_select)>1?' — لحد '+num(g.max_select):'')+'</label>' +
-        '<div class="opt-grid">'+mods.map(m=>'<button class="opt'+(selMods.includes(m.name)?' on':'')+'" data-mod="'+esc(m.name)+'" data-gid="'+g.id+'">'+esc(m.name)+(num(m.price)?'<br><span class="pr">+ '+money(m.price)+'</span>':'')+'</button>').join('')+'</div>'; }).join('') +
-      '<label>ملاحظة للمطبخ (اختياري)</label><input id="op-note" placeholder="مثال: بدون بصل / حار زيادة" value="'+esc(window._opNote||'')+'">' +
-      '<div class="line" style="border:none"><b>الكمية</b><span class="qty"><button id="op-minus">−</button><span>'+qty+'</span><button id="op-plus">+</button></span></div>' +
-      '<button class="big-btn" id="op-add" style="width:100%;margin-top:8px">ضيف للسلة · '+money(priceOf()*qty)+'</button>' +
-      '<button class="big-btn" id="op-close" style="width:100%;margin-top:10px;background:#F1F2F5;color:var(--ink)">رجوع</button>' +
-      '</div></div>';
-    const noteEl=$('#op-note'); noteEl.addEventListener('input',()=>window._opNote=noteEl.value);
-    document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ selVariant=variants.find(v=>v.id===b.dataset.v); draw(); });
-    document.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{
-      const g=groups.find(x=>x.id===b.dataset.gid), name=b.dataset.mod;
-      if(selMods.includes(name)) selMods=selMods.filter(x=>x!==name);
-      else{
-        const inGroup=(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name));
-        if(num(g.max_select)===1) selMods=selMods.filter(x=>!inGroup.some(m=>m.name===x));
-        else if(inGroup.length>=num(g.max_select)){ toast('أقصى اختيار في '+g.name+' هو '+num(g.max_select)); return; }
-        selMods.push(name);
-      }
-      draw();
-    });
-    $('#op-minus').onclick=()=>{ qty=Math.max(1,qty-1); draw(); };
-    $('#op-plus').onclick=()=>{ qty++; draw(); };
-    $('#op-close').onclick=()=>{ window._opNote=''; $('#sheet-root').innerHTML=''; };
-    $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb'){ window._opNote=''; $('#sheet-root').innerHTML=''; } });
-    $('#op-add').onclick=()=>{
-      for(const g of groups){
-        const chosen=(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name)).length;
-        if(chosen<num(g.min_select)){ toast('لازم تختار من: '+g.name); return; }
-      }
-      const mods=[];
-      groups.forEach(g=>(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name))
-        .forEach(m=>mods.push({name:m.name,price:num(m.price)})));
-      addLine(item,selVariant?selVariant.name:'',mods,priceOf(),qty,($('#op-note').value||'').trim());
-      window._opNote=''; $('#sheet-root').innerHTML='';
-      renderMenu(); renderCartBar(); toast('اتضاف للسلة ✅');
-    };
+  /* الرسم مرة واحدة بس — الاختيارات بتتحدث في مكانها من غير إعادة رسم (فلاش) */
+  $('#sheet-root').innerHTML='<div class="sheet-back" id="sb"><div class="sheet">' +
+    '<h2>'+esc(item.name)+'</h2>' +
+    (item.description?'<p style="color:var(--muted);font-weight:600;margin-bottom:6px">'+esc(item.description)+'</p>':'') +
+    (variants.length?'<label>الحجم</label><div class="opt-grid">'+variants.map(v=>
+      '<button class="opt'+(selVariant&&selVariant.id===v.id?' on':'')+'" data-v="'+v.id+'">'+esc(v.name)+'<br><span class="pr">'+money(v.price)+'</span></button>').join('')+'</div>':'') +
+    groups.map(g=>{ const mods=(DATA.modifiers||[]).filter(m=>m.group_id===g.id);
+      return '<label>'+esc(g.name)+(g.is_required?' (لازم تختار)':'')+(num(g.max_select)>1?' — لحد '+num(g.max_select):'')+'</label>' +
+      '<div class="opt-grid">'+mods.map(m=>'<button class="opt" data-mod="'+esc(m.name)+'" data-gid="'+g.id+'">'+esc(m.name)+(num(m.price)?'<br><span class="pr">+ '+money(m.price)+'</span>':'')+'</button>').join('')+'</div>'; }).join('') +
+    '<label>ملاحظة للمطبخ (اختياري)</label><input id="op-note" placeholder="مثال: بدون بصل / حار زيادة" value="">' +
+    '<div class="line" style="border:none"><b>الكمية</b><span class="qty"><button id="op-minus">−</button><span id="op-qty">1</span><button id="op-plus">+</button></span></div>' +
+    '<button class="big-btn" id="op-add" style="width:100%;margin-top:8px"></button>' +
+    '<button class="big-btn" id="op-close" style="width:100%;margin-top:10px;background:#F1F2F5;color:var(--ink)">رجوع</button>' +
+    '</div></div>';
+  const update=()=>{
+    document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',!!selVariant&&b.dataset.v===selVariant.id));
+    document.querySelectorAll('[data-mod]').forEach(b=>b.classList.toggle('on',selMods.includes(b.dataset.mod)));
+    $('#op-qty').textContent=qty;
+    $('#op-add').textContent='ضيف للسلة · '+money(priceOf()*qty);
   };
-  draw();
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ selVariant=variants.find(v=>v.id===b.dataset.v); update(); });
+  document.querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{
+    const g=groups.find(x=>x.id===b.dataset.gid), name=b.dataset.mod;
+    if(selMods.includes(name)) selMods=selMods.filter(x=>x!==name);
+    else{
+      const inGroup=(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name));
+      if(num(g.max_select)===1) selMods=selMods.filter(x=>!inGroup.some(m=>m.name===x));
+      else if(inGroup.length>=num(g.max_select)){ toast('أقصى اختيار في '+g.name+' هو '+num(g.max_select)); return; }
+      selMods.push(name);
+    }
+    update();
+  });
+  $('#op-minus').onclick=()=>{ qty=Math.max(1,qty-1); update(); };
+  $('#op-plus').onclick=()=>{ qty++; update(); };
+  $('#op-close').onclick=()=>{ $('#sheet-root').innerHTML=''; };
+  $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb') $('#sheet-root').innerHTML=''; });
+  $('#op-add').onclick=()=>{
+    for(const g of groups){
+      const chosen=(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name)).length;
+      if(chosen<num(g.min_select)){ toast('لازم تختار من: '+g.name); return; }
+    }
+    const mods=[];
+    groups.forEach(g=>(DATA.modifiers||[]).filter(m=>m.group_id===g.id&&selMods.includes(m.name))
+      .forEach(m=>mods.push({name:m.name,price:num(m.price)})));
+    addLine(item,selVariant?selVariant.name:'',mods,priceOf(),qty,($('#op-note').value||'').trim());
+    $('#sheet-root').innerHTML='';
+    renderMenu(); renderCartBar(); toast('اتضاف للسلة ✅');
+  };
+  update();
 }
 function itemCard(i){
   const vars=variantsOf(i), q=plainQty(i.id);
@@ -823,13 +846,10 @@ function renderMenu(){
   if(activeCat!=='all'&&!cats.some(x=>x.cat.id===activeCat)) activeCat='all';
   /* بطاقات الأقسام: ضغطة تفلتر وتنقل لقسمها في المنيو */
   $('#menu-title').style.display=q?'none':'';
-  $('#cat-cards').style.display=q?'none':'grid';
+  $('#cat-cards').style.display=q?'none':'flex';
   $('#cat-cards').innerHTML=
-    '<button class="cat-card'+(activeCat==='all'?' on':'')+'" data-cat="all"><b>🍽️ كل المنيو</b>' +
-    '<span class="cnt">'+itemsCountText(vis.length)+'</span><p>كل الأصناف المتاحة للطلب أونلاين</p></button>' +
-    cats.map(x=>'<button class="cat-card'+(activeCat===x.cat.id?' on':'')+'" data-cat="'+x.cat.id+'"><b>'+esc(x.cat.name)+'</b>' +
-      '<span class="cnt">'+itemsCountText(x.items.length)+'</span>' +
-      ((x.cat.description||x.cat.desc)?'<p>'+esc(x.cat.description||x.cat.desc)+'</p>':'') + '</button>').join('');
+    '<button class="cat-card'+(activeCat==='all'?' on':'')+'" data-cat="all"><b>🍽️ كل المنيو</b></button>' +
+    cats.map(x=>'<button class="cat-card'+(activeCat===x.cat.id?' on':'')+'" data-cat="'+x.cat.id+'"><b>'+esc(x.cat.name)+'</b></button>').join('');
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{
     activeCat=b.dataset.cat; renderMenu();
     const target=activeCat==='all'?$('#menu-title'):document.getElementById('menu-sec-'+activeCat);
@@ -887,7 +907,7 @@ function renderCartBar(){
   const lines=cartLines(), count=lines.reduce((s,l)=>s+l.qty,0);
   $('#cart-bar').style.display=count?'block':'none';
   $('#cart-total').textContent=money(cartSubtotal());
-  $('#cart-count').textContent=count+' صنف في السلة (قبل رسوم التوصيل والضريبة)';
+  $('#cart-count').textContent=count+' صنف · قبل التوصيل والضريبة';
   const side=$('#cart-side');
   if(side){
     side.innerHTML='<h2>🛒 سلتك</h2>'+(!lines.length
@@ -999,10 +1019,14 @@ function openCheckout(){
       '<label>ملاحظات على الطلب</label><input id="co-notes" placeholder="مثال: بدون بصل / حار زيادة">' +
       '<label>طريقة الدفع</label><div class="seg" id="co-pay">' +
         '<button data-pay="cash" class="'+(payMethod==='cash'?'on':'')+'">💵 عند الاستلام</button>' +
-        '<button data-pay="instapay" class="'+(payMethod==='instapay'?'on':'')+'">📱 انستاباي</button>' +
-        '<button data-pay="wallet" class="'+(payMethod==='wallet'?'on':'')+'">👛 محفظة</button></div>' +
-      (payMethod==='instapay'?'<p style="margin-top:10px;font-weight:700">حوّل على انستاباي: <b dir="ltr">'+esc(DATA.settings.instapay||'—')+'</b> وهنأكد الطلب بعد وصول التحويل</p>':'') +
-      (payMethod==='wallet'?'<p style="margin-top:10px;font-weight:700">حوّل على المحفظة: <b dir="ltr">'+esc(DATA.settings.wallet_number||'—')+'</b></p>':'') +
+        (DATA.settings.instapay_enabled!==false&&DATA.settings.instapay?'<button data-pay="instapay" class="'+(payMethod==='instapay'?'on':'')+'">📱 انستاباي</button>':'') +
+        (DATA.settings.wallet_enabled!==false&&DATA.settings.wallet_number?'<button data-pay="wallet" class="'+(payMethod==='wallet'?'on':'')+'">👛 محفظة</button>':'') + '</div>' +
+      (payMethod==='instapay'||payMethod==='wallet'
+        ? '<div class="pay-box"><b>'+(payMethod==='instapay'?'📱 حوّل على انستاباي':'👛 حوّل على المحفظة')+'</b>' +
+          '<p class="pay-addr">'+esc(payMethod==='instapay'?DATA.settings.instapay:DATA.settings.wallet_number)+'</p>' +
+          '<p>حوّل الأول بالمبلغ اللي طالع لك: <b>'+money(total)+'</b>، وبعدين ضيف الرقم المرجعي بتاع العملية — من غيره مش هتعرف تأكد الطلب.</p>' +
+          '<label>الرقم المرجعي للعملية *</label><input id="co-pay-ref" dir="ltr" style="text-align:right" placeholder="ضيف الرقم المرجعي" autocomplete="off" value="'+esc(window._payRef||'')+'">' +
+          '<label>صورة التحويل (اختياري)</label><input id="co-pay-proof" type="file" accept="image/*"></div>' : '') +
       '<div class="box red"><b>🏷️ كود خصم</b>' +
         (appliedCoupon&&couponDisc.amount>0
           ? '<p class="msg-ok">الكوبون <b dir="ltr">'+esc(appliedCoupon.code)+'</b> شغال — خصم '+money(couponDisc.amount)+'</p>'
@@ -1049,6 +1073,8 @@ function openCheckout(){
       zones=zonesForBranch(branchId); zoneId=zones.length?zones[0].id:''; draw(); };
     document.querySelectorAll('[data-fulfil]').forEach(b=>b.onclick=()=>{ fulfil=b.dataset.fulfil; draw(); });
     document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{ payMethod=b.dataset.pay; draw(); });
+    const payRefEl=$('#co-pay-ref');
+    if(payRefEl) payRefEl.addEventListener('input',()=>{ window._payRef=payRefEl.value; });
     $('#co-close').onclick=()=>{ $('#sheet-root').innerHTML=''; };
     $('#sb').addEventListener('click',e=>{ if(e.target.id==='sb') $('#sheet-root').innerHTML=''; });
     const phoneNow=()=>($('#co-phone').value||'').replace(/\s/g,'');
@@ -1090,6 +1116,16 @@ function openCheckout(){
         landmark=(TABLE_LABEL||fulfil==='pickup')?'':$('#co-landmark').value.trim(),
         notes=$('#co-notes').value.trim();
       if(!name){ toast('اكتب اسمك'); return; }
+      const payRef=(payMethod==='instapay'||payMethod==='wallet')?($('#co-pay-ref')?$('#co-pay-ref').value.trim():''):'';
+      if((payMethod==='instapay'||payMethod==='wallet')&&!payRef){
+        toast('ضيف الرقم المرجعي الأول — حوّل وبعدين اكتب الرقم المرجعي عشان تأكد الطلب');
+        const el=$('#co-pay-ref'); if(el){ el.focus(); el.style.borderColor='var(--red)'; }
+        return;
+      }
+      let payProof='';
+      const proofFile=$('#co-pay-proof')&&$('#co-pay-proof').files&&$('#co-pay-proof').files[0];
+      if(proofFile&&proofFile.size<=1500000)
+        payProof=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result||'')); r.onerror=()=>res(''); r.readAsDataURL(proofFile); });
       if(!/^01[0-9]{9}$/.test(phone)){ toast('اكتب رقم موبايل مصري صح (11 رقم بيبدأ بـ 01)'); return; }
       if(!TABLE_LABEL && fulfil==='delivery' && !address){ toast('اكتب العنوان بالتفصيل'); return; }
       if(!TABLE_LABEL && fulfil==='delivery' && !zone){ toast('مافيش منطقة توصيل مختارة — اختار فرع تاني أو الاستلام من المحل'); return; }
@@ -1117,13 +1153,13 @@ function openCheckout(){
         loyaltyState.customer=fresh;
       }
       const order=await placeOrder({name:name,phone:phone,address:address,landmark:landmark,fulfil:fulfil,branchId:branchId,
-        notes:notes,zone:(TABLE_LABEL||fulfil==='pickup')?null:zone,payMethod:payMethod,sub:sub,service:service,tax:tax,fee:fee,total:total,
+        notes:notes,zone:(TABLE_LABEL||fulfil==='pickup')?null:zone,payMethod:payMethod,payReference:payRef,payProof:payProof,sub:sub,service:service,tax:tax,fee:fee,total:total,
         discount:totalDiscount,lines:cartLines(),
         coupon:appliedCoupon&&couponDisc.amount>0?{row:appliedCoupon.row,code:appliedCoupon.code,discount:couponDisc.amount}:null,
         offer:offer&&offerDisc>0?{row:offer.row,name:offer.name,discount:offerDisc}:null,
         loyalty:{customer:loyaltyState.phone===phone?loyaltyState.customer:null,
           redeemPoints:redeemPoints,redeemValue:loyaltyDisc,earnPoints:earnPoints}});
-      cart=[]; window._coKeep=null; appliedCoupon=null;
+      cart=[]; window._coKeep=null; window._payRef=''; appliedCoupon=null;
       loyaltyState={phone:'',customer:null,checked:false,redeemPoints:0,msg:''};
       renderMenu(); renderCartBar();
       showConfirmation(order);
@@ -1209,11 +1245,14 @@ async function placeOrder(d){
     table_id:tbl?tbl.id:null,customer_id:customerInfo.source==='live'?customerInfo.id:null,
     customer_name:d.name,customer_phone:d.phone,driver_id:null,zone_id:d.zone?d.zone.id:null,
     coupon_code:d.coupon?d.coupon.code:null,
+    pay_method:d.payMethod||'cash',
+    pay_status:(d.payMethod==='instapay'||d.payMethod==='wallet')?(d.payReference?'pending_confirmation':'awaiting_reference'):'unpaid',
+    pay_reference:d.payReference||null,pay_proof_url:d.payProof||null,
     subtotal:d.sub,discount:discount,service_charge:d.service||0,tax:d.tax,delivery_fee:d.fee,total:total,paid:0,
     notes:(TABLE_LABEL?'طلب QR على طاولة '+TABLE_LABEL
       :d.fulfil==='pickup'?'استلام من المحل 🛍️'
       :'العنوان: '+d.address+(d.landmark?' — '+d.landmark:''))+(d.notes?' | '+d.notes:'')+
-      ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod])+notesExtra,
+      ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod])+(d.payReference?' | رقم مرجعي: '+d.payReference:'')+notesExtra,
     created_at:new Date().toISOString()};
   order._display_number=docPrefix(typeKey)+order.type_number;
   const items=d.lines.map(l=>({id:uid(),order_id:order.id,
@@ -1262,18 +1301,19 @@ async function placeOrder(d){
       Object.keys(order).forEach(k=>{ if(k[0]!=='_'&&k!=='order_number') base[k]=order[k]; });
       /* محاولات متوافقة: أعمدة الترقيم / coupon_code / قناة qr ممكن ما يكونوش في سكيمة السيرفر لسه */
       const variants=[], seenVar=new Set();
-      [true,false].forEach(withNums=>[true,false].forEach(withCoupon=>
+      [true,false].forEach(withNums=>[true,false].forEach(withCoupon=>[true,false].forEach(withPay=>
         [false,true].forEach(forceOnline=>[false,true].forEach(takeaway=>{
           const v=Object.assign({},base);
           if(!withNums){ v.type_number=undefined; v.invoice_number=undefined; }
           if(!withCoupon) v.coupon_code=undefined;
+          if(!withPay){ v.pay_method=undefined; v.pay_status=undefined; v.pay_reference=undefined; v.pay_proof_url=undefined; }
           if(forceOnline) v.channel='online';
           if(takeaway&&base.order_type==='pickup') v.order_type='takeaway';
           const payload={};
           Object.keys(v).forEach(k=>{ if(v[k]!==undefined) payload[k]=v[k]; });
           const sig=JSON.stringify(payload);
           if(!seenVar.has(sig)){ seenVar.add(sig); variants.push(payload); }
-        }))));
+        })))));
       let rows=null,lastErr=null,usedPayload=null;
       for(const payload of variants){
         try{
@@ -1367,6 +1407,64 @@ function statusHTML(order){
     '<div class="step '+(i<idx?'done':i===idx?'now':'')+'"><div class="dot">'+(i<idx?'✓':s[2])+'</div>'+s[1]+'</div>').join('')+'</div>' +
     '<p style="text-align:center;font-weight:800">حالة طلبك دلوقتي: '+(STEPS[idx]?STEPS[idx][1]:order.status)+'</p>';
 }
+
+/* ربط التحويل بالطلب بالرقم المرجعي */
+function orderPayInfo(o){
+  if(!o) return null;
+  if(o.pay_method||o.pay_status) return {method:o.pay_method||'',status:o.pay_status||'',reference:o.pay_reference||'',reject:o.pay_reject_reason||''};
+  const m=String(o.notes||'').match(/الدفع: (انستاباي|محفظة)/); if(!m) return null;
+  const ref=(String(o.notes).match(/رقم مرجعي: ([^|]+)/)||[])[1];
+  return {method:m[1]==='انستاباي'?'instapay':'wallet',status:ref?'pending_confirmation':'awaiting_reference',reference:(ref||'').trim(),reject:''};
+}
+function payRefBoxHTML(o){
+  const pi=orderPayInfo(o); if(!pi||!pi.method||pi.method==='cash') return '';
+  const addr=pi.method==='instapay'?DATA.settings.instapay:DATA.settings.wallet_number;
+  if(pi.status==='confirmed')
+    return '<div class="pay-box" style="border-color:var(--green);background:#F0FDF4"><b>✅ الدفع اتأكد</b><p>طلبك شغال وبيتجهز دلوقتي 👨‍🍳</p></div>';
+  if(pi.status==='pending_confirmation')
+    return '<div class="pay-box"><b>⏳ في انتظار تأكيد الدفع</b><p>الرقم المرجعي <b dir="ltr">'+esc(pi.reference)+'</b> وصل للمطعم وبيتراجع — أول ما يتأكد طلبك هيبدأ يتجهز.</p></div>';
+  return '<div class="pay-box" id="pay-ref-box"><b>'+(pi.method==='instapay'?'📱 حوّل على انستاباي':'👛 حوّل على المحفظة')+'</b>' +
+    (pi.status==='rejected'?'<p style="color:var(--red)">❌ المطعم ما أكدش التحويل'+(pi.reject?' — '+esc(pi.reject):'')+'، راجع التحويل واكتب الرقم المرجعي الصح.</p>':'') +
+    '<p class="pay-addr">'+esc(addr||'—')+'</p>' +
+    '<p>المبلغ: <b>'+money(o.total)+'</b> · رقم الطلب: <b>#'+esc(displayNumber(o))+'</b><br>بعد التحويل اكتب الرقم المرجعي بتاع العملية هنا عشان نربط التحويل بطلبك:</p>' +
+    '<label>الرقم المرجعي للعملية *</label><input id="pay-ref" dir="ltr" style="text-align:right" placeholder="مثال: 123456789" autocomplete="off">' +
+    '<label>صورة التحويل (اختياري)</label><input id="pay-proof" type="file" accept="image/*">' +
+    '<button class="big-btn" id="pay-ref-send" style="width:100%;margin-top:12px">ابعت الرقم المرجعي ✅</button></div>';
+}
+function wirePayRefBox(o, after){
+  const btn=$('#pay-ref-send'); if(!btn) return;
+  btn.onclick=async()=>{
+    const ref=($('#pay-ref').value||'').trim();
+    if(!ref){ toast('اكتب الرقم المرجعي بتاع العملية'); return; }
+    btn.disabled=true; btn.textContent='بنبعت…';
+    let proof='';
+    const f=$('#pay-proof').files&&$('#pay-proof').files[0];
+    if(f&&f.size<=1500000){
+      proof=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result||'')); r.onerror=()=>res(''); r.readAsDataURL(f); });
+    } else if(f) toast('الصورة كبيرة — اتبعت الرقم المرجعي بس');
+    const patch={pay_reference:ref,pay_status:'pending_confirmation',pay_reject_reason:null};
+    if(proof) patch.pay_proof_url=proof;
+    let ok=false;
+    if(MODE==='live'){
+      ok=await sbPatch('orders',o.id,patch).catch(()=>false);
+      if(!ok){
+        /* أعمدة الدفع لسه ما اتنفذتش على السيرفر — الرقم بيروح في ملاحظات الطلب */
+        const notes=String(o.notes||'').replace(/ \| رقم مرجعي: [^|]*/,'')+' | رقم مرجعي: '+ref;
+        ok=await sbPatch('orders',o.id,{notes:notes}).catch(()=>false);
+        if(ok) o.notes=notes;
+      }
+    }
+    const db=cachedDB();
+    if(db&&Array.isArray(db.orders)){
+      const row=db.orders.find(x=>x.id===o.id);
+      if(row){ Object.assign(row,patch); try{ localStorage.setItem(CACHE_KEY,JSON.stringify(db)); }catch(e){} ok=true; }
+    }
+    Object.assign(o,patch);
+    toast(ok?'وصل الرقم المرجعي للمطعم ⏳ في انتظار تأكيد الدفع':'اتحفظ الرقم المرجعي — هيوصل للمطعم مع المزامنة');
+    if(after) after();
+  };
+}
+
 function showConfirmation(order){
   const meta=order._meta||{};
   let reviewRating=0;
@@ -1385,7 +1483,7 @@ function showConfirmation(order){
       '<div class="line"><span><b>'+l.qty+' × '+esc(l.name)+(l.variant_name?' ('+esc(l.variant_name)+')':'')+'</b>' +
       (l.mods&&l.mods.length?'<br><span class="sub">+ '+l.mods.map(m=>esc(m.name)).join(' · ')+'</span>':'') +
       '</span><b>'+money(l.qty*num(l.unit_price))+'</b></div>').join('')+'</div>':'') +
-    statusHTML(order) +
+    statusHTML(order) + payRefBoxHTML(order) +
     '<div class="box" id="review-box" style="text-align:center"><b>⭐ قيّم تجربتك معانا</b>' +
       '<div class="stars" id="review-stars">' +
       [1,2,3,4,5].map(n=>'<button data-star="'+n+'" aria-label="'+n+' نجوم">★</button>').join('') + '</div>' +
@@ -1416,6 +1514,7 @@ function showConfirmation(order){
     $('#review-box').innerHTML='<b>شكرًا على تقييمك '+('⭐'.repeat(reviewRating))+'</b>' +
       '<p>رأيك وصلنا وبيساعدنا نطوّر خدمتنا 🙏</p>';
   };
+  wirePayRefBox(order,()=>showConfirmation(order));
   $('#cf-ok').onclick=()=>{ $('#sheet-root').innerHTML=''; switchTab('track'); $('#track-num').value=displayNumber(order); trackOrder(); };
 }
 async function findOrder(raw){
@@ -1457,8 +1556,9 @@ async function trackOrder(){
   $('#track-result').innerHTML='<p style="text-align:center;font-weight:700;margin-top:16px">بندور على طلبك…</p>';
   const o=await findOrder(n);
   $('#track-result').innerHTML=o
-    ? '<div style="margin-top:8px"><p style="text-align:center;font-weight:900;font-size:19px">طلب #'+esc(displayNumber(o))+' — '+money(o.total)+'</p>'+statusHTML(o)+'</div>'
+    ? '<div style="margin-top:8px"><p style="text-align:center;font-weight:900;font-size:19px">طلب #'+esc(displayNumber(o))+' — '+money(o.total)+'</p>'+statusHTML(o)+payRefBoxHTML(o)+'</div>'
     : '<p style="text-align:center;font-weight:800;color:var(--red);margin-top:16px">مش لاقيين طلب بالرقم ده — اتأكد من الرقم وحاول تاني</p>';
+  if(o) wirePayRefBox(o,trackOrder);
 }
 function switchTab(which){
   $('#tab-menu').classList.toggle('on',which==='menu');

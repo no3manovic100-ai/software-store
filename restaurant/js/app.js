@@ -249,7 +249,7 @@ function seedDB(){
     {id:sid(1002),tenant_id:T,code:'SAVE50',discount_type:'fixed',value:50,min_order:400,is_active:true,max_uses:0,used_count:0,channels:'pos,phone'},
     {id:sid(1003),tenant_id:T,code:'FREEDEL',discount_type:'free_delivery',value:0,min_order:300,is_active:true,max_uses:50,used_count:0,channels:'online'}
   ];
-  db.settings=[{id:sid(1011),tenant_id:T,branch_id:B,tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'01000064045',instapay:'sofra@instapay',wallet_number:'01000064045',printer_width:80}];
+  db.settings=[{id:sid(1011),tenant_id:T,branch_id:B,tax_rate:14,service_rate:12,online_enabled:true,whatsapp:'01000064045',instapay:'sofra@instapay',wallet_number:'01000064045',instapay_enabled:true,wallet_enabled:true,printer_width:80}];
   db.shifts=[{id:sid(1021),branch_id:B,shift_number:1,user_id:sid(12),opening_float:500,expected_cash:0,counted_cash:0,status:'open',opened_at:mins(300),closed_at:null}];
   db.expenses=[
     {id:sid(1031),branch_id:B,category:'غاز',amount:180,note:'أنبوبة غاز للمطبخ',created_at:mins(240)},
@@ -300,7 +300,7 @@ function seedDB(){
   mkOrder(5,95,'pos','dine_in','completed',{table_id:sid(613)},[LN(2,1),LN(10,2),LN(16,2)],[{method:'cash',amount:900}]);
   mkOrder(6,42,'pos','dine_in','preparing',{table_id:sid(611)},[LN(6,2,190,{mods:[['جبنة إضافية',25],['مستوي كويس',0]]}),LN(9,1,80,{variant_name:'كبيرة'}),LN(14,2)],[]);
   mkOrder(7,26,'pos','dine_in','preparing',{table_id:sid(616)},[LN(0,1,390,{variant_name:'فرخة كاملة'}),LN(11,2)],[]);
-  mkOrder(8,16,'online','delivery','new',{customer_name:'منى حسن',customer_phone:'01533334444',zone_id:sid(704),delivery_fee:30,notes:'العنوان: الرحاب، مجموعة 42، عمارة 8، شقة 3'},[LN(7,1),LN(9,1),LN(15,1)],[]);
+  mkOrder(8,16,'online','delivery','new',{customer_name:'منى حسن',customer_phone:'01533334444',zone_id:sid(704),delivery_fee:30,notes:'العنوان: الرحاب، مجموعة 42، عمارة 8، شقة 3 | الدفع: انستاباي | رقم مرجعي: IP20261231001',pay_method:'instapay',pay_status:'pending_confirmation',pay_reference:'IP20261231001'},[LN(7,1),LN(9,1),LN(15,1)],[]);
   mkOrder(9,9,'whatsapp','delivery','accepted',{customer_name:'شركة النور',customer_phone:'01277778888',zone_id:sid(701),delivery_fee:25},[LN(8,6),LN(9,3)],[]);
   mkOrder(10,34,'phone','delivery','out_for_delivery',{customer_name:'عمر فاروق',customer_phone:'01022223333',zone_id:sid(702),delivery_fee:35,driver_id:sid(712)},[LN(3,1,210,{variant_name:'كبيرة'}),LN(17,2)],[]);
   mkOrder(11,5,'pos','takeaway','ready',{},[LN(8,2),LN(14,1)],[]);
@@ -778,9 +778,12 @@ function updateOutboxBadge(){
 const phase4Ready = () => MODE!=='live' || !SERVER_MISSING.has('order_status_history');
 /* تحويل الصف لشكل السيرفر: شيل الحقول المحلية، ولو phase4 لسه ما اتنفذش
    طرق الدفع الجديدة والبقشيش بيتسجلوا بمرجع واضح بدل ما الطلب يترفض */
+const payColsReady=()=> (DB.settings||[]).some(x=>'instapay_enabled' in x || 'wallet_enabled' in x) || (DB.orders||[]).some(x=>'pay_status' in x && x.pay_status!=null);
 function serverRow(table, row){
   const o = {};
   Object.keys(row||{}).forEach(k=>{ if(k[0]!=='_') o[k]=row[k]; });
+  if(table==='orders' && !payColsReady()){ delete o.pay_method; delete o.pay_status; delete o.pay_reference; delete o.pay_proof_url; delete o.pay_reject_reason; delete o.pay_confirmed_at; }
+  if(table==='settings' && !payColsReady()){ delete o.instapay_enabled; delete o.wallet_enabled; }
   if(table==='orders' && !phase4Ready()){ delete o.discount_reason; delete o.tip_amount; delete o.stock_state; delete o.stock_restored;
     if(o.order_type==='pickup') o.order_type='takeaway'; }
   if(table==='stock_movements' && !phase4Ready()) delete o.order_id;
@@ -1387,25 +1390,33 @@ function vPOS(el){
   $('#cart-clear').onclick = ()=>{ if(cart.lines.length) confirmBox('تفرغ السلة وتلغي الطلب الحالي؟', ()=>{ resetCart(); render(); }); };
   renderPOSContext(); renderCartTablePick(); renderPOSItems(); renderCart();
 }
-/* قنوات الطلب أزرار تحت الفاتورة (طلب محمد) — تليفون المحل/واتساب/طلبات وغيرها */
+/* قناة الطلب: زرار واحد «القناة» تحت الفاتورة يفتح شاشة اختيار (طلب محمد) */
+function channelCurrentLabel(){
+  if(cart.channel_id){ const c=byId('order_channels',cart.channel_id); if(c) return c.name; }
+  return L.channel[cart.channel]||cart.channel||'كاشير';
+}
 function channelButtonsHTML(){
-  const chans=(DB.order_channels||[]).filter(c=>c.is_active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order));
   const held=(DB.held_orders||[]).length;
-  const btn=(val,label,on)=>'<button class="btn btn-sm'+(on?' btn-primary':'')+'" data-chan="'+esc(val)+'" style="min-height:48px;flex:1 1 auto">'+label+'</button>';
-  return '<div class="mt"><div class="small bold muted" style="margin-bottom:6px">📡 قناة الطلب</div>' +
-    '<div class="row" style="flex-wrap:wrap;gap:7px">' +
-    btn('pos','🧾 كاشير',cart.channel==='pos'&&!cart.channel_id) +
-    btn('phone','📞 تليفون المحل',cart.channel==='phone'&&!cart.channel_id) +
-    btn('whatsapp','💬 واتساب',cart.channel==='whatsapp'&&!cart.channel_id) +
-    chans.map(c=>btn('ch:'+c.id,'📡 '+esc(c.name)+(num(c.commission_rate)?' · '+num(c.commission_rate)+'%':''),cart.channel_id===c.id)).join('') +
+  return '<div class="mt"><div class="row" style="gap:7px">' +
+    '<button class="btn btn-sm" id="pos-channel" style="min-height:48px;flex:1 1 auto">📡 القناة: '+esc(channelCurrentLabel())+'</button>' +
     '<button class="btn btn-sm" id="pos-held" style="min-height:48px;flex:1 1 auto">⏸️ المعلّقة'+(held?' ('+held+')':'')+'</button>' +
     '</div>' +
     (cart.channel_id?'<input id="pos-agg-ref" class="mt" placeholder="رقم الطلب عندهم" value="'+esc(cart.aggregator_ref||'')+'" style="min-height:48px">':'') +
     '</div>';
 }
-function wireChannelButtons(){
-  $$('#cart-foot [data-chan]').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.chan;
+function openChannelPicker(){
+  const chans=(DB.order_channels||[]).filter(c=>c.is_active!==false).sort((a,b)=>num(a.sort_order)-num(b.sort_order));
+  const opt=(val,label,on)=>'<button class="btn'+(on?' btn-primary':'')+'" data-chan-pick="'+esc(val)+'" style="min-height:56px">'+label+'</button>';
+  openModal('📡 الطلب جاي من أنهي قناة؟',
+    '<div class="opt-grid">' +
+    opt('pos','🧾 كاشير',cart.channel==='pos'&&!cart.channel_id) +
+    opt('phone','📞 تليفون المحل',cart.channel==='phone'&&!cart.channel_id) +
+    opt('whatsapp','💬 واتساب',cart.channel==='whatsapp'&&!cart.channel_id) +
+    opt('online','🌐 أون لاين',cart.channel==='online'&&!cart.channel_id) +
+    chans.map(c=>opt('ch:'+c.id,'📡 '+esc(c.name)+(num(c.commission_rate)?' · عمولة '+num(c.commission_rate)+'%':''),cart.channel_id===c.id)).join('') +
+    '</div>');
+  $$('#modal-body [data-chan-pick]').forEach(b=>b.onclick=()=>{
+    const v=b.dataset.chanPick;
     if(v.startsWith('ch:')){ cart.channel_id=v.slice(3); cart.channel='online'; if(cart.type==='dine_in') cart.type='delivery'; }
     else { cart.channel_id=''; cart.channel=v; }
     if(cart.coupon){
@@ -1415,8 +1426,11 @@ function wireChannelButtons(){
         toast('الكوبون اتشال — مش شغال على القناة دي',true);
       }
     }
-    render();
+    closeModal(); render();
   });
+}
+function wireChannelButtons(){
+  const ch=$('#pos-channel'); if(ch) ch.onclick=openChannelPicker;
   const ref=$('#pos-agg-ref'); if(ref) ref.oninput=e=>{ cart.aggregator_ref=e.target.value; };
   const held=$('#pos-held'); if(held) held.onclick=openHeldOrders;
 }
@@ -2107,6 +2121,53 @@ function advanceOrder(order){
   toast('طلب '+orderLabel(order)+' بقى: '+L.status[next]);
   render();
 }
+
+/* ربط تحويل إنستا باي/المحفظة بالطلب بالرقم المرجعي (طلب محمد) */
+const PAY_STATUS_L={awaiting_reference:'في انتظار الرقم المرجعي',pending_confirmation:'في انتظار تأكيد الدفع',confirmed:'الدفع اتأكد ✅',rejected:'الدفع اترفض — راجع التحويل'};
+function orderPayInfo(o){
+  if(!o) return null;
+  if(o.pay_method||o.pay_status) return {method:o.pay_method||'',status:o.pay_status||'',reference:o.pay_reference||'',proof:o.pay_proof_url||'',reject:o.pay_reject_reason||''};
+  const m=String(o.notes||'').match(/الدفع: (انستاباي|محفظة)/);
+  if(!m) return null;
+  const ref=(String(o.notes).match(/رقم مرجعي: ([^|]+)/)||[])[1];
+  return {method:m[1]==='انستاباي'?'instapay':'wallet',status:ref?'pending_confirmation':'awaiting_reference',reference:(ref||'').trim(),proof:'',reject:''};
+}
+function payInfoHTML(o){
+  const pi=orderPayInfo(o); if(!pi||!pi.method) return '';
+  return '<div class="small" style="margin-top:6px;padding:9px 11px;border-radius:11px;background:'+(pi.status==='confirmed'?'#F0FDF4':pi.status==='rejected'?'#FEF2F2':'#FFFBEB')+'">' +
+    '<b>'+(pi.method==='instapay'?'📱 انستاباي':'👛 محفظة')+' — '+esc(PAY_STATUS_L[pi.status]||pi.status)+'</b>' +
+    (pi.reference?'<br>الرقم المرجعي: <b dir="ltr">'+esc(pi.reference)+'</b>':'') +
+    (pi.proof?'<br><a href="'+esc(pi.proof)+'" target="_blank" rel="noopener">🖼️ صورة التحويل</a>':'') +
+    (pi.reject?'<br>سبب الرفض: '+esc(pi.reject):'') + '</div>';
+}
+function confirmTransferPayment(o){
+  const pi=orderPayInfo(o); if(!pi) return;
+  confirmBox('تأكدت إن تحويل '+(pi.method==='instapay'?'انستاباي':'المحفظة')+' وصل؟ الرقم المرجعي: '+(pi.reference||'—')+' والمبلغ '+money(o.total),()=>{
+    const remain=r2(num(o.total)-num(o.paid));
+    if(remain>0){
+      const shift=openShift();
+      dbInsert('payments',{id:uid(),order_id:o.id,shift_id:shift?shift.id:null,method:pi.method,
+        amount:remain,reference:pi.reference||null,user_id:session.user_id,created_at:nowISO()});
+      dbUpdate('orders',o.id,{paid:r2(num(o.paid)+remain),pay_status:'confirmed'});
+    } else dbUpdate('orders',o.id,{pay_status:'confirmed'});
+    audit('payment','تأكيد تحويل طلب '+orderLabel(o)+' — مرجع '+(pi.reference||''));
+    if(o.status==='new'){ ensureStockDeducted(o); setOrderStatus(o,'preparing','الدفع اتأكد — بدأ التحضير'); }
+    toast('اتأكد الدفع والطلب بدأ يتجهز ✅'); render();
+  },'أيوه، التحويل وصل');
+}
+function rejectTransferPayment(o){
+  formModal('رفض تأكيد الدفع — طلب '+orderLabel(o),[
+    {k:'reason',label:'سبب الرفض (هيظهر للعميل)',type:'select',options:[
+      {v:'التحويل ما وصلش',l:'التحويل ما وصلش'},{v:'الرقم المرجعي غلط',l:'الرقم المرجعي غلط'},
+      {v:'المبلغ ناقص',l:'المبلغ ناقص'},{v:'أخرى',l:'أخرى'}]},
+    {k:'note',label:'تفاصيل إضافية',full:true}
+  ],v=>{
+    dbUpdate('orders',o.id,{pay_status:'rejected',pay_reject_reason:v.reason+(v.note?' — '+v.note:'')});
+    audit('payment','رفض تحويل طلب '+orderLabel(o)+' — '+v.reason);
+    toast('اترفض تأكيد الدفع — العميل هيشوف يراجع التحويل'); render();
+  },'رفض الدفع');
+}
+
 function orderCardHTML(o, actionsHTML){
   const lines=orderLines(o.id);
   return '<div class="card order-card">' +
@@ -2126,6 +2187,7 @@ function orderCardHTML(o, actionsHTML){
       (phone?'<div class="row" style="margin-top:7px"><a class="btn btn-sm" style="text-decoration:none" href="tel:+2'+esc(phone)+'">📞 اتصال</a>' +
         '<a class="btn btn-sm btn-green" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/2'+esc(phone)+'">واتساب</a></div>':'');
     })():'') +
+    payInfoHTML(o) +
     (o.notes?'<div class="small" style="color:var(--orange-dark);margin-top:5px">📝 '+esc(o.notes)+'</div>':'') +
     '<div class="lines">'+lines.map(l=>'<div class="spread"><span>'+num(l.qty)+' × '+esc(l.item_name)+(l.variant_name?' ('+esc(l.variant_name)+')':'')+'</span><span class="money">'+money(l.line_total)+'</span></div>').join('')+'</div>' +
     '<div class="spread mt"><span class="muted bold">الإجمالي</span><span class="bold money" style="color:var(--red);font-size:18px">'+money(o.total)+'</span></div>' +
@@ -2187,6 +2249,8 @@ function wireOrderActions(el){
   $$('[data-print]',el).forEach(b=>b.onclick=()=>printReceipt(byId('orders',b.dataset.print)));
   $$('[data-bon]',el).forEach(b=>b.onclick=()=>printKitchenBon(byId('orders',b.dataset.bon)));
   $$('[data-cancel]',el).forEach(b=>b.onclick=()=>cancelOrderFlow(byId('orders',b.dataset.cancel)));
+  $$('[data-pay-confirm]',el).forEach(b=>b.onclick=()=>confirmTransferPayment(byId('orders',b.dataset.payConfirm)));
+  $$('[data-pay-reject]',el).forEach(b=>b.onclick=()=>rejectTransferPayment(byId('orders',b.dataset.payReject)));
   $$('[data-refund]',el).forEach(b=>b.onclick=()=>refundOrderFlow(byId('orders',b.dataset.refund)));
   $$('[data-split]',el).forEach(b=>b.onclick=()=>splitBillFlow(byId('orders',b.dataset.split)));
   $$('[data-repeat]',el).forEach(b=>b.onclick=()=>{
@@ -2363,11 +2427,15 @@ function vTables(el){
     '<span style="flex:1"></span><button class="btn btn-sm" id="add-table">+ طاولة</button><button class="btn btn-sm" id="add-area">+ منطقة</button>' +
   '</div>' +
   areas.map(a=>{
-    const tables=DB.dining_tables.filter(t=>t.area_id===a.id);
+    const tables=DB.dining_tables.filter(t=>t.area_id===a.id).slice().sort((x,y)=>{
+      const rank=t=>(['occupied','bill_requested'].includes(t.status)||openOrderFor(t.id))?0:1;
+      return (rank(x)-rank(y)) || String(x.label).localeCompare(String(y.label),'ar',{numeric:true});
+    });
     return '<h3 class="mb mt">'+esc(a.name)+'</h3><div class="grid tables-grid">' +
       tables.map(t=>{
         const o=openOrderFor(t.id);
-        return '<button class="table-card '+esc(t.status)+'" data-table="'+t.id+'">' +
+        const occ=['occupied','bill_requested'].includes(t.status)||!!o;
+        return '<button class="table-card '+esc(t.status)+(occ?' occupied-green':'')+'" data-table="'+t.id+'">' +
           '<span class="spread"><span class="lbl">طاولة '+esc(t.label)+'</span><span class="badge '+(t.status==='free'?'green':t.status==='occupied'?'red':t.status==='bill_requested'?'blue':t.status==='reserved'?'amber':'gray')+'">'+esc(L.table[t.status]||t.status)+'</span></span>' +
           '<span class="small muted">👥 تسع '+num(t.capacity)+' أفراد</span>' +
           (o?'<span class="small bold">طلب #'+esc(orderLabel(o))+' · '+money(o.total)+'<br>⏱ من '+minsAgo(o.created_at)+' دقيقة</span>':'<span class="small muted">مافيش طلب مفتوح</span>') +
@@ -2635,7 +2703,9 @@ function vOnline(el){
   (orders.length?'<div class="grid orders-grid">'+orders.map(o=>{
     const nextLabel={accepted:'👨‍🍳 بدء التحضير',preparing:'🔔 جاهز',ready:o.order_type==='delivery'?'🛵 خرج للتوصيل':'✅ إكمال',out_for_delivery:'📦 تم التوصيل'}[o.status];
     return orderCardHTML(o,
-      (o.status==='new'?'<button class="btn btn-sm btn-green" data-advance="'+o.id+'">✅ قبول الطلب</button><button class="btn btn-sm btn-ghost" data-cancel="'+o.id+'" style="color:var(--red)">رفض</button>':'') +
+      ((orderPayInfo(o)&&orderPayInfo(o).status==='pending_confirmation')
+        ?'<button class="btn btn-sm btn-green" data-pay-confirm="'+o.id+'">✅ تأكيد الدفع وبدء التحضير</button><button class="btn btn-sm btn-ghost" data-pay-reject="'+o.id+'" style="color:var(--red)">رفض الدفع</button>'
+        :(o.status==='new'?'<button class="btn btn-sm btn-green" data-advance="'+o.id+'">✅ قبول الطلب</button><button class="btn btn-sm btn-ghost" data-cancel="'+o.id+'" style="color:var(--red)">رفض</button>':'')) +
       (nextLabel?'<button class="btn btn-sm btn-orange" data-advance="'+o.id+'">'+nextLabel+'</button>':'') +
       (num(o.paid)<num(o.total)&&o.status!=='cancelled'?'<button class="btn btn-sm" data-pay="'+o.id+'">💵 دفع</button>':'') +
       '<button class="btn btn-sm" data-print="'+o.id+'">🖨️</button>' +
@@ -4064,7 +4134,11 @@ function vSettings(el){
       '<button class="btn btn-sm btn-ghost" data-spm-del="'+m.id+'" style="color:var(--red)">حذف</button>':'')+'</span></div>').join('') +
     '<button class="btn btn-block mt" id="spm-add">+ طريقة دفع مورد جديدة</button>' +
     '<h4 class="mt mb">بيانات استقبال الدفع</h4>' +
-    '<div class="form-grid"><div><label>حساب انستاباي</label><input id="set-instapay" value="'+esc(st.instapay||'')+'" dir="ltr" placeholder="name@instapay"></div>' +
+    '<div class="set-row"><div><b>📱 الدفع بانستاباي في صفحة العميل</b><div class="small muted">العميل يحوّل ويكتب الرقم المرجعي وانت تأكد</div></div>' +
+    '<span class="switch"><input type="checkbox" id="set-instapay-on"'+(st.instapay_enabled!==false?' checked':'')+'><span class="tr"></span></span></div>' +
+    '<div class="set-row"><div><b>👛 الدفع بالمحفظة في صفحة العميل</b><div class="small muted">العميل يحوّل على رقم المحفظة ويكتب الرقم المرجعي</div></div>' +
+    '<span class="switch"><input type="checkbox" id="set-wallet-on"'+(st.wallet_enabled!==false?' checked':'')+'><span class="tr"></span></span></div>' +
+    '<div class="form-grid"><div><label>عنوان انستاباي</label><input id="set-instapay" value="'+esc(st.instapay||'')+'" dir="ltr" placeholder="name@instapay"></div>' +
     '<div><label>رقم المحفظة (فودافون كاش وغيرها)</label><input id="set-wallet" value="'+esc(st.wallet_number||'')+'" dir="ltr"></div></div>' +
     '<button class="btn btn-primary btn-block mt" id="set-save-payinfo">حفظ بيانات الدفع</button>' +
     '<h4 class="mt mb">🏷️ أكواد الخصم</h4>' +
@@ -4275,7 +4349,7 @@ function vSettings(el){
     else confirmBox('تحذف طريقة دفع مورد «'+m.name+'»؟',()=>{ dbDelete('supplier_payment_methods',m.id); render(); });
   });
   $('#set-save-payinfo').onclick=()=>{
-    saveSettings({instapay:$('#set-instapay').value.trim(),wallet_number:$('#set-wallet').value.trim()});
+    saveSettings({instapay:$('#set-instapay').value.trim(),wallet_number:$('#set-wallet').value.trim(),instapay_enabled:$('#set-instapay-on').checked,wallet_enabled:$('#set-wallet-on').checked});
     audit('settings','تعديل بيانات استقبال الدفع'); toast('اتحفظت بيانات الدفع ✅'); render();
   };
   $('#coupon-add').onclick=()=>formModal('كود خصم جديد',[
