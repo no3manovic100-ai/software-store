@@ -1240,6 +1240,7 @@ const NAV = [
 ];
 const newOnlineCount = () => DB.orders.filter(o=>o.channel!=='pos' && o.status==='new').length;
 function render(){
+  const staleScrim=$('#scrim'); if(staleScrim) staleScrim.remove();
   if(!session){ renderLogin(); return; }
   const nav = NAV.filter(n=>n[3].includes(session.role));
   if(!nav.some(n=>n[0]===route)) route = nav[0][0];
