@@ -779,13 +779,27 @@ const OUTBOX_KEY = 'restaurant_outbox_v1';
 let outbox = [];
 try{ outbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); if(!Array.isArray(outbox)) outbox=[]; }catch(e){ outbox=[]; }
 function saveOutbox(){ try{ localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }catch(e){} updateOutboxBadge(); }
+/* عمليات مستحيلة (خطأ دائم من السيرفر): بتتركن هنا برسالتها بدل ما تسد
+   الطابور للأبد — تتشاف من شاشة السحابة وتتعاد أو تتشال يدويًا */
+const DEAD_KEY = 'restaurant_outbox_dead_v1';
+let deadOps = [];
+try{ deadOps = JSON.parse(localStorage.getItem(DEAD_KEY) || '[]'); if(!Array.isArray(deadOps)) deadOps=[]; }catch(e){ deadOps=[]; }
+function saveDead(){ try{ localStorage.setItem(DEAD_KEY, JSON.stringify(deadOps.slice(-50))); }catch(e){} }
+function parkDead(op, e){
+  deadOps.push(Object.assign({}, op, {dead_at:nowISO(),
+    last_error:String((e && (e.message||e.body)) || e || '')}));
+  saveDead();
+}
+/* عدّاد السحابة: أحمر بعدد العمليات المستنية (طلب محمد) بدل شارة نصية */
 function updateOutboxBadge(){
-  const el = document.getElementById('outbox-badge');
-  if(el){
-    el.style.display = outbox.length ? '' : 'none';
-    el.textContent = '⏳ مستني مزامنة: ' + outbox.length;
-    el.title = 'عمليات محفوظة محليًا ومستنية توصل السيرفر — هتتبعت تلقائيًا لما النت يرجع';
-  }
+  const el = document.getElementById('cloud-ic');
+  if(!el) return;
+  el.classList.toggle('pending', outbox.length>0);
+  const cnt = el.querySelector('.cnt');
+  if(cnt){ cnt.style.display = outbox.length ? '' : 'none'; cnt.textContent = outbox.length; }
+  el.title = outbox.length
+    ? outbox.length + ' عملية مستنية مزامنة — دوس على السحابة تشوفها'
+    : CONN_TITLE[connState];
 }
 const phase4Ready = () => MODE!=='live' || !SERVER_MISSING.has('order_status_history');
 /* تحويل الصف لشكل السيرفر: شيل الحقول المحلية، ولو phase4 لسه ما اتنفذش
@@ -872,21 +886,30 @@ function missingColOf(e){
 const isSchemaError = e => e && (e.code==='PGRST204' || e.code==='42703' || e.code==='42P01' || e.status===400 || e.status===404);
 const isFkError = e => e && (e.code==='23503' || e.code==='23502' || e.code==='23514' || e.code==='22P02');
 async function processOutbox(){
-  if(outboxRunning || MODE!=='live') return;
+  if(outboxRunning) return {sent:0, parked:0, left:outbox.length};
+  if(MODE!=='live') return {sent:0, parked:0, left:outbox.length, demo:true};
   outboxRunning = true;
-  while(outbox.length){
+  let sent=0, parked=0, guard=0;
+  try{
+  while(outbox.length && guard++ < 500){
     const op = outbox[0];
+    if(!op || !op.path){ outbox.shift(); saveOutbox(); continue; }
     /* عملية على جدول مش موجود على السيرفر: محلية بس، ما تسدش الطابور */
     if(op.table && SERVER_MISSING.has(op.table)){ outbox.shift(); saveOutbox(); continue; }
-    if(op.body && op.table) MISSING_COLS.forEach(k=>{
-      if(k.startsWith(op.table + '.')) delete op.body[k.slice(op.table.length + 1)]; });
+    /* العمليات القديمة الواقفة: نطبق عليها قواعد شكل السيرفر الحالية
+       (شيل أعمدة الدفع والتوجلز والأعمدة الناقصة) قبل الإرسال بدل ما تترفض */
+    if(op.body && op.table && typeof op.body==='object' && !Array.isArray(op.body)){
+      try{ op.body = serverRow(op.table, op.body); }catch(e){}
+      MISSING_COLS.forEach(k=>{
+        if(k.startsWith(op.table + '.')) delete op.body[k.slice(op.table.length + 1)]; });
+    }
     try{
       await sbFetch(op.path,{method:op.method,headers:sbHeaders({'Prefer':'return=minimal'}),
         body:op.body?JSON.stringify(op.body):undefined});
-      outbox.shift(); saveOutbox(); setConn('online');
+      outbox.shift(); sent++; saveOutbox(); setConn('online');
     }catch(e){
-      if(e && e.status===409 && e.code==='23505'){ /* الصف وصل قبل كده — إعادة المحاولة نجحت فعليًا */
-        outbox.shift(); saveOutbox(); continue;
+      if(e && e.status===409 && e.code==='23505'){ /* الصف وصل قبل كده */
+        outbox.shift(); sent++; saveOutbox(); continue;
       }
       /* عمود مش موجود على السيرفر: نشيله من العملية دي وكل اللي زيها ونعيد */
       const col = missingColOf(e);
@@ -894,29 +917,77 @@ async function processOutbox(){
         noteMissingCol(op.table, col); continue;
       }
       /* جدول مش موجود: العملية محلية بس */
-      if(e && e.code==='42P01' && op.table){ SERVER_MISSING.add(op.table);
-        outbox.shift(); saveOutbox(); continue; }
-      op.tries = num(op.tries)+1; op.last_error = String((e && e.message) || e);
-      saveOutbox();
-      /* خطأ بيانات دائم (FK/قيد) بعد محاولات: نركن العملية في آخر الطابور
-         عشان باقي العمليات توصل، ونفضل نحاول فيها على مهل */
-      if(isFkError(e) && op.tries >= 3 && outbox.length > 1){
-        outbox.push(outbox.shift()); saveOutbox();
-        clearTimeout(outboxRetryTimer);
-        outboxRetryTimer = setTimeout(()=>processOutbox(), 30000);
-        continue;
+      if(e && (e.code==='42P01' || e.code==='PGRST205') && op.table){
+        SERVER_MISSING.add(op.table);
+        outbox.shift(); saveOutbox(); continue;
       }
-      if(!e || !e.status) setConn('offline'); /* انقطاع نت بس هو اللي يحمر السحابة */
+      op.tries = num(op.tries)+1;
+      op.last_error = String((e && (e.message||e.body)) || e);
+      saveOutbox();
+      const permanent = e && e.status>=400 && e.status<500 && e.status!==429;
+      if(permanent){
+        /* خطأ دائم (RLS/FK/قيد/بيانات): العملية دي عمرها ما هتوصل بشكلها
+           الحالي — نجرّب مرتين كمان (يمكن عملية قبلها توصل وتصلحها)،
+           وبعدين تتركن في قائمة الواقفة برسالتها والطابور يكمل */
+        if(op.tries >= 3 || outbox.length===1){
+          parkDead(outbox.shift(), e); parked++; saveOutbox(); continue;
+        }
+        outbox.push(outbox.shift()); saveOutbox(); continue;
+      }
+      /* نت مقطوع أو خطأ سيرفر مؤقت: نقف ونحاول بعد شوية */
+      if(!e || !e.status || e.status>=500) setConn('offline');
       clearTimeout(outboxRetryTimer);
       outboxRetryTimer = setTimeout(()=>processOutbox(), 30000);
-      break; /* نحافظ على ترتيب العمليات */
+      break;
     }
   }
-  outboxRunning = false;
+  }finally{ outboxRunning = false; }
   updateOutboxBadge();
   if(!outbox.length){ setConn('online'); tryApplyServerSwap(); }
+  if(parked) toast(parked + ' عملية ما وصلتش واتركّنت — دوس على السحابة تشوفها', true);
+  return {sent:sent, parked:parked, left:outbox.length};
 }
 window.addEventListener('online', ()=>{ processOutbox(); backgroundRefresh(); });
+/* شاشة العمليات المستنية مزامنة — دوسة السحابة (طلب محمد) */
+const OP_TABLE_AR = {orders:'طلبات',order_items:'أصناف طلبات',payments:'مدفوعات',settings:'إعدادات',
+  customers:'عملاء',customer_complaints:'شكاوى عملاء',menu_items:'أصناف منيو',shifts:'ورديات',
+  audit_logs:'سجل تدقيق',stock_movements:'حركات مخزون',ingredients:'مكونات',suppliers:'موردين',
+  purchase_orders:'أوامر شراء',notifications:'إشعارات',dining_tables:'ترابيزات'};
+const OP_METHOD_AR = {POST:'إضافة',PATCH:'تعديل',DELETE:'حذف'};
+function opLine(o){
+  const when = o.created_at ? fmtDT(o.created_at) : '';
+  const err = o.last_error ? '<div class="small" style="color:var(--red)">'+esc(String(o.last_error).slice(0,160))+'</div>' : '';
+  return '<div class="card mb" style="padding:10px 12px"><b>'+esc(OP_METHOD_AR[o.method]||o.method||'')+
+    ' — '+esc(OP_TABLE_AR[o.table]||o.table||'عملية')+'</b>'+
+    '<div class="small muted">'+esc(when)+(o.tries?' · محاولات: '+o.tries:'')+'</div>'+err+'</div>';
+}
+function openSyncModal(){
+  const pend = outbox.length
+    ? outbox.map(opLine).join('')
+    : '<p class="muted">مافيش عمليات مستنية — كل حاجة وصلت السيرفر ✅</p>';
+  const dead = deadOps.length
+    ? '<h4 class="mt mb">عمليات ما وصلتش ('+deadOps.length+')</h4>' + deadOps.map(opLine).join('') +
+      '<div class="row mt"><button class="btn btn-primary" id="dead-retry" style="flex:1">حاول تاني</button>' +
+      '<button class="btn" id="dead-clear" style="flex:1">شيلها خلاص</button></div>'
+    : '';
+  openModal('المزامنة', '<h4 class="mb">مستنية توصل السيرفر ('+outbox.length+')</h4>'+pend+dead+
+    '<button class="btn btn-block btn-primary mt" id="sync-modal-now">🔄 مزامنة دلوقتي</button>',
+    {onOpen:()=>{
+      $('#sync-modal-now').onclick=async ev=>{
+        ev.target.disabled=true; ev.target.textContent='بنزامن…';
+        const r=await processOutbox(); backgroundRefresh();
+        toast(r.left? ('لسه مستني '+r.left+' عملية') : 'اتزامن كله ✅', !!r.left);
+        openSyncModal();
+      };
+      const dr=$('#dead-retry'), dc=$('#dead-clear');
+      if(dr) dr.onclick=async()=>{
+        deadOps.forEach(o=>{ o.tries=0; delete o.dead_at; outbox.push(o); });
+        deadOps=[]; saveDead(); saveOutbox();
+        await processOutbox(); openSyncModal();
+      };
+      if(dc) dc.onclick=()=>{ deadOps=[]; saveDead(); openSyncModal(); };
+    }});
+}
 function dbInsert(table, row){
   if(!Array.isArray(DB[table])) DB[table]=[];
   DB[table].push(row); persist();
@@ -1328,10 +1399,10 @@ function render(){
       '<header class="topbar"><button class="burger" id="burger" aria-label="القائمة">☰</button>' +
       '<h2>'+esc(title)+'</h2><span style="flex:1"></span>' +
       '<span class="badge '+(openShift()?'green':'red')+'">'+(openShift()?'وردية مفتوحة':'مافيش وردية مفتوحة')+'</span>' +
-      '<span class="badge amber" id="outbox-badge" style="display:none"></span>' +
       '<button class="btn btn-sm btn-ghost" id="notif-bell" title="الإشعارات الداخلية" aria-label="الإشعارات الداخلية">🔔<span class="cnt" id="notif-cnt" style="display:none"></span></button>' +
-      '<span class="cloud-ic '+connState+'" id="cloud-ic" title="'+esc(CONN_TITLE[connState])+'" aria-label="'+esc(CONN_TITLE[connState])+'">' +
-      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-7.35 6.04A5 5 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg></span>' +
+      '<button class="cloud-ic '+connState+'" id="cloud-ic" title="'+esc(CONN_TITLE[connState])+'" aria-label="حالة المزامنة">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-7.35 6.04A5 5 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg>' +
+      '<span class="cnt" style="display:none"></span></button>' +
       '<span class="badge gray"><span class="date-part" id="top-date">'+esc(todayStr())+'</span> <span class="top-clock" id="top-clock" dir="ltr">'+clockStr()+'</span></span></header>' +
       '<main class="content" id="content"></main>' +
     '</div>' +
@@ -1343,6 +1414,8 @@ function render(){
   const bsw=$('#branch-switch');
   if(bsw) bsw.onchange=()=>{ setBranch(bsw.value); toast('بقيت شغال على فرع '+branch().name+' 🏬'); };
   $('#logout').onclick = logout;
+  const cloudBtn=$('#cloud-ic'); if(cloudBtn) cloudBtn.onclick=openSyncModal;
+  updateOutboxBadge();
   $('#burger').onclick = ()=>{
     const sb=$('#sidebar'); sb.classList.toggle('open');
     if(sb.classList.contains('open')){
@@ -4348,7 +4421,8 @@ function vSettings(el){
     '<div class="set-row"><span class="bold">🔔 صوت تنبيه الطلب الأونلاين الجديد</span>' +
     '<span class="switch"><input type="checkbox" id="set-sound"'+(soundMuted()?'':' checked')+'><span class="tr"></span></span></div>' +
     '<div class="tot-row"><span>حالة الربط</span><b>'+esc(CONN_TITLE[connState])+'</b></div>' +
-    '<div class="tot-row"><span>عمليات مستنية مزامنة (outbox)</span><span class="money bold">'+outbox.length+'</span></div>' +
+    '<div class="tot-row"><span>عمليات مستنية مزامنة</span><span class="money bold">'+outbox.length+'</span></div>' +
+    (deadOps.length?'<div class="tot-row"><span>عمليات ما وصلتش (مركونة)</span><span class="money bold">'+deadOps.length+'</span></div>':'') +
     '<div class="tot-row"><span>إجمالي جداول السيستم</span><span class="bold">'+TABLES.length+' جدول</span></div>' +
     missingByPhase('جداول phase3 على السيرفر',PHASE3_TABLES) +
     missingByPhase('جداول phase4 على السيرفر',PHASE4_TABLES) +
@@ -4570,7 +4644,15 @@ function vSettings(el){
   $$('[data-coupon-del]',el).forEach(b=>b.onclick=()=>{ dbDelete('coupons',b.dataset.couponDel); render(); });
   /* --- المزامنة والنسخ الاحتياطي --- */
   $('#set-sound').onchange=e=>setSoundMuted(!e.target.checked);
-  $('#set-sync-now').onclick=()=>{ processOutbox(); backgroundRefresh(); toast('بنزامن وبنحدث من السيرفر 🔄'); };
+  $('#set-sync-now').onclick=async ev=>{
+    const btn=ev.currentTarget; btn.disabled=true; btn.textContent='بنزامن…';
+    const r=await processOutbox(); backgroundRefresh();
+    btn.disabled=false; btn.textContent='🔄 مزامنة دلوقتي وتحديث من السيرفر';
+    if(r.demo) toast('السيستم شغال محلي دلوقتي — مافيش اتصال بالسيرفر', true);
+    else if(r.left) toast('اتزامن '+r.sent+' ولسه مستني '+r.left+' — دوس على السحابة تشوفهم', true);
+    else toast('اتزامن كله ✅ ('+r.sent+' عملية)');
+    render();
+  };
   $('#set-backup').onclick=()=>downloadText('restaurant-backup-'+todayStr()+'.json',
     JSON.stringify({version:VERSION,exported_at:nowISO(),db:DB},null,2));
   $('#set-export-csv').onclick=()=>{
@@ -5347,7 +5429,7 @@ async function pollLive(){
   polling=false;
 }
 setInterval(pollLive, 20000);
-setInterval(()=>{ tryApplyServerSwap(); }, 5000);
+setInterval(()=>{ tryApplyServerSwap(); if(MODE==='live' && outbox.length && !outboxRunning) processOutbox(); }, 15000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pollLive(); });
 
 /* ---------- Service Worker: تسجيل غير حاجب + إعادة تحميل واحدة محروسة ---------- */
@@ -5371,6 +5453,8 @@ function registerServiceWorker(){
     tryNow();
   };
   navigator.serviceWorker.register('sw.js').then(reg=>{
+    try{ reg.update(); }catch(e){}
+    setInterval(()=>{ try{ reg.update(); }catch(e){} }, 30*60*1000);
     reg.addEventListener('updatefound', ()=>{
       const worker=reg.installing;
       if(!worker) return;
@@ -6091,5 +6175,6 @@ function applySubtabs(routeName, el){
   }
   if(session) route=homeForRole(session.role);
   render();
+  if(MODE==='live' && outbox.length) processOutbox(); /* الطابور الواقف يفرغ من أول الفتح */
   if(session) checkPlatformLicense();
 })();

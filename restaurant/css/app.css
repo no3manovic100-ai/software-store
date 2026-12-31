@@ -67,7 +67,9 @@ h1{font-size:24px;font-weight:900} h2{font-size:19px;font-weight:800} h3{font-si
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;z-index:30}
 .content{padding:20px;flex:1}
-.cloud-ic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#F1F2F5;flex-shrink:0}
+.cloud-ic{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#F1F2F5;flex-shrink:0;border:none;cursor:pointer;padding:0}
+.cloud-ic.pending{color:#DC2626;background:#FEE2E2}
+.cloud-ic .cnt{position:absolute;top:-4px;inset-inline-end:-4px;background:var(--red);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 .cloud-ic svg{width:23px;height:23px}
 .cloud-ic.online{color:#16A34A;background:#DCFCE7}
 .cloud-ic.offline{color:#DC2626;background:#FEE2E2}
