@@ -516,7 +516,9 @@ async function sbFetch(path, opts){
   if(!res.ok){ if(MODE==='live' && res.status>=500) setConn('offline');
     const err = new Error('Supabase ' + res.status); err.status = res.status;
     try{ const t = await res.text(); err.body = t;
-      const j = JSON.parse(t); err.code = j.code || ''; err.message = j.message || err.message;
+      const j = JSON.parse(t); err.code = j.code || '';
+      err.message = (j.code?j.code+' ':'') + (j.message || err.message) +
+        (j.details ? ' | ' + j.details : '') + (j.hint ? ' | ' + j.hint : '');
     }catch(e){}
     throw err; }
   if(MODE==='live') setConn('online');
@@ -591,6 +593,14 @@ function mergeServerDB(server, missing){
   }
   SERVER_MISSING.clear();
   missing.forEach(t=>SERVER_MISSING.add(t));
+  /* عمود كان ناقص واتنفذ SQL بتاعه: نشيله من قائمة الناقص عشان بياناته ما تتشالش */
+  let mcChanged=false;
+  Array.from(MISSING_COLS).forEach(k=>{
+    const i=k.indexOf('.'); if(i<0) return;
+    const tbl=k.slice(0,i), col=k.slice(i+1);
+    if((db[tbl]||[]).some(r=>r && col in r)){ MISSING_COLS.delete(k); mcChanged=true; }
+  });
+  if(mcChanged){ try{ localStorage.setItem('restaurant_missing_cols_v1', JSON.stringify(Array.from(MISSING_COLS))); }catch(e){} }
   return db;
 }
 async function detectExtSql(db){
@@ -853,7 +863,9 @@ function enqueueSync(op){
     if(idx>=0){
       const prev = outbox[idx];
       if(op.method==='DELETE' && prev.method==='POST'){ outbox.splice(idx,1); saveOutbox(); return; }
-      if(op.method==='PATCH' && (prev.method==='POST' || prev.method==='PATCH')){
+        /* ممنوع دمج PATCH في POST: حراس السيرفر بيرفضوا طلب جديد مدفوع
+           أو بنود لطلب مكتمل — التعديل يروح عملية لوحده بعد الإضافة */
+      if(op.method==='PATCH' && prev.method==='PATCH'){
         prev.body = Object.assign({}, prev.body, op.body); saveOutbox(); processOutbox(); return;
       }
       if(op.method==='DELETE' && prev.method==='PATCH'){ outbox.splice(idx,1); }
@@ -903,6 +915,17 @@ async function processOutbox(){
       MISSING_COLS.forEach(k=>{
         if(k.startsWith(op.table + '.')) delete op.body[k.slice(op.table.length + 1)]; });
     }
+    /* عملية قديمة مدموجة: طلب جديد بمدفوع > 0 بيرفضه حارس السيرفر —
+       نبعت الإضافة بمدفوع صفر وبعدها تعديل بالمدفوع والحالة */
+    if(op.method==='POST' && op.table==='orders' && op.body && num(op.body.paid)>0){
+      const paidPatch={paid:op.body.paid};
+      if(op.body.status) paidPatch.status=op.body.status;
+      op.body=Object.assign({},op.body,{paid:0,status:'new'});
+      outbox.splice(1,0,{id:uid(),table:'orders',method:'PATCH',
+        path:'orders?id=eq.'+encodeURIComponent(op.body.id),body:paidPatch,
+        created_at:nowISO(),tries:0});
+      saveOutbox();
+    }
     try{
       await sbFetch(op.path,{method:op.method,headers:sbHeaders({'Prefer':'return=minimal'}),
         body:op.body?JSON.stringify(op.body):undefined});
@@ -920,6 +943,19 @@ async function processOutbox(){
       if(e && (e.code==='42P01' || e.code==='PGRST205') && op.table){
         SERVER_MISSING.add(op.table);
         outbox.shift(); saveOutbox(); continue;
+      }
+      /* دفعة اتحسبت خلاص في مدفوع الطلب (إعادة بعد ما التعديل وصل):
+         حارس السيرفر بيرفضها «تتجاوز المتبقي» للأبد — نتحقق ونشيلها */
+      if(op.method==='POST' && op.table==='payments' && e && e.code==='42501' &&
+         String(e.message||'').includes('يتجاوز المتبقي') && op.body && op.body.order_id){
+        try{
+          const ord=await sbFetch('orders?select=paid,total&id=eq.'+encodeURIComponent(op.body.order_id),{headers:sbHeaders()});
+          const pays=await sbFetch('payments?select=amount&order_id=eq.'+encodeURIComponent(op.body.order_id),{headers:sbHeaders()});
+          const paidSum=(pays||[]).reduce((s,x)=>s+num(x.amount),0);
+          if(ord && ord[0] && num(ord[0].paid) >= paidSum + num(op.body.amount) - 0.01){
+            outbox.shift(); sent++; saveOutbox(); continue;
+          }
+        }catch(_){}
       }
       op.tries = num(op.tries)+1;
       op.last_error = String((e && (e.message||e.body)) || e);
@@ -956,10 +992,11 @@ const OP_TABLE_AR = {orders:'طلبات',order_items:'أصناف طلبات',pay
 const OP_METHOD_AR = {POST:'إضافة',PATCH:'تعديل',DELETE:'حذف'};
 function opLine(o){
   const when = o.created_at ? fmtDT(o.created_at) : '';
-  const err = o.last_error ? '<div class="small" style="color:var(--red)">'+esc(String(o.last_error).slice(0,160))+'</div>' : '';
+  const err = o.last_error ? '<div class="small" style="color:var(--red);word-break:break-word">'+esc(String(o.last_error))+'</div>' : '';
+  const oid = (o.body && o.body.id) || ((String(o.path||'').match(/id=eq\.([^&]+)/)||[])[1] || '');
   return '<div class="card mb" style="padding:10px 12px"><b>'+esc(OP_METHOD_AR[o.method]||o.method||'')+
     ' — '+esc(OP_TABLE_AR[o.table]||o.table||'عملية')+'</b>'+
-    '<div class="small muted">'+esc(when)+(o.tries?' · محاولات: '+o.tries:'')+'</div>'+err+'</div>';
+    '<div class="small muted">'+esc(when)+(o.tries?' · محاولات: '+o.tries:'')+(oid?' · '+esc(oid):'')+'</div>'+err+'</div>';
 }
 function openSyncModal(){
   const pend = outbox.length
@@ -981,7 +1018,8 @@ function openSyncModal(){
       };
       const dr=$('#dead-retry'), dc=$('#dead-clear');
       if(dr) dr.onclick=async()=>{
-        deadOps.forEach(o=>{ o.tries=0; delete o.dead_at; outbox.push(o); });
+        deadOps.forEach(o=>{ if(outbox.some(x=>x.id===o.id)) return;
+          o.tries=0; delete o.dead_at; outbox.push(o); });
         deadOps=[]; saveDead(); saveOutbox();
         await processOutbox(); openSyncModal();
       };
