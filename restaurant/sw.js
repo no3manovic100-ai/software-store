@@ -1,8 +1,8 @@
 'use strict';
-/* كاشير المطاعم — Service Worker v2026-12-31.10
+/* كاشير المطاعم — Service Worker v2026-12-31.11
    الهدف: فتح فوري أوفلاين لصفحة الكاشير وصفحة العميل كل واحدة لوحدها،
    من غير ما نكاش أي API أبدًا (بيانات Supabase دايمًا من الشبكة). */
-const BUILD = '2026-12-31.10';
+const BUILD = '2026-12-31.11';
 const CACHE = 'restaurant-' + BUILD;
 const PRECACHE = [
   './',
