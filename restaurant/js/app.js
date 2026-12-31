@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-31.6';
+const VERSION = CFG.version || 'v2026-12-31.7';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs',
   /* جداول دفعة v2026-12-29.10 — اختيارية: السيستم يشتغل محليًا لو SQL لسه ما اتنفذش */
   'order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger',
@@ -14,7 +14,7 @@ const TABLES = ['tenants','branches','app_users','categories','menu_items','item
   'order_status_history','discounts_applied','customer_credit_ledger','driver_settlements','notifications',
   /* جداول دفعة v2026-12-31.4 phase5 — اختيارية لحد تنفيذ SQL */
   'supplier_invoices','supplier_payments','supplier_payment_methods','customer_payment_methods',
-  /* جداول دفعة v2026-12-31.6 phase6 — عدادات الترقيم على السيرفر */
+  /* جداول دفعة v2026-12-31.7 phase6 — عدادات الترقيم على السيرفر */
   'numbering_counters'];
 const OPTIONAL_TABLES = ['order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger','loyalty_ledger','stock_counts','stock_count_items','coupon_redemptions','app_settings',
   'offers','offer_items','combos','combo_items','bill_splits','table_transfers','customer_reviews',
@@ -1018,7 +1018,7 @@ function offerDiscount(lines,type,deliveryFee){
 const comboContents=c=>(DB.combo_items||[]).filter(x=>x.combo_id===c.id)
   .map(x=>num(x.qty)+' × '+itemName(x.item_id)+(x.variant_name?' ('+x.variant_name+')':'')).join(' + ');
 const nextOrderNumber = () => DB.orders.reduce((m,o)=>Math.max(m,num(o.order_number)),Math.max(1,num(appSetting('order_start','1001'))||1001)-1)+1;
-/* ---------- الترقيم المنفصل لكل نوع (v2026-12-31.6) ----------
+/* ---------- الترقيم المنفصل لكل نوع (v2026-12-31.7) ----------
    عداد مستقل: صالة/تيك أواي/استلام/دليفري/فاتورة مبيعات/فاتورة مشتريات/مرتجع/وردية.
    الرقم بييجي من السيرفر (RPC next_doc_number على جدول numbering_counters)
    عشان الكاشير والأونلاين ما يكرروش، والبادئة والبداية من تاب الترقيم. */

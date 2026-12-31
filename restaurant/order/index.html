@@ -26,20 +26,20 @@ header h1{font-size:31px;font-weight:900;line-height:1.35} header p{opacity:.9;f
 .hero-btn.wa{background:#16A34A;color:#fff}
 .hero-btn:active{transform:scale(.97)}
 .demo-bar{background:#FFEDD5;color:#7C2D12;font-weight:800;text-align:center;padding:8px;font-size:13px}
-.wrap{max-width:760px;margin:0 auto;padding:16px}
-.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:12px}
-.item{min-width:0;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.wrap{width:100%;max-width:none;margin:0;padding:clamp(12px,2vw,30px)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
+.item{min-width:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .item h3{font-size:16.5px;font-weight:800;line-height:1.5}
 .item p{color:var(--muted);font-size:13px;line-height:1.7;margin:5px 0 10px}
-.item .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.price{color:var(--red);font-weight:900;font-size:18px}
-.add{min-height:52px;padding:10px 20px;border:none;border-radius:12px;background:var(--orange);color:#fff;font-weight:800;font-family:inherit;font-size:15px;cursor:pointer}
+.item .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
+.price{color:var(--red);font-weight:900;font-size:18px;white-space:nowrap}
+.add{min-height:52px;padding:10px 20px;white-space:nowrap;flex:none;border:none;border-radius:12px;background:var(--orange);color:#fff;font-weight:800;font-family:inherit;font-size:15px;cursor:pointer}
 .add:active{transform:scale(.97)} .add:disabled{opacity:.4}
 .qty{display:inline-flex;align-items:center;background:#F1F2F5;border-radius:11px}
 .qty button{width:46px;height:46px;border:none;background:none;font-size:20px;font-weight:900;cursor:pointer;font-family:inherit}
 .qty span{min-width:28px;text-align:center;font-weight:900}
 .cart-bar{position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);padding:13px 16px;box-shadow:0 -8px 28px rgba(0,0,0,.1);z-index:50}
-.cart-bar .in{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.cart-bar .in{width:100%;max-width:none;margin:0;display:flex;gap:14px;align-items:center;padding-inline:clamp(2px,1vw,16px)}
 .big-btn{flex:1;min-height:58px;border:none;border-radius:14px;background:var(--red);color:#fff;font-weight:900;font-size:16.5px;font-family:inherit;cursor:pointer}
 .big-btn:disabled{opacity:.45}
 .sheet-back{position:fixed;inset:0;background:rgba(24,24,27,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center}
@@ -92,7 +92,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .stars{display:flex;justify-content:center;gap:4px;margin:8px 0}
 .stars button{width:52px;height:52px;border:none;background:none;font-size:36px;cursor:pointer;color:#D4D4D8;line-height:1;padding:0}
 .stars button.on{color:#F59E0B}
-.cat-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr));gap:10px;margin-bottom:6px}
+.cat-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:12px;margin-bottom:6px}
 .cat-card{text-align:right;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:15px;font-family:inherit;cursor:pointer;color:var(--ink)}
 .cat-card b{font-size:16px;font-weight:900;display:block;line-height:1.5}
 .cat-card .cnt{color:var(--red);font-weight:900;font-size:13px}
@@ -106,7 +106,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .vars{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 11px}
 .var-chip{background:#F1F2F5;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;color:var(--muted)}
 .var-chip b{color:var(--red);font-weight:900}
-.branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
+.branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
 .branch-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .branch-card h3{font-size:17px;font-weight:900;margin-bottom:5px}
 .branch-card p{color:var(--muted);font-weight:600;font-size:13.5px;line-height:1.75}
@@ -129,7 +129,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 .offers-pop .pop-dots span.on{background:#fff;width:26px}
 .offers-pop .pop-count{font-weight:800;opacity:.85;font-size:13px;margin-top:10px}
 .offers-pop .pop-go{margin-top:16px;width:100%;min-height:56px;border:none;border-radius:14px;background:#fff;color:var(--red);font-weight:900;font-size:16.5px;font-family:inherit;cursor:pointer}
-@media(max-width:640px){.wrap{padding:12px}.items{gap:9px}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
+#offers-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+#offers-box .offer-banner{margin-bottom:0}
+@media(min-width:1800px){.items{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}header h1{font-size:38px}}
+@media(max-width:1100px){.items{grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}}
+@media(max-width:760px){.items{grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}.cat-cards{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}}
+@media(max-width:640px){.wrap{padding:12px}.items{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.item{padding:12px}.add{padding:10px 13px}.sheet{padding:18px 14px}.cart-bar{padding:11px 12px}}
+@media(max-width:400px){.items{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -178,7 +184,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
 <div id="offers-pop-root"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/config.js?v=2026-12-31.6"></script>
+<script src="../js/config.js?v=2026-12-31.7"></script>
 <script>
 'use strict';
 const CFG = window.RESTAURANT_CONFIG || {};
