@@ -11,6 +11,12 @@
 --   * coupons.channels (القنوات اللي الكوبون يشتغل عليها، فاضي = الكل)
 -- جدول جديد واحد — الإجمالي بعدها 72 جدولًا.
 -- idempotent: إعادة التشغيل آمنة. لا يُنفَّذ auth-lockdown.sql هنا.
+-- تصليح 2026-12-31: التنفيذ الأول وقع بـ ERROR 42703 column
+-- "shift_number" does not exist ورجع كله (الجداول فضلت 71)، لأن
+-- جداول shifts/refunds موجودة أصلًا من غير أعمدة الترقيم. دلوقتي:
+-- ADD COLUMN IF NOT EXISTS لكل عمود جديد قبل أي استخدام، وكل
+-- تحديثات الترقيم وزرع العدادات SQL ديناميكي (EXECUTE) بيتنفذ
+-- بعد إضافة الأعمدة، فبيشتغل حتى لو الملف اتنفذ كجملة واحدة.
 -- =====================================================================
 
 begin;
@@ -54,76 +60,83 @@ alter table public.coupons
   add column if not exists channels text not null default '';
 
 -- ---------- تعديل كل القديم بالترقيم الجديد بترتيبه الزمني ----------
--- كل الطلبات/الفواتير القديمة (أون لاين/دليفري/محل/مشتريات/مرتجعات/ورديات)
--- تتختم من الأول حسب نوعها، والعداد يكمل من بعد آخر رقم اتختم:
--- لو اترقمت 4 فواتير محل، اللي جاي يبدأ من 5، وهكذا في كل نوع.
-with numbered as (
-  select id, row_number() over (
-           partition by tenant_id, order_type order by created_at asc, id asc) as rn
-    from public.orders
-)
-update public.orders o set type_number = n.rn
-  from numbered n where n.id = o.id;
+-- ديناميكي عمدًا: بيتنفذ بعد ADD COLUMN اللي فوق، فالأعمدة الجديدة
+-- (type_number/invoice_number/refund_number/shift_number/doc_number)
+-- وجدول numbering_counters بيبقوا موجودين وقت تحليل الجمل دي.
+do $backfill$
+begin
+  execute $sql$
+  -- لو اترقمت 4 فواتير محل، اللي جاي يبدأ من 5، وهكذا في كل نوع.
+  with numbered as (
+    select id, row_number() over (
+             partition by tenant_id, order_type order by created_at asc, id asc) as rn
+      from public.orders
+  )
+  update public.orders o set type_number = n.rn
+    from numbered n where n.id = o.id;
 
-with numbered as (
-  select id, row_number() over (
-           partition by tenant_id order by created_at asc, id asc) as rn
-    from public.orders
-)
-update public.orders o set invoice_number = n.rn
-  from numbered n where n.id = o.id;
+  with numbered as (
+    select id, row_number() over (
+             partition by tenant_id order by created_at asc, id asc) as rn
+      from public.orders
+  )
+  update public.orders o set invoice_number = n.rn
+    from numbered n where n.id = o.id;
 
-with numbered as (
-  select id, row_number() over (
-           partition by tenant_id order by created_at asc, id asc) as rn
-    from public.refunds
-)
-update public.refunds r set refund_number = n.rn
-  from numbered n where n.id = r.id;
+  with numbered as (
+    select id, row_number() over (
+             partition by tenant_id order by created_at asc, id asc) as rn
+      from public.refunds
+  )
+  update public.refunds r set refund_number = n.rn
+    from numbered n where n.id = r.id;
 
-with numbered as (
-  select s.id, row_number() over (
-           partition by b.tenant_id order by s.opened_at asc, s.id asc) as rn
-    from public.shifts s join public.branches b on b.id = s.branch_id
-)
-update public.shifts s set shift_number = n.rn
-  from numbered n where n.id = s.id;
+  with numbered as (
+    select s.id, row_number() over (
+             partition by b.tenant_id order by s.opened_at asc, s.id asc) as rn
+      from public.shifts s join public.branches b on b.id = s.branch_id
+  )
+  update public.shifts s set shift_number = n.rn
+    from numbered n where n.id = s.id;
 
-with numbered as (
-  select id, row_number() over (
-           partition by tenant_id order by created_at asc, id asc) as rn
-    from public.supplier_invoices
-)
-update public.supplier_invoices i set doc_number = n.rn
-  from numbered n where n.id = i.id;
+  with numbered as (
+    select id, row_number() over (
+             partition by tenant_id order by created_at asc, id asc) as rn
+      from public.supplier_invoices
+  )
+  update public.supplier_invoices i set doc_number = n.rn
+    from numbered n where n.id = i.id;
 
--- ---------- زرع العدادات من أكبر رقم موجود لكل مطعم ----------
-insert into public.numbering_counters
-  (tenant_id, branch_id, counter_key, prefix, start_number, last_number)
-select t.id,
-       (select b.id from public.branches b where b.tenant_id = t.id
-         order by b.created_at asc limit 1),
-       k.counter_key, k.prefix, 1,
-       coalesce(case k.counter_key
-         when 'dine_in' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'dine_in')
-         when 'takeaway' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'takeaway')
-         when 'pickup' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'pickup')
-         when 'delivery' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'delivery')
-         when 'sales_invoice' then (select max(invoice_number) from public.orders o where o.tenant_id = t.id)
-         when 'purchase_invoice' then (select max(doc_number) from public.supplier_invoices i where i.tenant_id = t.id)
-         when 'refund' then (select max(refund_number) from public.refunds r where r.tenant_id = t.id)
-         when 'shift' then (select max(s.shift_number) from public.shifts s
-                              join public.branches b on b.id = s.branch_id where b.tenant_id = t.id)
-       end, 0)
-  from public.tenants t
-  cross join (values
-    ('dine_in','صالة-'),('takeaway','تيك-'),('pickup','استلام-'),
-    ('delivery','دليفري-'),('sales_invoice','مبيعات-'),
-    ('purchase_invoice','مشتريات-'),('refund','مرتجع-'),('shift','وردية-')
-  ) as k(counter_key, prefix)
-on conflict (tenant_id, counter_key) do update
-  set last_number = excluded.last_number,
-      updated_at = now();
+  -- ---------- زرع العدادات من أكبر رقم موجود لكل مطعم ----------
+  insert into public.numbering_counters
+    (tenant_id, branch_id, counter_key, prefix, start_number, last_number)
+  select t.id,
+         (select b.id from public.branches b where b.tenant_id = t.id
+           order by b.created_at asc limit 1),
+         k.counter_key, k.prefix, 1,
+         coalesce(case k.counter_key
+           when 'dine_in' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'dine_in')
+           when 'takeaway' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'takeaway')
+           when 'pickup' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'pickup')
+           when 'delivery' then (select max(type_number) from public.orders o where o.tenant_id = t.id and o.order_type = 'delivery')
+           when 'sales_invoice' then (select max(invoice_number) from public.orders o where o.tenant_id = t.id)
+           when 'purchase_invoice' then (select max(doc_number) from public.supplier_invoices i where i.tenant_id = t.id)
+           when 'refund' then (select max(refund_number) from public.refunds r where r.tenant_id = t.id)
+           when 'shift' then (select max(s.shift_number) from public.shifts s
+                                join public.branches b on b.id = s.branch_id where b.tenant_id = t.id)
+         end, 0)
+    from public.tenants t
+    cross join (values
+      ('dine_in','صالة-'),('takeaway','تيك-'),('pickup','استلام-'),
+      ('delivery','دليفري-'),('sales_invoice','مبيعات-'),
+      ('purchase_invoice','مشتريات-'),('refund','مرتجع-'),('shift','وردية-')
+    ) as k(counter_key, prefix)
+  on conflict (tenant_id, counter_key) do update
+    set last_number = excluded.last_number,
+        updated_at = now();
+  $sql$;
+end
+$backfill$;
 
 -- ---------- الرقم اللي بعده ذريًا من السيرفر ----------
 create or replace function public.next_doc_number(
@@ -154,23 +167,30 @@ grant execute on function public.next_doc_number(uuid,text,text,int)
   to anon, authenticated;
 
 -- ---------- RLS بنفس نمط phase5 ----------
-alter table public.numbering_counters enable row level security;
-drop policy if exists demo_all_access on public.numbering_counters;
-drop policy if exists rls_select on public.numbering_counters;
-drop policy if exists rls_insert on public.numbering_counters;
-drop policy if exists rls_update on public.numbering_counters;
-drop policy if exists rls_delete on public.numbering_counters;
-revoke all on table public.numbering_counters from public, anon, authenticated;
-grant select, insert, update, delete on table public.numbering_counters
-  to anon, authenticated;
-create policy rls_select on public.numbering_counters
-  for select to anon, authenticated using (true);
-create policy rls_insert on public.numbering_counters
-  for insert to anon, authenticated with check (true);
-create policy rls_update on public.numbering_counters
-  for update to anon, authenticated using (true) with check (true);
-create policy rls_delete on public.numbering_counters
-  for delete to anon, authenticated using (true);
+-- ديناميكي برضه عشان جدول numbering_counters لسه متعمل في نفس الملف.
+do $rls$
+begin
+  execute $sql$
+  alter table public.numbering_counters enable row level security;
+  drop policy if exists demo_all_access on public.numbering_counters;
+  drop policy if exists rls_select on public.numbering_counters;
+  drop policy if exists rls_insert on public.numbering_counters;
+  drop policy if exists rls_update on public.numbering_counters;
+  drop policy if exists rls_delete on public.numbering_counters;
+  revoke all on table public.numbering_counters from public, anon, authenticated;
+  grant select, insert, update, delete on table public.numbering_counters
+    to anon, authenticated;
+  create policy rls_select on public.numbering_counters
+    for select to anon, authenticated using (true);
+  create policy rls_insert on public.numbering_counters
+    for insert to anon, authenticated with check (true);
+  create policy rls_update on public.numbering_counters
+    for update to anon, authenticated using (true) with check (true);
+  create policy rls_delete on public.numbering_counters
+    for delete to anon, authenticated using (true);
+  $sql$;
+end
+$rls$;
 
 do $$
 begin
