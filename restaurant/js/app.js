@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-29.11';
+const VERSION = CFG.version || 'v2026-12-31.1';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs',
   /* جداول دفعة v2026-12-29.10 — اختيارية: السيستم يشتغل محليًا لو SQL لسه ما اتنفذش */
   'order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger',
@@ -438,12 +438,16 @@ async function loadData(){
     try{
       const db = {}; TABLES.forEach(t=>db[t]=[]);
       SERVER_MISSING.clear();
-      for(const t of TABLES){
-        try{ db[t] = await sbFetch(t + '?select=*&limit=1000', {headers:sbHeaders()}) || []; }
-        catch(e){
-          if(!OPTIONAL_TABLES.includes(t)) throw e;
-          SERVER_MISSING.add(t); db[t]=[]; /* جدول جديد لسه ما اتعملش — نكمل محلي */
-        }
+      /* تحميل كل الجداول بالتوازي — التسلسلي كان بيخلي الفتح/الريفريش يستنى 62 طلب ورا بعض */
+      const results = await Promise.all(TABLES.map(async t=>{
+        try{ return {t:t, rows: await sbFetch(t + '?select=*&limit=1000', {headers:sbHeaders()}) || []}; }
+        catch(e){ return {t:t, err:e}; }
+      }));
+      for(const r of results){
+        if(r.err){
+          if(!OPTIONAL_TABLES.includes(r.t)) throw r.err;
+          SERVER_MISSING.add(r.t); db[r.t]=[]; /* جدول جديد لسه ما اتعملش — نكمل محلي */
+        } else db[r.t] = r.rows;
       }
       if(db.tenants.length && db.app_users.length){
         DB = db; MODE = 'live'; connState = navigator.onLine===false ? 'offline' : 'online';
