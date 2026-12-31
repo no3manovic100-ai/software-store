@@ -169,7 +169,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)}
  .sheet{max-width:560px}
 }
 
-/* v2026-12-31.13 — تابات أقسام + شريط سلة + دفع بالتحويل */
+/* v2026-12-31.14 — تابات أقسام + شريط سلة + دفع بالتحويل */
 .cat-cards{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:6px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .cat-cards::-webkit-scrollbar{display:none}
 .cat-card{flex:none;border-radius:999px;padding:11px 20px;display:flex;align-items:center;min-height:48px}
@@ -319,7 +319,10 @@ DEMO.customers=[
   {id:_sid(804),tenant_id:DEMO.tenant.id,name:'منى حسن',phone:'01533334444',loyalty_points:45}];
 DEMO.offers=[]; DEMO.offerItems=[]; DEMO.combos=[]; DEMO.comboItems=[]; DEMO.couponRedemptions=[];
 let DATA = null, MODE='demo', cart=[], activeCat='all', menuSearch='', selectedBranchId='';
-const TABLE_LABEL = new URLSearchParams(location.search).get('table') || '';
+const _qs = new URLSearchParams(location.search);
+const TABLE_LABEL = _qs.get('table') || '';
+const TABLE_ID = _qs.get('tid') || '';
+const TABLE_BRANCH = _qs.get('branch') || '';
 let APP_SET = {};
 const appSet=(k,d)=>APP_SET[k]!=null&&APP_SET[k]!==''?APP_SET[k]:d;
 const onlinePaused=()=>{ const u=appSet('online_paused_until',''); return u&&new Date(u).getTime()>Date.now(); };
@@ -465,7 +468,8 @@ async function loadData(){
       DATA.branches=DATA.branch&&DATA.branch.id?[DATA.branch]:[];
     const act=DATA.branches.filter(b=>b.is_active!==false);
     if(act.length&&(!DATA.branch||!DATA.branch.id||DATA.branch.is_active===false)) DATA.branch=act[0];
-    if(!selectedBranchId&&DATA.branch&&DATA.branch.id) selectedBranchId=DATA.branch.id;
+    if(TABLE_BRANCH&&(DATA.branches||[]).some(b=>String(b.id)===String(TABLE_BRANCH))) selectedBranchId=TABLE_BRANCH;
+    else if(!selectedBranchId&&DATA.branch&&DATA.branch.id) selectedBranchId=DATA.branch.id;
   }
 }
 
@@ -759,7 +763,8 @@ function renderHero(){
   document.title='اطلب أونلاين — '+name;
   applyBrand();
   const tagline=DATA.tenant.description||DATA.tenant.tagline;
-  if(tagline) $('#rest-tagline').textContent=tagline;
+  if(TABLE_LABEL) $('#rest-tagline').textContent='🪑 أنت على طاولة '+TABLE_LABEL+' — شوف المنيو واطلب بنفسك، والدفع في المحل';
+  else if(tagline) $('#rest-tagline').textContent=tagline;
   const letter=(name.trim()[0]||'م');
   const logo=DATA.tenant.logo_url||(DATA.settings&&DATA.settings.logo_url)||appSet('logo_url','');
   const logoEl=$('#rest-logo');
@@ -1017,11 +1022,13 @@ function openCheckout(){
             '<label>العنوان بالتفصيل *</label><textarea id="co-address" rows="2" placeholder="الشارع، العمارة، الدور، الشقة"></textarea>' +
             '<label>علامة مميزة (اختياري)</label><input id="co-landmark" placeholder="مثال: جنب صيدلية العزبي">')) +
       '<label>ملاحظات على الطلب</label><input id="co-notes" placeholder="مثال: بدون بصل / حار زيادة">' +
-      '<label>طريقة الدفع</label><div class="seg" id="co-pay">' +
+      (TABLE_LABEL
+        ? '<div class="box"><b>🪑 الدفع في المحل</b><p>طلبك على طاولة '+esc(TABLE_LABEL)+' — هتدفع في المحل في الآخر، مافيش دفع أونلاين هنا.</p></div>'
+        : '<label>طريقة الدفع</label><div class="seg" id="co-pay">' +
         '<button data-pay="cash" class="'+(payMethod==='cash'?'on':'')+'">💵 عند الاستلام</button>' +
         (DATA.settings.instapay_enabled!==false&&DATA.settings.instapay?'<button data-pay="instapay" class="'+(payMethod==='instapay'?'on':'')+'">📱 انستاباي</button>':'') +
-        (DATA.settings.wallet_enabled!==false&&DATA.settings.wallet_number?'<button data-pay="wallet" class="'+(payMethod==='wallet'?'on':'')+'">👛 محفظة</button>':'') + '</div>' +
-      (payMethod==='instapay'||payMethod==='wallet'
+        (DATA.settings.wallet_enabled!==false&&DATA.settings.wallet_number?'<button data-pay="wallet" class="'+(payMethod==='wallet'?'on':'')+'">👛 محفظة</button>':'') + '</div>') +
+      (!TABLE_LABEL&&(payMethod==='instapay'||payMethod==='wallet')
         ? '<div class="pay-box"><b>'+(payMethod==='instapay'?'📱 حوّل على انستاباي':'👛 حوّل على المحفظة')+'</b>' +
           '<p class="pay-addr">'+esc(payMethod==='instapay'?DATA.settings.instapay:DATA.settings.wallet_number)+'</p>' +
           '<p>حوّل الأول بالمبلغ اللي طالع لك: <b>'+money(total)+'</b>، وبعدين ضيف الرقم المرجعي بتاع العملية — من غيره مش هتعرف تأكد الطلب.</p>' +
@@ -1195,7 +1202,8 @@ async function ensureCustomerLive(d,priorBalance){
 }
 async function placeOrder(d){
   const db=cachedDB();
-  const tbl=TABLE_LABEL?(DATA.tables||[]).find(t=>String(t.label)===String(TABLE_LABEL)):null;
+  const tbl=TABLE_LABEL?((TABLE_ID?(DATA.tables||[]).find(t=>String(t.id)===String(TABLE_ID)):null) ||
+    (DATA.tables||[]).find(t=>String(t.label)===String(TABLE_LABEL)&&(!TABLE_BRANCH||String(t.branch_id)===String(TABLE_BRANCH)))):null;
   const loy=d.loyalty||{customer:null,redeemPoints:0,redeemValue:0,earnPoints:0};
   const priorCustomer=loy.customer||null;
   const priorBalance=priorCustomer&&(priorCustomer.source==='local'||priorCustomer.source==='demo')
@@ -1252,7 +1260,7 @@ async function placeOrder(d){
     notes:(TABLE_LABEL?'طلب QR على طاولة '+TABLE_LABEL
       :d.fulfil==='pickup'?'استلام من المحل 🛍️'
       :'العنوان: '+d.address+(d.landmark?' — '+d.landmark:''))+(d.notes?' | '+d.notes:'')+
-      ' | الدفع: '+({cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod])+(d.payReference?' | رقم مرجعي: '+d.payReference:'')+notesExtra,
+      ' | الدفع: '+(TABLE_LABEL?'في المحل':{cash:'عند الاستلام',instapay:'انستاباي',wallet:'محفظة'}[d.payMethod])+(d.payReference?' | رقم مرجعي: '+d.payReference:'')+notesExtra,
     created_at:new Date().toISOString()};
   order._display_number=docPrefix(typeKey)+order.type_number;
   const items=d.lines.map(l=>({id:uid(),order_id:order.id,

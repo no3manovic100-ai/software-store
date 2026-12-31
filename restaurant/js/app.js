@@ -211,7 +211,7 @@ function seedDB(){
     {id:sid(713),branch_id:B,name:'سامح الطيار',phone:'01234567890',vehicle:'عربية',is_active:false}
   ];
   db.customers=[
-    {id:sid(801),tenant_id:T,name:'أحمد محمود',phone:'01098765432',loyalty_points:340,credit_balance:0,credit_limit:1000,notes:'بيحب الأكل حار'},
+    {id:sid(801),tenant_id:T,name:'أحمد محمود',phone:'01098765432',phone2:'01198765432',loyalty_points:340,credit_balance:0,credit_limit:1000,notes:'بيحب الأكل حار'},
     {id:sid(802),tenant_id:T,name:'سارة علي',phone:'01155556666',loyalty_points:120,credit_balance:250,credit_limit:500,notes:''},
     {id:sid(803),tenant_id:T,name:'شركة النور',phone:'01277778888',loyalty_points:980,credit_balance:1400,credit_limit:5000,notes:'طلبات شركات — فاتورة مجمعة آخر الشهر'},
     {id:sid(804),tenant_id:T,name:'منى حسن',phone:'01533334444',loyalty_points:45,credit_balance:0,credit_limit:0,notes:''}
@@ -2626,6 +2626,35 @@ function mergeTableFlow(order){
 }
 
 /* ---------- الطاولات ---------- */
+/* لينك وQR مخصصين لكل ترابيزة (طلب محمد): العميل يسكانه يطلب بنفسه
+   ورقم الترابيزة ثابت في اللينك، والطلب يوصل للكاشير والمطبخ مربوط بيها */
+function tableOrderLink(t){
+  return location.origin+location.pathname.replace(/[^/]*$/,'')+'order/?table='+encodeURIComponent(t.label)+
+    '&tid='+encodeURIComponent(t.id)+(t.branch_id?'&branch='+encodeURIComponent(t.branch_id):'');
+}
+function showTableQR(t){
+  const link=tableOrderLink(t);
+  openModal('📱 QR '+tableLabel(t.id),
+    '<div style="text-align:center"><img alt="QR الطاولة" width="240" height="240" ' +
+    'src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&data='+encodeURIComponent(link)+'">' +
+    '<p class="small muted mt">العميل يمسح الكود ويشوف المنيو ويطلب من '+esc(tableLabel(t.id))+' على طول — رقم الترابيزة ثابت في اللينك والدفع في المحل</p>' +
+    '<p dir="ltr" class="small" style="word-break:break-all">'+esc(link)+'</p>' +
+    '<div class="row mt"><button class="btn" id="qr-copy" style="flex:1">📋 نسخ اللينك</button>' +
+    '<a class="btn" style="flex:1;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://api.qrserver.com/v1/create-qr-code/?size=800x800&data='+encodeURIComponent(link)+'">⬇️ تحميل الباركود</a></div>' +
+    '<button class="btn btn-primary btn-block mt" id="qr-print">🖨️ طباعة QR للطاولة</button></div>',{focus:false});
+  $('#qr-copy').onclick=async()=>{
+    try{ await navigator.clipboard.writeText(link); toast('اتنسخ لينك '+tableLabel(t.id)+' 📋'); }
+    catch(e){ toast('انسخ اللينك يدويًا من الشاشة',true); }
+  };
+  $('#qr-print').onclick=()=>{
+    const st=settings(), width=num(st.printer_width)||80;
+    printThermal('<div class="receipt" style="width:'+(width-4)+'mm;text-align:center">' +
+      '<h2>'+esc(tenant().name||'المطعم')+'</h2><div class="big">'+esc(tableLabel(t.id))+'</div>' +
+      '<div>امسح واطلب من موبايلك 📱</div>' +
+      '<img width="200" height="200" src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(link)+'">' +
+      '<div class="small" dir="ltr">'+esc(link)+'</div></div>');
+  };
+}
 function vTables(el){
   const areas=DB.dining_areas.filter(a=>a.branch_id===branch().id);
   const openOrderFor=tid=>DB.orders.find(o=>o.table_id===tid && !['completed','cancelled'].includes(o.status));
@@ -2680,23 +2709,7 @@ function vTables(el){
     if(trBtn) trBtn.onclick=()=>transferTableFlow(o);
     const mgBtn=$('#tb-merge');
     if(mgBtn) mgBtn.onclick=()=>mergeTableFlow(o);
-    $('#tb-qr').onclick=()=>{
-      const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'order/?table='+encodeURIComponent(t.label);
-      openModal('📱 QR '+tableLabel(t.id),
-        '<div style="text-align:center"><img alt="QR الطاولة" width="240" height="240" ' +
-        'src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&data='+encodeURIComponent(link)+'">' +
-        '<p class="small muted mt">العميل يمسح الكود ويطلب من الطاولة على طول — الطلب بييجي على '+esc(tableLabel(t.id))+'</p>' +
-        '<p dir="ltr" class="small" style="word-break:break-all">'+esc(link)+'</p>' +
-        '<button class="btn btn-primary btn-block mt" id="qr-print">🖨️ طباعة QR للطاولة</button></div>',{focus:false});
-      $('#qr-print').onclick=()=>{
-        const st=settings(), width=num(st.printer_width)||80;
-        printThermal('<div class="receipt" style="width:'+(width-4)+'mm;text-align:center">' +
-          '<h2>'+esc(tenant().name||'المطعم')+'</h2><div class="big">'+esc(tableLabel(t.id))+'</div>' +
-          '<div>امسح واطلب من موبايلك 📱</div>' +
-          '<img width="200" height="200" src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(link)+'">' +
-          '<div class="small" dir="ltr">'+esc(link)+'</div></div>');
-      };
-    };
+    $('#tb-qr').onclick=()=>showTableQR(t);
     $$('#modal-body [data-tstatus]').forEach(x=>x.onclick=()=>{
       dbUpdate('dining_tables',t.id,{status:x.dataset.tstatus});
       closeModal(); toast(tableLabel(t.id)+' بقت: '+L.table[x.dataset.tstatus]); render();
@@ -2706,7 +2719,8 @@ function vTables(el){
     {k:'label',label:'رقم/اسم الطاولة',required:true},
     {k:'area_id',label:'المنطقة',type:'select',options:optsOf(areas,a=>a.name)},
     {k:'capacity',label:'تسع كام فرد؟',type:'number',value:4}
-  ],v=>{ dbInsert('dining_tables',{id:uid(),branch_id:branch().id,area_id:v.area_id,label:v.label,capacity:v.capacity,status:'free'}); render(); });
+  ],v=>{ const t={id:uid(),branch_id:branch().id,area_id:v.area_id,label:v.label,capacity:v.capacity,status:'free'};
+    dbInsert('dining_tables',t); render(); setTimeout(()=>showTableQR(t),0); /* بعد قفل فورم الإضافة */ });
   $('#add-area').onclick=()=>formModal('منطقة جديدة',[{k:'name',label:'اسم المنطقة',required:true,placeholder:'مثال: التراس الخارجي'}],
     v=>{ dbInsert('dining_areas',{id:uid(),branch_id:branch().id,name:v.name}); render(); });
 }
@@ -2798,8 +2812,9 @@ function vFloor(el){
     {k:'label',label:'رقم/اسم الترابيزة',required:true},
     {k:'capacity',label:'تسع كام فرد؟',type:'number',value:4}
   ],v=>{
-    dbInsert('dining_tables',{id:uid(),branch_id:branch().id,area_id:floorArea||null,label:v.label,capacity:v.capacity,status:'free',sort_order:DB.dining_tables.length});
-    toast('اتضافت ترابيزة '+v.label+' — اسحبها لمكانها'); render();
+    const t={id:uid(),branch_id:branch().id,area_id:floorArea||null,label:v.label,capacity:v.capacity,status:'free',sort_order:DB.dining_tables.length};
+    dbInsert('dining_tables',t);
+    toast('اتضافت ترابيزة '+v.label+' — اسحبها لمكانها'); render(); setTimeout(()=>showTableQR(t),0);
   });
   const canvas=$('#floor-canvas');
   $$('[data-ftable]',el).forEach(btn=>{
@@ -2837,7 +2852,9 @@ function vFloor(el){
           '<p class="muted mb">الحالة: '+esc(L.table[t.status]||t.status)+' · تسع '+num(t.capacity)+' أفراد'+(o?' · عليها طلب مفتوح #'+esc(orderLabel(o)):'')+'</p>' +
           '<div class="grid" style="gap:10px">' +
           '<button class="btn" id="ft-rename">✏️ تعديل الرقم والسعة</button>' +
+          '<button class="btn" id="ft-qr">📱 QR الترابيزة (لينك الطلب)</button>' +
           '<button class="btn btn-ghost" id="ft-del" style="color:var(--red)">🗑️ حذف الترابيزة</button></div>',{focus:false});
+        $('#ft-qr').onclick=()=>showTableQR(t);
         $('#ft-rename').onclick=()=>{ closeModal(); formModal('تعديل ترابيزة',[
           {k:'label',label:'رقم/اسم الترابيزة',required:true,value:t.label},
           {k:'capacity',label:'تسع كام فرد؟',type:'number',value:t.capacity}
@@ -3578,14 +3595,14 @@ let custSearch='';
 const normPhone = v => String(v||'').replace(/\D/g,'').replace(/^0020/,'').replace(/^20(?=1\d{9}$)/,'');
 function findCustomerByPhone(phone){
   const n = normPhone(phone); if(!n) return null;
-  return DB.customers.find(c=>normPhone(c.phone)===n) || null;
+  return DB.customers.find(c=>normPhone(c.phone)===n || normPhone(c.phone2)===n) || null;
 }
 function ensureCustomer(name, phone){
   const ph = String(phone||'').trim(); if(!ph) return null;
   let c = findCustomerByPhone(ph);
   if(!c){
     c = {id:uid(),tenant_id:tenant().id,name:String(name||'').trim()||'عميل '+ph,phone:ph,
-      loyalty_points:0,credit_balance:0,credit_limit:0,notes:'',created_at:nowISO()};
+      phone2:'',loyalty_points:0,credit_balance:0,credit_limit:0,notes:'',created_at:nowISO()};
     dbInsert('customers', c);
   } else if(name && String(name).trim() && c.name!==String(name).trim() && /^عميل /.test(c.name||'')){
     dbUpdate('customers', c.id, {name:String(name).trim()});
@@ -3614,12 +3631,16 @@ function openCustomerProfile(custId, tab){
   const dataHTML =
     '<div class="tot-row"><span>الاسم</span><b>'+esc(c.name)+'</b></div>' +
     '<div class="tot-row"><span>الموبايل</span><b dir="ltr">'+esc(c.phone||'')+'</b></div>' +
+    (c.phone2?'<div class="tot-row"><span>موبايل 2</span><b dir="ltr">'+esc(c.phone2)+'</b></div>':'') +
     '<div class="tot-row"><span>طلبات سابقة</span><b>'+orders.length+' طلب · صرف '+money(spent)+'</b></div>' +
     '<div class="tot-row"><span>نقاط الولاء</span><b>⭐ '+num(c.loyalty_points)+'</b></div>' +
-    '<div class="tot-row"><span>آجل</span><b>'+money(c.credit_balance)+(num(c.credit_limit)?' / حد '+money(c.credit_limit):'')+'</b></div>' +
     (c.notes?'<div class="small mt">📝 '+esc(c.notes)+'</div>':'') +
-    (addrs.length?'<h4 class="mt mb">🏠 العناوين</h4>'+addrs.map(a=>{ const z=byId('delivery_zones',a.zone_id);
-      return '<div style="padding:6px 0;border-top:1px dashed var(--line)">🏠 <b>'+esc(a.label)+'</b> — '+esc(a.address)+(z?' ('+esc(z.name)+')':'')+(a.landmark?' · '+esc(a.landmark):'')+'</div>'; }).join(''):'');
+    '<h4 class="mt mb">🏠 العناوين</h4>' +
+    (addrs.length?addrs.map(a=>{ const z=byId('delivery_zones',a.zone_id);
+      return '<div style="padding:6px 0;border-top:1px dashed var(--line)">🏠 <b>'+esc(a.label)+'</b> — '+esc(a.address)+(z?' ('+esc(z.name)+')':'')+(a.landmark?' · '+esc(a.landmark):'')+'</div>'; }).join('')
+      :'<div class="small muted">لسه مافيش عناوين متسجلة</div>') +
+    '<div class="row mt"><button class="btn btn-primary" id="cust-profile-edit" style="flex:1">✏️ تعديل بيانات العميل</button>' +
+    '<button class="btn" id="cust-profile-addr" style="flex:1">+ عنوان جديد</button></div>';
   const ordersHTML = orders.length ? orders.map(o=>{
     const lines = orderLines(o.id);
     return '<div style="padding:10px 0;border-bottom:1px dashed var(--line)">' +
@@ -3643,6 +3664,10 @@ function openCustomerProfile(custId, tab){
     '<div class="subtabs" role="tablist">' + tabBtn('data','📋 بياناته') + tabBtn('orders','🧾 طلباته ('+orders.length+')') + tabBtn('complaints','😠 شكاواه ('+complaints.length+')') + '</div>' +
     '<div id="cust-profile-body">' + (tab==='orders'?ordersHTML:tab==='complaints'?compHTML:dataHTML) + '</div>');
   $$('#modal-body [data-cust-tab]').forEach(b=>b.onclick=()=>openCustomerProfile(custId, b.dataset.custTab));
+  const peBtn=$('#cust-profile-edit');
+  if(peBtn) peBtn.onclick=()=>openCustomerForm(c, ()=>openCustomerProfile(custId,'data'));
+  const paBtn=$('#cust-profile-addr');
+  if(paBtn) paBtn.onclick=()=>openCustomerForm(c, ()=>openCustomerProfile(custId,'data'), true);
   const addBtn = $('#comp-add');
   if(addBtn) addBtn.onclick=()=>{
     formModal('😠 شكوى جديدة — '+c.name,[
@@ -3669,19 +3694,88 @@ function openCustomerProfile(custId, tab){
   });
 }
 
+/* فورم عميل (طلب محمد): من غير آجل ولا نقاط ولاء — الاسم/الموبايل/موبايل 2/
+   العناوين مع + لعنوان تاني/ملاحظات، وقابل للتعديل من ملف العميل */
+function openCustomerForm(c, afterSave, focusNewAddress){
+  const addrs = c ? DB.customer_addresses.filter(a=>a.customer_id===c.id).map(a=>Object.assign({},a)) : [];
+  if(!addrs.length || focusNewAddress) addrs.push({id:'',label:addrs.length?'عنوان تاني':'البيت',zone_id:'',address:'',landmark:''});
+  const addrRow=(a,i)=>
+    '<div class="card" data-addr-row="'+i+'" style="padding:10px;margin-bottom:10px">' +
+    '<div class="spread"><b>🏠 عنوان '+(i+1)+'</b>' +
+    '<button type="button" class="btn btn-sm btn-ghost" data-addr-del="'+i+'" style="color:var(--red)">🗑️ شيل العنوان</button></div>' +
+    '<div class="form-grid">' +
+    '<div><label>اسم العنوان</label><input data-af="label" value="'+esc(a.label||'')+'" placeholder="البيت / الشغل"></div>' +
+    '<div><label>منطقة التوصيل</label><select data-af="zone_id"><option value="">— بدون منطقة —</option>' +
+      DB.delivery_zones.map(z=>'<option value="'+z.id+'"'+(String(z.id)===String(a.zone_id||'')?' selected':'')+'>'+esc(z.name)+'</option>').join('')+'</select></div>' +
+    '<div class="full"><label>العنوان بالتفصيل</label><input data-af="address" value="'+esc(a.address||'')+'" placeholder="الشارع، العمارة، الدور، الشقة"></div>' +
+    '<div class="full"><label>علامة مميزة</label><input data-af="landmark" value="'+esc(a.landmark||'')+'" placeholder="مثال: جنب صيدلية العزبي"></div>' +
+    '</div></div>';
+  const draw=()=>{
+    openModal(c?'✏️ تعديل عميل — '+c.name:'👥 عميل جديد',
+      '<div class="form-grid">' +
+      '<div><label>الاسم *</label><input id="cf-name" value="'+esc(c?c.name:'')+'"></div>' +
+      '<div><label>الموبايل *</label><input id="cf-phone" dir="ltr" style="text-align:right" inputmode="tel" value="'+esc(c?c.phone:'')+'"></div>' +
+      '<div><label>موبايل 2</label><input id="cf-phone2" dir="ltr" style="text-align:right" inputmode="tel" value="'+esc(c?(c.phone2||''):'')+'" placeholder="رقم تاني (اختياري)"></div>' +
+      '<div><label>ملاحظات</label><input id="cf-notes" value="'+esc(c?(c.notes||''):'')+'"></div>' +
+      '</div>' +
+      (c?'<p class="small muted mt">⭐ نقاط الولاء: '+num(c.loyalty_points)+' نقطة — بتتكسب من الطلبات ومش بتتعدل يدويًا</p>':'') +
+      '<h4 class="mt mb">🏠 العناوين</h4><div id="cf-addrs">'+addrs.map(addrRow).join('')+'</div>' +
+      '<button type="button" class="btn btn-block" id="cf-addr-add">➕ ضيف عنوان تاني</button>' +
+      '<div class="row mt"><button class="btn btn-primary" id="cf-save" style="flex:1">حفظ</button>' +
+      '<button class="btn" data-close style="flex:1">إلغاء</button></div>');
+    const collect=()=>{
+      $$('#cf-addrs [data-addr-row]').forEach(row=>{
+        const i=+row.dataset.addrRow; if(!addrs[i]) return;
+        row.querySelectorAll('[data-af]').forEach(el=>{ addrs[i][el.dataset.af]=el.value.trim(); });
+      });
+    };
+    $$('#cf-addrs [data-addr-del]').forEach(b=>b.onclick=()=>{ collect(); addrs.splice(+b.dataset.addrDel,1); draw(); });
+    $('#cf-addr-add').onclick=()=>{ collect();
+      addrs.push({id:'',label:'عنوان تاني',zone_id:'',address:'',landmark:''}); draw();
+      const rows=$$('#cf-addrs [data-addr-row]'); const last=rows[rows.length-1];
+      if(last){ const inp=last.querySelector('[data-af="address"]'); if(inp) inp.focus(); } };
+    $('#cf-save').onclick=()=>{
+      collect();
+      const name=$('#cf-name').value.trim(), phone=$('#cf-phone').value.trim();
+      if(!name){ toast('لازم تملأ: الاسم',true); return; }
+      if(!phone){ toast('لازم تملأ: الموبايل',true); return; }
+      const dup=DB.customers.find(x=>x.id!==(c&&c.id) &&
+        (normPhone(x.phone)===normPhone(phone)||normPhone(x.phone2)===normPhone(phone)));
+      if(dup){ toast('رقم الموبايل ده متسجل لعميل تاني: '+dup.name,true); return; }
+      const fields={name:name,phone:phone,phone2:$('#cf-phone2').value.trim(),notes:$('#cf-notes').value.trim()};
+      let cust=c;
+      if(c) dbUpdate('customers',c.id,fields);
+      else { cust=Object.assign({id:uid(),tenant_id:tenant().id,loyalty_points:0,
+        credit_balance:0,credit_limit:0,created_at:nowISO()},fields); dbInsert('customers',cust); }
+      const keptIds=new Set();
+      addrs.filter(a=>String(a.address||'').trim()).forEach(a=>{
+        const row={customer_id:cust.id,label:a.label||'البيت',zone_id:a.zone_id||null,
+          address:a.address.trim(),landmark:a.landmark||''};
+        if(a.id){ keptIds.add(a.id); dbUpdate('customer_addresses',a.id,row); }
+        else dbInsert('customer_addresses',Object.assign({id:uid()},row));
+      });
+      if(c) DB.customer_addresses.filter(a=>a.customer_id===c.id && !keptIds.has(a.id) &&
+        !addrs.some(x=>x.id===a.id && String(x.address||'').trim()))
+        .forEach(a=>dbDelete('customer_addresses',a.id));
+      toast(c?'اتعدلت بيانات '+name+' ✅':'اتسجل العميل '+name+' ✅');
+      closeModal();
+      if(afterSave) afterSave(); else render();
+    };
+  };
+  draw();
+}
 function vCustomers(el){
   el.innerHTML =
   '<div class="toolbar"><div class="grow"><input id="cust-search" placeholder="🔍 دور بالموبايل أو الاسم…" value="'+esc(custSearch)+'"></div>' +
   '<button class="btn btn-primary" id="cust-add">+ عميل جديد</button></div>' +
   '<div class="grid" id="cust-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));align-items:start"></div>';
   const draw=()=>{
-    let list=DB.customers.filter(c=>!custSearch||c.name.includes(custSearch)||(c.phone||'').includes(custSearch));
+    let list=DB.customers.filter(c=>!custSearch||c.name.includes(custSearch)||(c.phone||'').includes(custSearch)||(c.phone2||'').includes(custSearch));
     $('#cust-grid').innerHTML=list.length?list.map(c=>{
       const addrs=DB.customer_addresses.filter(a=>a.customer_id===c.id);
       const orders=DB.orders.filter(o=>o.customer_id===c.id||o.customer_phone===c.phone);
       return '<div class="card"><div class="spread"><b style="font-size:16.5px">'+esc(c.name)+'</b><span class="badge orange">⭐ '+num(c.loyalty_points)+' نقطة</span></div>' +
-      '<div class="small muted" style="margin:6px 0">📞 <span dir="ltr">'+esc(c.phone)+'</span> · '+orders.length+' طلب · صرف '+money(orders.reduce((s,o)=>s+num(o.total),0))+'</div>' +
-      '<div class="row"><span class="badge '+(num(c.credit_balance)>0?'amber':'gray')+'">آجل: '+money(c.credit_balance)+(num(c.credit_limit)?' / حد '+money(c.credit_limit):'')+'</span></div>' +
+      '<div class="small muted" style="margin:6px 0">📞 <span dir="ltr">'+esc(c.phone)+'</span>'+(c.phone2?' · 📞 <span dir="ltr">'+esc(c.phone2)+'</span>':'')+' · '+orders.length+' طلب · صرف '+money(orders.reduce((s,o)=>s+num(o.total),0))+'</div>' +
       (c.notes?'<div class="small mt">📝 '+esc(c.notes)+'</div>':'') +
       ((DB.customer_favorites||[]).filter(f=>f.customer_id===c.id).length
         ?'<div class="small mt">❤️ المفضلة: '+(DB.customer_favorites||[]).filter(f=>f.customer_id===c.id).map(f=>esc(itemName(f.item_id))).join(' · ')+'</div>':'') +
@@ -3709,20 +3803,13 @@ function vCustomers(el){
       });
     });
     $$('[data-cust-profile]',el).forEach(b=>b.onclick=()=>openCustomerProfile(b.dataset.custProfile));
-    $$('[data-cust-edit]',el).forEach(b=>b.onclick=()=>custForm(byId('customers',b.dataset.custEdit)));
+    $$('[data-cust-edit]',el).forEach(b=>b.onclick=()=>openCustomerForm(byId('customers',b.dataset.custEdit)));
     $$('[data-cust-del]',el).forEach(b=>b.onclick=()=>{
       const c=byId('customers',b.dataset.custDel);
       confirmBox('تحذف العميل «'+c.name+'»؟',()=>{ dbDelete('customers',c.id); render(); });
     });
-    $$('[data-cust-addr]',el).forEach(b=>b.onclick=()=>{
-      const c=byId('customers',b.dataset.custAddr);
-      formModal('عنوان جديد — '+c.name,[
-        {k:'label',label:'اسم العنوان',value:'البيت',required:true},
-        {k:'zone_id',label:'منطقة التوصيل',type:'select',options:optsOf(DB.delivery_zones,z=>z.name,'— بدون منطقة —')},
-        {k:'address',label:'العنوان بالتفصيل',required:true,full:true},
-        {k:'landmark',label:'علامة مميزة',full:true}
-      ],v=>{ dbInsert('customer_addresses',Object.assign({id:uid(),customer_id:c.id},v,{zone_id:v.zone_id||null})); render(); });
-    });
+    $$('[data-cust-addr]',el).forEach(b=>b.onclick=()=>
+      openCustomerForm(byId('customers',b.dataset.custAddr), null, true));
     $$('[data-cust-pay]',el).forEach(b=>b.onclick=()=>{
       const c=byId('customers',b.dataset.custPay);
       formModal('سداد آجل — '+c.name,[{k:'amount',label:'المبلغ (ج.م)',type:'number',step:'0.01',value:c.credit_balance,required:true},
@@ -3736,19 +3823,7 @@ function vCustomers(el){
           toast('اتسجل السداد ✅'); render(); });
     });
   };
-  const custForm=c=>formModal(c?'تعديل عميل':'عميل جديد',[
-    {k:'name',label:'الاسم',value:c?c.name:'',required:true},
-    {k:'phone',label:'الموبايل',value:c?c.phone:'',required:true,ltr:true},
-    {k:'loyalty_points',label:'نقاط الولاء',type:'number',value:c?c.loyalty_points:0},
-    {k:'credit_limit',label:'حد الآجل (ج.م)',type:'number',step:'0.01',value:c?c.credit_limit:0},
-    {k:'credit_balance',label:'رصيد الآجل الحالي (ج.م)',type:'number',step:'0.01',value:c?c.credit_balance:0},
-    {k:'notes',label:'ملاحظات',type:'textarea',value:c?c.notes:'',full:true}
-  ],v=>{
-    if(c) dbUpdate('customers',c.id,v);
-    else dbInsert('customers',Object.assign({id:uid(),tenant_id:tenant().id},v));
-    render();
-  });
-  $('#cust-add').onclick=()=>custForm(null);
+  $('#cust-add').onclick=()=>openCustomerForm(null);
   $('#cust-search').oninput=e=>{ custSearch=e.target.value.trim(); draw(); };
   draw();
 }
