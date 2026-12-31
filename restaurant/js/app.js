@@ -1,7 +1,7 @@
 'use strict';
 /* كاشير المطاعم — جاهز | frontend فقط: Supabase REST أو بيانات تجريبية محلية */
 const CFG = window.RESTAURANT_CONFIG || {};
-const VERSION = CFG.version || 'v2026-12-31.2';
+const VERSION = CFG.version || 'v2026-12-31.3';
 const TABLES = ['tenants','branches','app_users','categories','menu_items','item_variants','modifier_groups','modifiers','item_modifier_groups','dining_areas','dining_tables','customers','customer_addresses','orders','order_items','order_item_modifiers','payments','kitchen_stations','ingredients','recipes','recipe_lines','stock_movements','suppliers','purchase_orders','purchase_order_items','drivers','delivery_zones','deliveries','reservations','waitlist_entries','shifts','cash_movements','coupons','expenses','settings','audit_logs',
   /* جداول دفعة v2026-12-29.10 — اختيارية: السيستم يشتغل محليًا لو SQL لسه ما اتنفذش */
   'order_channels','order_channel_links','held_orders','refunds','gift_cards','gift_card_ledger',
@@ -1119,7 +1119,6 @@ function render(){
       '<span class="badge '+(openShift()?'green':'red')+'">'+(openShift()?'وردية مفتوحة':'مافيش وردية مفتوحة')+'</span>' +
       '<span class="badge amber" id="outbox-badge" style="display:none"></span>' +
       '<button class="btn btn-sm btn-ghost" id="notif-bell" title="الإشعارات الداخلية" aria-label="الإشعارات الداخلية">🔔<span class="cnt" id="notif-cnt" style="display:none"></span></button>' +
-      '<button class="btn btn-sm btn-ghost" id="sound-toggle" title="صوت تنبيه الطلبات الأونلاين الجديدة"></button>' +
       '<span class="cloud-ic '+connState+'" id="cloud-ic" title="'+esc(CONN_TITLE[connState])+'" aria-label="'+esc(CONN_TITLE[connState])+'">' +
       '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-7.35 6.04A5 5 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg></span>' +
       '<span class="badge gray"><span class="date-part" id="top-date">'+esc(todayStr())+'</span> <span class="top-clock" id="top-clock" dir="ltr">'+clockStr()+'</span></span></header>' +
@@ -1144,9 +1143,8 @@ function render(){
   (views[route]||vDashboard)($('#content'));
   augmentView(route, $('#content'));
   applySubtabs(route, $('#content'));
-  updateOutboxBadge(); updateNotifBadge(); updateSoundToggle();
+  updateOutboxBadge(); updateNotifBadge();
   const bell=$('#notif-bell'); if(bell) bell.onclick=openNotifications;
-  const snd=$('#sound-toggle'); if(snd) snd.onclick=()=>{ setSoundMuted(!soundMuted()); updateSoundToggle(); };
   checkOnlineSound();
 }
 
@@ -4190,10 +4188,6 @@ function openNotifications(){
 const SOUND_KEY='restaurant_sound_muted_v1';
 const soundMuted=()=>{ try{ return localStorage.getItem(SOUND_KEY)==='1'; }catch(e){ return false; } };
 function setSoundMuted(v){ try{ localStorage.setItem(SOUND_KEY, v?'1':'0'); }catch(e){} checkOnlineSound(); }
-function updateSoundToggle(){
-  const b=document.getElementById('sound-toggle');
-  if(b){ b.textContent=soundMuted()?'🔕':'🔔'; b.title=soundMuted()?'صوت التنبيه مكتوم — دوس للتشغيل':'صوت تنبيه الطلبات الجديدة شغال — دوس للكتم'; }
-}
 let audioCtx=null, ringTimer=null, knownNewOnline=null;
 function beep(){
   try{
@@ -4499,7 +4493,7 @@ function augmentView(routeName, el){
   const add=node=>el.appendChild(node);
   if(routeName==='dashboard'){
     add(augCard('alerts','🔔 الإشعارات الداخلية', notificationsHTML()+
-      '<p class="small muted mt">طلبات الأونلاين الجديدة بتوصل هنا مع صوت تنبيه بيرن لحد القبول (زر الكتم فوق 🔔/🔕).</p>'));
+      '<p class="small muted mt">طلبات الأونلاين الجديدة بتوصل هنا مع صوت تنبيه بيرن لحد القبول.</p>'));
   }
   if(routeName==='orders'){
     add(augCard('log','🧭 سجل حالات الطلبات', historyRowsHTML(25)));
