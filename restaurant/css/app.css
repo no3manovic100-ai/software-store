@@ -339,3 +339,18 @@ img,svg,video{max-width:100%}
   .cart-lines{max-height:34vh}
   .items{max-height:52vh}
 }
+
+/* تابات داخلية جوه كل صفحة (v2026-12-31.2) */
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 16px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.subtabs button{min-height:48px;padding:9px 18px;border-radius:10px;font-weight:800;font-size:14.5px;color:var(--muted);white-space:nowrap;transition:.15s}
+.subtabs button:hover{background:#F8F7F5;color:var(--ink)}
+.subtabs button.on{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(153,27,27,.28)}
+.subtab-panel>.card{margin-bottom:14px}
+.subtab-panel>.grid{margin-bottom:14px}
+#notif-bell{position:relative;font-size:18px;min-width:48px}
+#notif-bell .cnt{position:absolute;top:2px;inset-inline-end:2px;background:var(--red);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+#notif-bell.ringing{animation:notif-ring .5s ease-in-out infinite alternate;background:#FEF2F2}
+@keyframes notif-ring{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#sound-toggle{font-size:18px;min-width:48px}
+#outbox-badge{white-space:nowrap}
+@media(max-width:640px){.subtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.subtabs button{padding:9px 14px}}
