@@ -17,6 +17,13 @@
 -- ADD COLUMN IF NOT EXISTS لكل عمود جديد قبل أي استخدام، وكل
 -- تحديثات الترقيم وزرع العدادات SQL ديناميكي (EXECUTE) بيتنفذ
 -- بعد إضافة الأعمدة، فبيشتغل حتى لو الملف اتنفذ كجملة واحدة.
+-- تصليح تاني 2026-12-31: التنفيذ وقع بـ ERROR 42703 column
+-- "order_source" does not exist — العمود ده مش موجود في orders
+-- أصلًا (التصنيف الحقيقي orders.order_type من schema.sql وقيده
+-- في phase4، والقناة orders.channel). اتراجع الملف كله مقابل
+-- schema.sql وphase2/3/4/5: مفيش order_source في أي حتة، وكل
+-- عمود الملف بيعتمد عليه بقى مؤكد بـ ADD COLUMN IF NOT EXISTS
+-- قبل استخدامه، والتحديثات الديناميكية اتقسمت جملة جملة.
 -- =====================================================================
 
 begin;
@@ -40,9 +47,30 @@ create table if not exists public.numbering_counters (
 );
 
 -- ---------- أعمدة الترقيم والظهور والقنوات ----------
+-- تأكيد الأعمدة اللي الترقيم بيعتمد عليها (موجودة أصلًا من
+-- schema.sql/phase2/phase4/phase5 — دي شبكة أمان بس، no-op لو موجودة):
 alter table public.orders
+  add column if not exists tenant_id uuid,
+  add column if not exists order_type text,
+  add column if not exists created_at timestamptz not null default now(),
   add column if not exists type_number int,
   add column if not exists invoice_number int;
+
+alter table public.refunds
+  add column if not exists tenant_id uuid,
+  add column if not exists created_at timestamptz not null default now();
+
+alter table public.shifts
+  add column if not exists branch_id uuid,
+  add column if not exists opened_at timestamptz;
+
+alter table public.supplier_invoices
+  add column if not exists tenant_id uuid,
+  add column if not exists created_at timestamptz not null default now();
+
+alter table public.branches
+  add column if not exists tenant_id uuid,
+  add column if not exists created_at timestamptz not null default now();
 
 alter table public.refunds
   add column if not exists refund_number int;
@@ -65,8 +93,8 @@ alter table public.coupons
 -- وجدول numbering_counters بيبقوا موجودين وقت تحليل الجمل دي.
 do $backfill$
 begin
-  execute $sql$
   -- لو اترقمت 4 فواتير محل، اللي جاي يبدأ من 5، وهكذا في كل نوع.
+  execute $sql$
   with numbered as (
     select id, row_number() over (
              partition by tenant_id, order_type order by created_at asc, id asc) as rn
@@ -75,6 +103,8 @@ begin
   update public.orders o set type_number = n.rn
     from numbered n where n.id = o.id;
 
+  $sql$;
+  execute $sql$
   with numbered as (
     select id, row_number() over (
              partition by tenant_id order by created_at asc, id asc) as rn
@@ -83,6 +113,8 @@ begin
   update public.orders o set invoice_number = n.rn
     from numbered n where n.id = o.id;
 
+  $sql$;
+  execute $sql$
   with numbered as (
     select id, row_number() over (
              partition by tenant_id order by created_at asc, id asc) as rn
@@ -91,6 +123,8 @@ begin
   update public.refunds r set refund_number = n.rn
     from numbered n where n.id = r.id;
 
+  $sql$;
+  execute $sql$
   with numbered as (
     select s.id, row_number() over (
              partition by b.tenant_id order by s.opened_at asc, s.id asc) as rn
@@ -99,6 +133,8 @@ begin
   update public.shifts s set shift_number = n.rn
     from numbered n where n.id = s.id;
 
+  $sql$;
+  execute $sql$
   with numbered as (
     select id, row_number() over (
              partition by tenant_id order by created_at asc, id asc) as rn
@@ -107,6 +143,8 @@ begin
   update public.supplier_invoices i set doc_number = n.rn
     from numbered n where n.id = i.id;
 
+  $sql$;
+  execute $sql$
   -- ---------- زرع العدادات من أكبر رقم موجود لكل مطعم ----------
   insert into public.numbering_counters
     (tenant_id, branch_id, counter_key, prefix, start_number, last_number)
