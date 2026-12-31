@@ -1956,7 +1956,8 @@ function printReceipt(order){
   const pays=DB.payments.filter(p=>p.order_id===order.id);
   printThermal(
   '<div class="receipt" style="width:'+(width-4)+'mm">' + receiptHead() +
-    '<hr><div class="r"><span>طلب #'+esc(order.order_number)+'</span><span>'+esc(L.type[order.order_type])+'</span></div>' +
+    '<hr><div class="r"><span>طلب #'+esc(appSetting('order_prefix',''))+esc(order.order_number)+'</span><span>'+esc(L.type[order.order_type])+'</span></div>' +
+    '<div class="r"><span>ماكينة رقم '+esc(appSetting('machine_no','1'))+'</span><span>'+esc(session?session.full_name:'')+'</span></div>' +
     '<div class="r"><span>'+dateOf(order.created_at)+' '+timeOf(order.created_at)+'</span><span>'+esc(L.channel[order.channel]||'')+'</span></div>' +
     (order.table_id?'<div class="r"><span>'+esc(tableLabel(order.table_id))+'</span></div>':'') +
     (receiptShow('customer')&&order.customer_name?'<div class="r"><span>'+esc(order.customer_name)+'</span><span dir="ltr">'+esc(order.customer_phone||'')+'</span></div>':'') +
