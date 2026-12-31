@@ -14,9 +14,26 @@
 -- تحديث بيستخدم الأعمدة الجديدة SQL ديناميكي (EXECUTE) عشان
 -- يشتغل حتى لو الملف اتنفذ كجملة واحدة. أسماء الأعمدة المعتمدة
 -- (orders.notes / orders.paid / orders.total) من schema.sql.
+-- تصليح بعد فشل تنفيذ بخطأ 42P01 على جدول employees (إضافة
+-- عمود email): السطر ده مش في الملف أصلًا، والجدول مش موجود في أي
+-- migration منفذ (phase2/3/4/5/6) ولا schema.sql — المستخدمين
+-- في public.app_users. الملف ده بيعتمد بس على orders وsettings
+-- الموجودين فعلًا، وكل عمود بيعتمد عليه مؤكد تحت بـ
+-- ADD COLUMN IF NOT EXISTS قبل استخدامه (شبكة أمان).
+-- التنفيذ لازم يبقى من الملف الخام على main زي ما هو بالحرف.
 -- =====================================================================
 
 begin;
+
+-- ---------- تأكيد الأعمدة المعتمدة (موجودة أصلًا، no-op) ----------
+alter table public.orders
+  add column if not exists notes text,
+  add column if not exists paid numeric(12,2) not null default 0,
+  add column if not exists total numeric(12,2) not null default 0;
+
+alter table public.settings
+  add column if not exists instapay text,
+  add column if not exists wallet_number text;
 
 -- ---------- أعمدة الدفع بالتحويل على الطلب ----------
 alter table public.orders
